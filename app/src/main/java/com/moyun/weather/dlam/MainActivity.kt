@@ -1,0 +1,131 @@
+package com.moyun.weather.dlam
+
+import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import com.moyun.weather.dlam.notif.WeatherNotifier
+import com.moyun.weather.dlam.ui.WeatherViewModel
+import com.moyun.weather.dlam.ui.about.AboutFragment
+import com.moyun.weather.dlam.ui.details.DetailsFragment
+import com.moyun.weather.dlam.ui.features.FeaturesFragment
+import com.moyun.weather.dlam.ui.nav.FloatingNavBar
+import com.moyun.weather.dlam.ui.theme.ThemeController
+import com.moyun.weather.dlam.ui.weather.WeatherFragment
+import kotlinx.coroutines.launch
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var navBar: FloatingNavBar
+    private lateinit var viewModel: WeatherViewModel
+    private val fragments = HashMap<Int, Fragment>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val p = ThemeController.current()
+        ThemeController.applySystemBars(this, p)
+
+        val root = FrameLayout(this).apply {
+            background = ThemeController.background(p)
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        val container = FrameLayout(this).apply {
+            id = R.id.container
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        root.addView(container)
+
+        navBar = FloatingNavBar(this).apply {
+            id = R.id.navBar
+            val lp = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            ).apply {
+                marginStart = UiKitDp(14f)
+                marginEnd = UiKitDp(14f)
+                bottomMargin = UiKitDp(16f)
+            }
+            layoutParams = lp
+        }
+        root.addView(navBar)
+        setContentView(root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            (navBar.layoutParams as FrameLayout.LayoutParams).apply {
+                bottomMargin = UiKitDp(14f) + bars.bottom
+            }
+            insets
+        }
+
+        viewModel = ViewModelProvider(this)[WeatherViewModel::class.java]
+
+        switchTo(0)
+        if (savedInstanceState == null) {
+            viewModel.refresh()
+        }
+
+        navBar.applyStyle(p, MoyunApp.prefs.navAlpha)
+        navBar.onTabSelected = { switchTo(it) }
+
+        lifecycleScope.launch {
+            viewModel.state.collect { state ->
+                if (state is WeatherViewModel.UiState.Success) {
+                    val flags = MoyunApp.prefs.featureFlags()
+                    if (flags.notification) {
+                        WeatherNotifier.postWeather(this@MainActivity, state.data)
+                        if (flags.alert && state.data.alerts.isNotEmpty()) {
+                            WeatherNotifier.postAlerts(this@MainActivity, state.data)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun UiKitDp(v: Float): Int =
+        (v * resources.displayMetrics.density).toInt()
+
+    fun restyle() {
+        recreate()
+    }
+
+    fun refreshWeather() = viewModel.refresh()
+
+    fun updateNavAlpha(alphaPercent: Int) {
+        navBar.applyStyle(ThemeController.current(), alphaPercent)
+    }
+
+    private fun switchTo(index: Int) {
+        val fm = supportFragmentManager
+        val tx = fm.beginTransaction()
+        fragments.values.forEach { tx.hide(it) }
+        var frag = fragments[index] ?: fm.findFragmentByTag("tab$index")
+        if (frag == null) {
+            frag = when (index) {
+                0 -> WeatherFragment()
+                1 -> DetailsFragment()
+                2 -> FeaturesFragment()
+                else -> AboutFragment()
+            }
+            tx.add(R.id.container, frag, "tab$index")
+        }
+        fragments[index] = frag
+        tx.show(frag)
+        tx.commitAllowingStateLoss()
+        navBar.select(index)
+    }
+}

@@ -1,0 +1,90 @@
+package com.moyun.weather.dlam.ui.features
+
+import android.os.Bundle
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
+import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.R
+import com.moyun.weather.dlam.data.PrefsManager
+import com.moyun.weather.dlam.notif.WeatherNotifier
+import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.WeatherViewModel
+import com.moyun.weather.dlam.ui.theme.ThemeController
+
+class FeaturesFragment : Fragment() {
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View = inflater.inflate(R.layout.fragment_features, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val content = view.findViewById<LinearLayout>(R.id.content)
+        content.post { build(content) }
+    }
+
+    private fun build(content: LinearLayout) {
+        content.removeAllViews()
+        val p = ThemeController.current()
+        val prefs = MoyunApp.prefs
+
+        content.addView(UiKit.tv("天气功能", 22f, p.textColor, bold = true))
+        content.addView(UiKit.tv(
+            "选择需要获取与展示的数据模块，关闭后将不再请求对应接口",
+            12f, p.subTextColor).apply {
+            setPadding(0, UiKit.dp(4f), 0, UiKit.dp(12f))
+        })
+
+        val card = UiKit.card(p)
+        val defs = listOf(
+            Triple("feat_realtime", "实况天气", "当前温度、体感、风向风力、湿度、气压等"),
+            Triple("feat_hourly", "24 小时预报", "逐小时温度与降水概率"),
+            Triple("feat_daily", "7 天预报", "未来一周高低温与天气趋势"),
+            Triple("feat_air", "空气质量", "AQI、PM2.5、PM10、O₃ 等"),
+            Triple("feat_indices", "生活指数", "穿衣、洗车、紫外线、舒适度等"),
+            Triple("feat_alert", "气象预警", "气象台发布的实时预警信息"),
+            Triple("feat_minutely", "分钟级降水", "未来两小时降水强度（部分服务商支持）"),
+            Triple("feat_notification", "通知栏天气", "刷新后在通知栏常驻当前天气"),
+            Triple("feat_sunmoon", "日出日落 / 月相", "日出日落时间与月相信息")
+        )
+        defs.forEachIndexed { idx, (key, title, desc) ->
+            val checked = prefs.featureFlags().let { flags ->
+                when (key) {
+                    "feat_realtime" -> flags.realtime
+                    "feat_hourly" -> flags.hourly
+                    "feat_daily" -> flags.daily
+                    "feat_air" -> flags.air
+                    "feat_indices" -> flags.indices
+                    "feat_alert" -> flags.alert
+                    "feat_minutely" -> flags.minutely
+                    "feat_notification" -> flags.notification
+                    "feat_sunmoon" -> flags.astronomy
+                    else -> true
+                }
+            }
+            card.addView(UiKit.switchRow(p, title, desc, checked) { on ->
+                MoyunApp.prefs.setFeature(key, on)
+                if (key == "feat_notification") {
+                    if (!on) WeatherNotifier.cancel(requireContext())
+                    ViewModelProvider(requireActivity())[WeatherViewModel::class.java].refresh()
+                } else {
+                    ViewModelProvider(requireActivity())[WeatherViewModel::class.java].refresh()
+                }
+            })
+            if (idx != defs.lastIndex) card.addView(UiKit.divider(p))
+        }
+        content.addView(card)
+
+        content.addView(UiKit.tv(
+            "提示：各服务商支持的数据范围不同，不支持的模块会自动隐藏。",
+            12f, p.subTextColor, gravity = Gravity.CENTER).apply {
+            setPadding(0, UiKit.dp(6f), 0, 0)
+        })
+    }
+}

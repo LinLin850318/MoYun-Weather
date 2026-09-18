@@ -1,0 +1,324 @@
+package com.moyun.weather.dlam.ui.weather
+
+import android.os.Bundle
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.moyun.weather.dlam.R
+import com.moyun.weather.dlam.data.model.WeatherData
+import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.WeatherViewModel
+import com.moyun.weather.dlam.ui.theme.Palette
+import com.moyun.weather.dlam.ui.theme.ThemeController
+import com.moyun.weather.dlam.util.WeatherUtils
+import kotlinx.coroutines.launch
+
+class WeatherFragment : Fragment() {
+
+    private lateinit var content: LinearLayout
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View = inflater.inflate(R.layout.fragment_weather, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        content = view.findViewById(R.id.content)
+        val refresh =
+            view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
+        refresh.setColorSchemeColors(0xFFFFFFFF.toInt(), 0xFFFFD400.toInt())
+        refresh.setOnRefreshListener {
+            viewModel().refresh()
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel().state.collect { state ->
+                    refresh.isRefreshing = state is WeatherViewModel.UiState.Loading
+                    content.removeAllViews()
+                    when (state) {
+                        is WeatherViewModel.UiState.Loading -> {
+                            content.addView(
+                                UiKit.tv("正在获取天气数据…", 14f,
+                                    ThemeController.current().subTextColor,
+                                    gravity = Gravity.CENTER).apply {
+                                    setPadding(0, UiKit.dp(80f), 0, 0)
+                                })
+                        }
+                        is WeatherViewModel.UiState.Error -> {
+                            content.addView(buildError(state.message))
+                        }
+                        is WeatherViewModel.UiState.Success -> {
+                            render(state.data)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun viewModel(): WeatherViewModel =
+        ViewModelProvider(requireActivity())[WeatherViewModel::class.java]
+
+    private fun buildError(message: String): View {
+        val p = ThemeController.current()
+        val box = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        box.addView(UiKit.tv("天气加载失败", 18f, p.textColor, bold = true).apply {
+            setPadding(0, UiKit.dp(70f), 0, UiKit.dp(10f))
+        })
+        box.addView(UiKit.tv(message, 13f, p.subTextColor, gravity = Gravity.CENTER))
+        val retry = UiKit.tv("点击重新加载", 14f, p.accentColor, bold = true,
+            gravity = Gravity.CENTER).apply {
+            setPadding(0, UiKit.dp(24f), 0, 0)
+            setOnClickListener { viewModel().refresh() }
+        }
+        box.addView(retry)
+        return box
+    }
+
+    private fun render(data: WeatherData) {
+        val p = ThemeController.current()
+
+        // ---- 头部：城市 / 更新时间 ----
+        content.addView(UiKit.tv(data.city.ifBlank { "当前位置" }, 22f, p.textColor, bold = true))
+        content.addView(UiKit.tv(
+            "${data.providerName} · 更新于 ${WeatherUtils.nowTime()}",
+            12f, p.subTextColor
+        ).apply { setPadding(0, UiKit.dp(4f), 0, UiKit.dp(14f)) })
+
+        val n = data.now
+        // ---- 大温度块 ----
+        if (n != null) {
+            val head = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val icon = ImageView(requireContext()).apply {
+                setImageResource(WeatherUtils.iconFor(n.text, n.isDay))
+                p.bigIconTint?.let { setColorFilter(it) }
+                layoutParams = LinearLayout.LayoutParams(UiKit.dp(104f), UiKit.dp(104f))
+                    .apply { marginEnd = UiKit.dp(10f) }
+            }
+            val temps = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            temps.addView(UiKit.tv(
+                if (n.temp != null) "${n.temp}°" else "--°",
+                62f, p.textColor, bold = true))
+            temps.addView(UiKit.tv(
+                buildString {
+                    append(n.text)
+                    n.feelsLike?.let { append(" · 体感 $it°") }
+                },
+                14f, p.subTextColor
+            ))
+            head.addView(icon)
+            head.addView(temps)
+            content.addView(head)
+
+            // ---- 信息 chips ----
+            val chips = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, UiKit.dp(16f), 0, UiKit.dp(2f))
+            }
+            n.windDir?.let {
+                chips.addView(UiKit.chip("$it${n.windScale.orEmpty()}", p))
+            }
+            n.humidity?.let { chips.addView(UiKit.chip("湿度 $it%", p)) }
+            n.pressure?.let { chips.addView(UiKit.chip("气压 ${Math.round(it)}hPa", p)) }
+            n.visibility?.let { chips.addView(UiKit.chip("能见度 ${Math.round(it)}km", p)) }
+            content.addView(chips)
+        }
+
+        // ---- 预警 ----
+        data.alerts.forEach { alert ->
+            val c = UiKit.card(p)
+            val titleRow = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val ic = ImageView(requireContext()).apply {
+                setImageResource(R.drawable.ic_warning)
+                setColorFilter(0xFFFF9F0A.toInt())
+                layoutParams = LinearLayout.LayoutParams(UiKit.dp(20f), UiKit.dp(20f))
+                    .apply { marginEnd = UiKit.dp(8f) }
+            }
+            titleRow.addView(ic)
+            titleRow.addView(UiKit.tv(alert.title.ifBlank { "气象${alert.level}预警" },
+                15f, p.textColor, bold = true))
+            c.addView(titleRow)
+            if (alert.content.isNotBlank()) {
+                c.addView(UiKit.tv(alert.content, 13f, p.subTextColor).apply {
+                    setPadding(0, UiKit.dp(8f), 0, 0)
+                })
+            }
+            content.addView(c)
+        }
+
+        // ---- 分钟降水 ----
+        data.minutely?.let { m ->
+            if (m.description.isNotBlank() || m.summary.isNotBlank()) {
+                val c = UiKit.card(p)
+                c.addView(UiKit.tv(m.summary.ifBlank { "分钟级降水" }, 15f, p.textColor, bold = true))
+                c.addView(UiKit.tv(m.description.ifBlank { m.summary }, 13f,
+                    p.subTextColor).apply {
+                    setPadding(0, UiKit.dp(6f), 0, 0)
+                })
+                if (m.intensity.isNotEmpty()) {
+                    c.addView(IntensityChart(requireContext()).apply {
+                        setData(m.intensity, p)
+                    })
+                }
+                content.addView(c)
+            }
+        }
+
+        // ---- 24 小时 ----
+        if (data.hourly.isNotEmpty()) {
+            content.addView(UiKit.sectionTitle("24 小时预报", p))
+            val c = UiKit.card(p)
+            val rv = RecyclerView(requireContext()).apply {
+                layoutManager = LinearLayoutManager(requireContext(),
+                    RecyclerView.HORIZONTAL, false)
+                adapter = HourlyAdapter(data.hourly, p)
+                isNestedScrollingEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+            }
+            c.addView(rv)
+            content.addView(c)
+        }
+
+        // ---- 7 天 ----
+        if (data.daily.isNotEmpty()) {
+            content.addView(UiKit.sectionTitle("${data.daily.size} 天预报", p))
+            val c = UiKit.card(p)
+            data.daily.forEachIndexed { idx, d ->
+                val row = LinearLayout(requireContext()).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, UiKit.dp(9f), 0, UiKit.dp(9f))
+                }
+                val week = UiKit.tv(if (idx == 0) "今天" else (d.week.ifBlank { d.date }),
+                    14f, p.textColor).apply {
+                    layoutParams = LinearLayout.LayoutParams(UiKit.dp(52f),
+                        ViewGroup.LayoutParams.WRAP_CONTENT)
+                }
+                val day = UiKit.tv(
+                    if (d.dayText == d.nightText) d.dayText else "${d.dayText}/${d.nightText}",
+                    13f, p.subTextColor).apply {
+                    layoutParams = LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                val range = UiKit.tv("${d.tempMin}° ~ ${d.tempMax}°",
+                    14f, p.textColor, bold = true)
+                row.addView(week)
+                row.addView(day)
+                row.addView(range)
+                c.addView(row)
+                if (idx != data.daily.lastIndex) c.addView(UiKit.divider(p))
+            }
+            content.addView(c)
+        }
+
+        // ---- 空气质量 ----
+        data.air?.let { air ->
+            content.addView(UiKit.sectionTitle("空气质量", p))
+            val c = UiKit.card(p)
+            val row = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(UiKit.tv(air.aqi?.toString() ?: "--", 40f, p.textColor, bold = true))
+            val cat = UiKit.tv(air.category.ifBlank { "" }, 16f, p.accentColor, bold = true).apply {
+                setPadding(UiKit.dp(14f), 0, 0, 0)
+            }
+            row.addView(cat)
+            c.addView(row)
+            val components = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, UiKit.dp(10f), 0, 0)
+            }
+            components.weightSum = 4f
+            components.addView(airComp(p, "PM2.5", air.pm25))
+            components.addView(airComp(p, "PM10", air.pm10))
+            components.addView(airComp(p, "O₃", air.o3))
+            components.addView(airComp(p, "NO₂", air.no2))
+            c.addView(components)
+            content.addView(c)
+        }
+
+        // ---- 生活指数 ----
+        if (data.indices.isNotEmpty()) {
+            content.addView(UiKit.sectionTitle("生活指数", p))
+            val c = UiKit.card(p)
+            val grid = LinearLayout(requireContext())
+            data.indices.chunked(3).forEach { chunk ->
+                val r = LinearLayout(requireContext()).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    weightSum = 3f
+                }
+                chunk.forEach { idx ->
+                    val cell = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0,
+                            ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        setPadding(UiKit.dp(4f), UiKit.dp(6f), UiKit.dp(4f), UiKit.dp(6f))
+                    }
+                    cell.addView(UiKit.tv(idx.name, 12f, p.subTextColor))
+                    cell.addView(UiKit.tv(idx.category.ifBlank { idx.text.take(6) },
+                        14f, p.textColor, bold = true).apply {
+                        setPadding(0, UiKit.dp(4f), 0, 0)
+                    })
+                    r.addView(cell)
+                }
+                c.addView(r)
+            }
+            content.addView(c)
+        }
+
+        // ---- 日出日落 ----
+        data.astronomy?.let { ast ->
+            if (ast.sunrise != null || ast.sunset != null) {
+                content.addView(UiKit.sectionTitle("日出日落", p))
+                val c = UiKit.card(p)
+                val row = LinearLayout(requireContext()).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(UiKit.metric(p, "日出", ast.sunrise ?: "--"))
+                row.addView(UiKit.metric(p, "日落", ast.sunset ?: "--"))
+                ast.moonPhase?.let { row.addView(UiKit.metric(p, "月相", it)) }
+                c.addView(row)
+                content.addView(c)
+            }
+        }
+    }
+
+    private fun airComp(p: Palette, label: String, v: Double?): View {
+        val box = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        box.addView(UiKit.tv(v?.let { Math.round(it).toString() } ?: "--",
+            15f, p.textColor, bold = true))
+        box.addView(UiKit.tv(label, 11f, p.subTextColor).apply {
+            setPadding(0, UiKit.dp(3f), 0, 0)
+        })
+        return box
+    }
+}

@@ -1,0 +1,33 @@
+package com.moyun.weather.dlam.notif
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.R
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val prefs = MoyunApp.prefs
+        if (!prefs.featureFlags().notification) return
+        val summary = prefs.lastSummary
+        if (summary.isBlank()) return
+        val pi = PendingIntent.getActivity(
+            context, 0,
+            Intent(context, com.moyun.weather.dlam.MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_WEATHER)
+            .setSmallIcon(R.drawable.w_cloudy)
+            .setContentTitle(summary)
+            .setContentText("墨云天气")
+            .setOnlyAlertOnce(true)
+            .setContentIntent(pi)
+            .build()
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        nm.notify(1001, n)
+    }
+}

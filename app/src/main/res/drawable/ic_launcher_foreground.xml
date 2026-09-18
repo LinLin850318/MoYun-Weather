@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 墨云：云 + 墨点 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M74,62.5 a11.5,11.5 0 0,0 -1,-22.9 a17,17 0 0,0 -32.5,-4.2 A13,13 0 0,0 32,61.8 a14,14 0 0,0 3,0.7 z" />
+    <path
+        android:fillColor="#FFBFE3FF"
+        android:pathData="M36,70 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path
+        android:fillColor="#FFBFE3FF"
+        android:pathData="M48,75 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <path
+        android:fillColor="#FFBFE3FF"
+        android:pathData="M60,70.5 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+</vector>

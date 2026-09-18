@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="transparent">#00000000</color>
+
+    <color name="oppo_blue_start">#FF3E8BFF</color>
+    <color name="oppo_blue_end">#FF69D5FF</color>
+    <color name="oppo_card">#33FFFFFF</color>
+    <color name="oppo_text">#FFFFFFFF</color>
+    <color name="oppo_text_sub">#E6FFFFFF</color>
+
+    <color name="notif_bg">#FF0E0F13</color>
+    <color name="notif_card">#FF1C1E24</color>
+    <color name="notif_text">#FFF2F3F5</color>
+    <color name="notif_sub">#FF9BA0A8</color>
+    <color name="notif_accent">#FF7AB8FF</color>
+
+    <color name="bili_pink">#FFFB7299</color>
+    <color name="bili_bg">#FFF6F7FA</color>
+    <color name="bili_card">#FFFFFFFF</color>
+    <color name="bili_text">#FF1E2327</color>
+    <color name="bili_sub">#FF8A9099</color>
+
+    <color name="aqi_good">#FF00E400</color>
+    <color name="aqi_moderate">#FFFFE600</color>
+    <color name="aqi_usg">#FFFF7E00</color>
+    <color name="aqi_bad">#FFFF0000</color>
+</resources>
