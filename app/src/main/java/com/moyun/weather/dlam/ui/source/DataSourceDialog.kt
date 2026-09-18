@@ -103,9 +103,11 @@ object DataSourceDialog {
             desc.setPadding(0, UiKit.dp(6f), 0, UiKit.dp(10f))
             addView(desc)
 
-            val etLp = android.view.ViewGroup.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            // 必须使用 LinearLayout.LayoutParams：TextInputLayout.addView 内部
+            // 会强转为 LinearLayout.LayoutParams，传通用 ViewGroup.LayoutParams 会闪退
+            val etLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
             )
             keyLayout.addView(keyEdit, etLp)
             baseLayout.addView(baseEdit, etLp)
