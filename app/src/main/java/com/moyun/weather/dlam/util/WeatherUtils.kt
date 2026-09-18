@@ -1,0 +1,127 @@
+package com.moyun.weather.dlam.util
+
+import androidx.annotation.ColorInt
+import com.moyun.weather.dlam.R
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+object WeatherUtils {
+
+    /** 根据天气描述文字与昼夜返回矢量图标 */
+    fun iconFor(text: String?, isDay: Boolean = true): Int {
+        val t = text.orEmpty()
+        return when {
+            t.contains("雷") -> R.drawable.w_thunder
+            t.contains("雪") || t.contains("冰粒") || t.contains("冻雨") -> R.drawable.w_snow
+            t.contains("雾") || t.contains("霾") || t.contains("浮尘") || t.contains("扬沙") ||
+                t.contains("沙尘暴") -> R.drawable.w_fog
+            t.contains("暴雨") || t.contains("大雨") || t.contains("中雨") ||
+                t.contains("小雨") || t.contains("雨") || t.contains("阵雨") ||
+                t.contains("毛毛雨") || t.contains("降水") -> R.drawable.w_rain
+            t.contains("多云") -> if (isDay) R.drawable.w_partly else R.drawable.w_partly_night
+            t.contains("阴") -> R.drawable.w_overcast
+            t.contains("晴") -> if (isDay) R.drawable.w_clear else R.drawable.w_clear_night
+            t.contains("少云") -> if (isDay) R.drawable.w_partly else R.drawable.w_partly_night
+            else -> R.drawable.w_cloudy
+        }
+    }
+
+    fun aqiInfo(aqi: Int?): Pair<String, Int> {
+        if (aqi == null) return "—" to 0xFF9BA0A8.toInt()
+        return when {
+            aqi <= 50 -> "优" to 0xFF00E400.toInt()
+            aqi <= 100 -> "良" to 0xFFFFD400.toInt()
+            aqi <= 150 -> "轻度污染" to 0xFFFF7E00.toInt()
+            aqi <= 200 -> "中度污染" to 0xFFFF3B30.toInt()
+            aqi <= 300 -> "重度污染" to 0xFFAF52DE.toInt()
+            else -> "严重污染" to 0xFF7A1FA2.toInt()
+        }
+    }
+
+    fun windScale(speedKmh: Double?): String {
+        if (speedKmh == null) return ""
+        return when {
+            speedKmh < 1 -> "0级"
+            speedKmh < 6 -> "1级"
+            speedKmh < 12 -> "2级"
+            speedKmh < 20 -> "3级"
+            speedKmh < 29 -> "4级"
+            speedKmh < 39 -> "5级"
+            speedKmh < 50 -> "6级"
+            speedKmh < 62 -> "7级"
+            speedKmh < 75 -> "8级"
+            speedKmh < 89 -> "9级"
+            speedKmh < 103 -> "10级"
+            speedKmh < 117 -> "11级"
+            else -> "12级"
+        }
+    }
+
+    fun hourLabel(isoOrHH: String): String {
+        // 支持 "2026-09-18T14:00+08:00" / "14:00"
+        return if (isoOrHH.contains("T")) {
+            isoOrHH.substringAfter("T").take(2) + "时"
+        } else if (isoOrHH.contains(":")) {
+            isoOrHH.take(2) + "时"
+        } else isoOrHH
+    }
+
+    fun dateLabel(date: String): Pair<String, String> {
+        // 输入 yyyy-MM-dd，返回 (MM/dd, 周x)
+        return try {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA)
+            val d = sdf.parse(date) ?: return date to ""
+            val out = SimpleDateFormat("MM/dd", Locale.CHINA).format(d)
+            val cal = Calendar.getInstance().apply { time = d }
+            val week = when (cal.get(Calendar.DAY_OF_WEEK)) {
+                Calendar.MONDAY -> "周一"
+                Calendar.TUESDAY -> "周二"
+                Calendar.WEDNESDAY -> "周三"
+                Calendar.THURSDAY -> "周四"
+                Calendar.FRIDAY -> "周五"
+                Calendar.SATURDAY -> "周六"
+                else -> "周日"
+            }
+            out to week
+        } catch (e: Exception) {
+            date to ""
+        }
+    }
+
+    fun nowTime(): String =
+        SimpleDateFormat("HH:mm", Locale.CHINA).format(Date())
+
+    fun isoToHHmm(iso: String?): String {
+        if (iso.isNullOrBlank()) return ""
+        return try {
+            val clean = iso.replace("[^0-9:+T -]".toRegex(), "")
+            val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mmXXX", Locale.CHINA)
+            val d = sdf.parse(clean) ?: return iso.takeLast(5)
+            SimpleDateFormat("HH:mm", Locale.CHINA).format(d)
+        } catch (e: Exception) {
+            iso.takeLast(5)
+        }
+    }
+
+    fun moonPhaseFromValue(v: Double?): String {
+        if (v == null) return ""
+        return when {
+            v < 0.06 || v >= 0.94 -> "新月"
+            v < 0.20 -> "蛾眉月"
+            v < 0.30 -> "上弦月"
+            v < 0.44 -> "盈凸月"
+            v < 0.56 -> "满月"
+            v < 0.70 -> "亏凸月"
+            v < 0.80 -> "下弦月"
+            else -> "残月"
+        }
+    }
+
+    fun withAlpha(@ColorInt color: Int, alpha01: Float): Int {
+        val a = (alpha01.coerceIn(0f, 1f) * 255).toInt()
+        return (a shl 24) or (color and 0x00FFFFFF)
+    }
+}

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">墨云天气</string>
+    <string name="app_name_en">MoYun Weather</string>
+
+    <string name="tab_weather">天气</string>
+    <string name="tab_details">详情</string>
+    <string name="tab_features">功能</string>
+    <string name="tab_about">关于</string>
+
+    <string name="onboarding_welcome">欢迎使用墨云天气</string>
+    <string name="onboarding_welcome_sub">墨染天际，云知冷暖\nMoYun Weather · By DLAM</string>
+    <string name="onboarding_perm_title">授予必要权限</string>
+    <string name="onboarding_perm_desc">墨云天气需要定位权限以获取当地天气，需要通知权限以推送天气提醒与预警。</string>
+    <string name="onboarding_provider_title">选择天气服务</string>
+    <string name="onboarding_provider_desc">请选择你要使用的天气数据服务商，并填写对应的 API 调用凭据。</string>
+    <string name="onboarding_done">完成</string>
+    <string name="action_next">下一步</string>
+    <string name="action_grant">授予权限</string>
+    <string name="action_skip">暂不设置</string>
+
+    <string name="provider_caiyun">彩云天气</string>
+    <string name="provider_qweather">和风天气</string>
+    <string name="provider_moji">墨迹天气</string>
+    <string name="provider_cma">中国气象局</string>
+    <string name="provider_custom">自定义服务</string>
+
+    <string name="feat_realtime">实况天气</string>
+    <string name="feat_hourly">24 小时预报</string>
+    <string name="feat_daily">7 天预报</string>
+    <string name="feat_air">空气质量</string>
+    <string name="feat_indices">生活指数</string>
+    <string name="feat_alert">气象预警</string>
+    <string name="feat_minutely">分钟级降水</string>
+    <string name="feat_notification">通知栏天气</string>
+    <string name="feat_sunmoon">日出日落 / 月相</string>
+
+    <string name="personalization">个性化设置</string>
+    <string name="theme_choice">界面主题</string>
+    <string name="theme_oppo">OPPO 天气</string>
+    <string name="theme_notif">实况通知</string>
+    <string name="theme_bilipai">BiliPai 原生</string>
+    <string name="nav_alpha">悬浮底拦透明度</string>
+    <string name="data_source_manage">数据源管理</string>
+    <string name="permission_manage">权限管理</string>
+    <string name="check_update">检查更新</string>
+    <string name="oss_notice">开源许可</string>
+    <string name="about_desc">墨云天气 MoYun Weather\n一款纯净、可扩展的多源天气客户端\n\n包名：com.moyun.weather.dlam\n签名：MoYun By DLAM</string>
+
+    <string name="api_key_hint">API Key / Token</string>
+    <string name="api_base_hint">接口 Base URL（可选）</string>
+    <string name="api_user_hint">用户 ID / 账号（可选）</string>
+    <string name="manual_city_hint">手动城市名称（无定位时）</string>
+</resources>
