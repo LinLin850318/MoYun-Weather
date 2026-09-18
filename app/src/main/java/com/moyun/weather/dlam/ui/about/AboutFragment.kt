@@ -1,6 +1,7 @@
 package com.moyun.weather.dlam.ui.about
 
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -20,8 +21,11 @@ import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.log.LogViewerActivity
 import com.moyun.weather.dlam.ui.source.DataSourceDialog
+import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
+import com.moyun.weather.dlam.util.AppLogger
 
 class AboutFragment : Fragment() {
 
@@ -32,6 +36,7 @@ class AboutFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_about, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.background = ThemeController.background(ThemeController.current())
         val content = view.findViewById<LinearLayout>(R.id.content)
         content.post { build(content) }
     }
@@ -41,29 +46,24 @@ class AboutFragment : Fragment() {
         val p = ThemeController.current()
         val prefs = MoyunApp.prefs
 
-        // ---- 应用头部 ----
-        val header = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(0, UiKit.dp(10f), 0, UiKit.dp(18f))
-        }
-        header.addView(ImageView(requireContext()).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            layoutParams = LinearLayout.LayoutParams(UiKit.dp(72f), UiKit.dp(72f))
-        })
-        header.addView(UiKit.tv("墨云天气", 22f, p.textColor, bold = true).apply {
-            setPadding(0, UiKit.dp(10f), 0, 0)
-        })
-        header.addView(UiKit.tv("MoYun Weather ${BuildConfig.VERSION_NAME}", 13f, p.subTextColor))
-        header.addView(UiKit.tv(BuildConfig.APPLICATION_ID, 11f, p.subTextColor).apply {
-            setPadding(0, UiKit.dp(2f), 0, 0)
-        })
-        content.addView(header)
+        // ---- 头部卡片（LLPower 风格蓝色渐变）----
+        content.addView(buildHeaderCard())
 
-        // ---- 个性化 ----
-        content.addView(UiKit.sectionTitle("个性化设置", p))
+        // ---- 基本信息 ----
+        val infoCard = UiKit.card(p)
+        infoCard.addView(badgeTitle(p, R.drawable.ic_bd_info, "基本信息"))
+        infoCard.addView(UiKit.divider(p))
+        infoCard.addView(infoRow(p, "应用名称", "墨云天气"))
+        infoCard.addView(infoRow(p, "作者", "DLAM"))
+        infoCard.addView(infoRow(p, "版本", BuildConfig.VERSION_NAME))
+        content.addView(infoCard)
+
+        // ---- 个性化设置 ----
         val persCard = UiKit.card(p)
+        persCard.addView(badgeTitle(p, R.drawable.ic_bd_palette, "个性化设置"))
+        persCard.addView(UiKit.divider(p))
         persCard.addView(UiKit.actionRow(p, "界面主题", themeName()) {
+            AppLogger.logUserAction("关于页", "切换界面主题")
             showThemeDialog()
         })
         persCard.addView(UiKit.divider(p))
@@ -72,10 +72,12 @@ class AboutFragment : Fragment() {
         })
         content.addView(persCard)
 
-        // ---- 数据与权限 ----
-        content.addView(UiKit.sectionTitle("数据与服务", p))
+        // ---- 数据与服务 ----
         val svcCard = UiKit.card(p)
+        svcCard.addView(badgeTitle(p, R.drawable.ic_bd_cloud, "数据与服务"))
+        svcCard.addView(UiKit.divider(p))
         svcCard.addView(UiKit.actionRow(p, "数据源管理", currentProviderName()) {
+            AppLogger.logUserAction("关于页", "打开数据源管理")
             DataSourceDialog.show(requireContext()) {
                 (activity as? MainActivity)?.refreshWeather()
                 content.post { build(content) }
@@ -83,6 +85,7 @@ class AboutFragment : Fragment() {
         })
         svcCard.addView(UiKit.divider(p))
         svcCard.addView(UiKit.actionRow(p, "权限管理", "定位、通知权限") {
+            AppLogger.logUserAction("关于页", "打开系统权限设置")
             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.fromParts("package", requireContext().packageName, null)
             }
@@ -90,20 +93,21 @@ class AboutFragment : Fragment() {
         })
         content.addView(svcCard)
 
-        // ---- 关于 ----
-        content.addView(UiKit.sectionTitle("关于", p))
-        val aboutCard = UiKit.card(p)
-        aboutCard.addView(UiKit.actionRow(p, "检查更新", "v${BuildConfig.VERSION_NAME}") {
-            com.google.android.material.snackbar.Snackbar.make(
-                requireView(), "当前已是最新版本 v${BuildConfig.VERSION_NAME}",
-                com.google.android.material.snackbar.Snackbar.LENGTH_SHORT
-            ).show()
+        // ---- 更新 / 日志 / 许可 ----
+        val moreCard = UiKit.card(p)
+        moreCard.addView(badgeRow(p, R.drawable.ic_bd_history, "更新与声明") {
+            showUpdateDialog()
         })
-        aboutCard.addView(UiKit.divider(p))
-        aboutCard.addView(UiKit.actionRow(p, "开源许可", "第三方组件") {
+        moreCard.addView(UiKit.divider(p))
+        moreCard.addView(badgeRow(p, R.drawable.ic_bd_log, "运行日志") {
+            AppLogger.logUserAction("关于页", "打开运行日志")
+            startActivity(Intent(requireContext(), LogViewerActivity::class.java))
+        })
+        moreCard.addView(UiKit.divider(p))
+        moreCard.addView(badgeRow(p, R.drawable.ic_bd_license, "开源许可") {
             showOssDialog()
         })
-        content.addView(aboutCard)
+        content.addView(moreCard)
 
         content.addView(UiKit.tv(
             "墨云天气 MoYun Weather\n" +
@@ -111,8 +115,145 @@ class AboutFragment : Fragment() {
                 "支持彩云 / 和风 / 墨迹 / 中国气象局 / 自定义服务\n" +
                 "签名：MoYun By DLAM · By DLAM 2026",
             12f, p.subTextColor, gravity = Gravity.CENTER).apply {
-            setPadding(0, UiKit.dp(16f), 0, 0)
+            setPadding(0, UiKit.dp(14f), 0, UiKit.dp(8f))
         })
+    }
+
+    /** LLPower 风格头部：蓝色渐变 + 图标 + 名称 + 版本胶囊 */
+    private fun buildHeaderCard(): LinearLayout {
+        val card = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF5B9BFF.toInt(), 0xFF3E7BE6.toInt())
+            ).apply { cornerRadius = UiKit.dp(20f).toFloat() }
+            setPadding(UiKit.dp(20f), UiKit.dp(22f), UiKit.dp(18f), UiKit.dp(22f))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = UiKit.dp(14f) }
+        }
+
+        // 白色圆角底 + 应用图标
+        val iconBox = LinearLayout(requireContext()).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                cornerRadius = UiKit.dp(15f).toFloat()
+                setColor(0xFFFFFFFF.toInt())
+            }
+        }
+        iconBox.addView(ImageView(requireContext()).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            setPadding(UiKit.dp(5f), UiKit.dp(5f), UiKit.dp(5f), UiKit.dp(5f))
+        })
+        card.addView(iconBox, LinearLayout.LayoutParams(UiKit.dp(60f), UiKit.dp(60f)))
+
+        val texts = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(14f), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        texts.addView(UiKit.tv("墨云天气", 20f, 0xFFFFFFFF.toInt(), bold = true))
+        texts.addView(UiKit.tv("墨染天际，云知冷暖", 12f, 0xCCFFFFFF.toInt()).apply {
+            setPadding(0, UiKit.dp(3f), 0, UiKit.dp(9f))
+        })
+        val chipRow = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        chipRow.addView(headerChip("Version ${BuildConfig.VERSION_NAME}"))
+        chipRow.addView(headerChip("Release"), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { marginStart = UiKit.dp(8f) })
+        texts.addView(chipRow)
+        card.addView(texts)
+        return card
+    }
+
+    private fun headerChip(text: String): TextView = TextView(requireContext()).apply {
+        this.text = text
+        setTextColor(0xFFFFFFFF.toInt())
+        textSize = 11f
+        background = GradientDrawable().apply {
+            cornerRadius = UiKit.dp(999f).toFloat()
+            setColor(0x33FFFFFF)
+        }
+        setPadding(UiKit.dp(12f), UiKit.dp(5f), UiKit.dp(12f), UiKit.dp(5f))
+    }
+
+    /** 卡片标题行：圆形浅蓝图标徽章 + 粗体标题 */
+    private fun badgeTitle(p: Palette, iconRes: Int, title: String): LinearLayout {
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(UiKit.dp(2f), UiKit.dp(2f), UiKit.dp(2f), UiKit.dp(2f))
+        }
+        row.addView(ImageBadge(iconRes))
+        row.addView(UiKit.tv(title, 16f, p.textColor, bold = true).apply {
+            setPadding(UiKit.dp(11f), 0, 0, 0)
+        })
+        return row
+    }
+
+    /** 带头像徽章的可点击行 */
+    private fun badgeRow(p: Palette, iconRes: Int, title: String, onClick: () -> Unit): LinearLayout {
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            setPadding(UiKit.dp(2f), UiKit.dp(13f), UiKit.dp(2f), UiKit.dp(13f))
+            setOnClickListener { onClick() }
+        }
+        row.addView(ImageBadge(iconRes, sizeDp = 38f, iconDp = 19f))
+        row.addView(UiKit.tv(title, 15f, p.textColor).apply {
+            setPadding(UiKit.dp(11f), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        row.addView(ImageView(requireContext()).apply {
+            setImageResource(R.drawable.ic_chevron)
+            setColorFilter(p.subTextColor)
+            layoutParams = LinearLayout.LayoutParams(UiKit.dp(20f), UiKit.dp(20f))
+        })
+        return row
+    }
+
+    /** LLPower 浅蓝圆形徽章 */
+    private fun ImageBadge(iconRes: Int, sizeDp: Float = 34f, iconDp: Float = 18f): View {
+        val size = UiKit.dp(sizeDp)
+        val box = LinearLayout(requireContext()).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = sizeDp.dp() / 2
+                setColor(0x1A3E8BFF)
+            }
+            layoutParams = LinearLayout.LayoutParams(size, size)
+        }
+        box.addView(ImageView(requireContext()).apply {
+            setImageResource(iconRes)
+            setColorFilter(0xFF2F7FE8.toInt())
+        }, LinearLayout.LayoutParams(UiKit.dp(iconDp), UiKit.dp(iconDp)))
+        return box
+    }
+
+    private fun Float.dp(): Float =
+        this * resources.displayMetrics.density
+
+    private fun infoRow(p: Palette, label: String, value: String): LinearLayout {
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(UiKit.dp(2f), UiKit.dp(13f), UiKit.dp(2f), UiKit.dp(13f))
+        }
+        row.addView(UiKit.tv(label, 14f, p.subTextColor).apply {
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        row.addView(UiKit.tv(value, 14f, p.textColor))
+        return row
     }
 
     private fun themeName() = when (MoyunApp.prefs.theme) {
@@ -121,13 +262,10 @@ class AboutFragment : Fragment() {
         else -> "OPPO 天气"
     }
 
-    private fun currentProviderName(): String {
-        val id = MoyunApp.prefs.providerId
-        return DataSourceDialog.providerName(id)
-    }
+    private fun currentProviderName(): String =
+        DataSourceDialog.providerName(MoyunApp.prefs.providerId)
 
     private fun showThemeDialog() {
-        val p = ThemeController.current()
         val names = arrayOf("OPPO 天气（蓝白渐变）", "实况通知（深色通知卡）", "BiliPai 原生（Material 粉）")
         val keys = arrayOf(
             PrefsManager.THEME_OPPO, PrefsManager.THEME_NOTIF, PrefsManager.THEME_BILIPAI
@@ -162,9 +300,7 @@ class AboutFragment : Fragment() {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 value.text = "$progress%"
                 prefs.navAlpha = progress
-                (activity as? MainActivity)?.let { act ->
-                    act.updateNavAlpha(progress)
-                }
+                (activity as? MainActivity)?.updateNavAlpha(progress)
             }
 
             override fun onStartTrackingTouch(sb: SeekBar?) {}
@@ -176,6 +312,22 @@ class AboutFragment : Fragment() {
             .setTitle("悬浮底拦透明度")
             .setView(box)
             .setPositiveButton("完成", null)
+            .show()
+    }
+
+    private fun showUpdateDialog() {
+        AppLogger.logUserAction("关于页", "查看更新与声明")
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("更新与声明")
+            .setMessage(
+                "当前版本：v${BuildConfig.VERSION_NAME}\n" +
+                    "状态：已是最新版本\n\n" +
+                    "墨云天气 MoYun Weather 为免费天气客户端，" +
+                    "天气数据来自用户自行配置的服务提供商（彩云/和风/墨迹/" +
+                    "中国气象局/自定义服务），数据版权归原服务商所有。\n\n" +
+                    "UI 风格参考 OPPO 天气、实况通知及 BiliPai。"
+            )
+            .setPositiveButton("确定", null)
             .show()
     }
 

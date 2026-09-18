@@ -109,10 +109,15 @@ class MainActivity : AppCompatActivity() {
         navBar.applyStyle(ThemeController.current(), alphaPercent)
     }
 
+    private val tabNames = arrayOf("天气", "详情", "功能", "关于")
+    private var currentTab = -1
+
     private fun switchTo(index: Int) {
         val fm = supportFragmentManager
         val tx = fm.beginTransaction()
-        fragments.values.forEach { tx.hide(it) }
+        // 隐藏 FragmentManager 中的全部 Fragment（含 Activity 重建后系统恢复的实例），
+        // 只隐藏本地 map 会导致重建后多个页面同时可见、内容重叠
+        fm.fragments.forEach { tx.hide(it) }
         var frag = fragments[index] ?: fm.findFragmentByTag("tab$index")
         if (frag == null) {
             frag = when (index) {
@@ -127,5 +132,12 @@ class MainActivity : AppCompatActivity() {
         tx.show(frag)
         tx.commitAllowingStateLoss()
         navBar.select(index)
+        if (currentTab != -1 && currentTab != index) {
+            com.moyun.weather.dlam.util.AppLogger.logNavigation(
+                tabNames.getOrElse(currentTab) { currentTab.toString() },
+                tabNames.getOrElse(index) { index.toString() }
+            )
+        }
+        currentTab = index
     }
 }

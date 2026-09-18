@@ -39,6 +39,9 @@ class OnboardingActivity : AppCompatActivity() {
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
+        result.forEach { (perm, granted) ->
+            com.moyun.weather.dlam.util.AppLogger.logPermission(perm, granted)
+        }
         refreshPermStatus()
         // 授予了精确定位或大致定位即自动进入下一步；被拒绝则停留本页，
         // 用户可重新点击按钮申请，或点“暂不授予”跳过

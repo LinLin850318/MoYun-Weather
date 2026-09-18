@@ -104,7 +104,10 @@ object UiKit {
                 setPadding(0, dp(3f), 0, 0)
             })
         }
-        val sw = MaterialSwitch(MoyunApp.instance).apply {
+        // MaterialSwitch 校验 AppCompat 主题，Application 上下文不满足，
+        // 必须用 ContextThemeWrapper 包装，否则功能页闪退
+        val swCtx = android.view.ContextThemeWrapper(MoyunApp.instance, R.style.Theme_MoYun)
+        val sw = MaterialSwitch(swCtx).apply {
             isChecked = checked
             trackDecorationTintList = android.content.res.ColorStateList.valueOf(p.accentColor)
             setOnClickListener { onChange(isChecked) }
