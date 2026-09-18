@@ -20,8 +20,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -81,6 +81,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.12.2")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
+    testImplementation("androidx.fragment:fragment-testing:1.8.2")
 }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {

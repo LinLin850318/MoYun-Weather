@@ -25,6 +25,7 @@ class FeaturesFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_features, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.background = ThemeController.background(ThemeController.current())
         val content = view.findViewById<LinearLayout>(R.id.content)
         content.post { build(content) }
     }

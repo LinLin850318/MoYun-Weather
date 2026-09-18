@@ -34,6 +34,7 @@ class WeatherFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_weather, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.background = ThemeController.background(ThemeController.current())
         content = view.findViewById(R.id.content)
         val refresh =
             view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)

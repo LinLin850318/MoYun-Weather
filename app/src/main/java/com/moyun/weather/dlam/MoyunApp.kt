@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import com.moyun.weather.dlam.data.PrefsManager
+import com.moyun.weather.dlam.util.ActivityLifecycleLogger
+import com.moyun.weather.dlam.util.AppLogger
 
 class MoyunApp : Application() {
 
@@ -12,7 +14,27 @@ class MoyunApp : Application() {
         super.onCreate()
         instance = this
         prefs = PrefsManager(this)
+
+        // 日志系统（移植自 xin-liu-notebook）
+        AppLogger.init(this)
+        registerActivityLifecycleCallbacks(ActivityLifecycleLogger())
+        installCrashHandler()
+        AppLogger.logAppStart()
+
         createChannels()
+    }
+
+    private fun installCrashHandler() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            AppLogger.logCrash(
+                "未捕获异常，线程: ${thread.name}",
+                throwable
+            )
+            // 等待日志落盘（AppLogger 使用单线程后台写入）
+            AppLogger.flushAndWait()
+            previous?.uncaughtException(thread, throwable)
+        }
     }
 
     private fun createChannels() {
