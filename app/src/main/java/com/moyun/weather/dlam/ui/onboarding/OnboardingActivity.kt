@@ -38,8 +38,14 @@ class OnboardingActivity : AppCompatActivity() {
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) {
+    ) { result ->
         refreshPermStatus()
+        // 授予了精确定位或大致定位即自动进入下一步；被拒绝则停留本页，
+        // 用户可重新点击按钮申请，或点“暂不授予”跳过
+        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            result[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+            LocationHelper.hasPermission(this)
+        if (granted && step == 1) gotoStep(2)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,6 +80,11 @@ class OnboardingActivity : AppCompatActivity() {
         when (step) {
             0 -> gotoStep(1)
             1 -> {
+                // 权限已授予时直接进入下一步，避免重复弹系统授权框导致卡住
+                if (LocationHelper.hasPermission(this)) {
+                    gotoStep(2)
+                    return
+                }
                 val perms = buildList {
                     add(Manifest.permission.ACCESS_FINE_LOCATION)
                     add(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -210,6 +221,9 @@ class OnboardingActivity : AppCompatActivity() {
         notifStatus?.apply {
             text = if (notifGranted) "已授予" else "未授予"
             setTextColor(if (notifGranted) 0xFF4CD964.toInt() else 0xFFFF9F0A.toInt())
+        }
+        if (step == 1) {
+            btnPrimary.text = if (locGranted) "下一步" else "授予权限并继续"
         }
     }
 
