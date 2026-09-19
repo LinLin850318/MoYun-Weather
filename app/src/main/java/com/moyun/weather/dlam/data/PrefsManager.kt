@@ -41,6 +41,21 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_CITY, "") ?: ""
         set(v) { kv.encode(KEY_CITY, v) }
 
+    // ---- 地图图源 ----
+    /** 底图：osm / amap / dark */
+    var mapBase: String
+        get() = kv.decodeString(KEY_MAP_BASE, MAP_BASE_OSM) ?: MAP_BASE_OSM
+        set(v) { kv.encode(KEY_MAP_BASE, v) }
+
+    /** 雷达/云图叠加层，见 MAP_OVERLAY_* */
+    var mapOverlay: String
+        get() = kv.decodeString(KEY_MAP_OVERLAY, MAP_OVERLAY_RAINVIEWER) ?: MAP_OVERLAY_RAINVIEWER
+        set(v) { kv.encode(KEY_MAP_OVERLAY, v) }
+
+    /** 各 Key 型地图厂商的凭据，slot 见 MAP_KEY_* */
+    fun mapKey(slot: String): String = kv.decodeString("map_key_$slot", "") ?: ""
+    fun setMapKey(slot: String, value: String) { kv.encode("map_key_$slot", value.trim()) }
+
     // ---- 主题 ----
     var theme: String
         get() = kv.decodeString(KEY_THEME, THEME_OPPO) ?: THEME_OPPO
@@ -133,6 +148,27 @@ class PrefsManager(context: Context) {
         const val NAV_STYLE_PILL = "pill"
         const val NAV_STYLE_COMPACT = "compact"
         const val NAV_STYLE_ICON = "icon"
+
+        const val MAP_BASE_OSM = "osm"
+        const val MAP_BASE_AMAP = "amap"
+        const val MAP_BASE_DARK = "dark"
+
+        const val MAP_OVERLAY_RAINVIEWER = "rv_radar"
+        const val MAP_OVERLAY_RAINVIEWER_SAT = "rv_sat"
+        const val MAP_OVERLAY_NOAA = "noaa_radar"
+        const val MAP_OVERLAY_OWM = "owm_precip"
+        const val MAP_OVERLAY_TOMORROW = "tomorrow_radar"
+        const val MAP_OVERLAY_QWEATHER = "qweather_map"
+        const val MAP_OVERLAY_XWEATHER = "xweather_radar"
+
+        const val MAP_KEY_OWM = "owm"
+        const val MAP_KEY_TOMORROW = "tomorrow"
+        const val MAP_KEY_QWEATHER = "qweather"
+        const val MAP_KEY_XWEATHER_ID = "xweather_id"
+        const val MAP_KEY_XWEATHER_SECRET = "xweather_secret"
+
+        private const val KEY_MAP_BASE = "map_base"
+        private const val KEY_MAP_OVERLAY = "map_overlay"
 
         private const val KEY_PROVIDER = "provider"
         private const val KEY_KEY = "api_key"

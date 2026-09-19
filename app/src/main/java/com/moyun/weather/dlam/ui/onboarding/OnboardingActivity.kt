@@ -26,6 +26,7 @@ import com.moyun.weather.dlam.location.LocationHelper
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.util.AppLogger
 import com.moyun.weather.dlam.ui.source.DataSourceDialog
+import com.moyun.weather.dlam.ui.source.MapSourceDialog
 
 class OnboardingActivity : AppCompatActivity() {
 
@@ -167,6 +168,14 @@ class OnboardingActivity : AppCompatActivity() {
                 val scroll = android.widget.ScrollView(this)
                 scroll.addView(cv)
                 stepContent.addView(scroll)
+                val mapEntry = TextView(this).apply {
+                    text = "🗺  地图图源设置（可选）：底图 / 雷达 / 卫星云图 / 厂商 Key，默认免Key即用"
+                    setTextColor(0xFF9BC9FF.toInt())
+                    textSize = 13f
+                    setPadding(0, UiKit.dp(12f), 0, UiKit.dp(4f))
+                    setOnClickListener { MapSourceDialog.show(this@OnboardingActivity) }
+                }
+                stepContent.addView(mapEntry)
             }
         }
     }

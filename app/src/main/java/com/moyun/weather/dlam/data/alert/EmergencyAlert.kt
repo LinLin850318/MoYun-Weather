@@ -14,15 +14,18 @@ data class EmergencyAlert(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val magnitude: Double? = null,
-    val depthKm: Double? = null
+    val depthKm: Double? = null,
+    val detailUrl: String? = null,
+    val iconUrl: String? = null
 ) {
     enum class Source(val displayName: String) {
         CMA_CITY("国家 / 省市气象局"),
+        NMC("中央气象台 · 国家预警"),
         ICL("四川高新减灾所（ICL 地震预警）"),
-        CEA("中国地震台网（正式 / 速报）");
+        CEA("中国地震台网（正式目录）");
 
         /** 该数据源是否已真正接入网络拉取 */
         val wired: Boolean
-            get() = this == CMA_CITY
+            get() = this == CMA_CITY || this == NMC || this == CEA
     }
 }

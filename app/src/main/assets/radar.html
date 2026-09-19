@@ -3,80 +3,159 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-<title>全球雷达降水</title>
+<title>天气地图</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <style>
   html,body{margin:0;height:100%;background:#0b1220;font-family:sans-serif}
   #map{position:absolute;inset:0}
-  #hud{position:absolute;top:10px;left:10px;right:10px;z-index:1000;display:flex;gap:8px;align-items:center;pointer-events:none}
+  #hud{position:absolute;top:10px;left:10px;z-index:1000;display:flex;gap:8px;align-items:center}
   .pill{background:rgba(20,28,46,.82);color:#fff;border-radius:20px;padding:8px 14px;font-size:13px;backdrop-filter:blur(6px)}
-  #play{pointer-events:auto;border:0;background:#3b82f6;color:#fff;border-radius:20px;padding:8px 16px;font-size:14px}
-  #legend{position:absolute;bottom:18px;left:10px;z-index:1000;background:rgba(20,28,46,.82);border-radius:10px;padding:8px 10px;color:#fff;font-size:11px}
+  button.btn{border:0;background:#3b82f6;color:#fff;border-radius:20px;padding:8px 16px;font-size:14px}
+  #layers{position:absolute;top:10px;right:10px;z-index:1100;background:rgba(20,28,46,.92);color:#fff;border-radius:14px;padding:6px;width:218px;max-height:80vh;overflow:auto}
+  #layers h4{margin:8px 8px 4px;font-size:12px;color:#9fb4d0;font-weight:600}
+  #layers .opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;font-size:13px}
+  #layers .opt:active{background:rgba(59,130,246,.25)}
+  #layers .opt.lock{opacity:.45}
+  #layers .dot{width:14px;height:14px;border-radius:50%;border:2px solid #7f93b3;flex:0 0 auto}
+  #layers .opt.sel .dot{border-color:#3b82f6;background:radial-gradient(circle,#fff 30%,#3b82f6 35%)}
+  #legend{position:absolute;bottom:16px;left:10px;z-index:1000;background:rgba(20,28,46,.82);border-radius:10px;padding:8px 10px;color:#fff;font-size:11px}
   #bar{height:8px;width:170px;border-radius:4px;margin-top:5px;background:linear-gradient(90deg,#bde9ff,#7fd3ff,#3ba7ff,#177a17,#ffd23f,#ff8a00,#ff2d2d,#c000c9)}
-  #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#cdd7e5;text-align:center;padding:30px;z-index:1200}
+  #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#cdd7e5;text-align:center;padding:30px;z-index:1200}
+  .hidden{display:none!important}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="hud">
-  <button id="play">⏸ 暂停</button>
-  <div class="pill" id="time">雷达加载中…</div>
+  <button class="btn" id="play" style="display:none">⏸</button>
+  <div class="pill" id="time">地图加载中…</div>
 </div>
-<div id="legend"><div>降水量 mm/h（RainViewer）</div><div id="bar"></div>
-  <div style="display:flex;justify-content:space-between;margin-top:2px"><span>0</span><span>弱</span><span>强</span></div>
+<div id="layers">
+  <h4>底图</h4><div id="baseList"></div>
+  <h4>雷达 / 云图叠加</h4><div id="ovList"></div>
 </div>
-<div id="err"><div id="errtext"></div></div>
+<div id="legend" class="hidden"><div id="legendTitle">降水量 mm/h</div><div id="bar"></div>
+  <div style="display:flex;justify-content:space-between;margin-top:2px"><span>0</span><span>弱</span><span>强</span></div></div>
+<div id="msg"><div id="msgtext"></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-var map = L.map('map', {zoomControl:true, attributionControl:true}).setView([35.0,108.0], 5);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 18, attribution: '© OpenStreetMap · 雷达 © RainViewer'
-}).addTo(map);
+var Q = new URLSearchParams(location.search);
+function p(name, d){ var v=Q.get(name); return v===null||v===''?d:v; }
+var KEYS = { owm: Q.get('owm')||'', tw: Q.get('tw')||'', xwid: Q.get('xwid')||'', xwsec: Q.get('xwsec')||'' };
 
-var frames = [], layers = [], idx = 0, timer = null, playing = true;
-function showFrame(i){
-  layers.forEach(function(l){ map.removeLayer(l); });
-  if(layers[i]){ layers[i].addTo(map); }
-  var f = frames[i];
-  if(f){ document.getElementById('time').textContent =
-    (f.future ? '预报 ' : '实况 ') + new Date(f.time*1000).toLocaleString('zh-CN'); }
+var map = L.map('map', {zoomControl:true, attributionControl:true}).setView(
+  [parseFloat(p('lat','35')), parseFloat(p('lng','108'))], parseInt(p('z','6'),10));
+
+var BASES = {
+  osm:  {name:'OpenStreetMap', layer:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'})},
+  amap: {name:'高德地图(国内)', layer:L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',{subdomains:['1','2','3','4'],maxZoom:18,attribution:'© 高德地图'})},
+  dark: {name:'Carto 深色', layer:L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© CARTO © OSM'})}
+};
+function staticTile(url, opt){ return L.tileLayer(url, Object.assign({opacity:.8,maxZoom:18}, opt||{})); }
+var OVERLAYS = {
+  rv_radar:    {name:'RainViewer 雷达降水(全球·动画)', needKey:false, kind:'rv', kind2:'radar'},
+  rv_sat:      {name:'全球卫星云图(RainViewer红外·动画)', needKey:false, kind:'rv', kind2:'sat'},
+  noaa_radar:  {name:'NOAA NEXRAD 雷达(美国本土)', needKey:false, kind:'static',
+                layer:function(){ return L.tileLayer.wms('https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0r.cgi',
+                  {layers:'nexrad-n0r',format:'image/png',transparent:true,opacity:.85,attribution:'© NOAA/NWS/Iowa State'}); }},
+  owm_precip:  {name:'OpenWeatherMap 全球降水', needKey:'owm', kind:'static',
+                layer:function(){ return staticTile('https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid='+KEYS.owm,{attribution:'© OpenWeatherMap'}); }},
+  tomorrow_radar:{name:'Tomorrow.io 降水强度', needKey:'tw', kind:'static',
+                layer:function(){ return staticTile('https://api.tomorrow.io/v4/map/tile/{z}/{x}/{y}/precipitationIntensity/now.png?apikey='+KEYS.tw,{attribution:'© Tomorrow.io'}); }},
+  xweather_radar:{name:'Xweather(Aeris) 雷达', needKey:'xw', kind:'static',
+                layer:function(){ return staticTile('https://maps.aerisapi.com/'+KEYS.xwid+'_'+KEYS.xwsec+'/radar/{z}/{x}/{y}/current.png',{attribution:'© Xweather/Aeris'}); }}
+};
+
+var currentBase = p('base','osm');
+var currentOv = p('overlay','rv_radar');
+var baseLayer=null, ovLayer=null, rvLayers=[], rvFrames=[], rvIdx=0, rvTimer=null;
+var playBtn=document.getElementById('play'), timeEl=document.getElementById('time'),
+    legend=document.getElementById('legend'), msg=document.getElementById('msg'), msgtext=document.getElementById('msgtext');
+playBtn.onclick=function(){ if(rvTimer){stopAnim();} else {playAnim();} };
+
+function showMsg(t){ msgtext.textContent=t; msg.style.display='flex'; }
+function hideMsg(){ msg.style.display='none'; }
+
+function selectBase(k){
+  currentBase=k;
+  if(baseLayer) map.removeLayer(baseLayer);
+  baseLayer=BASES[k].layer; baseLayer.addTo(map);
+  renderPanel();
 }
-function tick(){ idx = (idx+1) % frames.length; showFrame(idx); }
-function play(){ playing=true; document.getElementById('play').textContent='⏸ 暂停';
-  if(timer) clearInterval(timer); timer=setInterval(tick,700); }
-function pause(){ playing=false; document.getElementById('play').textContent='▶ 播放';
-  if(timer){clearInterval(timer);timer=null;} }
-document.getElementById('play').onclick = function(){ playing?pause():play(); };
-
-function fail(msg){
-  document.getElementById('err').style.display='flex';
-  document.getElementById('errtext').textContent = msg;
+function clearOverlay(){
+  stopAnim(); rvLayers.forEach(function(l){try{map.removeLayer(l);}catch(e){}}); rvLayers=[]; rvFrames=[];
+  if(ovLayer){ map.removeLayer(ovLayer); ovLayer=null; }
+}
+function selectOverlay(k){
+  currentOv=k; clearOverlay(); hideMsg();
+  var cfg=OVERLAYS[k];
+  if(cfg.needKey){
+    if(cfg.needKey==='xw' ? !(KEYS.xwid&&KEYS.xwsec) : !KEYS[cfg.needKey]){
+      showMsg('该图源需要在「关于 → 地图图源管理」中填写对应 API Key');
+      renderPanel(); return;
+    }
+  }
+  legend.classList.toggle('hidden', k==='rv_sat');
+  document.getElementById('legendTitle').textContent = k==='rv_sat' ? '红外亮温(云顶)' : '降水量 mm/h';
+  if(cfg.kind==='static'){
+    playBtn.style.display='none'; timeEl.textContent=cfg.name;
+    ovLayer=cfg.layer(); ovLayer.addTo(map);
+  } else {
+    playBtn.style.display='inline-block'; loadRainViewer(cfg.kind2);
+  }
+  renderPanel();
 }
 
-fetch('https://api.rainviewer.com/public/weather-maps.json', {cache:'no-store'})
-  .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-  .then(function(d){
-    var host = d.host || 'https://tilecache.rainviewer.com';
-    var past = (d.radar && d.radar.past) || [];
-    var nowcast = (d.radar && d.radar.nowcast) || [];
-    frames = past.slice(-10).map(function(f){return {time:f.time,path:f.path,future:false};})
-      .concat(nowcast.slice(0,6).map(function(f){return {time:f.time,path:f.path,future:true};}));
-    if(!frames.length){ fail('暂无可用雷达数据，请稍后重试'); return; }
-    frames.forEach(function(f){
-      // color=2 降雨配色；smooth=1；snow=1
-      var url = host + f.path + '/256/{z}/{x}/{y}/2/1_1.png';
-      layers.push(L.tileLayer(url, {opacity:0.75, maxZoom:18}));
-    });
-    idx = frames.length-1; showFrame(idx); play();
-  })
-  .catch(function(e){ fail('雷达数据加载失败：'+e.message+'\n请检查网络后重试'); });
+function stopAnim(){ if(rvTimer){clearInterval(rvTimer);rvTimer=null;} playBtn.textContent='▶'; }
+function playAnim(){ playBtn.textContent='⏸'; if(rvTimer)clearInterval(rvTimer);
+  rvTimer=setInterval(function(){ rvIdx=(rvIdx+1)%rvLayers.length; showRvFrame(); },700); }
+function showRvFrame(){
+  rvLayers.forEach(function(l){try{map.removeLayer(l);}catch(e){}});
+  if(rvLayers[rvIdx]) rvLayers[rvIdx].addTo(map);
+  var f=rvFrames[rvIdx];
+  if(f) timeEl.textContent=(f.future?'预报 ':'实况 ')+new Date(f.time*1000).toLocaleString('zh-CN');
+}
+function loadRainViewer(which){
+  timeEl.textContent='雷达数据加载中…';
+  fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(d){
+      var host=d.host||'https://tilecache.rainviewer.com';
+      var past=[], now=[];
+      if(which==='sat'){ past=(d.satellite&&d.satellite.infrared)||[]; }
+      else { past=(d.radar&&d.radar.past)||[]; now=(d.radar&&d.radar.nowcast)||[]; }
+      var scheme = which==='sat' ? '/256/{z}/{x}/{y}/0/1_0.png' : '/256/{z}/{x}/{y}/2/1_1.png';
+      rvFrames = past.slice(-12).map(function(f){return {time:f.time,path:f.path,future:false};})
+        .concat(now.slice(0,6).map(function(f){return {time:f.time,path:f.path,future:true};}));
+      if(!rvFrames.length){ showMsg('该图源当前暂无可用帧（卫星/临近预报间歇发布），请切换其它叠加层'); playBtn.style.display='none'; return; }
+      rvFrames.forEach(function(f){ rvLayers.push(L.tileLayer(host+f.path+scheme,{opacity:which==='sat'?0.65:0.78,maxZoom:18,attribution:'© RainViewer'})); });
+      rvIdx=rvLayers.length-1; showRvFrame(); playAnim();
+    })
+    .catch(function(e){ showMsg('图源数据加载失败：'+e.message+'，请检查网络'); playBtn.style.display='none'; });
+}
 
-// 接收 App 传入的定位坐标：?lat=&lng=&z=
-(function(){
-  var q = new URLSearchParams(location.search);
-  var lat = parseFloat(q.get('lat')), lng = parseFloat(q.get('lng')), z = parseInt(q.get('z')||'6',10);
-  if(!isNaN(lat) && !isNaN(lng)){ map.setView([lat,lng], z); }
-})();
+function renderPanel(){
+  var bl=document.getElementById('baseList'); bl.innerHTML='';
+  Object.keys(BASES).forEach(function(k){
+    bl.appendChild(optionRow(k, BASES[k].name, k===currentBase, false, function(){selectBase(k);}));
+  });
+  var ol=document.getElementById('ovList'); ol.innerHTML='';
+  Object.keys(OVERLAYS).forEach(function(k){
+    var cfg=OVERLAYS[k]; var locked = cfg.needKey && (cfg.needKey==='xw' ? !(KEYS.xwid&&KEYS.xwsec) : !KEYS[cfg.needKey]);
+    ol.appendChild(optionRow(k, cfg.name+(locked?' 🔒':''), k===currentOv, locked, function(){ if(!locked) selectOverlay(k); else showMsg('请先在「关于 → 地图图源管理」填写该厂商 Key'); }));
+  });
+}
+function optionRow(k,name,sel,lock,onClick){
+  var d=document.createElement('div');
+  d.className='opt'+(sel?' sel':'')+(lock?' lock':'');
+  var dot=document.createElement('div'); dot.className='dot';
+  var t=document.createElement('div'); t.textContent=name;
+  d.appendChild(dot); d.appendChild(t); d.onclick=onClick;
+  return d;
+}
+
+selectBase(currentBase);
+selectOverlay(currentOv);
 </script>
 </body>
 </html>

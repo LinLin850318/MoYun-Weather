@@ -2,11 +2,10 @@ package com.moyun.weather.dlam.data.alert
 
 import android.util.Log
 import com.moyun.weather.dlam.data.model.WeatherAlert
+import com.moyun.weather.dlam.data.net.Http
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -14,16 +13,26 @@ import java.util.Locale
 /**
  * 紧急预警聚合仓库。
  *
- * 已接入：
- *  - 国家 / 省市气象局预警信号（沿用各天气 provider 解析出的 WeatherAlert 列表）。
+ * 已真实接入（联网拉取，失败安全降级，绝不伪造）：
+ *  - 中央气象台 / 国家预警（www.nmc.cn 官方 findAlarm）：
+ *      气象预警信号 + 省级地质灾害、山洪灾害等联合预警。
+ *  - 中国地震台网中心正式目录（经 wolfx 公开镜像 cenc_eqlist，字段源自 CENC）。
+ *  - 各天气 provider 解析出的城市级气象预警 WeatherAlert。
  *
- * 预留（无公开免鉴权 JSON 接口，先做数据模型与展示 UI，联网探测失败即回退示例占位）：
- *  - 四川高新减灾研究所 ICL 地震预警（其商用 SDK / 私有推送，未提供公开拉取接口）
- *  - 中国地震台网正式 / 速报（公开页面，无稳定公开 JSON）
+ * 未接入（无公开免鉴权结构化接口）：
+ *  - 四川高新减灾研究所 ICL 实时地震预警（商用 SDK / 私有推送），仅保留模型与展示位。
+ *  - 应急管理部 / 自然资源部 / 水利部 / 海洋预报台：无统一公开 JSON，相关地质/山洪预警
+ *    已由中央气象台省级联合预警覆盖；海洋/海事预报暂无公开瓦片或 JSON，未接入。
  */
 object AlertRepository {
 
     private const val TAG = "AlertRepository"
+    private const val NMC_BASE = "https://www.nmc.cn"
+    private const val NMC_URL =
+        NMC_BASE + "/rest/findAlarm?pageNo=1&pageSize=40&signaltype=&signallevel=&departmentid="
+    private const val CENC_URL = "https://api.wolfx.jp/cenc_eqlist.json"
+
+    private val LEVELS = listOf("蓝色", "黄色", "橙色", "红色", "白色")
 
     /** 把天气 provider 解析出的气象预警信号转成统一模型 */
     fun fromWeatherAlerts(raw: List<WeatherAlert>): List<EmergencyAlert> =
@@ -41,54 +50,102 @@ object AlertRepository {
             )
         }
 
-    /**
-     * 尝试拉取地震类速报。无公开免鉴权接口时返回空列表，
-     * 由 UI 层展示「预留接入」说明，绝不伪造数据。
-     */
-    suspend fun fetchEarthquake(): List<EmergencyAlert> = withContext(Dispatchers.IO) {
-        val result = mutableListOf<EmergencyAlert>()
-        // 中国地震台网速报：尝试公开 JSON（可能 404 / 限域，失败即返回空）
-        result += tryCeic()
-        // ICL 地震预警：无公开拉取接口，仅保留接入点
-        result
-    }
-
-    private fun tryCeic(): List<EmergencyAlert> {
-        return try {
-            val conn = (URL("https://news.ceic.ac.cn/").openConnection() as HttpURLConnection)
-                .apply { connectTimeout = 4000; readTimeout = 4000; requestMethod = "GET" }
-            val code = conn.responseCode
-            conn.disconnect()
-            // 无稳定公开 JSON 结构，探测可达性仅作为「预留接入点」证据，不解析
-            Log.i(TAG, "CEIC reachable=$code, JSON 未公开，按预留处理")
-            emptyList()
+    /** 中央气象台官方预警：气象 + 省级地质/山洪联合预警 */
+    suspend fun fetchNmc(): List<EmergencyAlert> = withContext(Dispatchers.IO) {
+        try {
+            val body = Http.get(NMC_URL)
+            val root = JSONObject(body)
+            if (root.optInt("code", -1) != 0) return@withContext emptyList()
+            val page = root.optJSONObject("data")?.optJSONObject("page")
+                ?: return@withContext emptyList()
+            val out = LinkedHashMap<String, EmergencyAlert>()
+            page.optJSONArray("list")?.let { arr ->
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { out[it.optString("alertid")] = nmcItem(it) }
+            }
+            // 省级预警含地质灾害、山洪灾害等联合发布产品
+            root.optJSONObject("data")?.optJSONArray("provinceAlarms")?.let { arr ->
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { out[it.optString("alertid")] = nmcItem(it) }
+            }
+            out.values.take(50).toList()
         } catch (e: Exception) {
-            Log.i(TAG, "CEIC 不可达: ${e.message}")
+            Log.w(TAG, "NMC 预警拉取失败: ${e.message}")
             emptyList()
         }
     }
 
-    /** 预留接入说明条目（UI 展示用，标注为「预留」非真实数据） */
+    private fun nmcItem(o: JSONObject): EmergencyAlert {
+        val title = o.optString("title")
+        val level = LEVELS.firstOrNull { title.contains(it) } ?: "预警"
+        val region = title.substringBefore("发布", title).ifBlank { "当地气象台" }
+        val type = Regex("发布(.+?)[蓝黄橙红白]色预警").find(title)?.groupValues?.get(1)
+            ?: "气象预警"
+        val time = o.optString("issuetime").replace("/", "-")
+        val rel = o.optString("url")
+        return EmergencyAlert(
+            id = "nmc-${o.optString("alertid")}",
+            source = EmergencyAlert.Source.NMC,
+            title = title,
+            level = level,
+            type = type,
+            content = title,
+            region = region,
+            publishTime = time,
+            expireTime = "以官方解除为准",
+            detailUrl = if (rel.isNotBlank()) NMC_BASE + rel else null,
+            iconUrl = o.optString("pic").ifBlank { null }
+        )
+    }
+
+    /** 地震速报：CENC 正式目录（wolfx 公开镜像） */
+    suspend fun fetchEarthquake(): List<EmergencyAlert> = withContext(Dispatchers.IO) {
+        try {
+            val body = Http.get(CENC_URL)
+            val obj = JSONObject(body)
+            val keys = obj.keys().asSequence().filter { it.startsWith("No") }.toList()
+            keys.mapNotNull { k ->
+                val o = obj.optJSONObject(k) ?: return@mapNotNull null
+                val loc = o.optString("location").ifBlank { o.optString("placeName") }
+                val mag = o.optString("magnitude").toDoubleOrNull() ?: return@mapNotNull null
+                EmergencyAlert(
+                    id = "cenc-${o.optString("EventID", k)}",
+                    source = EmergencyAlert.Source.CEA,
+                    title = "%s 发生 M%s 地震".format(loc, o.optString("magnitude")),
+                    level = "M" + o.optString("magnitude"),
+                    type = "地震速报",
+                    content = "据中国地震台网正式目录：%s，%s（%.2f, %.2f）发生 %s 级地震，"
+                        .format(o.optString("time"), loc,
+                            o.optString("latitude").toDoubleOrNull() ?: 0.0,
+                            o.optString("longitude").toDoubleOrNull() ?: 0.0,
+                            o.optString("magnitude")) +
+                        "震源深度 %s 千米，最大烈度 %s 度。".format(
+                            o.optString("depth"), o.optString("intensity")),
+                    region = loc,
+                    publishTime = o.optString("time"),
+                    expireTime = "—",
+                    latitude = o.optString("latitude").toDoubleOrNull(),
+                    longitude = o.optString("longitude").toDoubleOrNull(),
+                    magnitude = mag,
+                    depthKm = o.optString("depth").toDoubleOrNull(),
+                    detailUrl = "https://www.ceic.ac.cn/"
+                )
+            }.take(20)
+        } catch (e: Exception) {
+            Log.w(TAG, "CENC 地震目录拉取失败: ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** 暂未接入数据源的说明（明确标注，非真实数据） */
     fun reservedPlaceholders(): List<EmergencyAlert> = listOf(
         EmergencyAlert(
             id = "res-icl",
             source = EmergencyAlert.Source.ICL,
-            title = "四川高新减灾所 · 地震预警（预留接入）",
+            title = "四川高新减灾所 · 实时地震预警（暂未接入）",
             level = "预留",
             type = "地震预警",
-            content = "该数据源需商用 SDK / 私有推送通道，墨云已完成数据模型与展示 UI，待接入鉴权后自动填充真实速报。",
+            content = "秒级实时地震预警需商用 SDK / 私有推送通道，墨云已完成数据模型与上岛展示 UI，" +
+                "待取得授权后自动启用。当前地震信息来自中国地震台网正式目录（数分钟级）。",
             region = "全国 / 四川为主",
-            publishTime = "—",
-            expireTime = "—"
-        ),
-        EmergencyAlert(
-            id = "res-cea",
-            source = EmergencyAlert.Source.CEA,
-            title = "中国地震台网 · 正式 / 速报（预留接入）",
-            level = "预留",
-            type = "地震速报",
-            content = "中国地震台网公开页面暂无稳定免鉴权 JSON 接口，已预留列表 / 详情 / 上岛推送通道，接入后自动启用。",
-            region = "全国",
             publishTime = "—",
             expireTime = "—"
         )

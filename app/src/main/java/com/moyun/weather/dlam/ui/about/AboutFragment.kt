@@ -29,6 +29,7 @@ import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.lab.ComposeLabActivity
 import com.moyun.weather.dlam.ui.log.LogViewerActivity
 import com.moyun.weather.dlam.ui.source.DataSourceDialog
+import com.moyun.weather.dlam.ui.source.MapSourceDialog
 import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.util.AppLogger
@@ -151,6 +152,11 @@ class AboutFragment : Fragment() {
                 (activity as? MainActivity)?.refreshWeather()
                 content.post { build(content) }
             }
+        })
+        svcCard.addView(UiKit.divider(p))
+        svcCard.addView(UiKit.actionRow(p, "地图图源管理", "底图 / 雷达 / 卫星云图 / Key") {
+            AppLogger.logUserAction("关于页", "打开地图图源管理")
+            MapSourceDialog.show(requireContext())
         })
         svcCard.addView(UiKit.divider(p))
         svcCard.addView(UiKit.actionRow(p, "权限管理", "定位、通知权限") {
