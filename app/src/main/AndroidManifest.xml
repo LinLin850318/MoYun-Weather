@@ -41,6 +41,19 @@
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
+        <activity
+            android:name=".ui.lab.ComposeLabActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <!-- 更新日志：供 AppShore 等第三方应用识别读取 -->
+        <meta-data
+            android:name="changelog"
+            android:resource="@raw/changelog" />
+        <meta-data
+            android:name="CHANGELOG"
+            android:value="assets/changelog.md" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

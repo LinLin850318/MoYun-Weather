@@ -1,11 +1,12 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.moyun.weather.dlam"
-    compileSdk = 34
+    compileSdk = 36
 
     signingConfigs {
         create("release") {
@@ -19,9 +20,9 @@ android {
     defaultConfig {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 4
-        versionName = "1.0.3"
+        targetSdk = 35
+        versionCode = 5
+        versionName = "1.0.4"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -44,12 +45,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        compose = true
     }
     testOptions {
         unitTests {
@@ -58,30 +57,77 @@ android {
     }
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/{AL20.0,LGPL2.1}"
         }
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
+    // ---- AndroidX 基础 ----
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
-    implementation("androidx.fragment:fragment-ktx:1.8.2")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.4")
+    implementation("androidx.fragment:fragment-ktx:1.8.6")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.preference:preference-ktx:1.2.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // ---- Material Components for Android ----
+    implementation("com.google.android.material:material:1.13.0")
+
+    // ---- Jetpack Compose（androidx） ----
+    val composeBom = platform("androidx.compose:compose-bom:2025.12.00")
+    implementation(composeBom)
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // ---- ACRA 崩溃报告 ----
+    implementation("ch.acra:acra-core:5.13.1")
+
+    // ---- XXPermissions 权限请求框架 ----
+    implementation("com.github.getActivity:XXPermissions:28.3")
+
+    // ---- AndroidUtilCode 工具集合 ----
+    implementation("com.blankj:utilcode:1.30.7")
+
+    // ---- LitePal 数据库 ORM ----
+    implementation("org.litepal.guolindev:core:3.2.3")
+    implementation("com.google.code.gson:gson:2.11.0")
+
+    // ---- MMKV 高性能键值存储 ----
+    implementation("com.tencent:mmkv:2.4.2")
+
+    // ---- Net 协程网络框架（基于 OkHttp） ----
+    implementation("com.github.liangjingkanji:Net:3.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
+    // ---- Kyant0 Shapes 连续曲率形状 ----
+    implementation("io.github.kyant0:shapes:1.2.0")
+
+    // ---- Kyant0 AndroidLiquidGlass 液态玻璃 ----
+    implementation("io.github.kyant0:backdrop:1.0.6")
+
+    // ---- MaterialKolor 动态 Material 取色 ----
+    implementation("com.materialkolor:material-kolor:4.1.1")
+
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.12.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
-    testImplementation("androidx.fragment:fragment-testing:1.8.2")
+    testImplementation("androidx.fragment:fragment-testing:1.8.6")
 }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {

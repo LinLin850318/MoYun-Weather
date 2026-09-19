@@ -1,16 +1,22 @@
 package com.moyun.weather.dlam.data
 
 import android.content.Context
+import com.blankj.utilcode.util.NetworkUtils
+import com.google.gson.Gson
 import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.data.db.WeatherCacheStore
 import com.moyun.weather.dlam.data.model.GeoPoint
 import com.moyun.weather.dlam.data.model.WeatherData
 import com.moyun.weather.dlam.data.provider.Credentials
 import com.moyun.weather.dlam.data.provider.ProviderFactory
 import com.moyun.weather.dlam.location.LocationHelper
+import com.moyun.weather.dlam.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 object WeatherRepository {
+
+    private val gson = Gson()
 
     suspend fun load(context: Context): WeatherData = withContext(Dispatchers.IO) {
         val prefs = MoyunApp.prefs
@@ -38,9 +44,30 @@ object WeatherRepository {
             throw IllegalStateException("请先填写 ${provider.displayName} 的 API Key")
         }
 
-        val data = provider.fetch(geo, prefs.featureFlags(), cred)
+        // 无网络时直接尝试 LitePal 离线缓存，避免无意义等待连接超时
+        if (!NetworkUtils.isAvailable()) {
+            val offline = WeatherCacheStore.latest()
+            if (!offline?.payload.isNullOrBlank()) {
+                AppLogger.logDataLoad("无网络，恢复 LitePal 离线缓存")
+                return@withContext gson.fromJson(offline.payload, WeatherData::class.java)
+            }
+            throw IllegalStateException("当前无网络连接，且暂无可用的离线缓存")
+        }
 
-        // 缓存
+        val data = try {
+            provider.fetch(geo, prefs.featureFlags(), cred).also { fresh ->
+                // 成功拉取：写入 LitePal 离线缓存
+                WeatherCacheStore.save(fresh.city.ifBlank { geo.city }, providerId, gson.toJson(fresh))
+            }
+        } catch (e: Exception) {
+            // 网络异常：尝试恢复 LitePal 中最近一次缓存
+            val cached = WeatherCacheStore.latest()
+            if (cached?.payload.isNullOrBlank()) throw e
+            AppLogger.logDataLoad("LitePal 离线缓存恢复")
+            gson.fromJson(cached.payload, WeatherData::class.java)
+        }
+
+        // 偏好缓存
         prefs.lastLat = geo.lat.toFloat()
         prefs.lastLng = geo.lng.toFloat()
         if (data.city.isNotBlank()) prefs.lastCity = data.city

@@ -1,17 +1,14 @@
 package com.moyun.weather.dlam.data.net
 
+import com.drake.net.NetConfig
 import com.moyun.weather.dlam.util.AppLogger
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 object Http {
 
-    val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(18, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
-        .build()
+    // 复用 Net 框架初始化时统一配置的 OkHttpClient
+    val client: OkHttpClient get() = NetConfig.okHttpClient
 
     fun get(url: String, headers: Map<String, String> = emptyMap()): String {
         val start = System.currentTimeMillis()
