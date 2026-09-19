@@ -78,6 +78,8 @@ class MoyunApp : Application() {
             }
             // 专属「上岛」高优先级渠道：地震/红色预警等高紧急度事件走这里，
             // 允许全屏意图（setFullScreenIntent）直接在锁屏唤起详情。
+            // 渠道参数对齐 ColorOS 天气反编译：IMPORTANCE_HIGH(4) + VISIBILITY_PUBLIC(1)
+            // + enableVibration(true)（其 PushChannelManager.createPushChannel 同款）。
             val island = NotificationChannel(
                 CHANNEL_ALERT_ISLAND,
                 "紧急上岛",
@@ -85,6 +87,7 @@ class MoyunApp : Application() {
             ).apply {
                 description = "紧急天气 / 地震预警，横幅 + 锁屏 + 全屏意图（上岛）"
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                enableVibration(true)
                 setBypassDnd(true)
                 setShowBadge(true)
             }

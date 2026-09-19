@@ -1,6 +1,17 @@
 墨云天气 MoYun Weather · 更新日志
 
 ========================================
+v1.0.8   2026-09-19
+========================================
+【变更】
+· 逆向对齐 ColorOS 天气预警通知真实实现（PushChannelManager/WarnReminder）：
+  渠道 IMPORTANCE_HIGH + 锁屏 PUBLIC + 振动；setCategory("msg")、标题="城市 预警标题"、
+  24h 自动移除、BigTextStyle；PendingIntent flag=201326592；叠加等级着色与全屏意图
+· 诚实标注：ColorOS 流体云由系统在高优先级 heads-up 时自动呈现；其发给
+  com.coloros.remoteguardservice 的私有广播需系统签名，第三方无法发送，不移植
+· 版本号升至 1.0.8（versionCode = 9）
+
+========================================
 v1.0.7   2026-09-19
 ========================================
 【新增】
