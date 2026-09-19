@@ -72,6 +72,11 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_SUMMARY, "") ?: ""
         set(v) { kv.encode(KEY_SUMMARY, v) }
 
+    /** 「上岛」开关：高重要性预警通知以 Heads-up 横幅 / 锁屏 / 全屏意图方式弹出 */
+    var islandEnabled: Boolean
+        get() = kv.decodeBool(KEY_ISLAND, true)
+        set(v) { kv.encode(KEY_ISLAND, v) }
+
     fun featureFlags(): FeatureFlags = FeatureFlags(
         realtime = kv.decodeBool("feat_realtime", true),
         hourly = kv.decodeBool("feat_hourly", true),
@@ -110,6 +115,7 @@ class PrefsManager(context: Context) {
         private const val KEY_LNG = "last_lng"
         private const val KEY_LAST_CITY = "last_city"
         private const val KEY_SUMMARY = "last_summary"
+        private const val KEY_ISLAND = "island_enabled"
 
         /** 功能页开关的 key 与默认值 */
         val FEATURE_KEYS = listOf(

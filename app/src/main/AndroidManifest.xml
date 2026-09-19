@@ -46,6 +46,18 @@
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
+        <activity
+            android:name=".ui.alert.AlertListActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
+            android:name=".ui.alert.AlertDetailActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
         <!-- 更新日志：供 AppShore 等第三方应用识别读取 -->
         <meta-data
             android:name="changelog"

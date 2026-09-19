@@ -69,14 +69,33 @@ class MoyunApp : Application() {
                 CHANNEL_ALERT,
                 "气象预警",
                 NotificationManager.IMPORTANCE_HIGH
-            ).apply { description = "极端天气与气象灾害预警" }
-            nm.createNotificationChannels(listOf(ch, alert))
+            ).apply {
+                description = "极端天气与气象灾害预警（横幅 heads-up）"
+                // 锁屏可见 + 横幅弹出，对应「上岛」能力
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
+                setShowBadge(true)
+            }
+            // 专属「上岛」高优先级渠道：地震/红色预警等高紧急度事件走这里，
+            // 允许全屏意图（setFullScreenIntent）直接在锁屏唤起详情。
+            val island = NotificationChannel(
+                CHANNEL_ALERT_ISLAND,
+                "紧急上岛",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "紧急天气 / 地震预警，横幅 + 锁屏 + 全屏意图（上岛）"
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
+                setShowBadge(true)
+            }
+            nm.createNotificationChannels(listOf(ch, alert, island))
         }
     }
 
     companion object {
         const val CHANNEL_WEATHER = "moyun_weather"
         const val CHANNEL_ALERT = "moyun_alert"
+        const val CHANNEL_ALERT_ISLAND = "moyun_alert_island"
 
         lateinit var instance: MoyunApp
             private set
