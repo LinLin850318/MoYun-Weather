@@ -1,5 +1,7 @@
 package com.moyun.weather.dlam.ui.about
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -14,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.blankj.utilcode.util.AppUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.moyun.weather.dlam.BuildConfig
@@ -21,6 +24,7 @@ import com.moyun.weather.dlam.MainActivity
 import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.PrefsManager
+import com.moyun.weather.dlam.data.UpdateChecker
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.lab.ComposeLabActivity
 import com.moyun.weather.dlam.ui.log.LogViewerActivity
@@ -28,6 +32,7 @@ import com.moyun.weather.dlam.ui.source.DataSourceDialog
 import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.util.AppLogger
+import kotlinx.coroutines.launch
 
 class AboutFragment : Fragment() {
 
@@ -109,10 +114,34 @@ class AboutFragment : Fragment() {
         })
         content.addView(changelogCard)
 
+        // ---- 下载渠道 ----
+        val dlCard = UiKit.card(p)
+        dlCard.addView(badgeTitle(p, R.drawable.ic_bd_cloud, "下载渠道"))
+        dlCard.addView(UiKit.divider(p))
+        UpdateChecker.LOCAL_DOWNLOAD_LINKS.forEach { link ->
+            val subtitle = link.password?.let { "提取码: $it" } ?: "点击直接下载"
+            dlCard.addView(badgeRow(p, R.drawable.ic_bd_cloud, link.label, subtitle) {
+                AppLogger.logUserAction("关于页", "打开下载渠道: ${link.label}")
+                // 复制提取码到剪贴板
+                link.password?.let { pwd ->
+                    val cb = requireContext()
+                        .getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cb.setPrimaryClip(ClipData.newPlainText("提取码", pwd))
+                }
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                } catch (_: Exception) { }
+            })
+            dlCard.addView(UiKit.divider(p))
+        }
+        // 去掉最后一个分隔线
+        if (dlCard.childCount > 0) dlCard.removeViewAt(dlCard.childCount - 1)
+        content.addView(dlCard)
+
         // ---- 更新 / 日志 / 许可 ----
         val moreCard = UiKit.card(p)
-        moreCard.addView(badgeRow(p, R.drawable.ic_bd_history, "更新与声明") {
-            showUpdateDialog()
+        moreCard.addView(badgeRow(p, R.drawable.ic_bd_history, "检查更新") {
+            checkUpdate()
         })
         moreCard.addView(UiKit.divider(p))
         moreCard.addView(badgeRow(p, R.drawable.ic_bd_log, "运行日志") {
@@ -241,6 +270,37 @@ class AboutFragment : Fragment() {
         return row
     }
 
+    /** 带头像徽章和副标题的可点击行 */
+    private fun badgeRow(
+        p: Palette, iconRes: Int, title: String, subtitle: String, onClick: () -> Unit
+    ): LinearLayout {
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            setPadding(UiKit.dp(2f), UiKit.dp(13f), UiKit.dp(2f), UiKit.dp(13f))
+            setOnClickListener { onClick() }
+        }
+        row.addView(ImageBadge(iconRes, sizeDp = 38f, iconDp = 19f))
+        val textCol = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(11f), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        textCol.addView(UiKit.tv(title, 15f, p.textColor))
+        textCol.addView(UiKit.tv(subtitle, 12f, p.subTextColor).apply {
+            setPadding(0, UiKit.dp(2f), 0, 0)
+        })
+        row.addView(textCol)
+        row.addView(ImageView(requireContext()).apply {
+            setImageResource(R.drawable.ic_chevron)
+            setColorFilter(p.subTextColor)
+            layoutParams = LinearLayout.LayoutParams(UiKit.dp(20f), UiKit.dp(20f))
+        })
+        return row
+    }
+
     /** LLPower 浅蓝圆形徽章 */
     private fun ImageBadge(iconRes: Int, sizeDp: Float = 34f, iconDp: Float = 18f): View {
         val size = UiKit.dp(sizeDp)
@@ -336,20 +396,96 @@ class AboutFragment : Fragment() {
             .show()
     }
 
-    private fun showUpdateDialog() {
-        AppLogger.logUserAction("关于页", "查看更新与声明")
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("更新与声明")
-            .setMessage(
-                "当前版本：v${BuildConfig.VERSION_NAME}\n" +
-                    "状态：已是最新版本\n\n" +
-                    "墨云天气 MoYun Weather 为免费天气客户端，" +
-                    "天气数据来自用户自行配置的服务提供商（彩云/和风/墨迹/" +
-                    "中国气象局/自定义服务），数据版权归原服务商所有。\n\n" +
-                    "UI 风格参考 OPPO 天气、实况通知及 BiliPai。"
-            )
-            .setPositiveButton("确定", null)
+    private fun checkUpdate() {
+        AppLogger.logUserAction("关于页", "检查更新")
+        val loading = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("检查更新")
+            .setMessage("正在检查更新，请稍候...")
+            .setCancelable(false)
             .show()
+
+        lifecycleScope.launch {
+            val result = UpdateChecker.check()
+            loading.dismiss()
+
+            if (result.error != null) {
+                // 网络失败
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("检查更新")
+                    .setMessage(
+                        "检查更新失败：${result.error}\n\n" +
+                            "当前版本：v${BuildConfig.VERSION_NAME}\n" +
+                            "请稍后重试，或在「下载渠道」中手动获取最新版本。"
+                    )
+                    .setPositiveButton("确定", null)
+                    .show()
+                return@launch
+            }
+
+            val config = result.config
+            if (result.hasUpdate && config != null) {
+                // 有新版本
+                val sb = StringBuilder()
+                sb.append("发现新版本：v${config.versionName}\n")
+                sb.append("当前版本：v${BuildConfig.VERSION_NAME}\n\n")
+                sb.append(config.describe.ifBlank { config.changelog })
+                sb.append("\n\n下载渠道：\n")
+                config.downloadLinks.forEach { link ->
+                    sb.append("• ${link.label}")
+                    link.password?.let { sb.append("（提取码: $it）") }
+                    sb.append("\n")
+                }
+                // 公告
+                if (result.announcements.isNotEmpty()) {
+                    sb.append("\n📢 公告：\n")
+                    result.announcements.forEach { ann ->
+                        sb.append("• ${ann.title}：${ann.content}\n")
+                    }
+                }
+
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("发现新版本")
+                    .setMessage(sb.toString())
+                    .setPositiveButton("前往下载") { _, _ ->
+                        // 打开第一个下载链接
+                        val firstLink = config.downloadLinks.firstOrNull()
+                        firstLink?.let { link ->
+                            link.password?.let { pwd ->
+                                val cb = requireContext()
+                                    .getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cb.setPrimaryClip(ClipData.newPlainText("提取码", pwd))
+                            }
+                            try {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                            } catch (_: Exception) { }
+                        }
+                    }
+                    .setNegativeButton("稍后", null)
+                    .show()
+            } else {
+                // 已是最新
+                val sb = StringBuilder()
+                sb.append("当前版本：v${BuildConfig.VERSION_NAME}\n")
+                sb.append("状态：已是最新版本\n\n")
+                sb.append("墨云天气 MoYun Weather 为免费天气客户端，")
+                sb.append("天气数据来自用户自行配置的服务提供商，")
+                sb.append("数据版权归原服务商所有。\n\n")
+                sb.append("UI 风格参考 OPPO 天气、实况通知及 BiliPai。")
+                // 公告
+                if (result.announcements.isNotEmpty()) {
+                    sb.append("\n📢 公告：\n")
+                    result.announcements.forEach { ann ->
+                        sb.append("• ${ann.title}：${ann.content}\n")
+                    }
+                }
+
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("检查更新")
+                    .setMessage(sb.toString())
+                    .setPositiveButton("确定", null)
+                    .show()
+            }
+        }
     }
 
     private fun showOssDialog() {
