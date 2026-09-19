@@ -7,6 +7,23 @@
 
 ---
 
+## [1.0.8] - 2026-09-19
+
+### 变更（逆向对齐 ColorOS 天气预警通知真实实现）
+
+- **真正逆向移植 ColorOS 天气（com.coloros.weather2）预警通知**：反编译 `PushChannelManager` / `WarnReminder` / `NotificationUtils`，逐条对齐真实配置：
+  - 渠道 importance=4（IMPORTANCE_HIGH）、`setLockscreenVisibility(1)`=PUBLIC、`enableVibration(true)`；
+  - 通知 `setCategory("msg")`、标题="城市 预警标题"、`setAutoCancel(true)`、`setTimeoutAfter(86400000)`（24h）、`BigTextStyle`；
+  - `PendingIntent` flag=201326592（IMMUTABLE|UPDATE_CURRENT）；
+  - 我们额外叠加按预警等级着色（蓝/黄/橙/红）与锁屏 `setFullScreenIntent`。
+- **诚实标注不可移植部分**：ColorOS 的「流体云/胶囊」由系统在高优先级 heads-up 通知到达时自动呈现；其额外发给系统的 `com.coloros.remoteguardservice` 私有广播（action `rgs.intent.aciton.WEATHER_WARNING_NOTIFY`，extras `city_code`/`city_name`/`warning_msg`）需系统签名，第三方应用无法发送，故不移植，代码注释已写明。
+
+### 变更
+
+- 版本号升至 **1.0.8**（versionCode = 9）
+
+---
+
 ## [1.0.7] - 2026-09-19
 
 ### 新增

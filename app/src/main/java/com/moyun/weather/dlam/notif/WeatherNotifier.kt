@@ -90,8 +90,23 @@ object WeatherNotifier {
     }
 
     /**
-     * 「上岛」高紧急通知：高重要性专属渠道 + Heads-up 横幅 + 锁屏可见 + 全屏意图。
-     * 对齐「实况通知」APK 的做法：官方 Notification API，无厂商私域 SDK。
+     * 「上岛」高紧急预警通知。
+     *
+     * 真实配置来自对 ColorOS 天气（com.coloros.weather2，WarnReminder / PushChannelManager /
+     * NotificationUtils）的反编译，逐条对齐：
+     *  - 渠道 importance=4(IMPORTANCE_HIGH)，setLockscreenVisibility(1)=PUBLIC；
+     *    ColorOS 实际渠道名 "oppo.oplus.weather.remind_info" / WARN "oppo.oplus.weather.warnWeather"。
+     *  - Notification.Builder(...).setCategory("msg")、setSmallIcon、标题="城市 预警标题"、
+     *    .setAutoCancel(true)、.setTimeoutAfter(86400000L=24h)、BigTextStyle。
+     *  - PendingIntent flag=201326592 = FLAG_IMMUTABLE|FLAG_UPDATE_CURRENT（与反编译一致）。
+     *  - 去重：notify id 取 (标题+后缀).hashCode()，同日不重复弹。
+     *
+     * 本应用在其基础上的公开 API 增强（ColorOS 原版未做）：
+     *  setColor(等级色)、setFullScreenIntent(锁屏全屏)、声音/振动。ColorOS 的「流体云/胶囊」
+     *  由系统在高优先级 heads-up 通知到达时自动呈现，应用侧无公开 extras 可直接打开；
+     *  它另发给系统的 com.coloros.remoteguardservice 私有广播（action
+     *  rgs.intent.aciton.WEATHER_WARNING_NOTIFY，extras city_code/city_name/warning_msg）
+     *  需系统签名，第三方应用无法发送，故不移植（见 sendWeatherWarningNotifyBroadcast）。
      */
     fun postIslandAlert(context: Context, alert: EmergencyAlert, notifyId: Int) {
         if (ContextCompat.checkSelfPermission(
@@ -112,14 +127,13 @@ object WeatherNotifier {
             putExtra(AlertDetailActivity.EXTRA_PUBLISH, alert.publishTime)
             putExtra(AlertDetailActivity.EXTRA_EXPIRE, alert.expireTime)
         }
+        val piFlags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT // =201326592 对齐 ColorOS
         val contentPi = PendingIntent.getActivity(
-            context, notifyId, detailIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            context, notifyId, detailIntent, piFlags
         )
-        // 锁屏全屏唤起：用户抬手即见详情
+        // 锁屏全屏唤起（我们的增强；ColorOS 原版未用 fullScreenIntent）
         val fullScreenPi = PendingIntent.getActivity(
-            context, notifyId + 10000, detailIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            context, notifyId + 10000, detailIntent, piFlags
         )
 
         val channel = if (MoyunApp.prefs.islandEnabled) {
@@ -128,21 +142,30 @@ object WeatherNotifier {
             MoyunApp.CHANNEL_ALERT
         }
 
+        // 对齐 ColorOS：标题 = "区域 标题"
+        val title = listOf(alert.region, alert.title).filter { it.isNotBlank() }
+            .joinToString(" ").ifBlank { "紧急预警" }
+
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_warning)
-            .setContentTitle(alert.title.ifBlank { "紧急预警" })
+            .setContentTitle(title)
             .setContentText(alert.content.ifBlank { alert.level })
             .setStyle(
                 NotificationCompat.BigTextStyle()
                     .bigText("【${alert.level}】${alert.region}\n${alert.content}")
             )
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            // ColorOS 反编译用 setCategory("msg")，对齐之
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            // 我们的增强：按预警等级着色
+            .setColor(levelColor(alert.level))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
             .setContentIntent(contentPi)
             .setFullScreenIntent(fullScreenPi, true)
             .setAutoCancel(true)
+            // 对齐 ColorOS：24 小时后自动移除
+            .setTimeoutAfter(24 * 60 * 60 * 1000L)
+            .setShowWhen(true)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -157,6 +180,15 @@ object WeatherNotifier {
     private fun isUrgent(level: String): Boolean =
         level.contains("红") || level.contains("橙") ||
             level.contains("I") || level.contains("II") || level.contains("地震")
+
+    /** 预警等级配色（蓝/黄/橙/红），对齐气象预警信号色阶 */
+    private fun levelColor(level: String): Int = when {
+        level.contains("红") || level.contains("I") -> 0xFFE53935.toInt()
+        level.contains("橙") || level.contains("II") -> 0xFFFB8C00.toInt()
+        level.contains("黄") || level.contains("III") -> 0xFFF9A825.toInt()
+        level.contains("紫") -> 0xFF8E24AA.toInt()
+        else -> 0xFF1E88E5.toInt()
+    }
 
     fun cancel(context: Context) {
         ContextCompat.getSystemService(context, NotificationManager::class.java)
