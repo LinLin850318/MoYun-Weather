@@ -91,14 +91,14 @@
 
 ## 下载安装
 
-- **Release 页面**：[Gitee Releases](https://gitee.com/DLAM/moyun-weather/releases)
+- **Release 页面**：[Gitee Releases](https://gitee.com/Xie-2010/MoYun-Weather/releases)
 - APK 使用证书 `MoYun By DLAM` 签名，请认准官方发布渠道。
 
 ## 自行构建
 
 ```bash
 # 克隆项目
-git clone https://gitee.com/DLAM/moyun-weather.git
+git clone https://gitee.com/Xie-2010/MoYun-Weather.git
 cd moyun-weather
 
 # 使用 Gradle 构建 Release（需 JDK 17、Android SDK，compileSdk 35）

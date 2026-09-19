@@ -81,8 +81,8 @@
 - 首次启动引导：权限申请与数据源配置
 - 通知栏天气提醒与气象预警
 
-[1.0.4]: https://gitee.com/DLAM/moyun-weather/releases/tag/v1.0.4
-[1.0.3]: https://gitee.com/DLAM/moyun-weather/releases/tag/v1.0.3
-[1.0.2]: https://gitee.com/DLAM/moyun-weather/releases/tag/v1.0.2
-[1.0.1]: https://gitee.com/DLAM/moyun-weather/releases/tag/v1.0.1
-[1.0.0]: https://gitee.com/DLAM/moyun-weather/releases/tag/v1.0.0
+[1.0.4]: https://gitee.com/Xie-2010/MoYun-Weather/releases/tag/v1.0.4
+[1.0.3]: https://gitee.com/Xie-2010/MoYun-Weather/releases/tag/v1.0.3
+[1.0.2]: https://gitee.com/Xie-2010/MoYun-Weather/releases/tag/v1.0.2
+[1.0.1]: https://gitee.com/Xie-2010/MoYun-Weather/releases/tag/v1.0.1
+[1.0.0]: https://gitee.com/Xie-2010/MoYun-Weather/releases/tag/v1.0.0
