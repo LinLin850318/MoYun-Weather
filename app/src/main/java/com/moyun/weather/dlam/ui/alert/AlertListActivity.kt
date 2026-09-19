@@ -65,11 +65,10 @@ class AlertListActivity : AppCompatActivity() {
         setContentView(ScrollView(this).apply { addView(root) })
 
         lifecycleScope.launch {
-            val alerts = buildList {
-                addAll(AlertRepository.reservedPlaceholders())
-                addAll(AlertRepository.fetchEarthquake())
-            }
-            render(listContainer, alerts)
+            // 中央气象台官方预警（含地质/山洪联合预警）+ CENC 地震目录 + 未接入说明
+            val nmc = AlertRepository.fetchNmc()
+            val eq = AlertRepository.fetchEarthquake()
+            render(listContainer, nmc + eq + AlertRepository.reservedPlaceholders())
         }
     }
 
@@ -77,7 +76,7 @@ class AlertListActivity : AppCompatActivity() {
         container.removeAllViews()
         if (alerts.isEmpty()) {
             container.addView(UiKit.tv(
-                "暂无地震速报。气象预警将在天气刷新后自动出现在下方。",
+                "暂无官方预警与地震速报，请检查网络后下拉重进。",
                 13f, ThemeController.current().subTextColor, gravity = Gravity.CENTER).apply {
                 setPadding(0, UiKit.dp(16f), 0, 0)
             })
@@ -137,6 +136,7 @@ class AlertListActivity : AppCompatActivity() {
             putExtra(AlertDetailActivity.EXTRA_REGION, a.region)
             putExtra(AlertDetailActivity.EXTRA_PUBLISH, a.publishTime)
             putExtra(AlertDetailActivity.EXTRA_EXPIRE, a.expireTime)
+            putExtra(AlertDetailActivity.EXTRA_URL, a.detailUrl)
         }
         startActivity(i)
     }

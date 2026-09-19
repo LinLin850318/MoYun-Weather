@@ -25,6 +25,7 @@ class AlertDetailActivity : AppCompatActivity() {
         const val EXTRA_REGION = "region"
         const val EXTRA_PUBLISH = "publish"
         const val EXTRA_EXPIRE = "expire"
+        const val EXTRA_URL = "detail_url"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,6 +40,7 @@ class AlertDetailActivity : AppCompatActivity() {
         val region = intent.getStringExtra(EXTRA_REGION).orEmpty()
         val publish = intent.getStringExtra(EXTRA_PUBLISH).orEmpty()
         val expire = intent.getStringExtra(EXTRA_EXPIRE).orEmpty()
+        val detailUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -82,6 +84,21 @@ class AlertDetailActivity : AppCompatActivity() {
             setPadding(0, UiKit.dp(8f), 0, 0)
         })
         root.addView(bodyCard)
+
+        if (detailUrl.isNotBlank()) {
+            val linkCard = UiKit.card(p)
+            linkCard.addView(UiKit.tv("查看官方原文", 15f, p.accentColor, bold = true).apply {
+                setOnClickListener {
+                    runCatching {
+                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(detailUrl))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }
+                setPadding(UiKit.dp(2f), UiKit.dp(8f), UiKit.dp(2f), UiKit.dp(8f))
+            })
+            root.addView(linkCard)
+        }
 
         // 上岛 / 厂商引导
         val islandCard = UiKit.card(p)
