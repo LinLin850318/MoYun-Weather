@@ -1,0 +1,163 @@
+package com.moyun.weather.dlam.ui.alert
+
+import android.content.Intent
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.R
+import com.moyun.weather.dlam.data.alert.AlertRepository
+import com.moyun.weather.dlam.data.alert.EmergencyAlert
+import com.moyun.weather.dlam.notif.AlertVendorHelper
+import com.moyun.weather.dlam.notif.WeatherNotifier
+import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.ThemeController
+import kotlinx.coroutines.launch
+
+/** 紧急预警列表页：气象预警信号 + 地震速报（含预留接入说明）+ 上岛开关 */
+class AlertListActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val p = ThemeController.current()
+        ThemeController.applySystemBars(this, p)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ThemeController.background(p)
+            setPadding(UiKit.dp(16f), UiKit.dp(28f), UiKit.dp(16f), UiKit.dp(20f))
+        }
+
+        root.addView(UiKit.tv("紧急天气预警", 22f, p.textColor, bold = true))
+        root.addView(UiKit.tv("气象预警信号 · 地震速报 · 上岛推送", 12f, p.subTextColor).apply {
+            setPadding(0, UiKit.dp(3f), 0, UiKit.dp(14f))
+        })
+
+        // —— 上岛设置卡片 ——
+        val islandCard = UiKit.card(p)
+        islandCard.addView(UiKit.switchRow(
+            p,
+            title = "通知上岛",
+            subtitle = "紧急预警以横幅 heads-up / 锁屏 / 全屏意图弹出（" +
+                AlertVendorHelper.detect().displayName + "）",
+            checked = MoyunApp.prefs.islandEnabled
+        ) { on ->
+            MoyunApp.prefs.islandEnabled = on
+        })
+        islandCard.addView(UiKit.divider(p))
+        islandCard.addView(UiKit.tv(AlertVendorHelper.guideText(), 12f, p.subTextColor).apply {
+            setLineSpacing(UiKit.dp(2f).toFloat(), 1f)
+            setPadding(UiKit.dp(2f), UiKit.dp(8f), UiKit.dp(2f), UiKit.dp(6f))
+        })
+        islandCard.addView(UiKit.actionRow(p, "前往系统通知设置", "开启悬浮/横幅/锁屏通知") {
+            AlertVendorHelper.openNotificationSettings(this)
+        })
+        root.addView(islandCard)
+
+        val listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(listContainer)
+
+        setContentView(ScrollView(this).apply { addView(root) })
+
+        lifecycleScope.launch {
+            val alerts = buildList {
+                addAll(AlertRepository.reservedPlaceholders())
+                addAll(AlertRepository.fetchEarthquake())
+            }
+            render(listContainer, alerts)
+        }
+    }
+
+    private fun render(container: LinearLayout, alerts: List<EmergencyAlert>) {
+        container.removeAllViews()
+        if (alerts.isEmpty()) {
+            container.addView(UiKit.tv(
+                "暂无地震速报。气象预警将在天气刷新后自动出现在下方。",
+                13f, ThemeController.current().subTextColor, gravity = Gravity.CENTER).apply {
+                setPadding(0, UiKit.dp(16f), 0, 0)
+            })
+            return
+        }
+        alerts.forEach { alert ->
+            container.addView(alertCard(alert))
+        }
+    }
+
+    private fun alertCard(alert: EmergencyAlert): View {
+        val p = ThemeController.current()
+        val card = UiKit.card(p)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            setOnClickListener { openDetail(alert) }
+        }
+        // 左侧等级色块
+        val block = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                cornerRadius = UiKit.dp(12f).toFloat()
+                setColor(levelColor(alert.level))
+            }
+            setPadding(UiKit.dp(10f), UiKit.dp(12f), UiKit.dp(10f), UiKit.dp(12f))
+        }
+        block.addView(UiKit.tv(shortLevel(alert.level), 13f, 0xFFFFFFFF.toInt(), bold = true,
+            gravity = Gravity.CENTER))
+        row.addView(block)
+
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(12f), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        texts.addView(UiKit.tv(alert.title, 15f, p.textColor, bold = true))
+        texts.addView(UiKit.tv("${alert.source.displayName} · ${alert.publishTime}",
+            12f, p.subTextColor).apply { setPadding(0, UiKit.dp(2f), 0, 0) })
+        row.addView(texts)
+        card.addView(row)
+        // ColorOS 风格入场：淡入 + 上移 + 轻微缩放
+        card.startAnimation(android.view.animation.AnimationUtils.loadAnimation(this, R.anim.alert_card_in))
+        return card
+    }
+
+    private fun openDetail(a: EmergencyAlert) {
+        val i = Intent(this, AlertDetailActivity::class.java).apply {
+            putExtra(AlertDetailActivity.EXTRA_ALERT_ID, a.id)
+            putExtra(AlertDetailActivity.EXTRA_TITLE, a.title)
+            putExtra(AlertDetailActivity.EXTRA_LEVEL, a.level)
+            putExtra(AlertDetailActivity.EXTRA_TYPE, a.type)
+            putExtra(AlertDetailActivity.EXTRA_CONTENT, a.content)
+            putExtra(AlertDetailActivity.EXTRA_REGION, a.region)
+            putExtra(AlertDetailActivity.EXTRA_PUBLISH, a.publishTime)
+            putExtra(AlertDetailActivity.EXTRA_EXPIRE, a.expireTime)
+        }
+        startActivity(i)
+    }
+
+    private fun shortLevel(level: String): String = when {
+        level.contains("红") -> "红"
+        level.contains("橙") -> "橙"
+        level.contains("黄") -> "黄"
+        level.contains("蓝") -> "蓝"
+        else -> level.take(2).ifBlank { "预" }
+    }
+
+    private fun levelColor(level: String): Int = when {
+        level.contains("红") -> 0xFFE53935.toInt()
+        level.contains("橙") -> 0xFFFB8C00.toInt()
+        level.contains("黄") -> 0xFFF9A825.toInt()
+        level.contains("蓝") -> 0xFF1E88E5.toInt()
+        level.contains("预留") -> 0xFF607D8B.toInt()
+        else -> 0xFF455A64.toInt()
+    }
+
+    @Suppress("unused")
+    private fun testIsland(a: EmergencyAlert) = WeatherNotifier.postIslandAlert(this, a)
+}

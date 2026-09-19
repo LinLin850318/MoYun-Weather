@@ -56,8 +56,17 @@ class ComposeLabActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 修复「组件实验室无效」：
+        // 原写法 `MaterialTheme { LabScreen() }` 未指定 colorScheme，Compose 顶层主题走默认值，
+        // 配合液态玻璃 backdrop 的运行时着色器，在部分设备上会出现内容不渲染/透明。
+        // 这里显式用 MaterialKolor 以种子色生成整套 M3 colorScheme 传入 MaterialTheme，
+        // 保证 Surface/背景稳定渲染，再在其上演示三个组件。
         setContent {
-            MaterialTheme {
+            val scheme = rememberDynamicColorScheme(
+                seedColor = Color(0xFF2F88FF),
+                isDark = false
+            )
+            MaterialTheme(colorScheme = scheme) {
                 LabScreen()
             }
         }

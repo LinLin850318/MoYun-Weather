@@ -140,6 +140,13 @@ class AboutFragment : Fragment() {
 
         // ---- 更新 / 日志 / 许可 ----
         val moreCard = UiKit.card(p)
+        moreCard.addView(badgeRow(p, R.drawable.ic_warning, "紧急预警", "气象预警信号 · 地震速报 · 上岛推送") {
+            AppLogger.logUserAction("关于页", "打开紧急预警")
+            requestNotifPermissionIfNeeded()
+            startActivity(Intent(requireContext(),
+                com.moyun.weather.dlam.ui.alert.AlertListActivity::class.java))
+        })
+        moreCard.addView(UiKit.divider(p))
         moreCard.addView(badgeRow(p, R.drawable.ic_bd_history, "检查更新") {
             checkUpdate()
         })
@@ -394,6 +401,18 @@ class AboutFragment : Fragment() {
             .setView(box)
             .setPositiveButton("完成", null)
             .show()
+    }
+
+    /** Android 13+ 请求通知权限（上岛推送前提） */
+    private fun requestNotifPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                requireContext(), android.Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 20260919)
+            }
+        }
     }
 
     private fun checkUpdate() {

@@ -10,7 +10,7 @@
 ![MinSdk](https://img.shields.io/badge/minSdk-26-6DB33F)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.12-4285F4?logo=jetpackcompose&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.0.4-blue)
+![Version](https://img.shields.io/badge/version-1.0.7-blue)
 ![License](https://img.shields.io/badge/License-Apache--2.0-green)
 
 </div>
@@ -47,6 +47,9 @@
 - 悬浮底拦（天气 / 详情 / 功能 / 关于），透明度自由调节
 - 首次启动引导：权限申请 + 数据源选择与 API 配置
 - 通知栏天气提醒与气象预警推送
+- **紧急天气预警**：预警列表页 + 详情页，展示等级 / 发布与失效时间 / 详情
+- **上岛通知**：高重要性专属渠道，Heads-up 横幅 + 锁屏 + 全屏意图跳详情；识别小米 / OPPO(ColorOS) / vivo / 华为荣耀 / 三星并引导开启系统悬浮通知，无公开胶囊 API 处用官方高优先级通知兜底
+- 预警数据源：国家 / 省市气象局预警信号；ICL 地震预警、中国地震台网已预留数据模型与推送通道
 - 完整运行日志（生命周期、网络、权限、错误），支持导出
 - 崩溃报告本地化收集
 - 无网络自动恢复最近一次天气缓存（离线可看）
