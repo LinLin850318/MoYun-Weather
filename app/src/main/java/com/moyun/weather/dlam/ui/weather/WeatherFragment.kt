@@ -139,6 +139,14 @@ class WeatherFragment : Fragment() {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(0, UiKit.dp(16f), 0, UiKit.dp(2f))
             }
+            // 语音播报（系统 TTS）
+            chips.addView(UiKit.chip("🔊 语音播报", p).apply {
+                setOnClickListener {
+                    runCatching {
+                        com.moyun.weather.dlam.data.WeatherSpeech.speak(requireContext(), data)
+                    }
+                }
+            })
             n.windDir?.let {
                 chips.addView(UiKit.chip("$it${n.windScale.orEmpty()}", p))
             }
