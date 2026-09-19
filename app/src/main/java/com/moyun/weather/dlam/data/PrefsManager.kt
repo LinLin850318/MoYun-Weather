@@ -1,83 +1,90 @@
 package com.moyun.weather.dlam.data
 
 import android.content.Context
-import android.content.SharedPreferences
 import com.moyun.weather.dlam.data.model.FeatureFlags
+import com.tencent.mmkv.MMKV
 
 class PrefsManager(context: Context) {
 
-    private val sp: SharedPreferences =
-        context.getSharedPreferences("moyun_weather_prefs", Context.MODE_PRIVATE)
+    // 使用 MMKV 承载全部应用偏好（高性能 mmap 键值存储）
+    private val kv: MMKV = MMKV.mmkvWithID("moyun_weather_prefs").also { mmkv ->
+        // 一次性迁移：将旧版本 SharedPreferences 数据导入 MMKV
+        val sp = context.getSharedPreferences("moyun_weather_prefs", Context.MODE_PRIVATE)
+        if (sp.all.isNotEmpty()) {
+            mmkv.importFromSharedPreferences(sp)
+            sp.edit().clear().apply()
+        }
+    }
 
     // ---- 数据源与凭据 ----
     var providerId: String
-        get() = sp.getString(KEY_PROVIDER, "") ?: ""
-        set(v) = sp.edit().putString(KEY_PROVIDER, v).apply()
+        get() = kv.decodeString(KEY_PROVIDER, "") ?: ""
+        set(v) { kv.encode(KEY_PROVIDER, v) }
 
     var apiKey: String
-        get() = sp.getString(KEY_KEY, "") ?: ""
-        set(v) = sp.edit().putString(KEY_KEY, v).apply()
+        get() = kv.decodeString(KEY_KEY, "") ?: ""
+        set(v) { kv.encode(KEY_KEY, v) }
 
     var baseUrl: String
-        get() = sp.getString(KEY_BASE, "") ?: ""
-        set(v) = sp.edit().putString(KEY_BASE, v).apply()
+        get() = kv.decodeString(KEY_BASE, "") ?: ""
+        set(v) { kv.encode(KEY_BASE, v) }
 
     var apiUser: String
-        get() = sp.getString(KEY_USER, "") ?: ""
-        set(v) = sp.edit().putString(KEY_USER, v).apply()
+        get() = kv.decodeString(KEY_USER, "") ?: ""
+        set(v) { kv.encode(KEY_USER, v) }
 
     var customName: String
-        get() = sp.getString(KEY_CUSTOM_NAME, "") ?: ""
-        set(v) = sp.edit().putString(KEY_CUSTOM_NAME, v).apply()
+        get() = kv.decodeString(KEY_CUSTOM_NAME, "") ?: ""
+        set(v) { kv.encode(KEY_CUSTOM_NAME, v) }
 
     var manualCity: String
-        get() = sp.getString(KEY_CITY, "") ?: ""
-        set(v) = sp.edit().putString(KEY_CITY, v).apply()
+        get() = kv.decodeString(KEY_CITY, "") ?: ""
+        set(v) { kv.encode(KEY_CITY, v) }
 
     // ---- 主题 ----
     var theme: String
-        get() = sp.getString(KEY_THEME, THEME_OPPO) ?: THEME_OPPO
-        set(v) = sp.edit().putString(KEY_THEME, v).apply()
+        get() = kv.decodeString(KEY_THEME, THEME_OPPO) ?: THEME_OPPO
+        set(v) { kv.encode(KEY_THEME, v) }
 
     /** 悬浮底拦不透明度 0-100 */
     var navAlpha: Int
-        get() = sp.getInt(KEY_NAV_ALPHA, 55)
-        set(v) = sp.edit().putInt(KEY_NAV_ALPHA, v.coerceIn(0, 100)).apply()
+        get() = kv.decodeInt(KEY_NAV_ALPHA, 55)
+        set(v) { kv.encode(KEY_NAV_ALPHA, v.coerceIn(0, 100)) }
 
     // ---- 引导 ----
     var onboarded: Boolean
-        get() = sp.getBoolean(KEY_ONBOARDED, false)
-        set(v) = sp.edit().putBoolean(KEY_ONBOARDED, v).apply()
+        get() = kv.decodeBool(KEY_ONBOARDED, false)
+        set(v) { kv.encode(KEY_ONBOARDED, v) }
 
     var lastLat: Float
-        get() = sp.getFloat(KEY_LAT, 0f)
-        set(v) = sp.edit().putFloat(KEY_LAT, v).apply()
+        get() = kv.decodeFloat(KEY_LAT, 0f)
+        set(v) { kv.encode(KEY_LAT, v) }
 
     var lastLng: Float
-        get() = sp.getFloat(KEY_LNG, 0f)
-        set(v) = sp.edit().putFloat(KEY_LNG, v).apply()
+        get() = kv.decodeFloat(KEY_LNG, 0f)
+        set(v) { kv.encode(KEY_LNG, v) }
 
     var lastCity: String
-        get() = sp.getString(KEY_LAST_CITY, "") ?: ""
-        set(v) = sp.edit().putString(KEY_LAST_CITY, v).apply()
+        get() = kv.decodeString(KEY_LAST_CITY, "") ?: ""
+        set(v) { kv.encode(KEY_LAST_CITY, v) }
 
     var lastSummary: String
-        get() = sp.getString(KEY_SUMMARY, "") ?: ""
-        set(v) = sp.edit().putString(KEY_SUMMARY, v).apply()
+        get() = kv.decodeString(KEY_SUMMARY, "") ?: ""
+        set(v) { kv.encode(KEY_SUMMARY, v) }
 
     fun featureFlags(): FeatureFlags = FeatureFlags(
-        realtime = sp.getBoolean("feat_realtime", true),
-        hourly = sp.getBoolean("feat_hourly", true),
-        daily = sp.getBoolean("feat_daily", true),
-        air = sp.getBoolean("feat_air", true),
-        indices = sp.getBoolean("feat_indices", true),
-        alert = sp.getBoolean("feat_alert", true),
-        minutely = sp.getBoolean("feat_minutely", true),
-        notification = sp.getBoolean("feat_notification", false),
-        astronomy = sp.getBoolean("feat_sunmoon", true)
+        realtime = kv.decodeBool("feat_realtime", true),
+        hourly = kv.decodeBool("feat_hourly", true),
+        daily = kv.decodeBool("feat_daily", true),
+        air = kv.decodeBool("feat_air", true),
+        indices = kv.decodeBool("feat_indices", true),
+        alert = kv.decodeBool("feat_alert", true),
+        minutely = kv.decodeBool("feat_minutely", true),
+        notification = kv.decodeBool("feat_notification", false),
+        astronomy = kv.decodeBool("feat_sunmoon", true)
     )
 
-    fun setFeature(key: String, value: Boolean) = sp.edit().putBoolean(key, value).apply()
+    fun setFeature(key: String, value: Boolean) { kv.encode(key, value) }
 
     companion object {
         const val PROVIDER_CAIYUN = "caiyun"

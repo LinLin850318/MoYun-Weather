@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import com.blankj.utilcode.util.AppUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.moyun.weather.dlam.BuildConfig
 import com.moyun.weather.dlam.MainActivity
@@ -21,6 +22,7 @@ import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.lab.ComposeLabActivity
 import com.moyun.weather.dlam.ui.log.LogViewerActivity
 import com.moyun.weather.dlam.ui.source.DataSourceDialog
 import com.moyun.weather.dlam.ui.theme.Palette
@@ -55,7 +57,9 @@ class AboutFragment : Fragment() {
         infoCard.addView(UiKit.divider(p))
         infoCard.addView(infoRow(p, "应用名称", "墨云天气"))
         infoCard.addView(infoRow(p, "作者", "DLAM"))
-        infoCard.addView(infoRow(p, "版本", BuildConfig.VERSION_NAME))
+        infoCard.addView(infoRow(p, "版本", "v${BuildConfig.VERSION_NAME}"))
+        // AppUtils（AndroidUtilCode）读取真实内部版本号
+        infoCard.addView(infoRow(p, "内部版本号", AppUtils.getAppVersionCode().toString()))
         content.addView(infoCard)
 
         // ---- 个性化设置 ----
@@ -93,6 +97,18 @@ class AboutFragment : Fragment() {
         })
         content.addView(svcCard)
 
+        // ---- 更新日志（完整，供用户与第三方应用识别）----
+        val changelogCard = UiKit.card(p)
+        changelogCard.addView(badgeTitle(p, R.drawable.ic_bd_history, "更新日志"))
+        changelogCard.addView(UiKit.divider(p))
+        val changelog = resources.openRawResource(R.raw.changelog)
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        changelogCard.addView(UiKit.tv(changelog, 12f, p.textColor).apply {
+            setLineSpacing(UiKit.dp(2f).toFloat(), 1f)
+            setPadding(UiKit.dp(4f), UiKit.dp(12f), UiKit.dp(4f), UiKit.dp(4f))
+        })
+        content.addView(changelogCard)
+
         // ---- 更新 / 日志 / 许可 ----
         val moreCard = UiKit.card(p)
         moreCard.addView(badgeRow(p, R.drawable.ic_bd_history, "更新与声明") {
@@ -102,6 +118,11 @@ class AboutFragment : Fragment() {
         moreCard.addView(badgeRow(p, R.drawable.ic_bd_log, "运行日志") {
             AppLogger.logUserAction("关于页", "打开运行日志")
             startActivity(Intent(requireContext(), LogViewerActivity::class.java))
+        })
+        moreCard.addView(UiKit.divider(p))
+        moreCard.addView(badgeRow(p, R.drawable.ic_bd_sliders, "组件实验室") {
+            AppLogger.logUserAction("关于页", "打开组件实验室")
+            startActivity(Intent(requireContext(), ComposeLabActivity::class.java))
         })
         moreCard.addView(UiKit.divider(p))
         moreCard.addView(badgeRow(p, R.drawable.ic_bd_license, "开源许可") {
@@ -335,11 +356,21 @@ class AboutFragment : Fragment() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("开源许可")
             .setMessage(
-                "AndroidX · Apache 2.0\n" +
-                    "Material Components for Android · Apache 2.0\n" +
-                    "OkHttp · Apache 2.0\n" +
+                "ACRA 5.13.1 · Apache 2.0\n" +
+                    "XXPermissions 28.3 · Apache 2.0\n" +
+                    "AndroidUtilCode 1.30.7 · Apache 2.0\n" +
+                    "LitePal 3.2.3 · Apache 2.0\n" +
+                    "MMKV 2.4.2 · BSD 3-Clause\n" +
+                    "Net 3.7.0 · Apache 2.0\n" +
+                    "OkHttp 4.12.0 · Apache 2.0\n" +
+                    "Shapes 1.2.0 · Apache 2.0\n" +
+                    "AndroidLiquidGlass / Backdrop 1.0.6 · Apache 2.0\n" +
+                    "MaterialKolor 4.1.1 · MIT\n" +
+                    "Material Components 1.13.0 · Apache 2.0\n" +
+                    "AndroidX (core/appcompat/activity/compose) · Apache 2.0\n" +
+                    "Jetpack Compose · Apache 2.0\n" +
                     "Kotlin Coroutines · Apache 2.0\n" +
-                    "RecyclerView · Apache 2.0\n\n" +
+                    "Gson · Apache 2.0\n\n" +
                     "天气数据版权归各服务商所有。\n" +
                     "BiliPai UI 风格灵感源自 github.com/jay3-yy/BiliPai"
             )

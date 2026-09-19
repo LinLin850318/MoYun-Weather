@@ -11,16 +11,20 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
+import com.hjq.permissions.OnPermissionCallback
+import com.hjq.permissions.XXPermissions
+import com.hjq.permissions.permission.PermissionLists
+import com.hjq.permissions.permission.base.IPermission
 import com.moyun.weather.dlam.MainActivity
 import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.location.LocationHelper
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.util.AppLogger
 import com.moyun.weather.dlam.ui.source.DataSourceDialog
 
 class OnboardingActivity : AppCompatActivity() {
@@ -36,19 +40,30 @@ class OnboardingActivity : AppCompatActivity() {
     private var notifStatus: TextView? = null
     private var configView: DataSourceDialog.ConfigView? = null
 
-    private val permLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        result.forEach { (perm, granted) ->
-            com.moyun.weather.dlam.util.AppLogger.logPermission(perm, granted)
-        }
-        refreshPermStatus()
-        // 授予了精确定位或大致定位即自动进入下一步；被拒绝则停留本页，
-        // 用户可重新点击按钮申请，或点“暂不授予”跳过
-        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            result[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
-            LocationHelper.hasPermission(this)
-        if (granted && step == 1) gotoStep(2)
+    /** 使用 XXPermissions 发起权限申请（定位 + 通知） */
+    private fun requestXxPermissions() {
+        XXPermissions.with(this)
+            .permissions(
+                arrayOf(
+                    PermissionLists.getAccessFineLocationPermission(),
+                    PermissionLists.getAccessCoarseLocationPermission(),
+                    PermissionLists.getPostNotificationsPermission()
+                )
+            )
+            .request(object : OnPermissionCallback {
+                override fun onPermissionResult(
+                    granted: MutableList<IPermission>,
+                    denied: MutableList<IPermission>
+                ) {
+                    granted.forEach { AppLogger.logPermission(it.permissionName, true) }
+                    denied.forEach { AppLogger.logPermission(it.permissionName, false) }
+                    refreshPermStatus()
+                    // 授予了定位权限即自动进入下一步
+                    if (LocationHelper.hasPermission(this@OnboardingActivity) && step == 1) {
+                        gotoStep(2)
+                    }
+                }
+            })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,14 +103,8 @@ class OnboardingActivity : AppCompatActivity() {
                     gotoStep(2)
                     return
                 }
-                val perms = buildList {
-                    add(Manifest.permission.ACCESS_FINE_LOCATION)
-                    add(Manifest.permission.ACCESS_COARSE_LOCATION)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        add(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }.toTypedArray()
-                permLauncher.launch(perms)
+                // 通过 XXPermissions 统一申请（内部自动处理版本差异与拒绝后引导）
+                requestXxPermissions()
             }
             2 -> {
                 val cv = configView
