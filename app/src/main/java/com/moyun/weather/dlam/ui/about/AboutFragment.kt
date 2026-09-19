@@ -36,6 +36,55 @@ import kotlinx.coroutines.launch
 
 class AboutFragment : Fragment() {
 
+    /** 远程完整更新日志（Gitee MoYun-UpdateService），拉取成功后覆盖内置 */
+    private var remoteChangelog: String? = null
+
+    private val remoteChangelogUrl =
+        "https://gitee.com/Xie-2010/MoYun-UpdateService/raw/master/changelog/moyun-weather.md"
+
+    /** 当前使用的完整日志：远程优先，失败回退内置 raw */
+    private fun fullChangelog(): String {
+        remoteChangelog?.let { return it }
+        return try {
+            resources.openRawResource(R.raw.changelog)
+                .bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
+        } catch (_: Exception) {
+            "暂无更新日志"
+        }
+    }
+
+    /** 仅最新一个版本的日志段（从第一个 `## v` 到第二个 `## v`） */
+    private fun latestChangelog(): String {
+        val all = fullChangelog()
+        val lines = all.split("\n")
+        val idx = ArrayList<Int>()
+        for (i in lines.indices) {
+            if (lines[i].trimStart().startsWith("## v") ||
+                lines[i].trimStart().matches(Regex("^#*\\s*v?[0-9]+\\.[0-9].*"))
+            ) {
+                idx.add(i)
+            }
+        }
+        if (idx.isEmpty()) return all
+        val start = idx[0]
+        val end = if (idx.size > 1) idx[1] else lines.size
+        return lines.subList(start, end).joinToString("\n").trim()
+    }
+
+    /** “全部日志”弹窗：完整滚动日志 */
+    private fun showFullChangelog() {
+        val scroll = android.widget.ScrollView(requireContext())
+        val tv = UiKit.tv(fullChangelog(), 13f, com.moyun.weather.dlam.ui.theme.ThemeController.current().textColor).apply {
+            setPadding(UiKit.dp(18f), UiKit.dp(14f), UiKit.dp(18f), UiKit.dp(14f))
+        }
+        scroll.addView(tv)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("全部更新日志")
+            .setView(scroll)
+            .setPositiveButton("关闭", null)
+            .show()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -102,17 +151,41 @@ class AboutFragment : Fragment() {
         })
         content.addView(svcCard)
 
-        // ---- 更新日志（完整，供用户与第三方应用识别）----
+        // ---- 更新日志：默认仅显示最新版，右上角“全部日志”查看完整 ----
         val changelogCard = UiKit.card(p)
-        changelogCard.addView(badgeTitle(p, R.drawable.ic_bd_history, "更新日志"))
+        // 标题行：左标题 + 右“全部日志”按钮
+        val titleRow = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titleRow.addView(badgeTitle(p, R.drawable.ic_bd_history, "更新日志"))
+        titleRow.addView(android.widget.Space(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+        })
+        val allBtn = UiKit.tv("全部日志", 13f, p.textColor, bold = true)
+        allBtn.setOnClickListener {
+            showFullChangelog()
+        }
+        titleRow.addView(allBtn)
+        changelogCard.addView(titleRow)
         changelogCard.addView(UiKit.divider(p))
-        val changelog = resources.openRawResource(R.raw.changelog)
-            .bufferedReader(Charsets.UTF_8).use { it.readText() }
-        changelogCard.addView(UiKit.tv(changelog, 12f, p.textColor).apply {
+        changelogCard.addView(UiKit.tv(latestChangelog(), 12f, p.textColor).apply {
             setLineSpacing(UiKit.dp(2f).toFloat(), 1f)
             setPadding(UiKit.dp(4f), UiKit.dp(12f), UiKit.dp(4f), UiKit.dp(4f))
         })
         content.addView(changelogCard)
+        // 异步从 Gitee MoYun-UpdateService 拉取最新日志，成功后刷新
+        if (remoteChangelog == null) {
+            lifecycleScope.launch {
+                try {
+                    val remote = com.moyun.weather.dlam.data.net.Http.get(REMOTE_CHANGELOG_URL)
+                    if (remote.isNotBlank()) {
+                        remoteChangelog = remote
+                        content.post { build(content) }
+                    }
+                } catch (_: Exception) { }
+            }
+        }
 
         // ---- 下载渠道 ----
         val dlCard = UiKit.card(p)
