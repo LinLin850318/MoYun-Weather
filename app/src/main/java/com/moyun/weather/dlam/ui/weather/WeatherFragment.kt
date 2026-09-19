@@ -97,8 +97,20 @@ class WeatherFragment : Fragment() {
         // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
         val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f
 
-        // ---- 头部：城市 / 更新时间 ----
-        content.addView(UiKit.tv(data.city.ifBlank { "当前位置" }, 22f * fs, p.textColor, bold = true))
+        // ---- 头部：城市（点击进入多城管理） / 更新时间 ----
+        val cityRow = android.widget.LinearLayout(requireContext()).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        cityRow.addView(UiKit.tv(data.city.ifBlank { "当前位置" }, 22f * fs, p.textColor, bold = true).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val cityBtn = UiKit.chip("🏙 城市", p)
+        cityBtn.setOnClickListener {
+            startActivity(android.content.Intent(requireContext(), com.moyun.weather.dlam.ui.city.CityManageActivity::class.java))
+        }
+        cityRow.addView(cityBtn)
+        content.addView(cityRow)
         content.addView(UiKit.tv(
             "${data.providerName} · 更新于 ${WeatherUtils.nowTime()}",
             12f * fs, p.subTextColor

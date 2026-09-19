@@ -124,6 +124,7 @@ class PrefsManager(context: Context) {
         const val PROVIDER_MOJI = "moji"
         const val PROVIDER_CMA = "cma"
         const val PROVIDER_CUSTOM = "custom"
+        const val PROVIDER_OPENMETEO = "openmeteo"
 
         const val THEME_OPPO = "oppo"
         const val THEME_NOTIF = "notif"

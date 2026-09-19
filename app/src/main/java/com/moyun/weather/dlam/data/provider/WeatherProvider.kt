@@ -30,10 +30,12 @@ object ProviderFactory {
         PrefsManager.PROVIDER_MOJI -> MojiProvider()
         PrefsManager.PROVIDER_CMA -> CmaProvider
         PrefsManager.PROVIDER_CUSTOM -> CustomProvider
-        else -> CaiyunProvider
+        PrefsManager.PROVIDER_OPENMETEO -> OpenMeteoProvider
+        else -> OpenMeteoProvider
     }
 
     val all: List<WeatherProvider> = listOf(
+        OpenMeteoProvider,
         CaiyunProvider,
         QWeatherProvider,
         MojiProvider(),

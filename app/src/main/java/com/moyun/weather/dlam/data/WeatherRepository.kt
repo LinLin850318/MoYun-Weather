@@ -8,6 +8,7 @@ import com.moyun.weather.dlam.data.db.WeatherCacheStore
 import com.moyun.weather.dlam.data.model.GeoPoint
 import com.moyun.weather.dlam.data.model.WeatherData
 import com.moyun.weather.dlam.data.provider.Credentials
+import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.data.provider.ProviderFactory
 import com.moyun.weather.dlam.location.LocationHelper
 import com.moyun.weather.dlam.util.AppLogger
@@ -20,10 +21,8 @@ object WeatherRepository {
 
     suspend fun load(context: Context): WeatherData = withContext(Dispatchers.IO) {
         val prefs = MoyunApp.prefs
-        val providerId = prefs.providerId
-        if (providerId.isBlank()) {
-            throw IllegalStateException("尚未选择天气服务，请先在引导页或「数据源管理」中配置")
-        }
+        // 未配置数据源时默认使用免 Key 的 Open-Meteo，保证开箱即用
+        val providerId = prefs.providerId.ifBlank { PrefsManager.PROVIDER_OPENMETEO }
         val provider = ProviderFactory.get(providerId)
 
         var geo = resolveGeo(context)
@@ -78,6 +77,8 @@ object WeatherRepository {
     }
 
     private suspend fun resolveGeo(context: Context): GeoPoint? {
+        // 多城管理中显式选中的城市优先
+        CityManager.selected()?.let { return it.geo() }
         LocationHelper.current(context)?.let { return it }
         // 使用缓存坐标
         val prefs = MoyunApp.prefs

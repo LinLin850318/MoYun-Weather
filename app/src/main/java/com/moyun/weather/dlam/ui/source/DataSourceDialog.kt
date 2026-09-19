@@ -33,6 +33,11 @@ object DataSourceDialog {
 
     val metas = listOf(
         Meta(
+            PrefsManager.PROVIDER_OPENMETEO, "Open-Meteo（推荐·免费免Key）",
+            "开源全球天气，无需 API Key，含实况/逐小时/逐日/空气质量/日出日落，开箱即用",
+            false, false, "", ""
+        ),
+        Meta(
             PrefsManager.PROVIDER_CAIYUN, "彩云天气",
             "彩云开放平台 token，申请地址：dashboard.caiyunapp.com",
             true, false,
