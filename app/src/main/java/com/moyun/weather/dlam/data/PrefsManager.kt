@@ -51,6 +51,11 @@ class PrefsManager(context: Context) {
         get() = kv.decodeInt(KEY_NAV_ALPHA, 55)
         set(v) { kv.encode(KEY_NAV_ALPHA, v.coerceIn(0, 100)) }
 
+    /** 底栏 UI 样式：pill 浮动胶囊(图标在上) / compact 紧凑横条(图标左标签右) / icon 极简(仅图标) */
+    var navStyle: String
+        get() = kv.decodeString(KEY_NAV_STYLE, NAV_STYLE_PILL) ?: NAV_STYLE_PILL
+        set(v) { kv.encode(KEY_NAV_STYLE, v) }
+
     // ---- 引导 ----
     var onboarded: Boolean
         get() = kv.decodeBool(KEY_ONBOARDED, false)
@@ -77,6 +82,28 @@ class PrefsManager(context: Context) {
         get() = kv.decodeBool(KEY_ISLAND, true)
         set(v) { kv.encode(KEY_ISLAND, v) }
 
+    /** 大字模式（参考准雨天气大字版）：主界面文字整体放大 */
+    var bigFont: Boolean
+        get() = kv.decodeBool(KEY_BIG_FONT, false)
+        set(v) { kv.encode(KEY_BIG_FONT, v) }
+
+    // ---- 桌面小组件快照（主界面刷新时写入）----
+    var widgetCity: String
+        get() = kv.decodeString(KEY_W_CITY, "") ?: ""
+        set(v) { kv.encode(KEY_W_CITY, v) }
+    var widgetTemp: String
+        get() = kv.decodeString(KEY_W_TEMP, "") ?: ""
+        set(v) { kv.encode(KEY_W_TEMP, v) }
+    var widgetText: String
+        get() = kv.decodeString(KEY_W_TEXT, "") ?: ""
+        set(v) { kv.encode(KEY_W_TEXT, v) }
+    var widgetRange: String
+        get() = kv.decodeString(KEY_W_RANGE, "") ?: ""
+        set(v) { kv.encode(KEY_W_RANGE, v) }
+    var widgetAqi: String
+        get() = kv.decodeString(KEY_W_AQI, "") ?: ""
+        set(v) { kv.encode(KEY_W_AQI, v) }
+
     fun featureFlags(): FeatureFlags = FeatureFlags(
         realtime = kv.decodeBool("feat_realtime", true),
         hourly = kv.decodeBool("feat_hourly", true),
@@ -102,6 +129,10 @@ class PrefsManager(context: Context) {
         const val THEME_NOTIF = "notif"
         const val THEME_BILIPAI = "bilipai"
 
+        const val NAV_STYLE_PILL = "pill"
+        const val NAV_STYLE_COMPACT = "compact"
+        const val NAV_STYLE_ICON = "icon"
+
         private const val KEY_PROVIDER = "provider"
         private const val KEY_KEY = "api_key"
         private const val KEY_BASE = "api_base"
@@ -110,12 +141,19 @@ class PrefsManager(context: Context) {
         private const val KEY_CITY = "manual_city"
         private const val KEY_THEME = "theme"
         private const val KEY_NAV_ALPHA = "nav_alpha"
+        private const val KEY_NAV_STYLE = "nav_style"
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_LAT = "last_lat"
         private const val KEY_LNG = "last_lng"
         private const val KEY_LAST_CITY = "last_city"
         private const val KEY_SUMMARY = "last_summary"
         private const val KEY_ISLAND = "island_enabled"
+        private const val KEY_BIG_FONT = "big_font"
+        private const val KEY_W_CITY = "widget_city"
+        private const val KEY_W_TEMP = "widget_temp"
+        private const val KEY_W_TEXT = "widget_text"
+        private const val KEY_W_RANGE = "widget_range"
+        private const val KEY_W_AQI = "widget_aqi"
 
         /** 功能页开关的 key 与默认值 */
         val FEATURE_KEYS = listOf(
