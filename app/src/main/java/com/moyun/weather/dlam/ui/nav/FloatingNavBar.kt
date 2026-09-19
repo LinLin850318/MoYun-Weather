@@ -7,7 +7,9 @@ import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
+import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
 
@@ -29,6 +31,9 @@ class FloatingNavBar @JvmOverloads constructor(
         setPadding(8.dp(), 10.dp(), 8.dp(), 10.dp())
         elevation = 18f
 
+        // 底栏 UI 样式：pill 浮动胶囊(图标在上) / compact 紧凑横条(图标左标签右) / icon 极简(仅图标)
+        val navStyle = MoyunApp.prefs.navStyle
+
         val icons = intArrayOf(
             R.drawable.ic_tab_weather,
             R.drawable.ic_tab_details,
@@ -38,16 +43,22 @@ class FloatingNavBar @JvmOverloads constructor(
         val labels = arrayOf("天气", "详情", "功能", "关于")
         for (i in icons.indices) {
             val item = LinearLayout(context).apply {
-                orientation = VERTICAL
+                orientation = if (navStyle == PrefsManager.NAV_STYLE_COMPACT) HORIZONTAL else VERTICAL
                 gravity = Gravity.CENTER
                 val lp = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
                 layoutParams = lp
                 isClickable = true
                 setOnClickListener { select(i, fromUser = true) }
+                if (navStyle == PrefsManager.NAV_STYLE_COMPACT) {
+                    setPadding(0, 0, 0, 0)
+                }
             }
             val icon = ImageView(context).apply {
                 setImageResource(icons[i])
                 val lp = LayoutParams(24.dp(), 24.dp())
+                if (navStyle == PrefsManager.NAV_STYLE_COMPACT) {
+                    lp.marginEnd = 6.dp()
+                }
                 layoutParams = lp
             }
             val label = TextView(context).apply {
@@ -55,9 +66,17 @@ class FloatingNavBar @JvmOverloads constructor(
                 textSize = 11f
                 gravity = Gravity.CENTER
                 setPadding(0, 4.dp(), 0, 0)
+                if (navStyle == PrefsManager.NAV_STYLE_ICON) {
+                    visibility = GONE
+                }
             }
-            item.addView(icon)
-            item.addView(label)
+            if (navStyle == PrefsManager.NAV_STYLE_COMPACT) {
+                item.addView(icon)
+                item.addView(label)
+            } else {
+                item.addView(icon)
+                item.addView(label)
+            }
             addView(item)
             tabs.add(Tab(item, icon, label))
         }

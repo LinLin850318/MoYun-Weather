@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.model.WeatherData
 import com.moyun.weather.dlam.ui.UiKit
@@ -93,12 +94,14 @@ class WeatherFragment : Fragment() {
 
     private fun render(data: WeatherData) {
         val p = ThemeController.current()
+        // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
+        val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f
 
         // ---- 头部：城市 / 更新时间 ----
-        content.addView(UiKit.tv(data.city.ifBlank { "当前位置" }, 22f, p.textColor, bold = true))
+        content.addView(UiKit.tv(data.city.ifBlank { "当前位置" }, 22f * fs, p.textColor, bold = true))
         content.addView(UiKit.tv(
             "${data.providerName} · 更新于 ${WeatherUtils.nowTime()}",
-            12f, p.subTextColor
+            12f * fs, p.subTextColor
         ).apply { setPadding(0, UiKit.dp(4f), 0, UiKit.dp(14f)) })
 
         val n = data.now
@@ -111,7 +114,7 @@ class WeatherFragment : Fragment() {
             val icon = ImageView(requireContext()).apply {
                 setImageResource(WeatherUtils.iconFor(n.text, n.isDay))
                 p.bigIconTint?.let { setColorFilter(it) }
-                layoutParams = LinearLayout.LayoutParams(UiKit.dp(104f), UiKit.dp(104f))
+                layoutParams = LinearLayout.LayoutParams(UiKit.dp((104f * fs).coerceAtLeast(104f)), UiKit.dp((104f * fs).coerceAtLeast(104f)))
                     .apply { marginEnd = UiKit.dp(10f) }
             }
             val temps = LinearLayout(requireContext()).apply {
@@ -119,13 +122,13 @@ class WeatherFragment : Fragment() {
             }
             temps.addView(UiKit.tv(
                 if (n.temp != null) "${n.temp}°" else "--°",
-                62f, p.textColor, bold = true))
+                62f * fs, p.textColor, bold = true))
             temps.addView(UiKit.tv(
                 buildString {
                     append(n.text)
                     n.feelsLike?.let { append(" · 体感 $it°") }
                 },
-                14f, p.subTextColor
+                14f * fs, p.subTextColor
             ))
             head.addView(icon)
             head.addView(temps)
@@ -306,6 +309,18 @@ class WeatherFragment : Fragment() {
                 c.addView(row)
                 content.addView(c)
             }
+        }
+
+        // ---- 刷新桌面小组件快照 ----
+        runCatching {
+            val prefs = MoyunApp.prefs
+            prefs.widgetCity = data.city.ifBlank { "当前位置" }
+            prefs.widgetTemp = n?.temp?.toString().orEmpty()
+            prefs.widgetText = n?.text.orEmpty()
+            val d0 = data.daily.firstOrNull()
+            prefs.widgetRange = if (d0 != null) "${d0.tempMin}° ~ ${d0.tempMax}°" else ""
+            prefs.widgetAqi = data.air?.aqi?.toString().orEmpty()
+            com.moyun.weather.dlam.ui.widget.WeatherWidget.refreshAll(requireContext())
         }
     }
 

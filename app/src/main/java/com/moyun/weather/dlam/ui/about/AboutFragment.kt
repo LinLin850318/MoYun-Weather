@@ -128,6 +128,17 @@ class AboutFragment : Fragment() {
         persCard.addView(UiKit.actionRow(p, "悬浮底拦透明度", "${prefs.navAlpha}%") {
             showAlphaDialog()
         })
+        persCard.addView(UiKit.divider(p))
+        persCard.addView(UiKit.actionRow(p, "底栏样式", navStyleName()) {
+            showNavStyleDialog()
+        })
+        persCard.addView(UiKit.divider(p))
+        persCard.addView(UiKit.actionRow(p, "大字模式",
+            if (prefs.bigFont) "已开启" else "已关闭") {
+            AppLogger.logUserAction("关于页", "切换大字模式")
+            prefs.bigFont = !prefs.bigFont
+            content.post { build(content) }
+        })
         content.addView(persCard)
 
         // ---- 数据与服务 ----
@@ -178,7 +189,7 @@ class AboutFragment : Fragment() {
         if (remoteChangelog == null) {
             lifecycleScope.launch {
                 try {
-                    val remote = com.moyun.weather.dlam.data.net.Http.get(REMOTE_CHANGELOG_URL)
+                    val remote = com.moyun.weather.dlam.data.net.Http.get(remoteChangelogUrl)
                     if (remote.isNotBlank()) {
                         remoteChangelog = remote
                         content.post { build(content) }
@@ -421,6 +432,31 @@ class AboutFragment : Fragment() {
         PrefsManager.THEME_NOTIF -> "实况通知"
         PrefsManager.THEME_BILIPAI -> "BiliPai 原生"
         else -> "OPPO 天气"
+    }
+
+    private fun navStyleName(): String = when (MoyunApp.prefs.navStyle) {
+        PrefsManager.NAV_STYLE_COMPACT -> "紧凑横条"
+        PrefsManager.NAV_STYLE_ICON -> "极简图标"
+        else -> "浮动胶囊"
+    }
+
+    private fun showNavStyleDialog() {
+        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标")
+        val keys = arrayOf(
+            PrefsManager.NAV_STYLE_PILL,
+            PrefsManager.NAV_STYLE_COMPACT,
+            PrefsManager.NAV_STYLE_ICON
+        )
+        val checked = keys.indexOf(MoyunApp.prefs.navStyle).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("底栏样式")
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                MoyunApp.prefs.navStyle = keys[which]
+                dialog.dismiss()
+                (activity as? MainActivity)?.restyle()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun currentProviderName(): String =
