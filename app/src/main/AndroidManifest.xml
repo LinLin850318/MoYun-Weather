@@ -47,6 +47,21 @@
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
         <activity
+            android:name=".ui.city.CityManageActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
+            android:name=".ui.city.CompareActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
+            android:name=".ui.radar.RadarMapActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
             android:name=".ui.alert.AlertListActivity"
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />

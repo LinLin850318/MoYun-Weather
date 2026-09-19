@@ -14,6 +14,10 @@ import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.notif.WeatherNotifier
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.WeatherViewModel
+import com.moyun.weather.dlam.ui.city.CityManageActivity
+import com.moyun.weather.dlam.ui.city.CompareActivity
+import com.moyun.weather.dlam.ui.radar.RadarMapActivity
+import android.content.Intent
 import com.moyun.weather.dlam.ui.theme.ThemeController
 
 class FeaturesFragment : Fragment() {
@@ -81,6 +85,22 @@ class FeaturesFragment : Fragment() {
             if (idx != defs.lastIndex) card.addView(UiKit.divider(p))
         }
         content.addView(card)
+
+        // ---- 城市与地图 ----
+        content.addView(UiKit.sectionTitle("城市与地图", p))
+        val mapCard = UiKit.card(p)
+        mapCard.addView(UiKit.actionRow(p, "多城市管理", "搜索添加城市、切换当前城市") {
+            startActivity(Intent(requireContext(), CityManageActivity::class.java))
+        })
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "双城天气对比", "并排对比两座城市的实况与空气质量") {
+            startActivity(Intent(requireContext(), CompareActivity::class.java))
+        })
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "全球雷达降水图", "RainViewer 雷达回波动画 + 临近预报（免 Key）") {
+            startActivity(Intent(requireContext(), RadarMapActivity::class.java))
+        })
+        content.addView(mapCard)
 
         content.addView(UiKit.tv(
             "提示：各服务商支持的数据范围不同，不支持的模块会自动隐藏。",

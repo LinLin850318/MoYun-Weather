@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>全球雷达降水</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  html,body{margin:0;height:100%;background:#0b1220;font-family:sans-serif}
+  #map{position:absolute;inset:0}
+  #hud{position:absolute;top:10px;left:10px;right:10px;z-index:1000;display:flex;gap:8px;align-items:center;pointer-events:none}
+  .pill{background:rgba(20,28,46,.82);color:#fff;border-radius:20px;padding:8px 14px;font-size:13px;backdrop-filter:blur(6px)}
+  #play{pointer-events:auto;border:0;background:#3b82f6;color:#fff;border-radius:20px;padding:8px 16px;font-size:14px}
+  #legend{position:absolute;bottom:18px;left:10px;z-index:1000;background:rgba(20,28,46,.82);border-radius:10px;padding:8px 10px;color:#fff;font-size:11px}
+  #bar{height:8px;width:170px;border-radius:4px;margin-top:5px;background:linear-gradient(90deg,#bde9ff,#7fd3ff,#3ba7ff,#177a17,#ffd23f,#ff8a00,#ff2d2d,#c000c9)}
+  #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#cdd7e5;text-align:center;padding:30px;z-index:1200}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="hud">
+  <button id="play">⏸ 暂停</button>
+  <div class="pill" id="time">雷达加载中…</div>
+</div>
+<div id="legend"><div>降水量 mm/h（RainViewer）</div><div id="bar"></div>
+  <div style="display:flex;justify-content:space-between;margin-top:2px"><span>0</span><span>弱</span><span>强</span></div>
+</div>
+<div id="err"><div id="errtext"></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var map = L.map('map', {zoomControl:true, attributionControl:true}).setView([35.0,108.0], 5);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 18, attribution: '© OpenStreetMap · 雷达 © RainViewer'
+}).addTo(map);
+
+var frames = [], layers = [], idx = 0, timer = null, playing = true;
+function showFrame(i){
+  layers.forEach(function(l){ map.removeLayer(l); });
+  if(layers[i]){ layers[i].addTo(map); }
+  var f = frames[i];
+  if(f){ document.getElementById('time').textContent =
+    (f.future ? '预报 ' : '实况 ') + new Date(f.time*1000).toLocaleString('zh-CN'); }
+}
+function tick(){ idx = (idx+1) % frames.length; showFrame(idx); }
+function play(){ playing=true; document.getElementById('play').textContent='⏸ 暂停';
+  if(timer) clearInterval(timer); timer=setInterval(tick,700); }
+function pause(){ playing=false; document.getElementById('play').textContent='▶ 播放';
+  if(timer){clearInterval(timer);timer=null;} }
+document.getElementById('play').onclick = function(){ playing?pause():play(); };
+
+function fail(msg){
+  document.getElementById('err').style.display='flex';
+  document.getElementById('errtext').textContent = msg;
+}
+
+fetch('https://api.rainviewer.com/public/weather-maps.json', {cache:'no-store'})
+  .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+  .then(function(d){
+    var host = d.host || 'https://tilecache.rainviewer.com';
+    var past = (d.radar && d.radar.past) || [];
+    var nowcast = (d.radar && d.radar.nowcast) || [];
+    frames = past.slice(-10).map(function(f){return {time:f.time,path:f.path,future:false};})
+      .concat(nowcast.slice(0,6).map(function(f){return {time:f.time,path:f.path,future:true};}));
+    if(!frames.length){ fail('暂无可用雷达数据，请稍后重试'); return; }
+    frames.forEach(function(f){
+      // color=2 降雨配色；smooth=1；snow=1
+      var url = host + f.path + '/256/{z}/{x}/{y}/2/1_1.png';
+      layers.push(L.tileLayer(url, {opacity:0.75, maxZoom:18}));
+    });
+    idx = frames.length-1; showFrame(idx); play();
+  })
+  .catch(function(e){ fail('雷达数据加载失败：'+e.message+'\n请检查网络后重试'); });
+
+// 接收 App 传入的定位坐标：?lat=&lng=&z=
+(function(){
+  var q = new URLSearchParams(location.search);
+  var lat = parseFloat(q.get('lat')), lng = parseFloat(q.get('lng')), z = parseInt(q.get('z')||'6',10);
+  if(!isNaN(lat) && !isNaN(lng)){ map.setView([lat,lng], z); }
+})();
+</script>
+</body>
+</html>

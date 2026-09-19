@@ -73,6 +73,7 @@ class MainActivity : AppCompatActivity() {
 
         viewModel = ViewModelProvider(this)[WeatherViewModel::class.java]
 
+        citySig = currentCitySig()
         switchTo(0)
         if (savedInstanceState == null) {
             viewModel.refresh()
@@ -98,6 +99,22 @@ class MainActivity : AppCompatActivity() {
 
     fun UiKitDp(v: Float): Int =
         (v * resources.displayMetrics.density).toInt()
+
+    private var citySig = ""
+
+    private fun currentCitySig(): String {
+        val c = com.moyun.weather.dlam.data.CityManager
+        return c.selectedIndex().toString() + ":" + c.cities().joinToString(";") { it.name }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val sig = currentCitySig()
+        if (citySig.isNotEmpty() && sig != citySig) {
+            viewModel.refresh()
+        }
+        citySig = sig
+    }
 
     fun restyle() {
         recreate()
