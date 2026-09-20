@@ -14,6 +14,15 @@
         <item name="windowNoTitle">true</item>
     </style>
 
+    <style name="Theme.MoYun.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">#FFFFFFFF</item>
+        <item name="colorOnSurface">#FF1B2430</item>
+        <item name="android:textColorPrimary">#FF1B2430</item>
+        <item name="android:textColorSecondary">#FF5C6672</item>
+        <item name="colorPrimary">#FF2F88FF</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+
     <style name="Theme.MoYun.Onboarding" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/notif_bg</item>

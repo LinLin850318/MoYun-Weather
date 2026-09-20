@@ -138,6 +138,8 @@ class AboutFragment : Fragment() {
             if (prefs.bigFont) "已开启" else "已关闭") {
             AppLogger.logUserAction("关于页", "切换大字模式")
             prefs.bigFont = !prefs.bigFont
+            com.moyun.weather.dlam.MoyunApp.instance.applyFontScale()
+            activity?.recreate()
             content.post { build(content) }
         })
         content.addView(persCard)

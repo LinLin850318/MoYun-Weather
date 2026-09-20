@@ -1,6 +1,8 @@
 package com.moyun.weather.dlam.data.alert
 
 import android.util.Log
+import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.data.CityManager
 import com.moyun.weather.dlam.data.model.WeatherAlert
 import com.moyun.weather.dlam.data.net.Http
 import kotlinx.coroutines.Dispatchers
@@ -133,6 +135,76 @@ object AlertRepository {
             Log.w(TAG, "CENC 地震目录拉取失败: ${e.message}")
             emptyList()
         }
+    }
+
+
+    // ---- 分类 / 区域 / 12 小时过期 ----
+
+    const val CAT_ALL = "all"; const val CAT_METEO = "meteo"; const val CAT_GEO = "geo"
+    const val CAT_OCEAN = "ocean"; const val CAT_EQ = "eq"
+    private const val MAX_AGE_MS = 12L * 60 * 60 * 1000
+
+    fun categoryOf(a: EmergencyAlert): String = when (a.source) {
+        EmergencyAlert.Source.CEA, EmergencyAlert.Source.ICL -> CAT_EQ
+        else -> {
+            val t = a.title
+            when {
+                listOf("海区","海域","海上","近海","渔场","风暴潮","海浪","海雾").any { t.contains(it) } -> CAT_OCEAN
+                listOf("地质","山洪","滑坡","泥石流","森林火险","城市内涝","洪水").any { t.contains(it) } -> CAT_GEO
+                else -> CAT_METEO
+            }
+        }
+    }
+
+    private fun parseTime(text: String): Long {
+        val patterns = listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm")
+        for (pat in patterns) {
+            try {
+                val sdf = SimpleDateFormat(pat, Locale.getDefault())
+                sdf.isLenient = false
+                return sdf.parse(text.trim())?.time ?: continue
+            } catch (_: Exception) { }
+        }
+        return 0L
+    }
+
+    fun isExpired(a: EmergencyAlert, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val t = parseTime(a.publishTime)
+        return t > 0 && nowMs - t > MAX_AGE_MS
+    }
+
+    /** 当前定位城市 + 多城关注城市的匹配关键字 */
+    fun regionKeywords(): List<String> {
+        val out = LinkedHashSet<String>()
+        val prefs = MoyunApp.prefs
+        prefs.manualCity.takeIf { it.isNotBlank() }?.let { out += it }
+        prefs.lastCity.takeIf { it.isNotBlank() }?.let { out += it }
+        CityManager.selected()?.name?.let { out += it }
+        CityManager.cities().forEach { out += it.name }
+        // 去掉行政后缀，补 2 字短名，提升命中率
+        val short = out.map { it.replace(Regex("(省|市|县|区|自治州|自治区|地区|盟)$"), "") }
+            .filter { it.length >= 2 }
+        out.addAll(short)
+        return out.toList()
+    }
+
+    fun matchesRegion(a: EmergencyAlert, kws: List<String>): Boolean {
+        if (kws.isEmpty()) return true
+        val hay = a.title + " " + a.region + " " + (a.detailUrl ?: "")
+        return kws.any { kw -> hay.contains(kw) || (kw.length >= 3 && hay.contains(kw.take(2))) }
+    }
+
+    /** 统一过滤：分类 + 区域 + 12 小时自动失效 */
+    fun applyFilter(
+        list: List<EmergencyAlert>,
+        category: String,
+        regionOnly: Boolean,
+        kws: List<String> = regionKeywords()
+    ): List<EmergencyAlert> {
+        val now = System.currentTimeMillis()
+        return list.filter { !isExpired(it, now) }
+            .filter { category == CAT_ALL || categoryOf(it) == category }
+            .filter { !regionOnly || it.source == EmergencyAlert.Source.ICL || matchesRegion(it, kws) }
     }
 
     /** 暂未接入数据源的说明（明确标注，非真实数据） */

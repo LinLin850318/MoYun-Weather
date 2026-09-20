@@ -100,10 +100,25 @@ object ThemeController {
         chipColor = 0xFFFFF0F5.toInt()
     )
 
-    fun current(): Palette = when (MoyunApp.prefs.theme) {
-        PrefsManager.THEME_NOTIF -> notif
-        PrefsManager.THEME_BILIPAI -> biliPai
-        else -> oppo
+    fun current(): Palette {
+        val prefs = MoyunApp.prefs
+        var p = when (prefs.theme) {
+            PrefsManager.THEME_NOTIF -> notif
+            PrefsManager.THEME_BILIPAI -> biliPai
+            else -> oppo
+        }
+        // 组件实验室的可调项在全 App 生效
+        if (prefs.dynamicSeed != 0) {
+            p = p.copy(accentColor = prefs.dynamicSeed, bigIconTint = prefs.dynamicSeed)
+        }
+        if (prefs.shapeRadius > 0) {
+            p = p.copy(cardRadiusDp = prefs.shapeRadius.toFloat())
+        }
+        if (prefs.glassAlpha in 0..100) {
+            val a = (prefs.glassAlpha / 100f * 255f).toInt().coerceIn(0, 255)
+            p = p.copy(cardColor = ColorUtils.setAlphaComponent(p.cardColor, a))
+        }
+        return p
     }
 
     fun background(p: Palette): GradientDrawable = GradientDrawable(

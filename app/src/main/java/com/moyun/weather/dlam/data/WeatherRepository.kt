@@ -33,8 +33,11 @@ object WeatherRepository {
             geo = geo.copy(city = prefs.manualCity)
         }
 
+        // 和风天气内置开发者 Key：用户未填时兜底（数据接口可用；地图瓦片需企业版不在此列）
+        val effectiveKey = if (providerId == PrefsManager.PROVIDER_QWEATHER && prefs.apiKey.isBlank())
+            PrefsManager.BUILTIN_QWEATHER_KEY else prefs.apiKey
         val cred = Credentials(
-            key = prefs.apiKey,
+            key = effectiveKey,
             baseUrl = prefs.baseUrl,
             user = prefs.apiUser,
             customName = prefs.customName

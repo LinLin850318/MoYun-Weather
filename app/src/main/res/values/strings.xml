@@ -51,4 +51,5 @@
     <string name="api_base_hint">接口 Base URL（可选）</string>
     <string name="api_user_hint">用户 ID / 账号（可选）</string>
     <string name="manual_city_hint">手动城市名称（无定位时）</string>
+    <string name="widget_compare_desc">双城天气对比小组件</string>
 </resources>
