@@ -1,5 +1,6 @@
 package com.moyun.weather.dlam.ui.lab
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -21,14 +22,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,7 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -45,30 +53,19 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.shapes.RoundedCornerStyle
 import com.kyant.shapes.RoundedRectangle
 import com.materialkolor.rememberDynamicColorScheme
+import com.moyun.weather.dlam.MainActivity
+import com.moyun.weather.dlam.MoyunApp
 
 /**
- * 组件实验室：集中展示本次集成的 Compose 开源组件
- *  - Kyant0 Shapes：iOS 连续曲率形状
- *  - Kyant0 AndroidLiquidGlass(Backdrop)：液态玻璃
- *  - MaterialKolor：种子色动态 Material 3 取色
+ * 组件实验室：Shapes 连续曲率、AndroidLiquidGlass 液态玻璃、MaterialKolor 动态取色。
+ * 三项均可实时调节，并一键应用到全 App（写入偏好，由 ThemeController 全局生效）。
  */
 class ComposeLabActivity : AppCompatActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 修复「组件实验室无效」：
-        // 原写法 `MaterialTheme { LabScreen() }` 未指定 colorScheme，Compose 顶层主题走默认值，
-        // 配合液态玻璃 backdrop 的运行时着色器，在部分设备上会出现内容不渲染/透明。
-        // 这里显式用 MaterialKolor 以种子色生成整套 M3 colorScheme 传入 MaterialTheme，
-        // 保证 Surface/背景稳定渲染，再在其上演示三个组件。
         setContent {
-            val scheme = rememberDynamicColorScheme(
-                seedColor = Color(0xFF2F88FF),
-                isDark = false
-            )
-            MaterialTheme(colorScheme = scheme) {
-                LabScreen()
-            }
+            val scheme = rememberDynamicColorScheme(seedColor = Color(0xFF2F88FF), isDark = false)
+            MaterialTheme(colorScheme = scheme) { LabScreen() }
         }
     }
 }
@@ -76,236 +73,195 @@ class ComposeLabActivity : AppCompatActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LabScreen() {
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("组件实验室") }) }
-    ) { inner ->
+    Scaffold(topBar = { TopAppBar(title = { Text("组件实验室") }) }) { inner ->
         Column(
-            Modifier
-                .padding(inner)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            Modifier.padding(inner).fillMaxSize()
+                .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Spacer(Modifier.height(2.dp))
-
+            ApplyPanel()
             SectionTitle("AndroidLiquidGlass 液态玻璃")
             LiquidGlassDemo()
-
             SectionTitle("Shapes 连续曲率形状")
             ShapesDemo()
-
             SectionTitle("MaterialKolor 动态取色")
             MaterialKolorDemo()
-
             Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** 全局应用 / 重置面板 */
+@Composable
+private fun ApplyPanel() {
+    val ctx = LocalContext.current
+    val prefs = MoyunApp.prefs
+    var radius by remember { mutableFloatStateOf(if (prefs.shapeRadius > 0) prefs.shapeRadius.toFloat() else 22f) }
+    var glass by remember { mutableFloatStateOf(if (prefs.glassAlpha >= 0) prefs.glassAlpha.toFloat() else 40f) }
+
+    fun restart() {
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        })
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("全局外观调节（应用后全 App 生效）", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(8.dp))
+            Text("卡片圆角：${radius.toInt()} dp")
+            Slider(value = radius, onValueChange = { radius = it }, valueRange = 6f..36f)
+            Text("玻璃不透明度：${glass.toInt()}%（越小越透）")
+            Slider(value = glass, onValueChange = { glass = it }, valueRange = 5f..100f)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = {
+                    prefs.shapeRadius = radius.toInt()
+                    prefs.glassAlpha = glass.toInt()
+                    restart()
+                }) { Text("应用形状与玻璃") }
+                OutlinedButton(onClick = {
+                    prefs.shapeRadius = 0
+                    prefs.glassAlpha = -1
+                    prefs.dynamicSeed = 0
+                    restart()
+                }) { Text("全部重置") }
+            }
         }
     }
 }
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface
-    )
+    Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
 }
 
-/** 彩色风景 + 玻璃卡片（API 31+ 启用模糊，低版本降级半透明） */
 @Composable
 private fun LiquidGlassDemo() {
-    // 玻璃后方“风景”的画布版本（供 Backdrop 录制）
     val backdrop = rememberCanvasBackdrop { drawGlassLandscape() }
+    var blurAmt by remember { mutableFloatStateOf(26f) }
+    var alpha by remember { mutableFloatStateOf(0.22f) }
     val shape = RoundedRectangle(28.dp, RoundedCornerStyle.Continuous)
-
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(180.dp)
-            .clip(shape)
-            .background(Color(0xFF6FC9FF))
-    ) {
-        CanvasLandscapeStatic()
-
-        val glassModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier.drawBackdrop(
-                backdrop = backdrop,
-                shape = { shape },
-                effects = { blur(26f) },
-                onDrawSurface = {
-                    drawRect(Color.White.copy(alpha = 0.22f))
-                }
-            )
-        } else {
-            Modifier.background(Color.White.copy(alpha = 0.55f))
-        }
-
-        Column(
-            Modifier
-                .align(Alignment.Center)
-                .then(glassModifier)
-                .padding(horizontal = 34.dp, vertical = 22.dp)
+    Column {
+        Box(
+            Modifier.fillMaxWidth().height(180.dp).clip(shape).background(Color(0xFF6FC9FF))
         ) {
-            Text(
-                "Liquid Glass",
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White
-            )
-            Text(
-                "模糊 · 折射 · 高光",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.92f)
-            )
+            CanvasLandscapeStatic()
+            val glassModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Modifier.drawBackdrop(
+                    backdrop = backdrop, shape = { shape },
+                    effects = { blur(blurAmt) },
+                    onDrawSurface = { drawRect(Color.White.copy(alpha = alpha)) }
+                )
+            } else {
+                Modifier.background(Color.White.copy(alpha = (alpha + 0.35f).coerceAtMost(0.9f)))
+            }
+            Column(
+                Modifier.align(Alignment.Center).then(glassModifier)
+                    .padding(horizontal = 34.dp, vertical = 22.dp)
+            ) {
+                Text("Liquid Glass", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Text("模糊 · 折射 · 高光", style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.92f))
+            }
         }
+        Text("模糊强度：${blurAmt.toInt()}")
+        Slider(value = blurAmt, onValueChange = { blurAmt = it }, valueRange = 0f..60f)
+        Text("高光透明度：${"%.2f".format(alpha)}")
+        Slider(value = alpha, onValueChange = { alpha = it }, valueRange = 0f..0.6f)
     }
 }
 
-/** DrawScope 内绘制彩色背景（供 CanvasBackdrop 使用） */
 private fun DrawScope.drawGlassLandscape() {
     drawRect(Color(0xFF6FC9FF))
-    drawCircle(
-        Color(0xFFFFD54F),
-        size.minDimension * 0.22f,
-        center = Offset(size.width * 0.82f, size.height * 0.20f)
-    )
-    drawCircle(
-        Color(0xFFFF8A80),
-        size.minDimension * 0.30f,
-        center = Offset(size.width * 0.18f, size.height * 0.78f)
-    )
-    drawCircle(
-        Color(0xFFB388FF),
-        size.minDimension * 0.22f,
-        center = Offset(size.width * 0.70f, size.height * 0.82f)
-    )
+    drawCircle(Color(0xFFFFD54F), size.minDimension * 0.22f, center = Offset(size.width * 0.82f, size.height * 0.20f))
+    drawCircle(Color(0xFFFF8A80), size.minDimension * 0.30f, center = Offset(size.width * 0.18f, size.height * 0.78f))
+    drawCircle(Color(0xFFB388FF), size.minDimension * 0.22f, center = Offset(size.width * 0.70f, size.height * 0.82f))
 }
 
-/** 与 drawGlassLandscape 同构的静态 Compose 版本，作为玻璃卡片真实底图 */
 @Composable
 private fun CanvasLandscapeStatic() {
     Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 14.dp, end = 26.dp)
-                .size(54.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFFFD54F))
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 10.dp, bottom = 12.dp)
-                .size(76.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFFF8A80))
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 40.dp, bottom = 6.dp)
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFB388FF))
-        )
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 26.dp).size(54.dp)
+            .clip(CircleShape).background(Color(0xFFFFD54F)))
+        Box(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 12.dp).size(76.dp)
+            .clip(CircleShape).background(Color(0xFFFF8A80)))
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 40.dp, bottom = 6.dp).size(56.dp)
+            .clip(CircleShape).background(Color(0xFFB388FF)))
     }
 }
 
-/** 相同圆角半径下，传统圆弧与连续曲率（iOS 风格）对比 */
 @Composable
 private fun ShapesDemo() {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .size(104.dp)
-                    .clip(RoundedRectangle(26.dp, RoundedCornerStyle.Circular))
-                    .background(Color(0xFF4E9BFF))
-            )
+            Box(Modifier.size(104.dp).clip(RoundedRectangle(26.dp, RoundedCornerStyle.Circular))
+                .background(Color(0xFF4E9BFF)))
             Spacer(Modifier.height(8.dp))
             Text("Circular 传统圆角", style = MaterialTheme.typography.bodySmall)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .size(104.dp)
-                    .clip(RoundedRectangle(26.dp, RoundedCornerStyle.Continuous))
-                    .background(Color(0xFF18C2A6))
-            )
+            Box(Modifier.size(104.dp).clip(RoundedRectangle(26.dp, RoundedCornerStyle.Continuous))
+                .background(Color(0xFF18C2A6)))
             Spacer(Modifier.height(8.dp))
             Text("Continuous 连续曲率", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
-/** 切换种子色，实时生成整套 Material 3 配色 */
 @Composable
 private fun MaterialKolorDemo() {
     val seeds = listOf(
-        Color(0xFF2F88FF),
-        Color(0xFF12B886),
-        Color(0xFFFF6B6B),
-        Color(0xFF9C57FF),
-        Color(0xFFFF9500)
+        Color(0xFF2F88FF), Color(0xFF12B886), Color(0xFFFF6B6B),
+        Color(0xFF9C57FF), Color(0xFFFF9500)
     )
     var seed by remember { mutableStateOf(seeds.first()) }
-    val scheme = rememberDynamicColorScheme(seedColor = seed, isDark = false)
-
+    var dark by remember { mutableStateOf(false) }
+    val scheme = rememberDynamicColorScheme(seedColor = seed, isDark = dark)
+    val prefs = MoyunApp.prefs
     Card {
         Column(Modifier.padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                seeds.forEach { c ->
-                    SeedDot(color = c, selected = c == seed) { seed = c }
-                }
+                seeds.forEach { c -> SeedDot(color = c, selected = c == seed) { seed = c } }
             }
-
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("深色方案", Modifier.padding(end = 8.dp))
+                Switch(checked = dark, onCheckedChange = { dark = it })
+            }
+            Spacer(Modifier.height(6.dp))
             Swatch("Primary", scheme.primary, scheme.onPrimary)
             Swatch("Secondary", scheme.secondary, scheme.onSecondary)
             Swatch("Tertiary", scheme.tertiary, scheme.onTertiary)
             Swatch("Primary Container", scheme.primaryContainer, scheme.onPrimaryContainer)
+            Spacer(Modifier.height(10.dp))
+            val ctx = LocalContext.current
+            Button(onClick = {
+                // 以种子色作为全 App 强调色（动态取色落地）
+                prefs.dynamicSeed = seed.toArgb()
+                ctx.startActivity(Intent(ctx, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                })
+            }) { Text("应用该强调色到全 App") }
         }
     }
 }
 
-/** 种子色圆点，无涟漪，选中显示外圈 */
 @Composable
 private fun SeedDot(color: Color, selected: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
-        Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(color)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick
-            )
-            .then(
-                if (selected) {
-                    Modifier.border(3.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                } else Modifier
-            )
+        Modifier.size(34.dp).clip(CircleShape).background(color)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier)
     )
 }
 
 @Composable
 private fun Swatch(name: String, bg: Color, fg: Color) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .height(40.dp)
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).height(40.dp)
             .clip(RoundedRectangle(12.dp, RoundedCornerStyle.Continuous))
-            .background(bg)
-            .padding(horizontal = 14.dp),
+            .background(bg).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(name, color = fg, style = MaterialTheme.typography.labelLarge)
-    }
+    ) { Text(name, color = fg, style = MaterialTheme.typography.labelLarge) }
 }

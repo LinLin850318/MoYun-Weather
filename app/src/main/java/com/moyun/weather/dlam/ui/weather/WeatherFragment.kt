@@ -341,6 +341,7 @@ class WeatherFragment : Fragment() {
             prefs.widgetRange = if (d0 != null) "${d0.tempMin}° ~ ${d0.tempMax}°" else ""
             prefs.widgetAqi = data.air?.aqi?.toString().orEmpty()
             com.moyun.weather.dlam.ui.widget.WeatherWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.CompareWidget.refreshAll(requireContext())
         }
     }
 

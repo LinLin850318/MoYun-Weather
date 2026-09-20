@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.moyun.weather.dlam.MoyunApp
@@ -59,17 +60,103 @@ class AlertListActivity : AppCompatActivity() {
         })
         root.addView(islandCard)
 
-        val listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        // —— 同步与筛选卡片 ——
+        val filterCard = UiKit.card(p)
+        filterCard.addView(UiKit.switchRow(
+            p,
+            title = "仅关注区域",
+            subtitle = "默认只提示定位城市与收藏城市；关闭后显示全国",
+            checked = MoyunApp.prefs.warnRegionOnly
+        ) { on ->
+            MoyunApp.prefs.warnRegionOnly = on
+            rerender()
+        })
+        filterCard.addView(UiKit.divider(p))
+        val chipRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, UiKit.dp(6f), 0, UiKit.dp(2f))
+        }
+        val cats = listOf(
+            AlertRepository.CAT_ALL to "全部",
+            AlertRepository.CAT_METEO to "气象",
+            AlertRepository.CAT_GEO to "地质山洪",
+            AlertRepository.CAT_OCEAN to "海洋海事",
+            AlertRepository.CAT_EQ to "地震"
+        )
+        cats.forEach { (cat, label) ->
+            val c = UiKit.chip(label, p)
+            c.setOnClickListener {
+                MoyunApp.prefs.warnCategory = cat
+                refreshChips(chipRow, cats)
+                rerender()
+            }
+            c.tag = cat
+            chipRow.addView(c)
+        }
+        filterCard.addView(chipRow)
+        filterCard.addView(UiKit.actionRow(p, "立即同步", "与官方数据源实时同步，预警 12 小时后自动失效") {
+            loadData()
+        })
+        syncText = UiKit.tv("尚未同步", 12f, p.subTextColor).apply {
+            setPadding(UiKit.dp(2f), UiKit.dp(2f), UiKit.dp(2f), 0)
+        }
+        filterCard.addView(syncText)
+        root.addView(filterCard)
+        this.chipRow = chipRow
+        this.cats = cats
+
+        listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(listContainer)
 
         setContentView(ScrollView(this).apply { addView(root) })
+        refreshChips(chipRow, cats)
+        loadData()
+    }
 
+    private var listContainer: LinearLayout? = null
+    private var chipRow: LinearLayout? = null
+    private var cats: List<Pair<String, String>> = emptyList()
+    private lateinit var syncText: TextView
+    private var rawNmc: List<EmergencyAlert> = emptyList()
+    private var rawEq: List<EmergencyAlert> = emptyList()
+
+    override fun onResume() {
+        super.onResume()
+        if (::syncText.isInitialized) rerender()
+    }
+
+    private fun loadData() {
+        syncText.text = "同步中…"
         lifecycleScope.launch {
-            // 中央气象台官方预警（含地质/山洪联合预警）+ CENC 地震目录 + 未接入说明
-            val nmc = AlertRepository.fetchNmc()
-            val eq = AlertRepository.fetchEarthquake()
-            render(listContainer, nmc + eq + AlertRepository.reservedPlaceholders())
+            rawNmc = AlertRepository.fetchNmc()
+            rawEq = AlertRepository.fetchEarthquake()
+            syncText.text = "已同步：" + java.text.SimpleDateFormat(
+                "MM-dd HH:mm", java.util.Locale.getDefault()
+            ).format(java.util.Date()) + "（预警发布 12 小时后自动清除）"
+            rerender()
         }
+    }
+
+    private fun refreshChips(row: LinearLayout, list: List<Pair<String, String>>) {
+        val cur = MoyunApp.prefs.warnCategory
+        for (i in 0 until row.childCount) {
+            val v = row.getChildAt(i) as? TextView ?: continue
+            val active = v.tag == cur
+            v.alpha = if (active) 1f else 0.55f
+            v.typeface = if (active) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+        }
+    }
+
+    private fun rerender() {
+        val container = listContainer ?: return
+        val prefs = MoyunApp.prefs
+        val official = AlertRepository.applyFilter(
+            rawNmc + rawEq, prefs.warnCategory, prefs.warnRegionOnly
+        )
+        // ICL 说明仅在“全部/地震”分类下展示
+        val extras = if (prefs.warnCategory == AlertRepository.CAT_ALL ||
+            prefs.warnCategory == AlertRepository.CAT_EQ) AlertRepository.reservedPlaceholders() else emptyList()
+        render(container, official + extras)
     }
 
     private fun render(container: LinearLayout, alerts: List<EmergencyAlert>) {

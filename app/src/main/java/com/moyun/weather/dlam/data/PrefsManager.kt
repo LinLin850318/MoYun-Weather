@@ -56,6 +56,44 @@ class PrefsManager(context: Context) {
     fun mapKey(slot: String): String = kv.decodeString("map_key_$slot", "") ?: ""
     fun setMapKey(slot: String, value: String) { kv.encode("map_key_$slot", value.trim()) }
 
+    // ---- 紧急预警 ----
+    /** 仅提示当前定位城市与关注城市（true）；false=全国 */
+    var warnRegionOnly: Boolean
+        get() = kv.decodeBool(KEY_WARN_REGION_ONLY, true)
+        set(v) { kv.encode(KEY_WARN_REGION_ONLY, v) }
+    /** 分类：all/meteo/geo/ocean/eq */
+    var warnCategory: String
+        get() = kv.decodeString(KEY_WARN_CATEGORY, "all") ?: "all"
+        set(v) { kv.encode(KEY_WARN_CATEGORY, v) }
+
+    // ---- 组件实验室（可全局生效）----
+    /** MaterialKolor 种子色（0=关闭动态取色，使用主题默认强调色） */
+    var dynamicSeed: Int
+        get() = kv.decodeInt(KEY_DYN_SEED, 0)
+        set(v) { kv.encode(KEY_DYN_SEED, v) }
+    /** Shapes 卡片圆角（dp，0=跟随主题） */
+    var shapeRadius: Int
+        get() = kv.decodeInt(KEY_SHAPE_RADIUS, 0)
+        set(v) { kv.encode(KEY_SHAPE_RADIUS, v) }
+    /** LiquidGlass 卡片玻璃不透明度百分比（-1=跟随主题，0..100 越小越透） */
+    var glassAlpha: Int
+        get() = kv.decodeInt(KEY_GLASS_ALPHA, -1)
+        set(v) { kv.encode(KEY_GLASS_ALPHA, v) }
+
+    // ---- 设备统计 ----
+    var statsEnabled: Boolean
+        get() = kv.decodeBool(KEY_STATS_ENABLED, true)
+        set(v) { kv.encode(KEY_STATS_ENABLED, v) }
+    var statsEndpoint: String
+        get() = kv.decodeString(KEY_STATS_ENDPOINT, "") ?: ""
+        set(v) { kv.encode(KEY_STATS_ENDPOINT, v.trim()) }
+    val installId: String
+        get() {
+            var id = kv.decodeString(KEY_INSTALL_ID, "") ?: ""
+            if (id.isBlank()) { id = java.util.UUID.randomUUID().toString().replace("-", ""); kv.encode(KEY_INSTALL_ID, id) }
+            return id
+        }
+
     // ---- 主题 ----
     var theme: String
         get() = kv.decodeString(KEY_THEME, THEME_OPPO) ?: THEME_OPPO
@@ -160,6 +198,14 @@ class PrefsManager(context: Context) {
         const val MAP_OVERLAY_TOMORROW = "tomorrow_radar"
         const val MAP_OVERLAY_QWEATHER = "qweather_map"
         const val MAP_OVERLAY_XWEATHER = "xweather_radar"
+        const val MAP_OVERLAY_OWM_TEMP = "owm_temp"
+        const val MAP_OVERLAY_OWM_SNOW = "owm_snow"
+        const val MAP_OVERLAY_OWM_CLOUDS = "owm_clouds"
+        const val MAP_OVERLAY_OWM_WIND = "owm_wind"
+        const val MAP_OVERLAY_TOMORROW_TEMP = "tomorrow_temp"
+
+        /** 内置和风天气开发者 Key（数据接口；地图瓦片需企业版，不在此列） */
+        const val BUILTIN_QWEATHER_KEY = "b65d4b0b15214314a7ceb6eeb61f8db5"
 
         const val MAP_KEY_OWM = "owm"
         const val MAP_KEY_TOMORROW = "tomorrow"
@@ -169,6 +215,14 @@ class PrefsManager(context: Context) {
 
         private const val KEY_MAP_BASE = "map_base"
         private const val KEY_MAP_OVERLAY = "map_overlay"
+        private const val KEY_WARN_REGION_ONLY = "warn_region_only"
+        private const val KEY_WARN_CATEGORY = "warn_category"
+        private const val KEY_DYN_SEED = "lab_dyn_seed"
+        private const val KEY_SHAPE_RADIUS = "lab_shape_radius"
+        private const val KEY_GLASS_ALPHA = "lab_glass_alpha"
+        private const val KEY_STATS_ENABLED = "stats_enabled"
+        private const val KEY_STATS_ENDPOINT = "stats_endpoint"
+        private const val KEY_INSTALL_ID = "install_id"
 
         private const val KEY_PROVIDER = "provider"
         private const val KEY_KEY = "api_key"
