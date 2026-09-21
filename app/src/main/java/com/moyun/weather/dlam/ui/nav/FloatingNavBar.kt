@@ -1,6 +1,7 @@
 package com.moyun.weather.dlam.ui.nav
 
 import android.content.Context
+import android.os.Build
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.Gravity
@@ -86,7 +87,20 @@ class FloatingNavBar @JvmOverloads constructor(
         // 底拦 UI 可独立于全局主题：navUiMode != theme 时使用固定配色
         val effective = ThemeController.navBarPalette(palette, MoyunApp.prefs.navUiMode)
         this.palette = effective
-        background = ThemeController.navBackground(effective, alphaPercent)
+
+        val glassActive = MoyunApp.prefs.glassAlpha in 0..100
+        // 液态玻璃与底拦透明度协调：玻璃激活时底拦也走磨砂模糊，
+        // 并以底拦透明度滑块为主控，避免两个透明度叠加导致滑块失效。
+        val resolvedAlpha = if (glassActive) {
+            // 玻璃模式下给一个不低于 18% 的可读底，其余由滑块控制
+            (alphaPercent.coerceIn(0, 100) * 0.82f + 18f).toInt().coerceIn(0, 100)
+        } else alphaPercent
+
+        background = ThemeController.navBackground(effective, resolvedAlpha)
+
+        // 低透明度 / 玻璃模式下关闭 elevation 投影，避免透明底上出现黑斑
+        elevation = if (resolvedAlpha < 35 || glassActive) 0f else 18f
+
         refreshTabs()
     }
 

@@ -112,6 +112,14 @@ class FeaturesFragment : Fragment() {
         })
         content.addView(mapCard)
 
+        // ---- AI 与工具 ----
+        content.addView(UiKit.sectionTitle("AI 与工具", p))
+        val aiCard = UiKit.card(p)
+        aiCard.addView(UiKit.actionRow(p, "本地 AI 助手", "魔搭轻量模型，ONNX Runtime 设备端推理，离线可用、不上传数据") {
+            startActivity(android.content.Intent(requireContext(), com.moyun.weather.dlam.ui.ai.AiChatActivity::class.java))
+        })
+        content.addView(aiCard)
+
         content.addView(UiKit.tv(
             "提示：各服务商支持的数据范围不同，不支持的模块会自动隐藏。",
             12f, p.subTextColor, gravity = Gravity.CENTER).apply {

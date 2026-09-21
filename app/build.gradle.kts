@@ -21,8 +21,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.1.5"
+        versionCode = 16
+        versionName = "1.1.6"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -122,6 +122,9 @@ dependencies {
 
     // ---- MaterialKolor 动态 Material 取色 ----
     implementation("com.materialkolor:material-kolor:4.1.1")
+
+    // ---- ONNX Runtime：本地轻量 AI 模型推理（模型运行时从魔搭下载，不打包进APK） ----
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

@@ -124,6 +124,12 @@
         </receiver>
 
         <activity
+            android:name=".ui.ai.AiChatActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.typhoon.TyphoonActivity"
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />
