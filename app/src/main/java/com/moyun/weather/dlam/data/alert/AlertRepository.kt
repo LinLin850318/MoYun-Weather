@@ -52,33 +52,70 @@ object AlertRepository {
             )
         }
 
-    /** 中央气象台官方预警：气象 + 省级地质/山洪联合预警 */
+    /**
+     * 中央气象台官方预警：聚合 中央 / 省 / 市 / 县(区) 四级气象台发布的预警信号，
+     * 另含省级地质灾害、山洪灾害等联合发布产品。翻多页拉取以扩大市/县覆盖。
+     */
     suspend fun fetchNmc(): List<EmergencyAlert> = withContext(Dispatchers.IO) {
+        val out = LinkedHashMap<String, EmergencyAlert>()
         try {
-            val body = Http.get(NMC_URL)
-            val root = JSONObject(body)
-            if (root.optInt("code", -1) != 0) return@withContext emptyList()
-            val page = root.optJSONObject("data")?.optJSONObject("page")
-                ?: return@withContext emptyList()
-            val out = LinkedHashMap<String, EmergencyAlert>()
-            page.optJSONArray("list")?.let { arr ->
-                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { out[it.optString("alertid")] = nmcItem(it) }
+            // 1~3 页全国最新预警（每页 50 条），含大量市 / 县(区)台站
+            for (pg in 1..3) {
+                val url = NMC_BASE +
+                    "/rest/findAlarm?pageNo=$pg&pageSize=50&signaltype=&signallevel=&departmentid="
+                val body = runCatching { Http.get(url) }.getOrNull() ?: continue
+                val root = runCatching { JSONObject(body) }.getOrNull() ?: continue
+                if (root.optInt("code", -1) != 0) continue
+                val data = root.optJSONObject("data") ?: continue
+                data.optJSONObject("page")?.optJSONArray("list")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        arr.optJSONObject(i)?.let { o ->
+                            out[o.optString("alertid")] = nmcItem(o)
+                        }
+                    }
+                }
+                // 省级预警含地质灾害、山洪灾害等联合发布产品
+                data.optJSONArray("provinceAlarms")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        arr.optJSONObject(i)?.let { o ->
+                            out[o.optString("alertid")] = nmcItem(o, forcedLevel = "省级")
+                        }
+                    }
+                }
             }
-            // 省级预警含地质灾害、山洪灾害等联合发布产品
-            root.optJSONObject("data")?.optJSONArray("provinceAlarms")?.let { arr ->
-                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { out[it.optString("alertid")] = nmcItem(it) }
-            }
-            out.values.take(50).toList()
+            // 排序：中央 > 省 > 市 > 县(区)，同级按发布时间倒序（接口本身近似时间倒序）
+            out.values.sortedWith(
+                compareByDescending<EmergencyAlert> { levelRank(it.stationLevel) }
+                    .thenByDescending { it.publishTime }
+            ).take(150)
         } catch (e: Exception) {
             Log.w(TAG, "NMC 预警拉取失败: ${e.message}")
-            emptyList()
+            out.values.toList()
         }
     }
 
-    private fun nmcItem(o: JSONObject): EmergencyAlert {
+    /** 依据标题发布单位判定台站级别：中央 / 省级 / 市级 / 县(区)级 */
+    fun stationLevelOf(title: String): String {
+        val issuer = title.substringBefore("发布", title)
+        return when {
+            issuer.startsWith("中央气象台") || issuer.contains("中央气象台") -> "中央"
+            issuer.contains("自治州") || issuer.contains("地区") || issuer.contains("盟") -> "市级"
+            issuer.contains("县") || issuer.contains("区") -> "县(区)级"
+            issuer.contains("市") -> "市级"
+            issuer.contains("省") || issuer.contains("自治区") -> "省级"
+            else -> "其他"
+        }
+    }
+
+    private fun levelRank(l: String): Int = when (l) {
+        "中央" -> 4; "省级" -> 3; "市级" -> 2; "县(区)级" -> 1; else -> 0
+    }
+
+    private fun nmcItem(o: JSONObject, forcedLevel: String? = null): EmergencyAlert {
         val title = o.optString("title")
         val level = LEVELS.firstOrNull { title.contains(it) } ?: "预警"
         val region = title.substringBefore("发布", title).ifBlank { "当地气象台" }
+        val stationLevel = forcedLevel ?: stationLevelOf(title)
         val type = Regex("发布(.+?)[蓝黄橙红白]色预警").find(title)?.groupValues?.get(1)
             ?: "气象预警"
         val time = o.optString("issuetime").replace("/", "-")
@@ -94,7 +131,8 @@ object AlertRepository {
             publishTime = time,
             expireTime = "以官方解除为准",
             detailUrl = if (rel.isNotBlank()) NMC_BASE + rel else null,
-            iconUrl = o.optString("pic").ifBlank { null }
+            iconUrl = o.optString("pic").ifBlank { null },
+            stationLevel = stationLevel
         )
     }
 

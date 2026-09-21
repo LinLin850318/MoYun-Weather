@@ -9,7 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.core.content.FileProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -25,7 +25,7 @@ import java.util.Locale
 /**
  * 运行日志查看页（移植 xin-liu-notebook 的 LogViewer 功能，View 实现）
  */
-class LogViewerActivity : AppCompatActivity() {
+class LogViewerActivity : BaseActivity() {
 
     private var filter: AppLogger.Level? = null
     private lateinit var adapter: LogAdapter

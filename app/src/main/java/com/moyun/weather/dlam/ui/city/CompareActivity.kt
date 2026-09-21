@@ -6,7 +6,7 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.moyun.weather.dlam.data.CityManager
@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 双城天气对比：并排展示两座城市的实况、今日高低温、风、湿度、空气质量（Open-Meteo 免 Key）。 */
-class CompareActivity : AppCompatActivity() {
+class CompareActivity : BaseActivity() {
 
     private val p get() = ThemeController.current()
     private var idxA = 0

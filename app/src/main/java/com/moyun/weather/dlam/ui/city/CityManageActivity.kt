@@ -7,7 +7,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.lifecycle.lifecycleScope
 import com.moyun.weather.dlam.data.CityManager
 import com.moyun.weather.dlam.data.SavedCity
@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 多城市管理：搜索（Open-Meteo 免 Key 中文地理编码）、收藏、选择、删除。 */
-class CityManageActivity : AppCompatActivity() {
+class CityManageActivity : BaseActivity() {
 
     private lateinit var resultBox: LinearLayout
     private lateinit var savedBox: LinearLayout

@@ -83,10 +83,10 @@ class FloatingNavBar @JvmOverloads constructor(
     }
 
     fun applyStyle(palette: Palette, alphaPercent: Int) {
-        this.palette = palette
-        background = ThemeController.navBackground(palette, alphaPercent)
-        val lp = layoutParams as? MarginLayoutParams
-        // 外部容器设置边距，这里仅刷新子项颜色
+        // 底拦 UI 可独立于全局主题：navUiMode != theme 时使用固定配色
+        val effective = ThemeController.navBarPalette(palette, MoyunApp.prefs.navUiMode)
+        this.palette = effective
+        background = ThemeController.navBackground(effective, alphaPercent)
         refreshTabs()
     }
 

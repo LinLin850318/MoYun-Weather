@@ -100,11 +100,37 @@ object ThemeController {
         chipColor = 0xFFFFF0F5.toInt()
     )
 
+    /**
+     * ColorOS 17 天气（参考反编译 com.coloros.weather2 v17.7.4）：
+     * 主色 #0066FF（夜间 #1875F5），白色磨砂卡片、24dp 大圆角。
+     */
+    val coloros = Palette(
+        key = PrefsManager.THEME_COLOROS,
+        bgTop = 0xFF0066FF.toInt(),
+        bgBottom = 0xFF4DA3FF.toInt(),
+        gradientOrientation = GradientDrawable.Orientation.TOP_BOTTOM,
+        cardColor = 0x2EFFFFFF,
+        cardStroke = 0x4DFFFFFF,
+        cardStrokeWidthPx = 1,
+        cardRadiusDp = 24f,
+        cardElevationDp = 0f,
+        textColor = 0xFFFFFFFF.toInt(),
+        subTextColor = 0xD9FFFFFF.toInt(),
+        accentColor = 0xFFFFFFFF.toInt(),
+        lightStatusBarIcons = false,
+        navColor = 0x5CFFFFFF,
+        dividerColor = 0x38FFFFFF,
+        bigIconBg = 0x26FFFFFF,
+        bigIconTint = null,
+        chipColor = 0x33FFFFFF
+    )
+
     fun current(): Palette {
         val prefs = MoyunApp.prefs
         var p = when (prefs.theme) {
             PrefsManager.THEME_NOTIF -> notif
             PrefsManager.THEME_BILIPAI -> biliPai
+            PrefsManager.THEME_COLOROS -> coloros
             else -> oppo
         }
         // 组件实验室的可调项在全 App 生效
@@ -119,6 +145,33 @@ object ThemeController {
             p = p.copy(cardColor = ColorUtils.setAlphaComponent(p.cardColor, a))
         }
         return p
+    }
+
+
+    /**
+     * 底拦 UI 独立配色：navUiMode=theme 时跟随全局；其余返回固定配色的 Palette 副本，
+     * 使底拦在任何全局主题下都保持用户选定的样式。
+     */
+    fun navBarPalette(base: Palette, mode: String): Palette = when (mode) {
+        PrefsManager.NAV_UI_DARK -> base.copy(
+            navColor = 0xF214161C.toInt(),
+            dividerColor = 0x33FFFFFF,
+            accentColor = 0xFFFFFFFF.toInt(),
+            subTextColor = 0x99FFFFFF.toInt()
+        )
+        PrefsManager.NAV_UI_LIGHT -> base.copy(
+            navColor = 0xF2FFFFFF.toInt(),
+            dividerColor = 0x14000000,
+            accentColor = 0xFF0066FF.toInt(),
+            subTextColor = 0x991E2327.toInt()
+        )
+        PrefsManager.NAV_UI_ACCENT -> base.copy(
+            navColor = base.accentColor,
+            dividerColor = 0x33FFFFFF,
+            accentColor = 0xFFFFFFFF.toInt(),
+            subTextColor = 0xCCFFFFFF.toInt()
+        )
+        else -> base
     }
 
     fun background(p: Palette): GradientDrawable = GradientDrawable(

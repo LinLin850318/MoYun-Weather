@@ -16,7 +16,8 @@ data class EmergencyAlert(
     val magnitude: Double? = null,
     val depthKm: Double? = null,
     val detailUrl: String? = null,
-    val iconUrl: String? = null
+    val iconUrl: String? = null,
+    val stationLevel: String = ""  // 中央 / 省级 / 市级 / 县(区)级
 ) {
     enum class Source(val displayName: String) {
         CMA_CITY("国家 / 省市气象局"),

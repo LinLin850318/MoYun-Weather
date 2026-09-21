@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.lifecycle.lifecycleScope
 import com.moyun.weather.dlam.util.AppLogger
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** 台风路径图：原生拉取中央气象台台风网 JSONP，注入 Leaflet 页面绘制实测+预报路径。 */
-class TyphoonActivity : AppCompatActivity() {
+class TyphoonActivity : BaseActivity() {
 
     private lateinit var web: WebView
 

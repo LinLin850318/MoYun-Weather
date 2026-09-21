@@ -9,7 +9,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.data.CityManager
 import com.moyun.weather.dlam.data.PrefsManager
@@ -22,7 +22,7 @@ import java.net.URLEncoder
  * 底图 / 雷达 / 卫星云图叠加层与各厂商 Key 由「地图图源管理」配置后注入页面；
  * 免 Key 默认为 OpenStreetMap + RainViewer 全球雷达。
  */
-class RadarMapActivity : AppCompatActivity() {
+class RadarMapActivity : BaseActivity() {
 
     private lateinit var web: WebView
 

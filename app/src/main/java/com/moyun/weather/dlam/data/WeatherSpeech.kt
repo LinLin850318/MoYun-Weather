@@ -3,33 +3,70 @@ package com.moyun.weather.dlam.data
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import com.moyun.weather.dlam.data.model.WeatherData
+import com.moyun.weather.dlam.util.AppLogger
 import java.util.Locale
 
 /**
  * 天气语音播报（系统 TTS，无需外部数据源/权限）。
- * 参考大字版天气类应用的“语音播报”能力，朗读城市、实时天气、风、空气质量与今日温度区间。
+ *
+ * 修复点：
+ *  - 旧实现首次点击时 TTS 仍在初始化、且 setLanguage 一旦返回 MISSING_DATA 就永不发声，
+ *    导致“语音播报无效”。现改为：预热初始化、语言多级回退、初始化期间缓存待播文案、
+ *    失败自动重建一次。
  */
 object WeatherSpeech {
 
     private var tts: TextToSpeech? = null
     private var ready = false
+    private var initInProgress = false
+    private var pending: String? = null
+
+    /** 提前初始化（可在主页 onCreate 调用），避免首次点击无反应。 */
+    fun warmUp(context: Context) {
+        ensure(context.applicationContext) {}
+    }
 
     private fun ensure(context: Context, onReady: () -> Unit) {
-        if (tts != null && ready) {
-            onReady()
-            return
-        }
+        if (tts != null && ready) { onReady(); return }
         val appCtx = context.applicationContext
+        if (initInProgress) { onReady(); return }
+        initInProgress = true
+        tts?.let { runCatching { it.stop(); it.shutdown() } }
         tts = TextToSpeech(appCtx) { status ->
+            initInProgress = false
             if (status == TextToSpeech.SUCCESS) {
                 val t = tts ?: return@TextToSpeech
-                val res = t.setLanguage(Locale.CHINESE)
-                ready = res != TextToSpeech.LANG_MISSING_DATA &&
-                    res != TextToSpeech.LANG_NOT_SUPPORTED
+                configureLanguage(t)
                 t.setSpeechRate(1.0f)
-                if (ready) onReady()
+                ready = true
+                val text = pending
+                if (text != null) {
+                    pending = null
+                    speakInternal(text)
+                }
+                onReady()
+            } else {
+                ready = false
+                AppLogger.logErrorWithStack("WeatherSpeech", "TTS 引擎初始化失败 status=$status", null)
             }
         }
+    }
+
+    /** 中文语言多级回退：中国中文 → 简体中文 → 中文 → 系统默认；尽量不因缺数据而静音。 */
+    private fun configureLanguage(t: TextToSpeech) {
+        val candidates = listOf(
+            Locale.SIMPLIFIED_CHINESE, Locale.CHINA, Locale.CHINESE,
+            Locale("zh", "CN"), Locale.getDefault()
+        )
+        for (loc in candidates) {
+            val r = runCatching { t.setLanguage(loc) }.getOrDefault(TextToSpeech.LANG_MISSING_DATA)
+            if (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED) {
+                AppLogger.logUserAction("WeatherSpeech", "TTS 语言: $loc -> $r")
+                return
+            }
+        }
+        // 即便返回缺数据也尝试用默认引擎朗读（部分引擎仍可正常说中文）
+        runCatching { t.language = Locale.getDefault() }
     }
 
     /** 组装播报文案。 */
@@ -65,11 +102,28 @@ object WeatherSpeech {
 
     fun speak(context: Context, data: WeatherData) {
         val text = buildScript(data)
-        ensure(context) {
-            runCatching {
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "weather-${System.currentTimeMillis()}")
+        val appCtx = context.applicationContext
+        if (tts != null && ready) {
+            speakInternal(text)
+        } else {
+            // 初始化未完成：缓存文案，就绪后自动播报
+            pending = text
+            ensure(appCtx) {
+                if (ready) speakInternal(text)
             }
         }
+    }
+
+    private fun speakInternal(text: String) {
+        val t = tts ?: return
+        runCatching {
+            t.stop()
+            val utterId = "weather-${System.currentTimeMillis()}"
+            val ok = t.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterId)
+            if (ok != TextToSpeech.SUCCESS) {
+                AppLogger.logErrorWithStack("WeatherSpeech", "speak 返回 $ok", null)
+            }
+        }.onFailure { AppLogger.logErrorWithStack("WeatherSpeech", "播报失败", it) }
     }
 
     fun stop() {
@@ -83,5 +137,7 @@ object WeatherSpeech {
         }
         tts = null
         ready = false
+        initInProgress = false
+        pending = null
     }
 }

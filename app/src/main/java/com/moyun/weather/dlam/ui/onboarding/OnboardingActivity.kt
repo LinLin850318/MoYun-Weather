@@ -11,7 +11,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.hjq.permissions.OnPermissionCallback
@@ -28,7 +28,7 @@ import com.moyun.weather.dlam.util.AppLogger
 import com.moyun.weather.dlam.ui.source.DataSourceDialog
 import com.moyun.weather.dlam.ui.source.MapSourceDialog
 
-class OnboardingActivity : AppCompatActivity() {
+class OnboardingActivity : BaseActivity() {
 
     private var step = 0
     private lateinit var title: TextView

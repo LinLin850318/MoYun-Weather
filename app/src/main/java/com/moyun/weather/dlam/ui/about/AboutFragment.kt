@@ -134,13 +134,17 @@ class AboutFragment : Fragment() {
             showNavStyleDialog()
         })
         persCard.addView(UiKit.divider(p))
+        persCard.addView(UiKit.actionRow(p, "底拦UI配色", navUiName()) {
+            showNavUiDialog()
+        })
+        persCard.addView(UiKit.divider(p))
         persCard.addView(UiKit.actionRow(p, "大字模式",
             if (prefs.bigFont) "已开启" else "已关闭") {
             AppLogger.logUserAction("关于页", "切换大字模式")
             prefs.bigFont = !prefs.bigFont
-            com.moyun.weather.dlam.MoyunApp.instance.applyFontScale()
+            // 基类 BaseActivity.attachBaseContext 会按 fontScale 重建资源，
+            // recreate 后所有页面整体放大；不再在已销毁视图上 post build（避免闪退）
             activity?.recreate()
-            content.post { build(content) }
         })
         content.addView(persCard)
 
@@ -439,7 +443,33 @@ class AboutFragment : Fragment() {
     private fun themeName() = when (MoyunApp.prefs.theme) {
         PrefsManager.THEME_NOTIF -> "实况通知"
         PrefsManager.THEME_BILIPAI -> "BiliPai 原生"
+        PrefsManager.THEME_COLOROS -> "ColorOS 17（参考）"
         else -> "OPPO 天气"
+    }
+
+    private fun navUiName(): String = when (MoyunApp.prefs.navUiMode) {
+        PrefsManager.NAV_UI_DARK -> "深色玻璃（独立）"
+        PrefsManager.NAV_UI_LIGHT -> "浅色玻璃（独立）"
+        PrefsManager.NAV_UI_ACCENT -> "主题色实心（独立）"
+        else -> "跟随全局主题"
+    }
+
+    private fun showNavUiDialog() {
+        val names = arrayOf("跟随全局主题", "深色玻璃（独立）", "浅色玻璃（独立）", "主题色实心（独立）")
+        val keys = arrayOf(
+            PrefsManager.NAV_UI_THEME, PrefsManager.NAV_UI_DARK,
+            PrefsManager.NAV_UI_LIGHT, PrefsManager.NAV_UI_ACCENT
+        )
+        val checked = keys.indexOf(MoyunApp.prefs.navUiMode).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("底拦UI配色（不跟随全局主题）")
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                MoyunApp.prefs.navUiMode = keys[which]
+                dialog.dismiss()
+                (activity as? MainActivity)?.restyle()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun navStyleName(): String = when (MoyunApp.prefs.navStyle) {
@@ -471,9 +501,10 @@ class AboutFragment : Fragment() {
         DataSourceDialog.providerName(MoyunApp.prefs.providerId)
 
     private fun showThemeDialog() {
-        val names = arrayOf("OPPO 天气（蓝白渐变）", "实况通知（深色通知卡）", "BiliPai 原生（Material 粉）")
+        val names = arrayOf("OPPO 天气（蓝白渐变）", "ColorOS 17（参考·#0066FF）", "实况通知（深色通知卡）", "BiliPai 原生（Material 粉）")
         val keys = arrayOf(
-            PrefsManager.THEME_OPPO, PrefsManager.THEME_NOTIF, PrefsManager.THEME_BILIPAI
+            PrefsManager.THEME_OPPO, PrefsManager.THEME_COLOROS,
+            PrefsManager.THEME_NOTIF, PrefsManager.THEME_BILIPAI
         )
         val checked = keys.indexOf(MoyunApp.prefs.theme).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
