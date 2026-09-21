@@ -114,6 +114,16 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_NAV_UI_MODE, NAV_UI_THEME) ?: NAV_UI_THEME
         set(v) { kv.encode(KEY_NAV_UI_MODE, v) }
 
+    /** 本地 AI 模型 id */
+    var aiModelId: String
+        get() = kv.decodeString(KEY_AI_MODEL_ID, "") ?: ""
+        set(v) { kv.encode(KEY_AI_MODEL_ID, v) }
+
+    /** 自定义模型地址 */
+    var aiCustomUrl: String
+        get() = kv.decodeString(KEY_AI_CUSTOM_URL, "") ?: ""
+        set(v) { kv.encode(KEY_AI_CUSTOM_URL, v) }
+
     // ---- 引导 ----
     var onboarded: Boolean
         get() = kv.decodeBool(KEY_ONBOARDED, false)
@@ -246,6 +256,8 @@ class PrefsManager(context: Context) {
         private const val KEY_NAV_ALPHA = "nav_alpha"
         private const val KEY_NAV_STYLE = "nav_style"
     private const val KEY_NAV_UI_MODE = "nav_ui_mode"
+    private const val KEY_AI_MODEL_ID = "ai_model_id"
+    private const val KEY_AI_CUSTOM_URL = "ai_custom_url"
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_LAT = "last_lat"
         private const val KEY_LNG = "last_lng"
