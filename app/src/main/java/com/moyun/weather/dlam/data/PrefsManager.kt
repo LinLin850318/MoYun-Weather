@@ -109,6 +109,11 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_NAV_STYLE, NAV_STYLE_PILL) ?: NAV_STYLE_PILL
         set(v) { kv.encode(KEY_NAV_STYLE, v) }
 
+    /** 底拦 UI 配色：独立于全局主题（theme 跟随全局 / dark 深色玻璃 / light 浅色玻璃 / accent 主题色实心） */
+    var navUiMode: String
+        get() = kv.decodeString(KEY_NAV_UI_MODE, NAV_UI_THEME) ?: NAV_UI_THEME
+        set(v) { kv.encode(KEY_NAV_UI_MODE, v) }
+
     // ---- 引导 ----
     var onboarded: Boolean
         get() = kv.decodeBool(KEY_ONBOARDED, false)
@@ -187,6 +192,13 @@ class PrefsManager(context: Context) {
         const val NAV_STYLE_COMPACT = "compact"
         const val NAV_STYLE_ICON = "icon"
 
+        const val NAV_UI_THEME = "theme"
+        const val NAV_UI_DARK = "dark"
+        const val NAV_UI_LIGHT = "light"
+        const val NAV_UI_ACCENT = "accent"
+
+        const val THEME_COLOROS = "coloros"
+
         const val MAP_BASE_OSM = "osm"
         const val MAP_BASE_AMAP = "amap"
         const val MAP_BASE_DARK = "dark"
@@ -233,6 +245,7 @@ class PrefsManager(context: Context) {
         private const val KEY_THEME = "theme"
         private const val KEY_NAV_ALPHA = "nav_alpha"
         private const val KEY_NAV_STYLE = "nav_style"
+    private const val KEY_NAV_UI_MODE = "nav_ui_mode"
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_LAT = "last_lat"
         private const val KEY_LNG = "last_lng"

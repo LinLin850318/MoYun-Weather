@@ -3,6 +3,7 @@ package com.moyun.weather.dlam
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import androidx.appcompat.app.AppCompatDelegate
 import android.os.Build
 import com.blankj.utilcode.util.Utils
 import com.drake.net.NetConfig
@@ -23,10 +24,13 @@ class MoyunApp : Application() {
         super.onCreate()
         instance = this
 
+        // 应用使用自有的多套调色板（含深色「实况通知」主题），
+        // 禁止跟随系统暗色翻转 Material 默认字色，修复暗色模式下硬编码/默认字体不可读
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+
         // MMKV 高性能键值存储（必须先于偏好初始化）
         MMKV.initialize(this)
         prefs = PrefsManager(this)
-        applyFontScale()
 
         // AndroidUtilCode 工具集初始化
         Utils.init(this)
@@ -56,15 +60,6 @@ class MoyunApp : Application() {
 
         // 设备统计（匿名、可关闭、需配置服务端地址）
         com.moyun.weather.dlam.data.stats.DeviceStats.reportDaily()
-    }
-
-    /** 大字模式：在 Application Resources 层统一 fontScale，覆盖以 Application Context 创建的 UiKit 视图 */
-    fun applyFontScale() {
-        val scale = if (prefs.bigFont) BIG_FONT_SCALE else 1.0f
-        val cfg = android.content.res.Configuration(resources.configuration)
-        cfg.fontScale = scale
-        @Suppress("DEPRECATION")
-        resources.updateConfiguration(cfg, resources.displayMetrics)
     }
 
     private fun createChannels() {
@@ -112,7 +107,6 @@ class MoyunApp : Application() {
         const val CHANNEL_WEATHER = "moyun_weather"
         const val CHANNEL_ALERT = "moyun_alert"
         const val CHANNEL_ALERT_ISLAND = "moyun_alert_island"
-        const val BIG_FONT_SCALE = 1.3f
 
         lateinit var instance: MoyunApp
             private set

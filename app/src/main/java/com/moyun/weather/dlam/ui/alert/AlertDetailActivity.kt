@@ -7,14 +7,14 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.notif.AlertVendorHelper
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.theme.ThemeController
 
 /** 紧急预警详情页：由通知「上岛」全屏意图或列表页点击进入 */
-class AlertDetailActivity : AppCompatActivity() {
+class AlertDetailActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_ALERT_ID = "alert_id"

@@ -8,7 +8,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.lifecycle.lifecycleScope
 import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
@@ -21,7 +21,7 @@ import com.moyun.weather.dlam.ui.theme.ThemeController
 import kotlinx.coroutines.launch
 
 /** 紧急预警列表页：气象预警信号 + 地震速报（含预留接入说明）+ 上岛开关 */
-class AlertListActivity : AppCompatActivity() {
+class AlertListActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -204,7 +204,9 @@ class AlertListActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         texts.addView(UiKit.tv(alert.title, 15f, p.textColor, bold = true))
-        texts.addView(UiKit.tv("${alert.source.displayName} · ${alert.publishTime}",
+        // 四级气象台标签：中央 / 省级 / 市级 / 县(区)级
+        val levelTag = if (alert.stationLevel.isNotBlank()) "${alert.stationLevel} · " else ""
+        texts.addView(UiKit.tv("${levelTag}${alert.source.displayName} · ${alert.publishTime}",
             12f, p.subTextColor).apply { setPadding(0, UiKit.dp(2f), 0, 0) })
         row.addView(texts)
         card.addView(row)

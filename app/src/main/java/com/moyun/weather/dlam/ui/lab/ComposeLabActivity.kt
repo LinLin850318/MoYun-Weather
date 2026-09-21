@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,7 +60,7 @@ import com.moyun.weather.dlam.MoyunApp
  * 组件实验室：Shapes 连续曲率、AndroidLiquidGlass 液态玻璃、MaterialKolor 动态取色。
  * 三项均可实时调节，并一键应用到全 App（写入偏好，由 ThemeController 全局生效）。
  */
-class ComposeLabActivity : AppCompatActivity() {
+class ComposeLabActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

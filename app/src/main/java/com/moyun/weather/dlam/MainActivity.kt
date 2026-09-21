@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.appcompat.app.AppCompatActivity
+import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -20,7 +20,7 @@ import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
 import kotlinx.coroutines.launch
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : BaseActivity() {
 
     private lateinit var navBar: FloatingNavBar
     private lateinit var viewModel: WeatherViewModel
@@ -28,6 +28,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 预热系统 TTS，避免首次点「语音播报」无反应
+        com.moyun.weather.dlam.data.WeatherSpeech.warmUp(this)
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 

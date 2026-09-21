@@ -75,6 +75,10 @@ object UpdateChecker {
 
     val LOCAL_DOWNLOAD_LINKS = listOf(
         DownloadLink(
+            label = "中国移动云盘",
+            url = "https://yun.139.com/shareweb/#/w/i/2xTrGj4xL0Ee1/*k9yB0L7Gy2vT:/"
+        ),
+        DownloadLink(
             label = "蓝葵云网盘",
             url = "https://wwaqg.lanzouu.com/b01gibkmqb",
             password = "1590"
