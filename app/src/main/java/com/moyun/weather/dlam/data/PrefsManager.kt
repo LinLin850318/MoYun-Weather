@@ -139,6 +139,16 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_AI_CUSTOM_URL, "") ?: ""
         set(v) { kv.encode(KEY_AI_CUSTOM_URL, v) }
 
+    /** 云端 API 地址（OpenAI 兼容） */
+    var aiCloudApiBase: String
+        get() = kv.decodeString(KEY_AI_CLOUD_API_BASE, "") ?: ""
+        set(v) { kv.encode(KEY_AI_CLOUD_API_BASE, v) }
+
+    /** 云端 API Key */
+    var aiCloudApiKey: String
+        get() = kv.decodeString(KEY_AI_CLOUD_API_KEY, "") ?: ""
+        set(v) { kv.encode(KEY_AI_CLOUD_API_KEY, v) }
+
     // ---- 引导 ----
     var onboarded: Boolean
         get() = kv.decodeBool(KEY_ONBOARDED, false)
@@ -276,6 +286,8 @@ class PrefsManager(context: Context) {
     private const val KEY_NAV_UI_MODE = "nav_ui_mode"
     private const val KEY_AI_MODEL_ID = "ai_model_id"
     private const val KEY_AI_CUSTOM_URL = "ai_custom_url"
+    private const val KEY_AI_CLOUD_API_BASE = "ai_cloud_api_base"
+    private const val KEY_AI_CLOUD_API_KEY = "ai_cloud_api_key"
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_LAT = "last_lat"
         private const val KEY_LNG = "last_lng"
