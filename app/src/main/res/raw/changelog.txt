@@ -6,9 +6,9 @@
 
 ### 修复
 
-- 修复 TTS 语音播报引擎初始化失败 status=-1：新增延迟重试机制（最多 2 次，间隔递增），最终失败降级为警告日志（设备未安装 TTS 引擎时不再报 ERROR）
+- 修复 TTS 语音播报引擎初始化失败 status=-1：枚举系统所有已安装 TTS 引擎并逐个尝试初始化（不依赖默认引擎设置），每个引擎最多重试 2 次，全部失败后优雅降级为警告
 - 修复关于页更新日志拉取 NetworkOnMainThreadException：将 Gitee 日志请求从主线程移至 Dispatchers.IO 协程
-- 修复 AI 模型下载失败（国内网络无法连接 huggingface.co）：默认模型源切换为 hf-mirror.com 国内镜像（Xenova Qwen2.5-0.5B / GPT-2 ONNX），下载可正常连通
+- 修复 AI 模型下载失败：模型源迁移至 Gitee 新建仓库 MoYun-AI-Models，大文件按 50MB 分卷存储，应用端下载后自动合并；模型更换为 Qwen1.5-0.5B-Chat（中英文）和 GPT-2（英文）的 INT8 量化 ONNX，国内可直接从 Gitee 下载
 
 ### 说明
 

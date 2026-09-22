@@ -1,6 +1,7 @@
 package com.moyun.weather.dlam.data
 
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -9,12 +10,12 @@ import com.moyun.weather.dlam.util.AppLogger
 import java.util.Locale
 
 /**
- * 天气语音播报（系统 TTS，无需外部数据源/权限）。
+ * 天气语音播报。
  *
- * 修复点：
- *  - 旧实现首次点击时 TTS 仍在初始化、且 setLanguage 一旦返回 MISSING_DATA 就永不发声，
- *    导致“语音播报无效”。现改为：预热初始化、语言多级回退、初始化期间缓存待播文案、
- *    失败自动重建一次。
+ * 修复策略：
+ *  - 枚举系统中所有已安装的 TTS 引擎，逐个尝试初始化（不依赖默认引擎设置）
+ *  - 每个引擎最多重试 2 次（延迟递增），全部失败后优雅降级（不再反复报 ERROR）
+ *  - 中文语言多级回退，初始化期间缓存待播文案
  */
 object WeatherSpeech {
 
@@ -22,9 +23,26 @@ object WeatherSpeech {
     private var ready = false
     private var initInProgress = false
     private var pending: String? = null
+    private var engineIndex = 0
     private var retryCount = 0
-    private const val MAX_RETRY = 2
+    private var availableEngines: List<String> = emptyList()
+    private const val MAX_RETRY_PER_ENGINE = 2
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** 是否有可用的 TTS 引擎（静态检查） */
+    fun hasEngine(context: Context): Boolean {
+        return queryEngines(context.applicationContext).isNotEmpty()
+    }
+
+    /** 查询系统中所有已安装的 TTS 引擎包名 */
+    private fun queryEngines(context: Context): List<String> {
+        val pm = context.packageManager
+        val intent = Intent("android.intent.action.TTS_SERVICE")
+        val resolveInfos = runCatching {
+            pm.queryIntentServices(intent, 0)
+        }.getOrDefault(emptyList())
+        return resolveInfos.mapNotNull { it.serviceInfo?.packageName }.distinct()
+    }
 
     /** 提前初始化（可在主页 onCreate 调用），避免首次点击无反应。 */
     fun warmUp(context: Context) {
@@ -35,9 +53,31 @@ object WeatherSpeech {
         if (tts != null && ready) { onReady(); return }
         val appCtx = context.applicationContext
         if (initInProgress) { onReady(); return }
+
+        // 首次调用时枚举所有引擎
+        if (availableEngines.isEmpty()) {
+            availableEngines = queryEngines(appCtx)
+            if (availableEngines.isEmpty()) {
+                AppLogger.warn("WeatherSpeech", "设备未安装任何 TTS 引擎，语音播报不可用")
+                ready = false
+                onReady()
+                return
+            }
+            AppLogger.logUserAction("WeatherSpeech", "发现 ${availableEngines.size} 个 TTS 引擎: $availableEngines")
+        }
+
+        if (engineIndex >= availableEngines.size) {
+            // 所有引擎都试过了，全部失败
+            AppLogger.warn("WeatherSpeech", "所有 TTS 引擎均初始化失败，语音播报不可用")
+            ready = false
+            onReady()
+            return
+        }
+
         initInProgress = true
+        val enginePkg = availableEngines[engineIndex]
         tts?.let { runCatching { it.stop(); it.shutdown() } }
-        tts = TextToSpeech(appCtx) { status ->
+        tts = TextToSpeech(appCtx, { status ->
             initInProgress = false
             if (status == TextToSpeech.SUCCESS) {
                 retryCount = 0
@@ -45,6 +85,7 @@ object WeatherSpeech {
                 configureLanguage(t)
                 t.setSpeechRate(1.0f)
                 ready = true
+                AppLogger.logUserAction("WeatherSpeech", "TTS 就绪，引擎: $enginePkg")
                 val text = pending
                 if (text != null) {
                     pending = null
@@ -53,20 +94,23 @@ object WeatherSpeech {
                 onReady()
             } else {
                 ready = false
-                // status=-1(ERROR) 常见于系统 TTS 服务未就绪或引擎包未安装；延迟重试最多 2 次
-                if (retryCount < MAX_RETRY) {
+                if (retryCount < MAX_RETRY_PER_ENGINE) {
                     retryCount++
-                    AppLogger.warn("WeatherSpeech", "TTS 初始化 status=$status，${retryCount}s 后第 $retryCount 次重试")
+                    AppLogger.warn("WeatherSpeech", "引擎[$enginePkg] 初始化 status=$status，${retryCount}s 后第 $retryCount 次重试")
                     mainHandler.postDelayed({
                         tts = null
                         ensure(appCtx) { }
                     }, retryCount * 1000L)
                 } else {
-                    AppLogger.warn("WeatherSpeech", "TTS 引擎初始化失败 status=$status（已重试 $MAX_RETRY 次，设备可能未安装 TTS 引擎）")
+                    // 当前引擎失败，切换下一个引擎
+                    AppLogger.warn("WeatherSpeech", "引擎[$enginePkg] 初始化失败（已重试 $MAX_RETRY_PER_ENGINE 次），尝试下一个引擎")
                     retryCount = 0
+                    engineIndex++
+                    tts = null
+                    mainHandler.postDelayed({ ensure(appCtx) { } }, 500)
                 }
             }
-        }
+        }, enginePkg)
     }
 
     /** 中文语言多级回退：中国中文 → 简体中文 → 中文 → 系统默认；尽量不因缺数据而静音。 */
@@ -82,7 +126,6 @@ object WeatherSpeech {
                 return
             }
         }
-        // 即便返回缺数据也尝试用默认引擎朗读（部分引擎仍可正常说中文）
         runCatching { t.language = Locale.getDefault() }
     }
 
@@ -123,7 +166,6 @@ object WeatherSpeech {
         if (tts != null && ready) {
             speakInternal(text)
         } else {
-            // 初始化未完成：缓存文案，就绪后自动播报
             pending = text
             ensure(appCtx) {
                 if (ready) speakInternal(text)
@@ -138,9 +180,9 @@ object WeatherSpeech {
             val utterId = "weather-${System.currentTimeMillis()}"
             val ok = t.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterId)
             if (ok != TextToSpeech.SUCCESS) {
-                AppLogger.logErrorWithStack("WeatherSpeech", "speak 返回 $ok", null)
+                AppLogger.warn("WeatherSpeech", "speak 返回 $ok")
             }
-        }.onFailure { AppLogger.logErrorWithStack("WeatherSpeech", "播报失败", it) }
+        }.onFailure { AppLogger.warn("WeatherSpeech", "播报失败: ${it.message}") }
     }
 
     fun stop() {
@@ -156,5 +198,8 @@ object WeatherSpeech {
         ready = false
         initInProgress = false
         pending = null
+        engineIndex = 0
+        retryCount = 0
+        availableEngines = emptyList()
     }
 }
