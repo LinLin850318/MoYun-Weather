@@ -41,6 +41,8 @@ class LogViewerActivity : BaseActivity() {
         var items: List<AppLogger.LogEntry> = emptyList()
             private set
 
+        private val palette get() = ThemeController.current()
+
         fun reload() {
             items = filter?.let { AppLogger.getLogsByLevel(it) } ?: AppLogger.getAllLogs()
             notifyDataSetChanged()
@@ -49,13 +51,20 @@ class LogViewerActivity : BaseActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
             val ctx = parent.context
+            val p = palette
             val box = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(UiKit.dp(14f), UiKit.dp(10f), UiKit.dp(14f), UiKit.dp(10f))
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
+                layoutParams = RecyclerView.LayoutParams(
+                    RecyclerView.LayoutParams.MATCH_PARENT,
+                    RecyclerView.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = UiKit.dp(6f)
+                    marginStart = UiKit.dp(10f)
+                    marginEnd = UiKit.dp(10f)
+                }
+                // 主题感知卡片背景
+                background = ThemeController.card(p)
             }
             val time = TextView(ctx).apply { textSize = 10f }
             val body = TextView(ctx).apply {
@@ -71,18 +80,19 @@ class LogViewerActivity : BaseActivity() {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val e = items[items.lastIndex - position] // 最新在上
-            val color = when (e.level) {
-                AppLogger.Level.DEBUG -> 0xFF8A9099.toInt()
-                AppLogger.Level.INFO -> 0xFF3E8BFF.toInt()
-                AppLogger.Level.WARN -> 0xFFFF9F0A.toInt()
-                AppLogger.Level.ERROR -> 0xFFFF3B30.toInt()
+            val p = palette
+            // 主题感知颜色：时间戳和DEBUG用次要文字色，INFO用主文字色，WARN/ERROR用高对比度亮色
+            val levelColor = when (e.level) {
+                AppLogger.Level.DEBUG -> p.subTextColor
+                AppLogger.Level.INFO -> p.textColor
+                AppLogger.Level.WARN -> 0xFFFFB300.toInt()  // 亮橙，明暗背景均可见
+                AppLogger.Level.ERROR -> 0xFFFF453A.toInt() // 亮红，明暗背景均可见
             }
             holder.time.text = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.getDefault())
                 .format(Date(e.timestamp))
-            holder.time.setTextColor(0xFF8A9099.toInt())
+            holder.time.setTextColor(p.subTextColor)
             holder.body.text = "${e.level.name}  ${e.tag}\n${e.message}"
-            holder.body.setTextColor(if (e.level == AppLogger.Level.DEBUG)
-                0xFF8A9099.toInt() else color)
+            holder.body.setTextColor(levelColor)
         }
     }
 
