@@ -201,39 +201,53 @@ object LocalAiEngine {
     private data class DownloadResult(val success: Boolean, val httpCode: Int = 0, val errorDetail: String = "")
 
     private fun downloadFile(url: String, target: File, onProgress: (Int) -> Unit): DownloadResult {
-        return try {
-            val req = Request.Builder().url(url)
-                .header("User-Agent", "MoYunWeather-AILoader/1.0")
-                .build()
-            httpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    val body = runCatching { resp.body?.string()?.take(200) }.getOrNull() ?: ""
-                    return DownloadResult(false, resp.code,
-                        "${resp.message ?: ""} ${if (body.isNotBlank()) "body=$body" else ""}")
-                }
-                val body = resp.body ?: return DownloadResult(false, resp.code, "空响应体")
-                val total = body.contentLength()
-                body.byteStream().use { input ->
-                    target.outputStream().use { output ->
-                        val buf = ByteArray(8192)
-                        var read: Int
-                        var done = 0L
-                        while (input.read(buf).also { read = it } != -1) {
-                            output.write(buf, 0, read)
-                            done += read
-                            if (total > 0) onProgress((done * 100 / total).toInt())
+        // 重试 3 次，应对 DNS 解析失败 / 网络波动 / Gitee 重定向偶发失败
+        var lastResult: DownloadResult? = null
+        for (attempt in 1..3) {
+            if (attempt > 1) {
+                AppLogger.warn(TAG, "下载重试 $attempt/3: $url")
+                Thread.sleep(1500L * attempt)
+            }
+            val result = try {
+                val req = Request.Builder().url(url)
+                    .header("User-Agent", "MoYunWeather-AILoader/1.0")
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        val body = runCatching { resp.body?.string()?.take(200) }.getOrNull() ?: ""
+                        DownloadResult(false, resp.code,
+                            "${resp.message ?: ""} ${if (body.isNotBlank()) "body=$body" else ""}")
+                    } else {
+                        val body = resp.body ?: return@use DownloadResult(false, resp.code, "空响应体")
+                        val total = body.contentLength()
+                        body.byteStream().use { input ->
+                            target.outputStream().use { output ->
+                                val buf = ByteArray(8192)
+                                var read: Int
+                                var done = 0L
+                                while (input.read(buf).also { read = it } != -1) {
+                                    output.write(buf, 0, read)
+                                    done += read
+                                    if (total > 0) onProgress((done * 100 / total).toInt())
+                                }
+                            }
+                        }
+                        if (total > 0 && target.length() < total) {
+                            DownloadResult(false, 200, "下载不完整: ${target.length()}/$total bytes")
+                        } else {
+                            DownloadResult(true)
                         }
                     }
                 }
-                if (total > 0 && target.length() < total) {
-                    DownloadResult(false, 200, "下载不完整: ${target.length()}/$total bytes")
-                } else {
-                    DownloadResult(true)
-                }
+            } catch (e: Exception) {
+                DownloadResult(false, -1, "${e.message ?: e.javaClass.simpleName} (尝试$attempt)")
             }
-        } catch (e: Exception) {
-            DownloadResult(false, -1, e.message ?: e.javaClass.simpleName)
+            if (result.success) return result
+            lastResult = result
+            // 403/404 不重试（权限/不存在问题重试无用）
+            if (result.httpCode == 403 || result.httpCode == 404) break
         }
+        return lastResult ?: DownloadResult(false, -1, "未知错误")
     }
 
     /** 加载模型到 ONNX Runtime（耗时，应在 IO 线程调用） */

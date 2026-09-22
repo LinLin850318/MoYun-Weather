@@ -9,18 +9,20 @@
 - 修复 AI 模型从 Gitee 下载 403：模型分卷从 50MB 重切为 5MB（GPT-2 54卷/Qwen 92卷），适配 Gitee 匿名 raw 下载限制（>~7MB 需登录）
 - 修复 GPT-2 英文模型 Protobuf parsing failed：添加 ONNX 文件头校验（首字节 0x08/0x0a），无效文件（如之前下载的 HTML 错误页）自动删除重新下载
 - 修复 Qwen 模型无法下载：分卷数从 10 更新为 92
+- 修复下载时 raw.giteeusercontent.com DNS 解析失败：添加 3 次自动重试（指数退避），403/404 不重试
 - TTS 语音播报：枚举系统所有已安装 TTS 引擎逐个尝试，无引擎时优雅降级提示
 - 修复关于页更新日志拉取 NetworkOnMainThreadException：移至 Dispatchers.IO
 
 ### 新增
 
+- AI 模型清单迁移至 Gitee 仓库 MoYun-AI-Models/models.json（56个模型），应用启动时从 Gitee 动态拉取，失败回退内置列表；后续新增模型无需更新 APK
 - AI 模型列表扩展至 50+：新增 openPangu 2.0、ERNIE 4.5、Hunyuan-A13B、Ling 系列 MoE、Kimi K2/K2.Code、MiniMax M3/M2.7、Baichuan2/3、Yi 全系、InternLM/InternVL、ChatGLM/GLM-4/5 全系、DeepSeek 全系、Qwen2.5/Qwen3 全系等云端大模型
 - 云端模型支持 OpenAI 兼容 API 调用，用户可配置 API 地址和 Key
 - 模型选择器按分类分组展示，标注本地/云端类型
 
 ### 说明
 
-- versionCode=19，MoYun 证书签名
+- versionCode=20，MoYun 证书签名
 
 ## v1.1.7
 
