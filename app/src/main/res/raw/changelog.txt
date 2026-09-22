@@ -1,5 +1,19 @@
 # 墨云天气更新日志
 
+## v1.1.8
+
+> 2026-09-22
+
+### 修复
+
+- 修复 TTS 语音播报引擎初始化失败 status=-1：新增延迟重试机制（最多 2 次，间隔递增），最终失败降级为警告日志（设备未安装 TTS 引擎时不再报 ERROR）
+- 修复关于页更新日志拉取 NetworkOnMainThreadException：将 Gitee 日志请求从主线程移至 Dispatchers.IO 协程
+- 修复 AI 模型下载失败（国内网络无法连接 huggingface.co）：默认模型源切换为 hf-mirror.com 国内镜像（Xenova Qwen2.5-0.5B / GPT-2 ONNX），下载可正常连通
+
+### 说明
+
+- versionCode=18，MoYun 证书签名
+
 ## v1.1.7
 
 > 2026-09-22

@@ -25,14 +25,14 @@ data class AiModel(
     val contextLength: Int = 512
 ) {
     companion object {
-        /** 预设模型列表（HuggingFace Xenova ONNX 导出，可直接下载推理） */
+        /** 预设模型列表（HuggingFace(hf-mirror 镜像) Xenova ONNX 导出，可直接下载推理） */
         val PRESETS = listOf(
             AiModel(
                 id = "qwen2.5-0.5b",
                 name = "Qwen2.5-0.5B-Instruct",
                 desc = "通义千问超小指令模型，中英文对话，量化 ONNX 约 350MB",
-                modelUrl = "https://huggingface.co/Xenova/Qwen2.5-0.5B-Instruct/resolve/main/onnx/model_quantized.onnx",
-                tokenizerUrl = "https://huggingface.co/Xenova/Qwen2.5-0.5B-Instruct/resolve/main/tokenizer.json",
+                modelUrl = "https://hf-mirror.com/Xenova/Qwen2.5-0.5B-Instruct/resolve/main/onnx/model_quantized.onnx",
+                tokenizerUrl = "https://hf-mirror.com/Xenova/Qwen2.5-0.5B-Instruct/resolve/main/tokenizer.json",
                 sizeMb = 350,
                 contextLength = 512
             ),
@@ -40,8 +40,8 @@ data class AiModel(
                 id = "gpt2",
                 name = "GPT-2 (英文)",
                 desc = "OpenAI GPT-2 小模型，英文文本生成，ONNX 约 500MB",
-                modelUrl = "https://huggingface.co/Xenova/gpt2/resolve/main/onnx/model.onnx",
-                tokenizerUrl = "https://huggingface.co/Xenova/gpt2/resolve/main/tokenizer.json",
+                modelUrl = "https://hf-mirror.com/Xenova/gpt2/resolve/main/onnx/model.onnx",
+                tokenizerUrl = "https://hf-mirror.com/Xenova/gpt2/resolve/main/tokenizer.json",
                 sizeMb = 500,
                 contextLength = 512
             ),

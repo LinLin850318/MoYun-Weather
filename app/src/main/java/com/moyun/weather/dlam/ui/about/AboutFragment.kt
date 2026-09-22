@@ -199,7 +199,7 @@ class AboutFragment : Fragment() {
         content.addView(changelogCard)
         // 异步从 Gitee MoYun-UpdateService 拉取最新日志，成功后刷新
         if (remoteChangelog == null) {
-            lifecycleScope.launch {
+            lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 try {
                     val remote = com.moyun.weather.dlam.data.net.Http.get(remoteChangelogUrl)
                     if (remote.isNotBlank()) {
