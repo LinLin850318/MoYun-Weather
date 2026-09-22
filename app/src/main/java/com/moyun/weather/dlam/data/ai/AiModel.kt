@@ -1,12 +1,20 @@
 package com.moyun.weather.dlam.data.ai
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
 /**
  * 本地 AI 模型配置。
  *
  * 模型分两类：
- *  - LOCAL：ONNX 模型，存放于 Gitee 仓库 MoYun-AI-Models，按 10MB 分卷上传，应用端下载后自动合并
+ *  - LOCAL：ONNX 模型，存放于 Gitee 仓库 MoYun-AI-Models，按 5MB 分卷上传，应用端下载后自动合并
  *  - CLOUD：大模型（MoE/稠密/多模态），通过 OpenAI 兼容 API 调用，用户需配置 API 地址和 Key
  *
+ * 模型清单从 Gitee models.json 动态加载，失败时回退到内置 PRESETS。
  * 分词器优先使用 tokenizer.json（HuggingFace 格式）。
  */
 data class AiModel(
@@ -160,5 +168,56 @@ data class AiModel(
 
         /** 按分类分组 */
         fun grouped(): Map<String, List<AiModel>> = PRESETS.groupBy { it.category }
+
+        // ==================== 从 Gitee 动态加载模型清单 ====================
+
+        private const val MODELS_JSON_URL =
+            "https://gitee.com/Xie-2010/MoYun-AI-Models/raw/master/models.json"
+
+        private val jsonClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+
+        /** 从 Gitee models.json 加载模型清单，失败时返回 null（调用方回退到 PRESETS） */
+        suspend fun loadFromGitee(): List<AiModel>? = withContext(Dispatchers.IO) {
+            try {
+                val req = Request.Builder().url(MODELS_JSON_URL)
+                    .header("User-Agent", "MoYunWeather-AILoader/1.0")
+                    .build()
+                jsonClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@withContext null
+                    val body = resp.body?.string() ?: return@withContext null
+                    val json = JSONObject(body)
+                    val arr = json.optJSONArray("models") ?: return@withContext null
+                    val list = ArrayList<AiModel>(arr.length())
+                    for (i in 0 until arr.length()) {
+                        val o = arr.getJSONObject(i)
+                        val type = if (o.optString("type") == "cloud") ModelType.CLOUD else ModelType.LOCAL
+                        list.add(
+                            AiModel(
+                                id = o.getString("id"),
+                                name = o.getString("name"),
+                                desc = o.optString("desc", ""),
+                                type = type,
+                                modelUrl = o.optString("modelUrl", ""),
+                                chunkCount = o.optInt("chunkCount", 0),
+                                tokenizerUrl = o.optString("tokenizerUrl", null).ifBlank { null },
+                                vocabUrl = o.optString("vocabUrl", null).ifBlank { null },
+                                mergesUrl = o.optString("mergesUrl", null).ifBlank { null },
+                                sizeMb = o.optInt("sizeMb", 0),
+                                contextLength = o.optInt("contextLength", 512),
+                                apiBaseUrl = o.optString("apiBaseUrl", ""),
+                                apiModel = o.optString("apiModel", ""),
+                                category = o.optString("category", "其他")
+                            )
+                        )
+                    }
+                    list
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
     }
 }

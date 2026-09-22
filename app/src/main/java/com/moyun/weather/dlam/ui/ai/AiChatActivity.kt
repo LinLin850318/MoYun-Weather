@@ -35,6 +35,15 @@ class AiChatActivity : AppCompatActivity() {
     private lateinit var scrollView: ScrollView
     private val history = ArrayList<Pair<String, String>>()
     private var currentModelId: String = MoyunApp.prefs.aiModelId.ifBlank { "qwen1.5-0.5b" }
+    /** 动态模型列表（从 Gitee 加载），null 时使用内置 PRESETS */
+    private var remoteModels: List<AiModel>? = null
+
+    /** 获取当前有效的模型列表 */
+    private fun allModels(): List<AiModel> = remoteModels ?: AiModel.PRESETS
+
+    /** 按 id 查找模型（优先远程列表） */
+    private fun findModel(id: String): AiModel? =
+        remoteModels?.firstOrNull { it.id == id } ?: AiModel.byId(id)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,32 +116,42 @@ class AiChatActivity : AppCompatActivity() {
 
         setContentView(root)
 
+        // 从 Gitee 动态加载模型清单
+        lifecycleScope.launch(Dispatchers.IO) {
+            val loaded = AiModel.loadFromGitee()
+            if (loaded != null && loaded.isNotEmpty()) {
+                remoteModels = loaded
+                runOnUiThread { modelBtn.text = modelDisplay() }
+            }
+        }
+
         // 若模型已下载则自动加载（云端模型无需下载）
-        val curModel = AiModel.byId(currentModelId)
+        val curModel = findModel(currentModelId)
         if (curModel?.type == AiModel.ModelType.CLOUD) {
             addMessage("system", "已选择云端模型 ${curModel.name}，请确保已配置 API Key。")
         } else if (LocalAiEngine.isModelReady(this, currentModelId)) {
             lifecycleScope.launch(Dispatchers.IO) {
                 LocalAiEngine.loadModel(this@AiChatActivity, currentModelId)
             }
-            addMessage("system", "已加载模型 ${AiModel.byId(currentModelId)?.name ?: currentModelId}，可以开始对话。")
+            addMessage("system", "已加载模型 ${findModel(currentModelId)?.name ?: currentModelId}，可以开始对话。")
         } else {
             addMessage("system", "尚未下载模型，点击右上角选择并下载模型后即可使用。")
         }
     }
 
     private fun modelDisplay(): String =
-        AiModel.byId(currentModelId)?.name?.take(8) ?: "模型"
+        findModel(currentModelId)?.name?.take(8) ?: "模型"
 
     private fun showModelPicker() {
-        // 按分类分组展示
-        val grouped = AiModel.grouped()
+        // 按分类分组展示（优先远程列表）
+        val models = allModels()
+        val grouped = models.groupBy { it.category }
         val items = ArrayList<String>()
         val modelRefs = ArrayList<AiModel>()
-        for ((cat, models) in grouped) {
+        for ((cat, catModels) in grouped) {
             items.add("── $cat ──")
-            modelRefs.add(AiModel.PRESETS.first()) // 占位，点击不生效
-            for (m in models) {
+            modelRefs.add(models.first()) // 占位，点击不生效
+            for (m in catModels) {
                 val typeTag = if (m.type == AiModel.ModelType.CLOUD) "☁云端" else "●本地"
                 val ready = if (m.type == AiModel.ModelType.LOCAL) {
                     if (LocalAiEngine.isModelReady(this, m.id)) " ✓" else ""
@@ -203,7 +222,7 @@ class AiChatActivity : AppCompatActivity() {
                 val url = edit.text.toString().trim()
                 if (url.isNotBlank()) {
                     MoyunApp.prefs.aiCustomUrl = url
-                    selectAndDownload(AiModel.PRESETS.last(), url)
+                    selectAndDownload(allModels().find { it.id == "custom" } ?: AiModel.PRESETS.last(), url)
                 }
             }
             .setNegativeButton("取消", null)
@@ -245,7 +264,7 @@ class AiChatActivity : AppCompatActivity() {
         addMessage("user", text)
         sendBtn.isEnabled = false
 
-        val model = AiModel.byId(currentModelId)
+        val model = findModel(currentModelId)
         val assistantTv = addMessage("assistant", "思考中…")
 
         if (model?.type == AiModel.ModelType.CLOUD) {
