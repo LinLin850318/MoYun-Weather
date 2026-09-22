@@ -70,9 +70,30 @@ class AiChatActivity : AppCompatActivity() {
             setOnClickListener { showModelPicker() }
         }
         topBar.addView(modelBtn)
+        // 从 Gitee 刷新模型清单
+        val refreshBtn = MaterialButton(this).apply {
+            text = "刷新"
+            textSize = 11f
+            setOnClickListener {
+                addMessage("system", "正在从 Gitee 拉取最新模型清单…")
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val loaded = AiModel.loadFromGitee()
+                    withContext(Dispatchers.Main) {
+                        if (loaded != null && loaded.isNotEmpty()) {
+                            remoteModels = loaded
+                            modelBtn.text = modelDisplay()
+                            addMessage("system", "模型清单已更新，共 ${loaded.size} 个模型。")
+                        } else {
+                            addMessage("system", "拉取失败，使用内置模型清单。")
+                        }
+                    }
+                }
+            }
+        }
+        topBar.addView(refreshBtn)
         root.addView(topBar)
 
-        root.addView(UiKit.tv("模型在设备端本地推理，无需联网、不上传数据", 11f, p.subTextColor).apply {
+        root.addView(UiKit.tv("本地模型在设备端推理，云端模型通过 API 调用，模型清单从 Gitee 动态更新", 11f, p.subTextColor).apply {
             setPadding(0, UiKit.dp(4f), 0, UiKit.dp(8f))
         })
 
