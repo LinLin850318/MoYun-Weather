@@ -1,19 +1,20 @@
 package com.moyun.weather.dlam.data.ai
 
 /**
- * 本地 AI 模型配置。模型文件（.onnx + 分词器）从 HuggingFace / 魔搭等开源库下载，
- * 不打包进 APK，首次使用时按需下载到应用私有目录。
+ * 本地 AI 模型配置。模型文件（.onnx + 分词器）存放于 Gitee 仓库 MoYun-AI-Models，
+ * 大文件按 50MB 分卷上传，应用端下载后自动合并。
  *
- * 分词器优先使用 tokenizer.json（HuggingFace 格式，含 vocab + merges），
- * 若不存在则回退到 vocab.json + merges.txt（GPT-2 格式）。
+ * 分词器优先使用 tokenizer.json（HuggingFace 格式，含 vocab + merges）。
  */
 data class AiModel(
     val id: String,
     val name: String,
     val desc: String,
-    /** ONNX 模型文件直链（含文件名） */
+    /** ONNX 模型文件基础 URL（不含 .partNN 后缀）；chunkCount>0 时分卷下载 */
     val modelUrl: String,
-    /** tokenizer.json 直链（HuggingFace 格式，优先） */
+    /** 分卷数量（0 表示单文件直接下载） */
+    val chunkCount: Int = 0,
+    /** tokenizer.json 直链 */
     val tokenizerUrl: String? = null,
     /** vocab.json 直链（GPT-2 格式，与 mergesUrl 配合） */
     val vocabUrl: String? = null,
@@ -24,31 +25,43 @@ data class AiModel(
     /** 上下文长度 */
     val contextLength: Int = 512
 ) {
+    /** 获取分卷 URL 列表 */
+    fun chunkUrls(): List<String> {
+        if (chunkCount <= 0) return listOf(modelUrl)
+        return (0 until chunkCount).map { i ->
+            "$modelUrl.part${String.format("%02d", i)}"
+        }
+    }
+
     companion object {
-        /** 预设模型列表（HuggingFace(hf-mirror 镜像) Xenova ONNX 导出，可直接下载推理） */
+        private const val GITEE_RAW = "https://gitee.com/Xie-2010/MoYun-AI-Models/raw/master"
+
+        /** 预设模型列表（Gitee MoYun-AI-Models 仓库，分卷下载） */
         val PRESETS = listOf(
             AiModel(
-                id = "qwen2.5-0.5b",
-                name = "Qwen2.5-0.5B-Instruct",
-                desc = "通义千问超小指令模型，中英文对话，量化 ONNX 约 350MB",
-                modelUrl = "https://hf-mirror.com/Xenova/Qwen2.5-0.5B-Instruct/resolve/main/onnx/model_quantized.onnx",
-                tokenizerUrl = "https://hf-mirror.com/Xenova/Qwen2.5-0.5B-Instruct/resolve/main/tokenizer.json",
-                sizeMb = 350,
+                id = "qwen1.5-0.5b",
+                name = "Qwen1.5-0.5B-Chat",
+                desc = "通义千问超小指令模型，中英文对话，INT8 量化 ONNX",
+                modelUrl = "$GITEE_RAW/qwen1.5-0.5b/model_int8.onnx",
+                chunkCount = 10,
+                tokenizerUrl = "$GITEE_RAW/qwen1.5-0.5b/tokenizer.json",
+                sizeMb = 460,
                 contextLength = 512
             ),
             AiModel(
                 id = "gpt2",
                 name = "GPT-2 (英文)",
-                desc = "OpenAI GPT-2 小模型，英文文本生成，ONNX 约 500MB",
-                modelUrl = "https://hf-mirror.com/Xenova/gpt2/resolve/main/onnx/model.onnx",
-                tokenizerUrl = "https://hf-mirror.com/Xenova/gpt2/resolve/main/tokenizer.json",
-                sizeMb = 500,
+                desc = "OpenAI GPT-2 小模型，英文文本生成，INT8 量化 ONNX",
+                modelUrl = "$GITEE_RAW/gpt2/model_int8.onnx",
+                chunkCount = 6,
+                tokenizerUrl = "$GITEE_RAW/gpt2/tokenizer.json",
+                sizeMb = 268,
                 contextLength = 512
             ),
             AiModel(
                 id = "custom",
                 name = "自定义模型",
-                desc = "自行填写 HuggingFace / 魔搭等 ONNX 模型地址（需含 model.onnx + tokenizer.json）",
+                desc = "自行填写 ONNX 模型地址（需含 model.onnx + tokenizer.json）",
                 modelUrl = "",
                 sizeMb = 0,
                 contextLength = 512

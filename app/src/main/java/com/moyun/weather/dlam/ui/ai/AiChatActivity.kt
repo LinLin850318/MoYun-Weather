@@ -34,7 +34,7 @@ class AiChatActivity : AppCompatActivity() {
     private lateinit var modelBtn: MaterialButton
     private lateinit var scrollView: ScrollView
     private val history = ArrayList<Pair<String, String>>()
-    private var currentModelId: String = MoyunApp.prefs.aiModelId.ifBlank { "qwen2.5-0.5b" }
+    private var currentModelId: String = MoyunApp.prefs.aiModelId.ifBlank { "qwen1.5-0.5b" }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -55,7 +55,7 @@ object LocalAiEngine {
         return hasModel && hasTokenizer
     }
 
-    /** 下载模型（model.onnx + tokenizer.json，回退 vocab.json+merges.txt），带进度回调 */
+    /** 下载模型（model.onnx + tokenizer.json），支持 Gitee 分卷下载与自动合并，带进度回调 */
     suspend fun downloadModel(
         context: Context,
         model: AiModel,
@@ -63,39 +63,106 @@ object LocalAiEngine {
         onProgress: ((phase: String, percent: Int) -> Unit)? = null
     ): Boolean = withContext(Dispatchers.IO) {
         val dir = modelDir(context, model.id)
-        // 解析各文件 URL：自定义模型用 baseUrl + 标准文件名，预设模型用直链
-        val modelUrl = resolveUrl(model, customBaseUrl, "model.onnx", model.modelUrl)
-        if (modelUrl.isBlank()) return@withContext false
+        val modelTarget = File(dir, "model.onnx")
 
-        // 要下载的文件列表（name -> url），分词器优先 tokenizer.json
-        val files = ArrayList<Pair<String, String>>()
-        files.add("model.onnx" to modelUrl)
+        // 1. 下载模型文件（分卷或单文件）
+        if (!modelTarget.exists() || modelTarget.length() == 0L) {
+            val chunkUrls = if (model.chunkCount > 0 && model.id != "custom") {
+                model.chunkUrls()
+            } else {
+                val url = resolveUrl(model, customBaseUrl, "model.onnx", model.modelUrl)
+                if (url.isBlank()) return@withContext false
+                listOf(url)
+            }
+
+            if (chunkUrls.size > 1) {
+                // 分卷下载到临时文件，然后合并
+                val chunkFiles = ArrayList<File>()
+                var allOk = true
+                for ((idx, url) in chunkUrls.withIndex()) {
+                    val chunkFile = File(dir, "model.onnx.part${String.format("%02d", idx)}")
+                    if (chunkFile.exists() && chunkFile.length() > 0) {
+                        chunkFiles.add(chunkFile)
+                        continue
+                    }
+                    val overallPct = (idx * 100) / chunkUrls.size
+                    onProgress?.invoke("下载模型分卷 ${idx + 1}/${chunkUrls.size}", overallPct)
+                    val result = downloadFile(url, chunkFile) { pct ->
+                        val combined = overallPct + (pct / chunkUrls.size)
+                        onProgress?.invoke("下载模型分卷 ${idx + 1}/${chunkUrls.size}", combined)
+                    }
+                    if (!result.success) {
+                        if (chunkFile.exists()) chunkFile.delete()
+                        AppLogger.logErrorWithStack(TAG,
+                            "下载失败 [分卷${idx + 1}] HTTP=${result.httpCode} ${result.errorDetail}\n  URL: $url", null)
+                        onProgress?.invoke("下载失败: ${result.errorDetail}", -1)
+                        allOk = false
+                        break
+                    }
+                    chunkFiles.add(chunkFile)
+                }
+                if (!allOk) {
+                    chunkFiles.forEach { it.delete() }
+                    return@withContext false
+                }
+                // 合并分卷
+                onProgress?.invoke("合并模型文件", 95)
+                try {
+                    modelTarget.outputStream().use { out ->
+                        chunkFiles.forEach { chunk ->
+                            chunk.inputStream().use { it.copyTo(out) }
+                        }
+                    }
+                    chunkFiles.forEach { it.delete() }
+                    onProgress?.invoke("合并完成", 98)
+                } catch (e: Exception) {
+                    if (modelTarget.exists()) modelTarget.delete()
+                    chunkFiles.forEach { it.delete() }
+                    AppLogger.logErrorWithStack(TAG, "合并分卷失败", e)
+                    onProgress?.invoke("合并失败: ${e.message}", -1)
+                    return@withContext false
+                }
+            } else {
+                // 单文件直接下载
+                val url = chunkUrls.first()
+                onProgress?.invoke("下载模型", 0)
+                val result = downloadFile(url, modelTarget) { pct ->
+                    onProgress?.invoke("下载模型", pct)
+                }
+                if (!result.success) {
+                    if (modelTarget.exists()) modelTarget.delete()
+                    AppLogger.logErrorWithStack(TAG,
+                        "下载失败 [model.onnx] HTTP=${result.httpCode} ${result.errorDetail}\n  URL: $url", null)
+                    onProgress?.invoke("下载失败: ${result.errorDetail}", -1)
+                    return@withContext false
+                }
+            }
+        }
+
+        // 2. 下载分词器
         val tokUrl = resolveUrl(model, customBaseUrl, "tokenizer.json", model.tokenizerUrl)
         if (tokUrl.isNotBlank()) {
-            files.add("tokenizer.json" to tokUrl)
+            val tokTarget = File(dir, "tokenizer.json")
+            if (!tokTarget.exists() || tokTarget.length() == 0L) {
+                onProgress?.invoke("下载分词器", 99)
+                val result = downloadFile(tokUrl, tokTarget) { }
+                if (!result.success) {
+                    if (tokTarget.exists()) tokTarget.delete()
+                    AppLogger.logErrorWithStack(TAG, "分词器下载失败 HTTP=${result.httpCode}", null)
+                }
+            }
         } else {
-            model.vocabUrl?.let { files.add("vocab.json" to it) }
-            model.mergesUrl?.let { files.add("merges.txt" to it) }
+            model.vocabUrl?.let { downloadExtraFile(it, File(dir, "vocab.json")) }
+            model.mergesUrl?.let { downloadExtraFile(it, File(dir, "merges.txt")) }
         }
 
-        for ((name, url) in files) {
-            val target = File(dir, name)
-            if (target.exists() && target.length() > 0) continue
-            onProgress?.invoke("下载 $name", 0)
-            val result = downloadFile(url, target) { pct ->
-                onProgress?.invoke("下载 $name", pct)
-            }
-            if (!result.success) {
-                // 删除不完整文件，避免下次误判为已下载
-                if (target.exists()) target.delete()
-                AppLogger.logErrorWithStack(TAG,
-                    "下载失败 [$name] HTTP=${result.httpCode} ${result.errorDetail}\n  URL: $url", null)
-                onProgress?.invoke("下载失败: ${result.errorDetail}", -1)
-                return@withContext false
-            }
-        }
         onProgress?.invoke("完成", 100)
         true
+    }
+
+    private fun downloadExtraFile(url: String, target: File) {
+        if (target.exists() && target.length() > 0) return
+        runCatching { downloadFile(url, target) { } }
     }
 
     /** 解析文件 URL：预设模型用直链，自定义模型用 baseUrl+文件名 */
