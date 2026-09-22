@@ -7,6 +7,27 @@
 
 ---
 
+## [1.1.8] - 2026-09-22
+
+### 修复
+
+- 修复 AI 模型从 Gitee 下载 403 问题：模型分卷从 50MB 重切为 5MB，适配 Gitee 匿名 raw 下载限制
+- 修复 GPT-2 英文模型 Protobuf parsing failed：添加 ONNX 文件头校验，无效文件（如 HTML 错误页）自动删除重新下载
+- 修复 Qwen 模型无法下载：分卷数从 10 更新为 92（5MB 分卷）
+- TTS 语音播报：枚举系统所有 TTS 引擎逐个尝试，无引擎时优雅降级提示
+
+### 新增
+
+- AI 模型列表大幅扩展：新增 50+ 云端大模型选项，覆盖 openPangu 2.0、ERNIE 4.5、Hunyuan-A13B、Ling 系列 MoE、Kimi K2/K2.Code、MiniMax M3/M2.7、Baichuan2/3、Yi 全系、InternLM/InternVL、ChatGLM/GLM-4/5 全系、DeepSeek 全系、Qwen2.5/Qwen3 全系等
+- 云端模型支持 OpenAI 兼容 API 调用：用户可自行配置 API 地址和 Key
+- 模型选择器按分类分组展示，标注本地/云端类型
+
+### 变更
+
+- 版本号保持 **1.1.8**（versionCode = 19）
+
+---
+
 ## [1.0.8] - 2026-09-19
 
 ### 变更（逆向对齐 ColorOS 天气预警通知真实实现）

@@ -107,8 +107,11 @@ class AiChatActivity : AppCompatActivity() {
 
         setContentView(root)
 
-        // 若模型已下载则自动加载
-        if (LocalAiEngine.isModelReady(this, currentModelId)) {
+        // 若模型已下载则自动加载（云端模型无需下载）
+        val curModel = AiModel.byId(currentModelId)
+        if (curModel?.type == AiModel.ModelType.CLOUD) {
+            addMessage("system", "已选择云端模型 ${curModel.name}，请确保已配置 API Key。")
+        } else if (LocalAiEngine.isModelReady(this, currentModelId)) {
             lifecycleScope.launch(Dispatchers.IO) {
                 LocalAiEngine.loadModel(this@AiChatActivity, currentModelId)
             }
@@ -122,19 +125,67 @@ class AiChatActivity : AppCompatActivity() {
         AiModel.byId(currentModelId)?.name?.take(8) ?: "模型"
 
     private fun showModelPicker() {
-        val names = AiModel.PRESETS.map {
-            val ready = LocalAiEngine.isModelReady(this, it.id)
-            "${it.name}${if (ready) " ✓" else ""}（约${it.sizeMb}MB）"
-        }.toTypedArray()
+        // 按分类分组展示
+        val grouped = AiModel.grouped()
+        val items = ArrayList<String>()
+        val modelRefs = ArrayList<AiModel>()
+        for ((cat, models) in grouped) {
+            items.add("── $cat ──")
+            modelRefs.add(AiModel.PRESETS.first()) // 占位，点击不生效
+            for (m in models) {
+                val typeTag = if (m.type == AiModel.ModelType.CLOUD) "☁云端" else "●本地"
+                val ready = if (m.type == AiModel.ModelType.LOCAL) {
+                    if (LocalAiEngine.isModelReady(this, m.id)) " ✓" else ""
+                } else ""
+                val sizeInfo = if (m.type == AiModel.ModelType.LOCAL && m.sizeMb > 0) "（${m.sizeMb}MB）" else ""
+                items.add("  $typeTag ${m.name}$ready$sizeInfo")
+                modelRefs.add(m)
+            }
+        }
         AlertDialog.Builder(this)
-            .setTitle("选择本地 AI 模型（从魔搭下载）")
-            .setItems(names) { _, which ->
-                val model = AiModel.PRESETS[which]
+            .setTitle("选择 AI 模型（本地 ONNX / 云端 API）")
+            .setItems(items.toTypedArray()) { _, which ->
+                val model = modelRefs[which]
+                if (items[which].startsWith("──")) return@setItems
                 if (model.id == "custom") {
                     showCustomUrlDialog()
+                } else if (model.type == AiModel.ModelType.CLOUD) {
+                    showCloudApiDialog(model)
                 } else {
                     selectAndDownload(model)
                 }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    /** 云端模型 API 配置对话框 */
+    private fun showCloudApiDialog(model: AiModel) {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(16f), UiKit.dp(8f), UiKit.dp(16f), UiKit.dp(8f))
+        }
+        val baseEdit = EditText(this).apply {
+            hint = "API 地址（OpenAI 兼容，如 https://api.openai.com/v1）"
+            setText(MoyunApp.prefs.aiCloudApiBase.ifBlank { model.apiBaseUrl })
+        }
+        val keyEdit = EditText(this).apply {
+            hint = "API Key"
+            setText(MoyunApp.prefs.aiCloudApiKey)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        container.addView(baseEdit)
+        container.addView(keyEdit)
+        AlertDialog.Builder(this)
+            .setTitle("${model.name} - 云端 API 配置")
+            .setView(container)
+            .setPositiveButton("启用") { _, _ ->
+                MoyunApp.prefs.aiCloudApiBase = baseEdit.text.toString().trim()
+                MoyunApp.prefs.aiCloudApiKey = keyEdit.text.toString().trim()
+                currentModelId = model.id
+                MoyunApp.prefs.aiModelId = model.id
+                modelBtn.text = modelDisplay()
+                addMessage("system", "已切换到云端模型 ${model.name}，API 地址: ${MoyunApp.prefs.aiCloudApiBase}")
             }
             .setNegativeButton("取消", null)
             .show()
@@ -194,28 +245,58 @@ class AiChatActivity : AppCompatActivity() {
         addMessage("user", text)
         sendBtn.isEnabled = false
 
+        val model = AiModel.byId(currentModelId)
         val assistantTv = addMessage("assistant", "思考中…")
-        lifecycleScope.launch(Dispatchers.IO) {
-            if (LocalAiEngine.currentModelId() != currentModelId) {
-                LocalAiEngine.loadModel(this@AiChatActivity, currentModelId)
-            }
-            val reply = LocalAiEngine.chat(
-                systemPrompt = "你是墨云天气内置的本地 AI 助手，用简洁的中文回答。",
-                history = history,
-                userMessage = text,
-                maxTokens = 128,
-                onToken = { token ->
-                    runOnUiThread {
-                        if (assistantTv.text == "思考中…") assistantTv.text = ""
-                        assistantTv.append(token)
-                        scrollView.post { scrollView.fullScroll(View.FOCUS_DOWN) }
-                    }
-                }
-            )
-            withContext(Dispatchers.Main) {
-                if (assistantTv.text == "思考中…") assistantTv.text = reply.ifBlank { "（模型未生成内容）" }
-                history.add(text to assistantTv.text.toString())
+
+        if (model?.type == AiModel.ModelType.CLOUD) {
+            // 云端 API 推理
+            val apiBase = MoyunApp.prefs.aiCloudApiBase.ifBlank { model.apiBaseUrl }
+            val apiKey = MoyunApp.prefs.aiCloudApiKey
+            if (apiKey.isBlank()) {
+                assistantTv.text = "请先配置 API Key（点击顶部模型按钮选择该模型并填写）"
                 sendBtn.isEnabled = true
+                return
+            }
+            lifecycleScope.launch(Dispatchers.IO) {
+                val reply = LocalAiEngine.chatCloud(
+                    model = model,
+                    apiBaseUrl = apiBase,
+                    apiKey = apiKey,
+                    userMessage = text,
+                    history = history,
+                    systemPrompt = "你是墨云天气内置的 AI 助手，用简洁的中文回答。",
+                    maxTokens = 512
+                )
+                withContext(Dispatchers.Main) {
+                    assistantTv.text = reply.ifBlank { "（模型未生成内容）" }
+                    history.add(text to assistantTv.text.toString())
+                    sendBtn.isEnabled = true
+                }
+            }
+        } else {
+            // 本地 ONNX 推理
+            lifecycleScope.launch(Dispatchers.IO) {
+                if (LocalAiEngine.currentModelId() != currentModelId) {
+                    LocalAiEngine.loadModel(this@AiChatActivity, currentModelId)
+                }
+                val reply = LocalAiEngine.chat(
+                    systemPrompt = "你是墨云天气内置的本地 AI 助手，用简洁的中文回答。",
+                    history = history,
+                    userMessage = text,
+                    maxTokens = 128,
+                    onToken = { token ->
+                        runOnUiThread {
+                            if (assistantTv.text == "思考中…") assistantTv.text = ""
+                            assistantTv.append(token)
+                            scrollView.post { scrollView.fullScroll(View.FOCUS_DOWN) }
+                        }
+                    }
+                )
+                withContext(Dispatchers.Main) {
+                    if (assistantTv.text == "思考中…") assistantTv.text = reply.ifBlank { "（模型未生成内容）" }
+                    history.add(text to assistantTv.text.toString())
+                    sendBtn.isEnabled = true
+                }
             }
         }
     }

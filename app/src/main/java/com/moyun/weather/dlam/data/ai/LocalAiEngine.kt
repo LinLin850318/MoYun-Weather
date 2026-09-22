@@ -7,8 +7,12 @@ import android.content.Context
 import com.moyun.weather.dlam.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.math.exp
@@ -46,13 +50,32 @@ object LocalAiEngine {
     private fun modelDir(context: Context, modelId: String): File =
         File(modelRoot(context), modelId).apply { mkdirs() }
 
-    /** 检查模型文件是否已下载完整（model.onnx + 分词器） */
+    /** 检查模型文件是否已下载完整（model.onnx + 分词器），并校验 ONNX 文件头 */
     fun isModelReady(context: Context, modelId: String): Boolean {
         val dir = modelDir(context, modelId)
-        val hasModel = File(dir, "model.onnx").exists() && File(dir, "model.onnx").length() > 1024
+        val modelFile = File(dir, "model.onnx")
+        val hasModel = modelFile.exists() && modelFile.length() > 1024 && isValidOnnx(modelFile)
+        if (modelFile.exists() && !isValidOnnx(modelFile)) {
+            // 文件存在但不是有效 ONNX（可能是之前下载的 HTML 错误页），删除以便重新下载
+            AppLogger.warn(TAG, "模型文件无效，删除待重新下载: ${modelFile.absolutePath}")
+            modelFile.delete()
+            return false
+        }
         val hasTokenizer = File(dir, "tokenizer.json").exists() ||
                 (File(dir, "vocab.json").exists() && File(dir, "merges.txt").exists())
         return hasModel && hasTokenizer
+    }
+
+    /** 校验文件是否为有效 ONNX（protobuf 格式，首字节应为 0x08 即 field1 varint） */
+    private fun isValidOnnx(file: File): Boolean {
+        return try {
+            file.inputStream().use { input ->
+                val first = input.read()
+                // ONNX 是 protobuf 序列化，第一个字节通常是 0x08（field_number=1, wire_type=0 varint）
+                // 部分模型可能以 0x0a 开头（field_number=1, wire_type=2 length-delimited），都接受
+                first == 0x08 || first == 0x0a
+            }
+        } catch (_: Exception) { false }
     }
 
     /** 下载模型（model.onnx + tokenizer.json），支持 Gitee 分卷下载与自动合并，带进度回调 */
@@ -319,6 +342,65 @@ object LocalAiEngine {
         sb.appendLine("用户: $userMessage")
         sb.append("助手: ")
         return generate(sb.toString(), maxTokens, temperature, onToken = onToken)
+    }
+
+    /** 云端 API 对话（OpenAI 兼容格式）。在 IO 线程调用。 */
+    suspend fun chatCloud(
+        model: AiModel,
+        apiBaseUrl: String,
+        apiKey: String,
+        userMessage: String,
+        history: List<Pair<String, String>> = emptyList(),
+        systemPrompt: String = "",
+        maxTokens: Int = 512,
+        temperature: Float = 0.7f
+    ): String = withContext(Dispatchers.IO) {
+        try {
+            val base = apiBaseUrl.trimEnd('/')
+            val url = "$base/chat/completions"
+            val messages = JSONArray()
+            if (systemPrompt.isNotBlank()) {
+                messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
+            }
+            for ((u, a) in history) {
+                messages.put(JSONObject().put("role", "user").put("content", u))
+                messages.put(JSONObject().put("role", "assistant").put("content", a))
+            }
+            messages.put(JSONObject().put("role", "user").put("content", userMessage))
+
+            val body = JSONObject()
+                .put("model", model.apiModel.ifBlank { model.id })
+                .put("messages", messages)
+                .put("max_tokens", maxTokens)
+                .put("temperature", temperature.toDouble())
+                .toString()
+
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Authorization", "Bearer $apiKey")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+
+            httpClient.newCall(request).execute().use { resp ->
+                val respBody = resp.body?.string() ?: ""
+                if (!resp.isSuccessful) {
+                    AppLogger.logErrorWithStack(TAG, "云端API失败 HTTP=${resp.code}: $respBody", null)
+                    return@withContext "API 请求失败 (HTTP ${resp.code}): ${respBody.take(200)}"
+                }
+                val json = JSONObject(respBody)
+                val choices = json.optJSONArray("choices")
+                if (choices != null && choices.length() > 0) {
+                    choices.getJSONObject(0).optJSONObject("message")?.optString("content", "") ?:
+                    choices.getJSONObject(0).optString("text", "")
+                } else {
+                    "API 返回为空: ${respBody.take(200)}"
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack(TAG, "云端API异常: ${e.message}", e)
+            "请求异常: ${e.message}"
+        }
     }
 
     /** 释放模型资源 */
