@@ -172,7 +172,9 @@ class AiChatActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 LocalAiEngine.downloadModel(this@AiChatActivity, model, customUrl) { phase, pct ->
-                    runOnUiThread { statusTv.text = "$phase $pct%" }
+                    runOnUiThread {
+                        statusTv.text = if (pct < 0) phase else "$phase $pct%"
+                    }
                 }
             }
             if (ok) {
