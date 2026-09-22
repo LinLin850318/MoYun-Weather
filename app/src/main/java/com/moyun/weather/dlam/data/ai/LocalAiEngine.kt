@@ -28,7 +28,11 @@ import kotlin.math.ln
 object LocalAiEngine {
 
     private const val TAG = "LocalAi"
-    private const val EOS_TOKEN_ID = 2 // 多数模型 <|endoftext|> / <|im_end|> 附近，兜底
+    // 注意：不同模型 EOS token 不同，硬编码 2 会导致部分模型首个 token 即为 2 时立即中断
+    // 改为按模型配置 + 最少生成 token 数双重保护
+    private const val MIN_TOKENS_BEFORE_EOS = 3
+    /** 当前加载模型的 EOS token id，从模型配置或分词器读取 */
+    private var currentEosId: Int = -1
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -263,11 +267,55 @@ object LocalAiEngine {
             session = e.createSession(File(dir, "model.onnx").absolutePath, opts)
             tokenizer = BpeTokenizer.load(dir)
             loadedModelId = modelId
-            AppLogger.logUserAction(TAG, "模型加载成功: $modelId, 输入=${session?.inputNames}, 输出=${session?.outputNames}")
+            currentEosId = detectEosToken(dir, modelId)
+            AppLogger.logUserAction(TAG, "模型加载成功: $modelId, EOS=$currentEosId, 输入=${session?.inputNames}, 输出=${session?.outputNames}")
             true
         } catch (e: Exception) {
             AppLogger.logErrorWithStack(TAG, "模型加载失败: ${e.message}", e)
             false
+        }
+    }
+
+    /** 检测模型的 EOS token id：优先读 config.json，其次读 tokenizer.json 的 added_tokens，最后按模型名推断 */
+    private fun detectEosToken(dir: File, modelId: String): Int {
+        // 1. 读 config.json
+        val configFile = File(dir, "config.json")
+        if (configFile.exists()) {
+            try {
+                val json = org.json.JSONObject(configFile.readText())
+                val eos = json.optString("eos_token_id", "")
+                if (eos.isNotEmpty()) return eos.toIntOrNull() ?: -1
+            } catch (_: Exception) {}
+        }
+        // 2. 读 tokenizer.json 的 added_tokens
+        val tokFile = File(dir, "tokenizer.json")
+        if (tokFile.exists()) {
+            try {
+                val json = org.json.JSONObject(tokFile.readText())
+                val added = json.optJSONArray("added_tokens")
+                if (added != null) {
+                    for (i in 0 until added.length()) {
+                        val t = added.getJSONObject(i)
+                        val content = t.optString("content", "")
+                        if (content.contains("endoftext") || content.contains("im_end") ||
+                            content.contains("eos") || content.contains("</s>")) {
+                            val id = t.optInt("id", -1)
+                            if (id > 0) return id
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        // 3. 按模型名推断
+        return when {
+            modelId.contains("gpt2", ignoreCase = true) -> 50256
+            modelId.contains("qwen", ignoreCase = true) -> 151643
+            modelId.contains("llama", ignoreCase = true) -> 2
+            modelId.contains("phi", ignoreCase = true) -> 2
+            modelId.contains("gemma", ignoreCase = true) -> 1
+            modelId.contains("mistral", ignoreCase = true) -> 2
+            modelId.contains("tinyllama", ignoreCase = true) -> 2
+            else -> -1 // -1 表示使用通用 EOS 列表检测
         }
     }
 
@@ -308,7 +356,16 @@ object LocalAiEngine {
                     else -> break
                 }
                 val nextId = sampleToken(lastLogits, temperature, topK)
-                if (nextId == EOS_TOKEN_ID || nextId < 0) break
+                if (nextId < 0) break
+                // EOS 检查：至少生成 MIN_TOKENS_BEFORE_EOS 个 token 后才响应 EOS，
+                // 避免模型首个 token 恰好等于 EOS id 时直接输出空
+                val isEos = (currentEosId > 0 && nextId == currentEosId) ||
+                        (currentEosId <= 0 && (nextId == 2 || nextId == 50256 || nextId == 151643 || nextId == 151645))
+                if (isEos && generated.length >= MIN_TOKENS_BEFORE_EOS) break
+                if (isEos && generated.length < MIN_TOKENS_BEFORE_EOS) {
+                    // 过早出现 EOS，跳过该 token 继续生成
+                    continue
+                }
                 inputIds.add(nextId)
                 val piece = tok.decode(intArrayOf(nextId))
                 generated.append(piece)
