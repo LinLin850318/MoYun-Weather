@@ -7,6 +7,23 @@
 
 ---
 
+## [1.2.2] - 2026-09-23
+
+### 新增
+
+- 集成8个新本地小模型（ONNX），本地模型共10个：Llama2.c Stories 15M/42M/110M、DistilGPT-2、Llama-68M、TamilLlama Tiny 30M、CodeGen-350M-Mono、LaMini-GPT-124M
+- 全部模型ONNX文件存放于Gitee MoYun-AI-Models仓库（5MB分卷），应用按需下载
+
+### 修复
+
+- 修复本地模型任何输入都回复"模型未生成内容"问题：EOS token按模型自动检测，至少生成3个token后才响应EOS，过早EOS自动跳过
+
+### 变更
+
+- 版本号升至 **1.2.2**（versionCode = 24）
+
+---
+
 ## [1.2.1] - 2026-09-23
 
 ### 修复

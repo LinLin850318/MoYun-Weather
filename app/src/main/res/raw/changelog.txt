@@ -1,5 +1,30 @@
 # 墨云天气更新日志
 
+## v1.2.2
+
+> 2026-09-23
+
+### 新增
+
+- 集成8个新本地小模型（ONNX），本地模型共10个：
+  - Llama2.c Stories 15M/42M/110M（英文故事生成，极速推理）
+  - DistilGPT-2（GPT-2蒸馏版，英文文本生成）
+  - Llama-68M（小型Llama，英文）
+  - TamilLlama Tiny 30M（超小型，泰米尔/英文）
+  - CodeGen-350M-Mono（代码生成，Python/Java等）
+  - LaMini-GPT-124M（指令微调，英文问答/摘要/翻译）
+- 全部模型ONNX文件存放于Gitee MoYun-AI-Models仓库（5MB分卷），应用按需下载
+
+### 修复
+
+- 修复本地模型任何输入都回复"模型未生成内容"问题：
+  - 根因：硬编码 EOS_TOKEN_ID=2，部分模型首个生成token恰好为ID 2时立即中断
+  - 修复：EOS token按模型自动检测（从config.json/tokenizer.json/模型名推断），至少生成3个token后才响应EOS，过早EOS自动跳过继续生成
+
+### 说明
+
+- versionCode=24，MoYun 证书签名
+
 ## v1.2.1
 
 > 2026-09-23

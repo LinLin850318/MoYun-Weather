@@ -106,7 +106,7 @@ data class AiModel(
         // ==================== 从 Gitee 动态加载模型清单 ====================
 
         private const val MODELS_JSON_URL =
-            "https://gitee.com/Xie-2010/MoYun-AI-Models/raw/master/models.json"
+            "https://gitee.com/Xie-2010/MoYun-AI-Models-v2/raw/master/models.json"
 
         private val jsonClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
