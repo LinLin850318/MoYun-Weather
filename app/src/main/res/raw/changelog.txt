@@ -1,5 +1,18 @@
 # 墨云天气更新日志
 
+## v1.1.9
+
+> 2026-09-22
+
+### 修复
+
+- 修复运行日志页面在部分主题下文字和按钮看不清问题：日志条目颜色全部改为主题感知（时间戳/DEBUG用subTextColor，INFO用textColor，WARN/ERROR用高对比度亮橙/亮红），日志条目添加主题卡片背景和间距
+- 清空/导出按钮、过滤chips均使用主题accentColor/subTextColor，确保全主题可读
+
+### 说明
+
+- versionCode=21，MoYun 证书签名
+
 ## v1.1.8
 
 > 2026-09-22
