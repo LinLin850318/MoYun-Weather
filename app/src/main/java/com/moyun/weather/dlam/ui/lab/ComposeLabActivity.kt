@@ -99,6 +99,7 @@ private fun ApplyPanel() {
     val prefs = MoyunApp.prefs
     var radius by remember { mutableFloatStateOf(if (prefs.shapeRadius > 0) prefs.shapeRadius.toFloat() else 22f) }
     var glass by remember { mutableFloatStateOf(if (prefs.glassAlpha >= 0) prefs.glassAlpha.toFloat() else 40f) }
+    var continuous by remember { mutableStateOf(prefs.shapeMode == 1) }
 
     fun restart() {
         ctx.startActivity(Intent(ctx, MainActivity::class.java).apply {
@@ -113,10 +114,18 @@ private fun ApplyPanel() {
             Slider(value = radius, onValueChange = { radius = it }, valueRange = 6f..36f)
             Text("玻璃不透明度：${glass.toInt()}%（越小越透）")
             Slider(value = glass, onValueChange = { glass = it }, valueRange = 5f..100f)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("连续曲率形状", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Switch(checked = continuous, onCheckedChange = { continuous = it })
+            }
+            Text("开启后全 App Compose 卡片使用连续曲率（View 端传统圆角不变）",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
                     prefs.shapeRadius = radius.toInt()
                     prefs.glassAlpha = glass.toInt()
+                    prefs.shapeMode = if (continuous) 1 else 0
                     restart()
                 }) { Text("应用形状与玻璃") }
                 OutlinedButton(onClick = {
@@ -137,9 +146,10 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun LiquidGlassDemo() {
+    val prefs = MoyunApp.prefs
     val backdrop = rememberCanvasBackdrop { drawGlassLandscape() }
-    var blurAmt by remember { mutableFloatStateOf(26f) }
-    var alpha by remember { mutableFloatStateOf(0.22f) }
+    var blurAmt by remember { mutableFloatStateOf(prefs.glassBlur.coerceIn(0, 60).toFloat()) }
+    var alpha by remember { mutableFloatStateOf(prefs.glassHighlight.coerceIn(0, 60).toFloat() / 100f) }
     val shape = RoundedRectangle(28.dp, RoundedCornerStyle.Continuous)
     Column {
         Box(
@@ -165,9 +175,9 @@ private fun LiquidGlassDemo() {
             }
         }
         Text("模糊强度：${blurAmt.toInt()}")
-        Slider(value = blurAmt, onValueChange = { blurAmt = it }, valueRange = 0f..60f)
+        Slider(value = blurAmt, onValueChange = { blurAmt = it; prefs.glassBlur = it.toInt() }, valueRange = 0f..60f)
         Text("高光透明度：${"%.2f".format(alpha)}")
-        Slider(value = alpha, onValueChange = { alpha = it }, valueRange = 0f..0.6f)
+        Slider(value = alpha, onValueChange = { alpha = it; prefs.glassHighlight = (it * 100).toInt() }, valueRange = 0f..0.6f)
     }
 }
 

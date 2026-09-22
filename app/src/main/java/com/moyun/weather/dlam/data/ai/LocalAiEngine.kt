@@ -46,15 +46,16 @@ object LocalAiEngine {
     private fun modelDir(context: Context, modelId: String): File =
         File(modelRoot(context), modelId).apply { mkdirs() }
 
-    /** 检查模型文件是否已下载完整 */
+    /** 检查模型文件是否已下载完整（model.onnx + 分词器） */
     fun isModelReady(context: Context, modelId: String): Boolean {
         val dir = modelDir(context, modelId)
-        return File(dir, "model.onnx").exists() &&
-                File(dir, "vocab.json").exists() &&
-                File(dir, "merges.txt").exists()
+        val hasModel = File(dir, "model.onnx").exists() && File(dir, "model.onnx").length() > 1024
+        val hasTokenizer = File(dir, "tokenizer.json").exists() ||
+                (File(dir, "vocab.json").exists() && File(dir, "merges.txt").exists())
+        return hasModel && hasTokenizer
     }
 
-    /** 下载模型（model.onnx + vocab.json + merges.txt），带进度回调 */
+    /** 下载模型（model.onnx + tokenizer.json，回退 vocab.json+merges.txt），带进度回调 */
     suspend fun downloadModel(
         context: Context,
         model: AiModel,
@@ -62,23 +63,34 @@ object LocalAiEngine {
         onProgress: ((phase: String, percent: Int) -> Unit)? = null
     ): Boolean = withContext(Dispatchers.IO) {
         val dir = modelDir(context, model.id)
-        val base = if (model.id == "custom" && !customBaseUrl.isNullOrBlank()) customBaseUrl else model.baseUrl
-        if (base.isBlank()) return@withContext false
+        // 解析各文件 URL：自定义模型用 baseUrl + 标准文件名，预设模型用直链
+        val modelUrl = resolveUrl(model, customBaseUrl, "model.onnx", model.modelUrl)
+        if (modelUrl.isBlank()) return@withContext false
 
-        val files = listOf(
-            "model.onnx" to "$base/model.onnx",
-            "vocab.json" to "$base/vocab.json",
-            "merges.txt" to "$base/merges.txt"
-        )
+        // 要下载的文件列表（name -> url），分词器优先 tokenizer.json
+        val files = ArrayList<Pair<String, String>>()
+        files.add("model.onnx" to modelUrl)
+        val tokUrl = resolveUrl(model, customBaseUrl, "tokenizer.json", model.tokenizerUrl)
+        if (tokUrl.isNotBlank()) {
+            files.add("tokenizer.json" to tokUrl)
+        } else {
+            model.vocabUrl?.let { files.add("vocab.json" to it) }
+            model.mergesUrl?.let { files.add("merges.txt" to it) }
+        }
+
         for ((name, url) in files) {
             val target = File(dir, name)
             if (target.exists() && target.length() > 0) continue
             onProgress?.invoke("下载 $name", 0)
-            val ok = downloadFile(url, target) { pct ->
+            val result = downloadFile(url, target) { pct ->
                 onProgress?.invoke("下载 $name", pct)
             }
-            if (!ok) {
-                AppLogger.logErrorWithStack(TAG, "下载失败: $url", null)
+            if (!result.success) {
+                // 删除不完整文件，避免下次误判为已下载
+                if (target.exists()) target.delete()
+                AppLogger.logErrorWithStack(TAG,
+                    "下载失败 [$name] HTTP=${result.httpCode} ${result.errorDetail}\n  URL: $url", null)
+                onProgress?.invoke("下载失败: ${result.errorDetail}", -1)
                 return@withContext false
             }
         }
@@ -86,12 +98,30 @@ object LocalAiEngine {
         true
     }
 
-    private fun downloadFile(url: String, target: File, onProgress: (Int) -> Unit): Boolean {
+    /** 解析文件 URL：预设模型用直链，自定义模型用 baseUrl+文件名 */
+    private fun resolveUrl(model: AiModel, customBaseUrl: String?, fileName: String, directUrl: String?): String {
+        if (model.id == "custom" && !customBaseUrl.isNullOrBlank()) {
+            val base = customBaseUrl.trimEnd('/')
+            return "$base/$fileName"
+        }
+        return directUrl ?: ""
+    }
+
+    /** 下载结果 */
+    private data class DownloadResult(val success: Boolean, val httpCode: Int = 0, val errorDetail: String = "")
+
+    private fun downloadFile(url: String, target: File, onProgress: (Int) -> Unit): DownloadResult {
         return try {
-            val req = Request.Builder().url(url).build()
+            val req = Request.Builder().url(url)
+                .header("User-Agent", "MoYunWeather-AILoader/1.0")
+                .build()
             httpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return false
-                val body = resp.body ?: return false
+                if (!resp.isSuccessful) {
+                    val body = runCatching { resp.body?.string()?.take(200) }.getOrNull() ?: ""
+                    return DownloadResult(false, resp.code,
+                        "${resp.message ?: ""} ${if (body.isNotBlank()) "body=$body" else ""}")
+                }
+                val body = resp.body ?: return DownloadResult(false, resp.code, "空响应体")
                 val total = body.contentLength()
                 body.byteStream().use { input ->
                     target.outputStream().use { output ->
@@ -105,11 +135,14 @@ object LocalAiEngine {
                         }
                     }
                 }
-                true
+                if (total > 0 && target.length() < total) {
+                    DownloadResult(false, 200, "下载不完整: ${target.length()}/$total bytes")
+                } else {
+                    DownloadResult(true)
+                }
             }
         } catch (e: Exception) {
-            AppLogger.logErrorWithStack(TAG, "下载异常: ${e.message}", e)
-            false
+            DownloadResult(false, -1, e.message ?: e.javaClass.simpleName)
         }
     }
 

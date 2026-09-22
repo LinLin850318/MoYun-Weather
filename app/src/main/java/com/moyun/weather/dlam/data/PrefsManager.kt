@@ -80,6 +80,21 @@ class PrefsManager(context: Context) {
         get() = kv.decodeInt(KEY_GLASS_ALPHA, -1)
         set(v) { kv.encode(KEY_GLASS_ALPHA, v) }
 
+    /** 圆角风格：0=Circular 传统圆角，1=Continuous 连续曲率 */
+    var shapeMode: Int
+        get() = kv.decodeInt(KEY_SHAPE_MODE, 0)
+        set(v) { kv.encode(KEY_SHAPE_MODE, v) }
+
+    /** 液态玻璃模糊强度（0-60），实验室持久化 */
+    var glassBlur: Int
+        get() = kv.decodeInt(KEY_GLASS_BLUR, 26)
+        set(v) { kv.encode(KEY_GLASS_BLUR, v) }
+
+    /** 液态玻璃高光透明度（0-60，存为 x100 的 Int），实验室持久化 */
+    var glassHighlight: Int
+        get() = kv.decodeInt(KEY_GLASS_HIGHLIGHT, 22)
+        set(v) { kv.encode(KEY_GLASS_HIGHLIGHT, v) }
+
     // ---- 设备统计 ----
     var statsEnabled: Boolean
         get() = kv.decodeBool(KEY_STATS_ENABLED, true)
@@ -242,6 +257,9 @@ class PrefsManager(context: Context) {
         private const val KEY_DYN_SEED = "lab_dyn_seed"
         private const val KEY_SHAPE_RADIUS = "lab_shape_radius"
         private const val KEY_GLASS_ALPHA = "lab_glass_alpha"
+    private const val KEY_SHAPE_MODE = "lab_shape_mode"
+    private const val KEY_GLASS_BLUR = "lab_glass_blur"
+    private const val KEY_GLASS_HIGHLIGHT = "lab_glass_highlight"
         private const val KEY_STATS_ENABLED = "stats_enabled"
         private const val KEY_STATS_ENDPOINT = "stats_endpoint"
         private const val KEY_INSTALL_ID = "install_id"

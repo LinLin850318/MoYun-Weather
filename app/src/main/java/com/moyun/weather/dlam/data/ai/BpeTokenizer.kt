@@ -1,5 +1,6 @@
 package com.moyun.weather.dlam.data.ai
 
+import com.moyun.weather.dlam.util.AppLogger
 import org.json.JSONObject
 import java.io.File
 
@@ -100,8 +101,13 @@ class BpeTokenizer(
     }
 
     companion object {
-        /** 从模型目录加载 vocab.json + merges.txt */
+        /** 从模型目录加载分词器：优先 tokenizer.json，回退 vocab.json+merges.txt */
         fun load(modelDir: File): BpeTokenizer? {
+            val tokFile = File(modelDir, "tokenizer.json")
+            if (tokFile.exists()) {
+                runCatching { return loadFromTokenizerJson(tokFile) }
+                    .onFailure { AppLogger.logErrorWithStack("BpeTokenizer", "tokenizer.json 解析失败: ${it.message}", it) }
+            }
             val vocabFile = File(modelDir, "vocab.json")
             val mergesFile = File(modelDir, "merges.txt")
             if (!vocabFile.exists() || !mergesFile.exists()) return null
@@ -114,6 +120,28 @@ class BpeTokenizer(
                 if (line.isBlank() || line.startsWith("#")) return@forEachLine
                 val parts = line.split(Regex("\\s+"))
                 if (parts.size >= 2) ranks[parts[0] to parts[1]] = rank++
+            }
+            return BpeTokenizer(encoder, ranks)
+        }
+
+        /**
+         * 从 HuggingFace tokenizer.json 加载（model.vocab + model.merges）。
+         * merges 格式为 "token1 token2"，按文件顺序即 rank 顺序。
+         */
+        fun loadFromTokenizerJson(file: File): BpeTokenizer? {
+            val root = JSONObject(file.readText(Charsets.UTF_8))
+            val model = root.optJSONObject("model") ?: return null
+            val vocabJson = model.optJSONObject("vocab") ?: return null
+            val encoder = HashMap<String, Int>()
+            for (key in vocabJson.keys()) encoder[key] = vocabJson.getInt(key)
+            val ranks = HashMap<Pair<String, String>, Int>()
+            val mergesArr = model.optJSONArray("merges")
+            if (mergesArr != null) {
+                for (i in 0 until mergesArr.length()) {
+                    val line = mergesArr.getString(i)
+                    val idx = line.indexOf(' ')
+                    if (idx > 0) ranks[line.substring(0, idx) to line.substring(idx + 1)] = i
+                }
             }
             return BpeTokenizer(encoder, ranks)
         }

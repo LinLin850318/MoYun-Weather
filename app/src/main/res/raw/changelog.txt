@@ -1,5 +1,19 @@
 # 墨云天气更新日志
 
+## v1.1.7
+
+> 2026-09-22
+
+### 修复
+
+- 修复 Shapes 连续曲率形状无法使用：新增 shapeMode 偏好（传统圆角/连续曲率切换），全 App Compose 层应用 RoundedRectangle 连续曲率，组件实验室可一键切换并持久化
+- 修复 AndroidLiquidGlass 液态玻璃无法保存：实验室模糊强度与高光透明度现在写入偏好并在下次进入时恢复，不再每次重置
+- 修复 AI 下载提示下载失败：模型源切换为 HuggingFace Xenova ONNX 导出（可直接下载），新增 tokenizer.json 分词器支持，下载失败时显示 HTTP 状态码与详细错误，添加 User-Agent，不完整文件自动删除避免误判
+
+### 说明
+
+- versionCode=17，MoYun 证书签名
+
 ## v1.1.6
 
 > 2026-09-22

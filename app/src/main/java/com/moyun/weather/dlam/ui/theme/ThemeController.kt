@@ -9,6 +9,11 @@ import android.os.Build
 import android.view.View
 import android.view.WindowManager
 import androidx.core.graphics.ColorUtils
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import com.kyant.shapes.RoundedCornerStyle
+import com.kyant.shapes.RoundedRectangle
 import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.data.PrefsManager
 
@@ -125,6 +130,16 @@ object ThemeController {
         chipColor = 0x33FFFFFF
     )
 
+    /** 当前圆角风格（由组件实验室 shapeMode 驱动），Compose 层使用 */
+    var cornerStyle: RoundedCornerStyle = RoundedCornerStyle.Circular
+        private set
+
+    /** 返回 Compose Shape：连续曲率模式下用 RoundedRectangle，否则用 RoundedCornerShape */
+    fun composeShape(radiusDp: Float): Shape = when (cornerStyle) {
+        RoundedCornerStyle.Continuous -> RoundedRectangle(Dp(radiusDp), RoundedCornerStyle.Continuous)
+        else -> RoundedCornerShape(Dp(radiusDp))
+    }
+
     fun current(): Palette {
         val prefs = MoyunApp.prefs
         var p = when (prefs.theme) {
@@ -140,6 +155,8 @@ object ThemeController {
         if (prefs.shapeRadius > 0) {
             p = p.copy(cardRadiusDp = prefs.shapeRadius.toFloat())
         }
+        // 连续曲率形状在 Compose 层生效（View 端 GradientDrawable 仅支持传统圆角）
+        cornerStyle = if (prefs.shapeMode == 1) RoundedCornerStyle.Continuous else RoundedCornerStyle.Circular
         if (prefs.glassAlpha in 0..100) {
             val a = (prefs.glassAlpha / 100f * 255f).toInt().coerceIn(0, 255)
             p = p.copy(cardColor = ColorUtils.setAlphaComponent(p.cardColor, a))
