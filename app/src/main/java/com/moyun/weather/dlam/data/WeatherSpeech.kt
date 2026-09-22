@@ -1,6 +1,8 @@
 package com.moyun.weather.dlam.data
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import com.moyun.weather.dlam.data.model.WeatherData
 import com.moyun.weather.dlam.util.AppLogger
@@ -20,6 +22,9 @@ object WeatherSpeech {
     private var ready = false
     private var initInProgress = false
     private var pending: String? = null
+    private var retryCount = 0
+    private const val MAX_RETRY = 2
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     /** 提前初始化（可在主页 onCreate 调用），避免首次点击无反应。 */
     fun warmUp(context: Context) {
@@ -35,6 +40,7 @@ object WeatherSpeech {
         tts = TextToSpeech(appCtx) { status ->
             initInProgress = false
             if (status == TextToSpeech.SUCCESS) {
+                retryCount = 0
                 val t = tts ?: return@TextToSpeech
                 configureLanguage(t)
                 t.setSpeechRate(1.0f)
@@ -47,7 +53,18 @@ object WeatherSpeech {
                 onReady()
             } else {
                 ready = false
-                AppLogger.logErrorWithStack("WeatherSpeech", "TTS 引擎初始化失败 status=$status", null)
+                // status=-1(ERROR) 常见于系统 TTS 服务未就绪或引擎包未安装；延迟重试最多 2 次
+                if (retryCount < MAX_RETRY) {
+                    retryCount++
+                    AppLogger.warn("WeatherSpeech", "TTS 初始化 status=$status，${retryCount}s 后第 $retryCount 次重试")
+                    mainHandler.postDelayed({
+                        tts = null
+                        ensure(appCtx) { }
+                    }, retryCount * 1000L)
+                } else {
+                    AppLogger.warn("WeatherSpeech", "TTS 引擎初始化失败 status=$status（已重试 $MAX_RETRY 次，设备可能未安装 TTS 引擎）")
+                    retryCount = 0
+                }
             }
         }
     }
