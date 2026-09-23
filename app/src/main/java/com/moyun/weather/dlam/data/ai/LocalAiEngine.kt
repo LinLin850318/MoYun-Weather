@@ -375,10 +375,12 @@ object LocalAiEngine {
                     feed[posName] = OnnxTensor.createTensor(e, arrayOf(posLong))
                 }
                 // past_key_values.*: 空浮点张量 [1, 1, 0, 1]（无历史KV缓存）
+                // 注意：不能用 Array(0) 创建（ONNX Runtime 不允许零维度数组），
+                // 必须用 createTensor(env, FloatBuffer, shape) 指定空缓冲区+形状
+                val emptyKvShape = longArrayOf(1L, 1L, 0L, 1L)
+                val emptyKvBuffer = java.nio.FloatBuffer.allocate(0)
                 for (kvName in pastKVNames) {
-                    // 4D空张量: batch=1, heads=1, pastSeq=0, headDim=1
-                    val emptyKV = Array(1) { Array(1) { Array(0) { FloatArray(1) } } }
-                    feed[kvName] = OnnxTensor.createTensor(e, emptyKV)
+                    feed[kvName] = OnnxTensor.createTensor(e, emptyKvBuffer, emptyKvShape)
                 }
                 val result = sess.run(feed)
                 val outputTensor = (if (logitsOutputName != null) result.get(logitsOutputName) else null)
