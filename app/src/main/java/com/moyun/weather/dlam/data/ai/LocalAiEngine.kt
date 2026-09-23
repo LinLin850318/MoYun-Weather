@@ -4,6 +4,7 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
+import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -272,6 +273,17 @@ object LocalAiEngine {
             true
         } catch (e: Exception) {
             AppLogger.logErrorWithStack(TAG, "模型加载失败: ${e.message}", e)
+            // Protobuf 解析失败说明模型文件损坏（可能是下载的HTML错误页），删除以便重新下载
+            if (e.message?.contains("ORT_INVALID_PROTOBUF", ignoreCase = true) == true ||
+                e.message?.contains("Protobuf parsing failed", ignoreCase = true) == true) {
+                val modelFile = File(modelDir(context, modelId), "model.onnx")
+                if (modelFile.exists()) {
+                    AppLogger.warn(TAG, "模型文件损坏，删除待重新下载: ${modelFile.name}")
+                    modelFile.delete()
+                }
+            }
+            session = null
+            loadedModelId = null
             false
         }
     }
@@ -332,19 +344,49 @@ object LocalAiEngine {
         val inputIds = tok.encode(prompt).toMutableList()
         if (inputIds.isEmpty()) return ""
         val generated = StringBuilder()
+        // 预检测模型输入：除 input_ids 外，可能需要 attention_mask、position_ids、past_key_values.* 等
+        val allInputNames = sess.inputNames.toList()
+        val hasAttentionMask = allInputNames.any { it.contains("attention_mask", ignoreCase = true) }
+        val hasPositionIds = allInputNames.any { it.contains("position_ids", ignoreCase = true) }
+        val pastKVNames = allInputNames.filter { it.contains("past_key_values", ignoreCase = true) }
+        // 找 logits 输出名（可能叫 logits / last_hidden_state / 第一个输出）
+        val logitsOutputName = sess.outputNames.firstOrNull { it.contains("logits", ignoreCase = true) }
+            ?: sess.outputNames.firstOrNull()
         try {
-            val inputName = sess.inputNames.firstOrNull() ?: "input_ids"
-            val outputName = sess.outputNames.firstOrNull() ?: "logits"
             for (step in 0 until maxTokens) {
                 val e = env ?: break
-                // 用 long[][] 直接创建 [1, seqLen] 张量（ONNX Runtime 2D 数组重载）
-                val idsLong = LongArray(inputIds.size) { inputIds[it].toLong() }
-                val tensor = OnnxTensor.createTensor(e, arrayOf(idsLong))
-                val result = sess.run(mapOf(inputName to tensor))
-                val outputTensor = (result.get(outputName) ?: result.get(0)) as? OnnxTensor
-                val raw = outputTensor?.value
+                val seqLen = inputIds.size
+                // 构建所有输入张量
+                val feed = HashMap<String, OnnxTensor>(allInputNames.size + 2)
+                // input_ids: [1, seqLen] long
+                val idsLong = LongArray(seqLen) { inputIds[it].toLong() }
+                feed[allInputNames.firstOrNull { it == "input_ids" } ?: allInputNames.first()] =
+                    OnnxTensor.createTensor(e, arrayOf(idsLong))
+                // attention_mask: [1, seqLen] long (全1)
+                if (hasAttentionMask) {
+                    val maskName = allInputNames.first { it.contains("attention_mask", ignoreCase = true) }
+                    val maskLong = LongArray(seqLen) { 1L }
+                    feed[maskName] = OnnxTensor.createTensor(e, arrayOf(maskLong))
+                }
+                // position_ids: [1, seqLen] long ([0,1,2,...,seqLen-1])
+                if (hasPositionIds) {
+                    val posName = allInputNames.first { it.contains("position_ids", ignoreCase = true) }
+                    val posLong = LongArray(seqLen) { it.toLong() }
+                    feed[posName] = OnnxTensor.createTensor(e, arrayOf(posLong))
+                }
+                // past_key_values.*: 空浮点张量 [1, 1, 0, 1]（无历史KV缓存）
+                for (kvName in pastKVNames) {
+                    // 4D空张量: batch=1, heads=1, pastSeq=0, headDim=1
+                    val emptyKV = Array(1) { Array(1) { Array(0) { FloatArray(1) } } }
+                    feed[kvName] = OnnxTensor.createTensor(e, emptyKV)
+                }
+                val result = sess.run(feed)
+                val outputTensor = (if (logitsOutputName != null) result.get(logitsOutputName) else null)
+                    ?: result.iterator().next().value
+                val raw = (outputTensor as OnnxTensor).value
+                // 关闭所有输入张量
+                feed.values.forEach { it.close() }
                 result.close()
-                tensor.close()
                 // 输出形状通常为 [1, seqLen, vocabSize]，取 batch[0] 后取最后一行
                 val lastLogits = when (raw) {
                     is Array<*> -> {
@@ -357,13 +399,11 @@ object LocalAiEngine {
                 }
                 val nextId = sampleToken(lastLogits, temperature, topK)
                 if (nextId < 0) break
-                // EOS 检查：至少生成 MIN_TOKENS_BEFORE_EOS 个 token 后才响应 EOS，
-                // 避免模型首个 token 恰好等于 EOS id 时直接输出空
+                // EOS 检查：至少生成 MIN_TOKENS_BEFORE_EOS 个 token 后才响应 EOS
                 val isEos = (currentEosId > 0 && nextId == currentEosId) ||
                         (currentEosId <= 0 && (nextId == 2 || nextId == 50256 || nextId == 151643 || nextId == 151645))
                 if (isEos && generated.length >= MIN_TOKENS_BEFORE_EOS) break
                 if (isEos && generated.length < MIN_TOKENS_BEFORE_EOS) {
-                    // 过早出现 EOS，跳过该 token 继续生成
                     continue
                 }
                 inputIds.add(nextId)
@@ -373,6 +413,20 @@ object LocalAiEngine {
             }
         } catch (e: Exception) {
             AppLogger.logErrorWithStack(TAG, "推理异常: ${e.message}", e)
+            // Protobuf 解析失败说明模型文件损坏，删除以便重新下载
+            if (e.message?.contains("ORT_INVALID_PROTOBUF", ignoreCase = true) == true ||
+                e.message?.contains("Protobuf parsing failed", ignoreCase = true) == true) {
+                loadedModelId?.let { mid ->
+                    val modelFile = File(modelDir(MoyunApp.instance, mid), "model.onnx")
+                    if (modelFile.exists()) {
+                        AppLogger.warn(TAG, "模型文件损坏，删除待重新下载: ${modelFile.name}")
+                        modelFile.delete()
+                    }
+                }
+                session?.close()
+                session = null
+                loadedModelId = null
+            }
         }
         return generated.toString().trim()
     }
