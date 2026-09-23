@@ -129,6 +129,11 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_NAV_UI_MODE, NAV_UI_THEME) ?: NAV_UI_THEME
         set(v) { kv.encode(KEY_NAV_UI_MODE, v) }
 
+    /** 天气动画样式：static / coloros / vivo */
+    var weatherAnimStyle: String
+        get() = kv.decodeString(KEY_WEATHER_ANIM_STYLE, "static") ?: "static"
+        set(v) { kv.encode(KEY_WEATHER_ANIM_STYLE, v) }
+
     /** 本地 AI 模型 id */
     var aiModelId: String
         get() = kv.decodeString(KEY_AI_MODEL_ID, "") ?: ""
@@ -286,6 +291,7 @@ class PrefsManager(context: Context) {
         private const val KEY_NAV_ALPHA = "nav_alpha"
         private const val KEY_NAV_STYLE = "nav_style"
     private const val KEY_NAV_UI_MODE = "nav_ui_mode"
+    private const val KEY_WEATHER_ANIM_STYLE = "weather_anim_style"
     private const val KEY_AI_MODEL_ID = "ai_model_id"
     private const val KEY_AI_CUSTOM_URL = "ai_custom_url"
     private const val KEY_AI_CLOUD_API_BASE = "ai_cloud_api_base"

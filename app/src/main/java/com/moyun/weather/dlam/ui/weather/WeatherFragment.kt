@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.FrameLayout
+import com.airbnb.lottie.LottieAnimationView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -123,12 +125,25 @@ class WeatherFragment : Fragment() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            val icon = ImageView(requireContext()).apply {
-                setImageResource(WeatherUtils.iconFor(n.text, n.isDay))
-                p.bigIconTint?.let { setColorFilter(it) }
-                layoutParams = LinearLayout.LayoutParams(UiKit.dp((104f * fs).coerceAtLeast(104f)), UiKit.dp((104f * fs).coerceAtLeast(104f)))
+            val iconSize = UiKit.dp((104f * fs).coerceAtLeast(104f))
+            val iconContainer = FrameLayout(requireContext()).apply {
+                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
                     .apply { marginEnd = UiKit.dp(10f) }
             }
+            val staticIcon = ImageView(requireContext()).apply {
+                setImageResource(WeatherUtils.iconFor(n.text, n.isDay))
+                p.bigIconTint?.let { setColorFilter(it) }
+                layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            }
+            val lottieIcon = LottieAnimationView(requireContext()).apply {
+                layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                visibility = View.GONE
+            }
+            iconContainer.addView(staticIcon)
+            iconContainer.addView(lottieIcon)
+            // 尝试加载天气动画，失败则显示静态图标
+            val hasAnim = WeatherAnimManager.loadInto(lottieIcon, n.text, n.isDay)
+            if (hasAnim) staticIcon.visibility = View.GONE
             val temps = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
             }
@@ -142,7 +157,7 @@ class WeatherFragment : Fragment() {
                 },
                 14f * fs, p.subTextColor
             ))
-            head.addView(icon)
+            head.addView(iconContainer)
             head.addView(temps)
             content.addView(head)
 
