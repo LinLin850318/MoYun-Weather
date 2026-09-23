@@ -1,0 +1,81 @@
+package com.moyun.weather.dlam.ui.weather
+
+import com.airbnb.lottie.LottieAnimationView
+import com.moyun.weather.dlam.MoyunApp
+
+/**
+ * 天气动画管理器。
+ * 集成自 ColorOS 天气（com.coloros.weather2）和 vivo 天气（com.vivo.weather）的 Lottie 动画。
+ * 在「关于 → 个性化设置」中可切换动画样式：静态图标 / ColorOS 动画 / vivo 动画。
+ */
+object WeatherAnimManager {
+
+    const val STYLE_STATIC = "static"
+    const val STYLE_COLOROS = "coloros"
+    const val STYLE_VIVO = "vivo"
+
+    fun currentStyle(): String = MoyunApp.prefs.weatherAnimStyle
+
+    fun setStyle(style: String) {
+        MoyunApp.prefs.weatherAnimStyle = style
+    }
+
+    /**
+     * 根据天气文本和昼夜，返回对应的 Lottie 动画 asset 路径。
+     * 返回 null 表示该天气类型无对应动画，调用方应回退到静态图标。
+     */
+    fun animFor(weatherText: String?, isDay: Boolean = true): String? {
+        val style = currentStyle()
+        if (style == STYLE_STATIC) return null
+        val t = weatherText ?: ""
+        return when (style) {
+            STYLE_COLOROS -> colorosAnimFor(t)
+            STYLE_VIVO -> vivoAnimFor(t, isDay)
+            else -> null
+        }
+    }
+
+    /** ColorOS 天气动画（雨/雪/暴雨） */
+    private fun colorosAnimFor(text: String): String? {
+        return when {
+            text.contains("暴雨") || text.contains("大暴雨") || text.contains("特大暴雨") ->
+                "weather_anims/coloros/heavy_rain.lottie"
+            text.contains("雨") -> "weather_anims/coloros/rain.lottie"
+            text.contains("雪") -> "weather_anims/coloros/snow.lottie"
+            else -> null // ColorOS 晴/多云/阴等为 OpenGL 着色器动画，未提取
+        }
+    }
+
+    /** vivo 天气动画（晴/夜间/雾/霾/沙尘/台风） */
+    private fun vivoAnimFor(text: String, isDay: Boolean): String? {
+        return when {
+            text.contains("台风") -> if (isDay) "weather_anims/vivo/day_typhoon.zip"
+                else "weather_anims/vivo/night_typhoon.zip"
+            text.contains("雾") -> "weather_anims/vivo/night_fog.zip"
+            text.contains("霾") || text.contains("雾霾") -> "weather_anims/vivo/night_haze.zip"
+            text.contains("沙") || text.contains("沙尘") -> "weather_anims/vivo/night_sand.zip"
+            text.contains("晴") || text.contains("多云") || text.contains("阴") ->
+                if (isDay) "weather_anims/vivo/day_sunny.zip"
+                else "weather_anims/vivo/night_clear.zip"
+            else -> null
+        }
+    }
+
+    /**
+     * 将动画加载到 LottieAnimationView。如果无对应动画则隐藏 View。
+     */
+    fun loadInto(view: LottieAnimationView, weatherText: String?, isDay: Boolean = true): Boolean {
+        val anim = animFor(weatherText, isDay)
+        return if (anim != null) {
+            view.setAnimation(anim)
+            view.repeatCount = com.airbnb.lottie.LottieDrawable.INFINITE
+            view.playAnimation()
+            view.visibility = android.view.View.VISIBLE
+            true
+        } else {
+            view.cancelAnimation()
+            view.visibility = android.view.View.GONE
+            false
+        }
+    }
+}

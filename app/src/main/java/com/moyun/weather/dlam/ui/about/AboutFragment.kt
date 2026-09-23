@@ -32,6 +32,7 @@ import com.moyun.weather.dlam.ui.source.DataSourceDialog
 import com.moyun.weather.dlam.ui.source.MapSourceDialog
 import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
+import com.moyun.weather.dlam.ui.weather.WeatherAnimManager
 import com.moyun.weather.dlam.util.AppLogger
 import kotlinx.coroutines.launch
 
@@ -142,6 +143,10 @@ class AboutFragment : Fragment() {
         persCard.addView(UiKit.divider(p))
         persCard.addView(UiKit.actionRow(p, "底拦UI配色", navUiName()) {
             showNavUiDialog()
+        })
+        persCard.addView(UiKit.divider(p))
+        persCard.addView(UiKit.actionRow(p, "天气动画样式", animStyleName()) {
+            showAnimStyleDialog()
         })
         persCard.addView(UiKit.divider(p))
         persCard.addView(UiKit.actionRow(p, "大字模式",
@@ -458,6 +463,31 @@ class AboutFragment : Fragment() {
         PrefsManager.NAV_UI_LIGHT -> "浅色玻璃（独立）"
         PrefsManager.NAV_UI_ACCENT -> "主题色实心（独立）"
         else -> "跟随全局主题"
+    }
+
+    private fun animStyleName(): String = when (WeatherAnimManager.currentStyle()) {
+        WeatherAnimManager.STYLE_COLOROS -> "ColorOS 天气动画"
+        WeatherAnimManager.STYLE_VIVO -> "vivo 天气动画"
+        else -> "静态图标"
+    }
+
+    private fun showAnimStyleDialog() {
+        val names = arrayOf("静态图标", "ColorOS 天气动画（雨/雪/暴雨）", "vivo 天气动画（晴/夜间/雾/霾/沙尘/台风）")
+        val keys = arrayOf(
+            WeatherAnimManager.STYLE_STATIC,
+            WeatherAnimManager.STYLE_COLOROS,
+            WeatherAnimManager.STYLE_VIVO
+        )
+        val checked = keys.indexOf(WeatherAnimManager.currentStyle()).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("天气动画样式")
+            .setSingleChoiceItems(names, checked) { d, which ->
+                WeatherAnimManager.setStyle(keys[which])
+                d.dismiss()
+                (activity as? MainActivity)?.recreate()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun showNavUiDialog() {

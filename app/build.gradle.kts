@@ -21,8 +21,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "1.2.5"
+        versionCode = 28
+        versionName = "1.2.6"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -125,6 +125,9 @@ dependencies {
 
     // ---- ONNX Runtime：本地轻量 AI 模型推理（模型运行时从魔搭下载，不打包进APK） ----
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+
+    // ---- Lottie 动画（天气动画/UI动画，从 ColorOS/vivo天气APK提取） ----
+    implementation("com.airbnb.android:lottie:6.5.2")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
