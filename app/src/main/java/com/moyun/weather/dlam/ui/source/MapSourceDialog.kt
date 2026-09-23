@@ -46,6 +46,8 @@ object MapSourceDialog {
         Ov(PrefsManager.MAP_OVERLAY_TOMORROW, "Tomorrow.io 降水强度（需 Key）"),
         Ov(PrefsManager.MAP_OVERLAY_TOMORROW_TEMP, "Tomorrow.io 温度（需 Key）"),
         Ov(PrefsManager.MAP_OVERLAY_XWEATHER, "Xweather / Aeris 雷达（需 ID + Secret）"),
+        Ov(PrefsManager.MAP_OVERLAY_WINDY_SAT, "Windy 卫星云图（全球·免Key）"),
+        Ov(PrefsManager.MAP_OVERLAY_WINDY_RADAR, "Windy 雷达降水（全球·免Key）"),
         Ov(PrefsManager.MAP_OVERLAY_QWEATHER, "和风天气地图（企业版瓦片，暂未开放）", enabled = false)
     )
 

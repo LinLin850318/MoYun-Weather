@@ -250,6 +250,8 @@ class PrefsManager(context: Context) {
         const val MAP_OVERLAY_OWM_CLOUDS = "owm_clouds"
         const val MAP_OVERLAY_OWM_WIND = "owm_wind"
         const val MAP_OVERLAY_TOMORROW_TEMP = "tomorrow_temp"
+        const val MAP_OVERLAY_WINDY_SAT = "windy_sat"
+        const val MAP_OVERLAY_WINDY_RADAR = "windy_radar"
 
         /** 内置和风天气开发者 Key（数据接口；地图瓦片需企业版，不在此列） */
         const val BUILTIN_QWEATHER_KEY = "b65d4b0b15214314a7ceb6eeb61f8db5"

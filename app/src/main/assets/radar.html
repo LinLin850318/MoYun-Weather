@@ -76,7 +76,11 @@ var OVERLAYS = {
   tomorrow_temp:{name:'Tomorrow.io 温度', needKey:'tw', precip:false, kind:'static',
                 layer:function(){ return staticTile('https://api.tomorrow.io/v4/map/tile/{z}/{x}/{y}/temperature/now.png?apikey='+KEYS.tw,{opacity:.75,attribution:'© Tomorrow.io'}); }},
   xweather_radar:{name:'Xweather(Aeris) 雷达', needKey:'xw', precip:true, kind:'static',
-                layer:function(){ return staticTile('https://maps.aerisapi.com/'+KEYS.xwid+'_'+KEYS.xwsec+'/radar/{z}/{x}/{y}/current.png',{attribution:'© Xweather/Aeris'}); }}
+                layer:function(){ return staticTile('https://maps.aerisapi.com/'+KEYS.xwid+'_'+KEYS.xwsec+'/radar/{z}/{x}/{y}/current.png',{attribution:'© Xweather/Aeris'}); }},
+  windy_sat:    {name:'Windy 卫星云图(全球)', needKey:false, precip:false, kind:'static',
+                layer:function(){ return staticTile('https://node.windy.com/maptile/2.1/maptile/newest/satellite.day/{z}/{x}/{y}.png',{opacity:.9,maxZoom:11,attribution:'© Windy / EUMETSAT'}); }},
+  windy_radar:  {name:'Windy 雷达降水(全球)', needKey:false, precip:true, kind:'static',
+                layer:function(){ return staticTile('https://rdr.windy.com/radar2/composite/{z}/{x}/{y}.png',{opacity:.85,maxZoom:10,attribution:'© Windy'}); }}
 };
 
 var currentBase = p('base','osm');

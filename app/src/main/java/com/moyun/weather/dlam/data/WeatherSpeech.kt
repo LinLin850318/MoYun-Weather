@@ -26,6 +26,7 @@ object WeatherSpeech {
     private var engineIndex = 0
     private var retryCount = 0
     private var availableEngines: List<String> = emptyList()
+    private var triedDefault = false
     private const val MAX_RETRY_PER_ENGINE = 2
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -54,20 +55,40 @@ object WeatherSpeech {
         val appCtx = context.applicationContext
         if (initInProgress) { onReady(); return }
 
-        // 首次调用时枚举所有引擎
+        // 首次调用时枚举所有引擎（Android 11+ 需 manifest <queries> 声明）
         if (availableEngines.isEmpty()) {
             availableEngines = queryEngines(appCtx)
-            if (availableEngines.isEmpty()) {
-                AppLogger.warn("WeatherSpeech", "设备未安装任何 TTS 引擎，语音播报不可用")
-                ready = false
-                onReady()
-                return
-            }
             AppLogger.logUserAction("WeatherSpeech", "发现 ${availableEngines.size} 个 TTS 引擎: $availableEngines")
         }
 
+        // 优先尝试系统默认引擎（不指定包名），更可靠
+        if (engineIndex == 0 && availableEngines.isNotEmpty() && retryCount == 0 && !triedDefault) {
+            triedDefault = true
+            initInProgress = true
+            tts?.let { runCatching { it.stop(); it.shutdown() } }
+            tts = TextToSpeech(appCtx) { status ->
+                initInProgress = false
+                if (status == TextToSpeech.SUCCESS) {
+                    retryCount = 0
+                    val t = tts ?: return@TextToSpeech
+                    configureLanguage(t)
+                    t.setSpeechRate(1.0f)
+                    ready = true
+                    AppLogger.logUserAction("WeatherSpeech", "TTS 就绪（默认引擎）")
+                    val text = pending
+                    if (text != null) { pending = null; speakInternal(text) }
+                    onReady()
+                } else {
+                    ready = false
+                    AppLogger.warn("WeatherSpeech", "默认引擎初始化 status=$status，切换枚举引擎")
+                    tts = null
+                    mainHandler.postDelayed({ ensure(appCtx) { } }, 500)
+                }
+            }
+            return
+        }
+
         if (engineIndex >= availableEngines.size) {
-            // 所有引擎都试过了，全部失败
             AppLogger.warn("WeatherSpeech", "所有 TTS 引擎均初始化失败，语音播报不可用")
             ready = false
             onReady()
@@ -102,7 +123,6 @@ object WeatherSpeech {
                         ensure(appCtx) { }
                     }, retryCount * 1000L)
                 } else {
-                    // 当前引擎失败，切换下一个引擎
                     AppLogger.warn("WeatherSpeech", "引擎[$enginePkg] 初始化失败（已重试 $MAX_RETRY_PER_ENGINE 次），尝试下一个引擎")
                     retryCount = 0
                     engineIndex++
@@ -200,6 +220,7 @@ object WeatherSpeech {
         pending = null
         engineIndex = 0
         retryCount = 0
+        triedDefault = false
         availableEngines = emptyList()
     }
 }
