@@ -74,16 +74,22 @@ class AboutFragment : Fragment() {
 
     /** “全部日志”弹窗：完整滚动日志 */
     private fun showFullChangelog() {
-        val scroll = android.widget.ScrollView(requireContext())
-        val tv = UiKit.tv(fullChangelog(), 13f, com.moyun.weather.dlam.ui.theme.ThemeController.current().textColor).apply {
+        val p = ThemeController.current()
+        val scroll = android.widget.ScrollView(requireContext()).apply {
+            background = ThemeController.card(p)
+        }
+        val tv = UiKit.tv(fullChangelog(), 13f, p.textColor).apply {
             setPadding(UiKit.dp(18f), UiKit.dp(14f), UiKit.dp(18f), UiKit.dp(14f))
         }
         scroll.addView(tv)
-        MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("全部更新日志")
             .setView(scroll)
             .setPositiveButton("关闭", null)
-            .show()
+            .create()
+        dialog.show()
+        // 弹窗窗口背景设为主题卡片色，避免 ColorOS 等白字主题下白字白底
+        dialog.window?.setBackgroundDrawable(ThemeController.card(p))
     }
 
     override fun onCreateView(
