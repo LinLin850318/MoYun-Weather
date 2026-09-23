@@ -18,6 +18,7 @@ import com.moyun.weather.dlam.ui.city.CityManageActivity
 import com.moyun.weather.dlam.ui.city.CompareActivity
 import com.moyun.weather.dlam.ui.radar.RadarMapActivity
 import com.moyun.weather.dlam.ui.typhoon.TyphoonActivity
+import com.moyun.weather.dlam.ui.nmc.NmcActivity
 import com.moyun.weather.dlam.ui.source.MapSourceDialog
 import android.content.Intent
 import com.moyun.weather.dlam.ui.theme.ThemeController
@@ -105,6 +106,10 @@ class FeaturesFragment : Fragment() {
         mapCard.addView(UiKit.divider(p))
         mapCard.addView(UiKit.actionRow(p, "台风路径图", "中央气象台官方：实测路径 + BABJ 预报（免 Key）") {
             startActivity(Intent(requireContext(), TyphoonActivity::class.java))
+        })
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "中央气象台资讯", "NMC 官网：天气公报/灾害预警/降水气温预报/山洪地质灾害/森林火险等18栏目") {
+            startActivity(Intent(requireContext(), NmcActivity::class.java))
         })
         mapCard.addView(UiKit.divider(p))
         mapCard.addView(UiKit.actionRow(p, "地图图源管理", "切换底图/雷达/卫星，填写 OWM/Tomorrow/Xweather Key") {
