@@ -60,6 +60,7 @@
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:text="@string/action_next"
+            android:textColor="@android:color/white"
             android:textSize="16sp"
             app:backgroundTint="#FF3E8BFF"
             app:cornerRadius="27dp"

@@ -165,9 +165,21 @@ class OnboardingActivity : BaseActivity() {
                 val cv = DataSourceDialog.ConfigView(this)
                 cv.prefill()
                 configView = cv
-                val scroll = android.widget.ScrollView(this)
+                // 用垂直 LinearLayout 包裹，避免 FrameLayout 中子视图叠加导致文字重影
+                val container = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                }
+                val scroll = android.widget.ScrollView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+                    )
+                }
                 scroll.addView(cv)
-                stepContent.addView(scroll)
+                container.addView(scroll)
                 val mapEntry = TextView(this).apply {
                     text = "🗺  地图图源设置（可选）：底图 / 雷达 / 卫星云图 / 厂商 Key，默认免Key即用"
                     setTextColor(0xFF9BC9FF.toInt())
@@ -175,7 +187,8 @@ class OnboardingActivity : BaseActivity() {
                     setPadding(0, UiKit.dp(12f), 0, UiKit.dp(4f))
                     setOnClickListener { MapSourceDialog.show(this@OnboardingActivity) }
                 }
-                stepContent.addView(mapEntry)
+                container.addView(mapEntry)
+                stepContent.addView(container)
             }
         }
     }
