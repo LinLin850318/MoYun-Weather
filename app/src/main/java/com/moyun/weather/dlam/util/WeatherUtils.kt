@@ -10,22 +10,37 @@ import java.util.TimeZone
 
 object WeatherUtils {
 
-    /** 根据天气描述文字与昼夜返回矢量图标 */
+    /** 根据天气描述文字与昼夜返回矢量图标（OPPO天气风格） */
     fun iconFor(text: String?, isDay: Boolean = true): Int {
         val t = text.orEmpty()
         return when {
-            t.contains("雷") -> R.drawable.w_thunder
-            t.contains("雪") || t.contains("冰粒") || t.contains("冻雨") -> R.drawable.w_snow
-            t.contains("雾") || t.contains("霾") || t.contains("浮尘") || t.contains("扬沙") ||
-                t.contains("沙尘暴") -> R.drawable.w_fog
-            t.contains("暴雨") || t.contains("大雨") || t.contains("中雨") ||
-                t.contains("小雨") || t.contains("雨") || t.contains("阵雨") ||
-                t.contains("毛毛雨") || t.contains("降水") -> R.drawable.w_rain
-            t.contains("多云") -> if (isDay) R.drawable.w_partly else R.drawable.w_partly_night
-            t.contains("阴") -> R.drawable.w_overcast
-            t.contains("晴") -> if (isDay) R.drawable.w_clear else R.drawable.w_clear_night
-            t.contains("少云") -> if (isDay) R.drawable.w_partly else R.drawable.w_partly_night
-            else -> R.drawable.w_cloudy
+            t.contains("雷暴") || t.contains("雷阵雨") -> if (t.contains("冰雹")) R.drawable.oppo_ic_hour_thundershowers_with_hail else R.drawable.oppo_ic_hour_thunderstorm
+            t.contains("雷") -> R.drawable.oppo_ic_hour_thundershower
+            t.contains("暴雪") -> R.drawable.oppo_ic_hour_snow_storm
+            t.contains("大雪") -> R.drawable.oppo_ic_hour_snow_heavy
+            t.contains("小雪") || t.contains("阵雪") -> R.drawable.oppo_ic_hour_snow_light
+            t.contains("雪") || t.contains("冰粒") -> R.drawable.oppo_ic_hour_snow_light
+            t.contains("冻雨") -> R.drawable.oppo_ic_hour_freez_rain
+            t.contains("雨夹雪") -> R.drawable.oppo_ic_hour_sleet
+            t.contains("冰雹") -> R.drawable.oppo_ic_hour_hail
+            t.contains("雾") -> R.drawable.oppo_ic_hour_fog
+            t.contains("霾") -> R.drawable.oppo_ic_hour_haze
+            t.contains("浮尘") -> R.drawable.oppo_ic_hour_floating_dust
+            t.contains("扬沙") -> R.drawable.oppo_ic_hour_sand_dust
+            t.contains("沙尘暴") -> R.drawable.oppo_ic_hour_sand_storm
+            t.contains("龙卷风") -> R.drawable.oppo_ic_hour_tornado
+            t.contains("台风") || t.contains("飓风") -> R.drawable.oppo_ic_hour_typhoon
+            t.contains("大风") || t.contains("风") -> R.drawable.oppo_ic_hour_wind
+            t.contains("暴雨") || t.contains("特大暴雨") -> R.drawable.oppo_ic_hour_rain_storm
+            t.contains("大雨") -> R.drawable.oppo_ic_hour_rain_heavy
+            t.contains("中雨") -> R.drawable.oppo_ic_hour_rain_moderate
+            t.contains("小雨") || t.contains("阵雨") || t.contains("毛毛雨") || t.contains("降水") -> R.drawable.oppo_ic_hour_rain_showers
+            t.contains("雨") -> R.drawable.oppo_ic_hour_rain_showers
+            t.contains("多云") -> if (isDay) R.drawable.oppo_ic_hour_cloudy_day else R.drawable.oppo_ic_hour_cloudy_night
+            t.contains("阴") -> R.drawable.oppo_ic_hour_overcast
+            t.contains("晴") -> if (isDay) R.drawable.oppo_ic_hour_sunny_day else R.drawable.oppo_ic_hour_sunny_night
+            t.contains("少云") -> if (isDay) R.drawable.oppo_ic_hour_cloudy_day else R.drawable.oppo_ic_hour_cloudy_night
+            else -> if (isDay) R.drawable.oppo_ic_hour_sunny_day else R.drawable.oppo_ic_hour_sunny_night
         }
     }
 
