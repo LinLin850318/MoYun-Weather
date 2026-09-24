@@ -216,19 +216,11 @@ class WeatherFragment : Fragment() {
             head.addView(temps)
             content.addView(head)
 
-            // ---- 信息 chips ----
+            // ---- 信息 chips ----（语音播报已移至右上角玻璃按钮）
             val chips = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(0, UiKit.dp(16f), 0, UiKit.dp(2f))
             }
-            // 语音播报（系统 TTS）
-            chips.addView(UiKit.chip("🔊 语音播报", p).apply {
-                setOnClickListener {
-                    runCatching {
-                        com.moyun.weather.dlam.data.WeatherSpeech.speak(requireContext(), data)
-                    }
-                }
-            })
             n.windDir?.let {
                 chips.addView(UiKit.chip("$it${n.windScale.orEmpty()}", p))
             }
