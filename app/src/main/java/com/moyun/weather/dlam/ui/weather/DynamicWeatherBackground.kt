@@ -42,7 +42,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    enum class WeatherType { SUNNY, CLOUDY, OVERCAST, RAIN, SNOW, THUNDER, FOG, HAZE }
+    enum class WeatherType { SUNNY, CLOUDY, OVERCAST, RAIN, SNOW, THUNDER, FOG, HAZE, WIND, SAND }
     enum class TimeOfDay { DAWN, MORNING, NOON, AFTERNOON, DUSK, NIGHT }
 
     private var weatherType = WeatherType.SUNNY
@@ -71,6 +71,12 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private val dustParticles = mutableListOf<DustParticle>()
     private data class Bird(var x: Float, var y: Float, var speed: Float, var wingPhase: Float)
     private val birds = mutableListOf<Bird>()
+    // 大风条纹
+    private data class WindStreak(var x: Float, var y: Float, var speed: Float, var length: Float, var alpha: Int)
+    private val windStreaks = mutableListOf<WindStreak>()
+    // 沙尘粒子（比普通尘埃更大更密集）
+    private data class SandParticle(var x: Float, var y: Float, var speed: Float, var size: Float, var alpha: Int, var drift: Float)
+    private val sandParticles = mutableListOf<SandParticle>()
 
     private data class Star(var x: Float, var y: Float, var size: Float, var phase: Float, var speed: Float)
     private data class Cloud(var x: Float, var y: Float, var scale: Float, var speed: Float, var alpha: Int, var type: Int)
@@ -166,6 +172,8 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             weatherText.contains("雨") -> WeatherType.RAIN
             weatherText.contains("雾") -> WeatherType.FOG
             weatherText.contains("霾") -> WeatherType.HAZE
+            weatherText.contains("沙") || weatherText.contains("尘") -> WeatherType.SAND
+            weatherText.contains("大风") || weatherText.contains("风") -> WeatherType.WIND
             weatherText.contains("阴") -> WeatherType.OVERCAST
             weatherText.contains("多云") || weatherText.contains("云") -> WeatherType.CLOUDY
             else -> WeatherType.SUNNY
@@ -263,6 +271,8 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             WeatherType.RAIN, WeatherType.THUNDER -> 10
             WeatherType.SNOW -> 9
             WeatherType.FOG, WeatherType.HAZE -> 6
+            WeatherType.WIND -> 7
+            WeatherType.SAND -> 5
         }
         repeat(cloudCount) { i ->
             clouds.add(Cloud(
@@ -330,6 +340,33 @@ class DynamicWeatherBackground @JvmOverloads constructor(
                     speed = 10f + Random.nextFloat() * 20f,
                     size = 1f + Random.nextFloat() * 3f,
                     alpha = 30 + Random.nextInt(50)
+                ))
+            }
+        }
+
+        // 大风条纹（大风天）
+        if (weatherType == WeatherType.WIND) {
+            repeat(40) {
+                windStreaks.add(WindStreak(
+                    x = Random.nextFloat() * w,
+                    y = Random.nextFloat() * h,
+                    speed = 300f + Random.nextFloat() * 400f,
+                    length = 40f + Random.nextFloat() * 80f,
+                    alpha = 20 + Random.nextInt(40)
+                ))
+            }
+        }
+
+        // 沙尘粒子（沙尘天）
+        if (weatherType == WeatherType.SAND) {
+            repeat(150) {
+                sandParticles.add(SandParticle(
+                    x = Random.nextFloat() * w,
+                    y = Random.nextFloat() * h,
+                    speed = 150f + Random.nextFloat() * 250f,
+                    size = 2f + Random.nextFloat() * 6f,
+                    alpha = 40 + Random.nextInt(80),
+                    drift = -10f + Random.nextFloat() * 20f
                 ))
             }
         }
@@ -428,6 +465,26 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             d.y += sin(animTime * 1.5f + d.x * 0.01f) * 5f * dt
             if (d.x > w + 10) d.x = -10f
         }
+
+        // 大风条纹
+        windStreaks.forEach { ws ->
+            ws.x += ws.speed * dt
+            ws.y += sin(animTime * 3 + ws.x * 0.005f) * 20f * dt
+            if (ws.x > w + ws.length) {
+                ws.x = -ws.length
+                ws.y = Random.nextFloat() * h
+            }
+        }
+
+        // 沙尘粒子
+        sandParticles.forEach { s ->
+            s.x += s.speed * dt
+            s.y += s.drift * dt + sin(animTime * 4 + s.x * 0.01f) * 10f * dt
+            if (s.x > w + 10) {
+                s.x = -10f
+                s.y = Random.nextFloat() * h
+            }
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -483,8 +540,14 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         // 11. 尘埃粒子（霾天）
         if (weatherType == WeatherType.HAZE) drawDustParticles(canvas)
 
-        // 12. 雾霾覆盖层
-        if (weatherType == WeatherType.FOG || weatherType == WeatherType.HAZE) {
+        // 12. 大风条纹
+        if (weatherType == WeatherType.WIND) drawWindStreaks(canvas)
+
+        // 13. 沙尘粒子
+        if (weatherType == WeatherType.SAND) drawSandParticles(canvas)
+
+        // 14. 雾霾覆盖层
+        if (weatherType == WeatherType.FOG || weatherType == WeatherType.HAZE || weatherType == WeatherType.SAND) {
             drawFog(canvas, w, h)
         }
     }
@@ -601,6 +664,26 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         }
     }
 
+    // ---- 大风特效：风条纹 ----
+    private fun drawWindStreaks(canvas: Canvas) {
+        rayPaint.style = Paint.Style.STROKE
+        rayPaint.strokeWidth = 2f
+        rayPaint.strokeCap = Paint.Cap.ROUND
+        windStreaks.forEach { ws ->
+            rayPaint.color = Color.argb(ws.alpha, 220, 230, 240)
+            canvas.drawLine(ws.x, ws.y, ws.x + ws.length, ws.y + sin(animTime * 3 + ws.x * 0.01f) * 5f, rayPaint)
+        }
+    }
+
+    // ---- 沙尘特效：黄褐色沙尘粒子 ----
+    private fun drawSandParticles(canvas: Canvas) {
+        dustPaint.style = Paint.Style.FILL
+        sandParticles.forEach { s ->
+            dustPaint.color = Color.argb(s.alpha, 190, 150, 80)
+            canvas.drawCircle(s.x, s.y, s.size, dustPaint)
+        }
+    }
+
     private fun drawSky(canvas: Canvas, w: Float, h: Float) {
         val colors = skyColorsFor(weatherType, timeOfDay)
         skyPaint.shader = LinearGradient(0f, 0f, 0f, h, colors, null, Shader.TileMode.CLAMP)
@@ -672,6 +755,22 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             TimeOfDay.AFTERNOON -> intArrayOf(0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt(), 0xFFEFEBE9.toInt())
             TimeOfDay.DUSK -> intArrayOf(0xFF5D4037.toInt(), 0xFF6D4C41.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt())
             TimeOfDay.NIGHT -> intArrayOf(0xFF12100c.toInt(), 0xFF1e1a14.toInt(), 0xFF2a241c.toInt())
+        }
+        WeatherType.WIND -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt(), 0xFF607D8B.toInt(), 0xFF78909C.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt(), 0xFF607D8B.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF1e282d.toInt(), 0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt(), 0xFF607D8B.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF1a2226.toInt(), 0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF080c10.toInt(), 0xFF10161c.toInt(), 0xFF182028.toInt())
+        }
+        WeatherType.SAND -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt(), 0xFFEFEBE9.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF795548.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF6D4C41.toInt(), 0xFF795548.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF795548.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF5D4037.toInt(), 0xFF6D4C41.toInt(), 0xFF795548.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF1a1410.toInt(), 0xFF261e18.toInt(), 0xFF322820.toInt())
         }
     }
 
@@ -769,62 +868,101 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             val s = c.scale
             val cx = c.x
 
-            // OPPO风格体积云：多层径向渐变叠加
+            // OPPO风格体积云：多层径向渐变+顶部高光+底部阴影
             val cloudColor = when (weatherType) {
-                WeatherType.SUNNY -> if (isNight) 0xFF4a5a7a.toInt() else 0xFFFFFFFF.toInt()
-                WeatherType.CLOUDY -> if (isNight) 0xFF5a6a8a.toInt() else 0xFFF0F4F8.toInt()
-                WeatherType.OVERCAST -> if (isNight) 0xFF3a4555.toInt() else 0xFFCFD8DC.toInt()
-                WeatherType.RAIN, WeatherType.THUNDER -> if (isNight) 0xFF2a3040.toInt() else 0xFF90A4AE.toInt()
-                WeatherType.SNOW -> if (isNight) 0xFF4a5a6f.toInt() else 0xFFE3F2FD.toInt()
-                else -> 0xFFB0BEC5.toInt()
+                WeatherType.SUNNY -> if (isNight) 0xFF5a6a8a.toInt() else 0xFFFFFFFF.toInt()
+                WeatherType.CLOUDY -> if (isNight) 0xFF6a7a9a.toInt() else 0xFFF5F8FA.toInt()
+                WeatherType.OVERCAST -> if (isNight) 0xFF4a5565.toInt() else 0xFFD8DEE4.toInt()
+                WeatherType.RAIN, WeatherType.THUNDER -> if (isNight) 0xFF3a4050.toInt() else 0xFFA0B0BC.toInt()
+                WeatherType.SNOW -> if (isNight) 0xFF5a6a7f.toInt() else 0xFFEBF5FF.toInt()
+                else -> 0xFFB8C4CC.toInt()
             }
-
-            // 云的暗部颜色（底部阴影）
+            val highlightColor = when (weatherType) {
+                WeatherType.SUNNY -> if (isNight) 0xFF7a8aaa.toInt() else 0xFFFFFFFF.toInt()
+                WeatherType.CLOUDY -> if (isNight) 0xFF8a9aba.toInt() else 0xFFFFFFFF.toInt()
+                WeatherType.OVERCAST -> if (isNight) 0xFF6a7585.toInt() else 0xFFE8EEF2.toInt()
+                WeatherType.RAIN, WeatherType.THUNDER -> if (isNight) 0xFF5a6070.toInt() else 0xFFC0D0DC.toInt()
+                WeatherType.SNOW -> if (isNight) 0xFF7a8a9f.toInt() else 0xFFFFFFFF.toInt()
+                else -> 0xFFD0DCE4.toInt()
+            }
             val shadowColor = when (weatherType) {
-                WeatherType.SUNNY -> if (isNight) 0xFF2a3550.toInt() else 0xFFD0D8E0.toInt()
-                WeatherType.CLOUDY -> if (isNight) 0xFF3a4560.toInt() else 0xFFB0BEC5.toInt()
-                WeatherType.OVERCAST -> if (isNight) 0xFF1e2530.toInt() else 0xFF90A4AE.toInt()
-                WeatherType.RAIN, WeatherType.THUNDER -> if (isNight) 0xFF1a2030.toInt() else 0xFF78909C.toInt()
-                WeatherType.SNOW -> if (isNight) 0xFF2a3a4f.toInt() else 0xFFBBDEFB.toInt()
-                else -> 0xFF90A4AE.toInt()
+                WeatherType.SUNNY -> if (isNight) 0xFF3a4560.toInt() else 0xFFC0C8D0.toInt()
+                WeatherType.CLOUDY -> if (isNight) 0xFF4a5570.toInt() else 0xFFA8B4BE.toInt()
+                WeatherType.OVERCAST -> if (isNight) 0xFF2a3240.toInt() else 0xFF8894A0.toInt()
+                WeatherType.RAIN, WeatherType.THUNDER -> if (isNight) 0xFF202636.toInt() else 0xFF708090.toInt()
+                WeatherType.SNOW -> if (isNight) 0xFF3a4a5f.toInt() else 0xFFA8C8E0.toInt()
+                else -> 0xFF8894A0.toInt()
             }
 
             cloudPaint.alpha = c.alpha
 
-            // 主云体：多个径向渐变圆叠加，中心亮边缘暗
-            val blobs = listOf(
-                Triple(0f, 0f, 55f),
-                Triple(50f, 8f, 45f),
-                Triple(-45f, 10f, 42f),
-                Triple(25f, -18f, 38f),
-                Triple(-20f, -12f, 35f),
-                Triple(70f, 5f, 32f),
-                Triple(-65f, 8f, 30f)
+            // 第一层：底部暗部（大而扁，制造体积感）
+            val shadowBlobs = listOf(
+                Triple(0f, 15f, 65f),
+                Triple(45f, 18f, 50f),
+                Triple(-40f, 18f, 48f),
+                Triple(80f, 15f, 38f),
+                Triple(-70f, 16f, 36f)
             )
-
-            blobs.forEach { (dx, dy, r) ->
+            shadowBlobs.forEach { (dx, dy, r) ->
                 val bx = cx + dx * s
                 val by = baseY + dy * s
                 val br = r * s
-                // 径向渐变：中心亮→边缘暗→透明
                 cloudPaint.shader = RadialGradient(bx, by, br,
-                    intArrayOf(cloudColor, cloudColor, shadowColor, 0x00000000),
-                    floatArrayOf(0f, 0.5f, 0.85f, 1f), Shader.TileMode.CLAMP)
+                    intArrayOf(shadowColor, shadowColor, 0x00000000),
+                    floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
                 canvas.drawCircle(bx, by, br, cloudPaint)
             }
 
-            // 底部扁平延伸（云的基座）
+            // 第二层：主云体（多层圆形叠加）
+            val mainBlobs = listOf(
+                Triple(0f, 0f, 58f),
+                Triple(52f, 6f, 48f),
+                Triple(-48f, 8f, 45f),
+                Triple(28f, -20f, 40f),
+                Triple(-22f, -15f, 37f),
+                Triple(75f, 2f, 34f),
+                Triple(-68f, 5f, 32f),
+                Triple(10f, -28f, 28f)
+            )
+            mainBlobs.forEach { (dx, dy, r) ->
+                val bx = cx + dx * s
+                val by = baseY + dy * s
+                val br = r * s
+                cloudPaint.shader = RadialGradient(bx, by - br * 0.2f, br,
+                    intArrayOf(highlightColor, cloudColor, shadowColor, 0x00000000),
+                    floatArrayOf(0f, 0.4f, 0.8f, 1f), Shader.TileMode.CLAMP)
+                canvas.drawCircle(bx, by, br, cloudPaint)
+            }
+
+            // 第三层：顶部高光（小而亮，制造3D凸起感）
+            val highlightBlobs = listOf(
+                Triple(-10f, -25f, 25f),
+                Triple(20f, -30f, 20f),
+                Triple(-35f, -18f, 18f),
+                Triple(40f, -22f, 16f)
+            )
+            highlightBlobs.forEach { (dx, dy, r) ->
+                val bx = cx + dx * s
+                val by = baseY + dy * s
+                val br = r * s
+                cloudPaint.shader = RadialGradient(bx, by, br,
+                    intArrayOf(highlightColor, 0x00FFFFFF.toInt()),
+                    floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+                canvas.drawCircle(bx, by, br, cloudPaint)
+            }
+
+            // 底部扁平延伸（云的基座，柔和过渡）
             val basePath = Path().apply {
-                moveTo(cx - 70f * s, baseY + 5f * s)
-                // 贝塞尔曲线制造柔和底部
-                cubicTo(cx - 50f * s, baseY + 25f * s, cx + 50f * s, baseY + 25f * s, cx + 75f * s, baseY + 5f * s)
-                lineTo(cx + 70f * s, baseY + 15f * s)
-                cubicTo(cx + 45f * s, baseY + 35f * s, cx - 45f * s, baseY + 35f * s, cx - 65f * s, baseY + 15f * s)
+                moveTo(cx - 75f * s, baseY + 8f * s)
+                cubicTo(cx - 55f * s, baseY + 30f * s, cx + 55f * s, baseY + 30f * s, cx + 80f * s, baseY + 8f * s)
+                lineTo(cx + 75f * s, baseY + 18f * s)
+                cubicTo(cx + 50f * s, baseY + 40f * s, cx - 50f * s, baseY + 40f * s, cx - 70f * s, baseY + 18f * s)
                 close()
             }
-            cloudPaint.shader = LinearGradient(cx, baseY, cx, baseY + 35f * s,
+            cloudPaint.shader = LinearGradient(cx, baseY, cx, baseY + 40f * s,
                 intArrayOf(cloudColor, shadowColor, 0x00000000),
-                floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
             canvas.drawPath(basePath, cloudPaint)
 
             cloudPaint.shader = null

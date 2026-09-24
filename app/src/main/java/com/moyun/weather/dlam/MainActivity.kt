@@ -174,7 +174,7 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    /** OPPO风格公告弹窗：玻璃态卡片 */
+    /** 玻璃态公告弹窗：半透明浅蓝+大圆角+白色文字 */
     private fun showAnnouncementDialog(
         ann: UpdateChecker.Announcement,
         onDismiss: () -> Unit
@@ -182,37 +182,38 @@ class MainActivity : BaseActivity() {
         val ctx = this
         val contentView = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(UiKitDp(20f), UiKitDp(20f), UiKitDp(20f), UiKitDp(8f))
+            setPadding(UiKitDp(24f), UiKitDp(24f), UiKitDp(24f), UiKitDp(12f))
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = UiKitDp(20f).toFloat()
-                setColor(0xF21A1F2E.toInt())
-                setStroke(UiKitDp(1f), 0x33FFFFFF.toInt())
+                cornerRadius = UiKitDp(28f).toFloat()
+                setColor(0xE64A90D9.toInt())
+                setStroke(UiKitDp(1f), 0x40FFFFFF.toInt())
             }
         }
         contentView.addView(TextView(ctx).apply {
-            text = "📢 ${ann.title.ifBlank { "公告" }}"
+            text = ann.title.ifBlank { "公告" }
             setTextColor(0xFFFFFFFF.toInt())
-            textSize = 18f
+            textSize = 20f
             paint.isFakeBoldText = true
         })
         if (ann.date.isNotBlank()) {
             contentView.addView(TextView(ctx).apply {
                 text = ann.date
-                setTextColor(0x99FFFFFF.toInt())
-                textSize = 11f
-                setPadding(0, UiKitDp(4f), 0, 0)
+                setTextColor(0xCCFFFFFF.toInt())
+                textSize = 12f
+                setPadding(0, UiKitDp(6f), 0, 0)
             })
         }
         val contentTv = TextView(ctx).apply {
             text = ann.content
-            setTextColor(0xCCFFFFFF.toInt())
+            setTextColor(0xF0FFFFFF.toInt())
             textSize = 14f
-            setPadding(0, UiKitDp(12f), 0, UiKitDp(12f))
+            setLineSpacing(UiKitDp(4f).toFloat(), 1.2f)
+            setPadding(0, UiKitDp(14f), 0, UiKitDp(14f))
         }
         val scroll = ScrollView(ctx).apply { addView(contentTv) }
         contentView.addView(scroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ).apply { topMargin = UiKitDp(8f); bottomMargin = UiKitDp(8f) })
+        ).apply { topMargin = UiKitDp(4f); bottomMargin = UiKitDp(4f) })
 
         val dialog = AlertDialog.Builder(ctx)
             .setView(contentView)
@@ -223,10 +224,14 @@ class MainActivity : BaseActivity() {
             gravity = Gravity.END
             addView(TextView(ctx).apply {
                 text = "我知道了"
-                setTextColor(0xFF7AB8FF.toInt())
-                textSize = 15f
+                setTextColor(0xFFFFFFFF.toInt())
+                textSize = 16f
                 paint.isFakeBoldText = true
-                setPadding(UiKitDp(16f), UiKitDp(10f), UiKitDp(16f), UiKitDp(10f))
+                setPadding(UiKitDp(20f), UiKitDp(12f), UiKitDp(20f), UiKitDp(12f))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = UiKitDp(20f).toFloat()
+                    setColor(0x33FFFFFF.toInt())
+                }
                 setOnClickListener {
                     markAnnouncementDismissed(ann.id)
                     dialog.dismiss()
@@ -238,30 +243,35 @@ class MainActivity : BaseActivity() {
         dialog.show()
     }
 
-    /** OPPO风格更新弹窗：玻璃态卡片，与公告分离提示 */
+    /** 玻璃态更新弹窗：半透明浅蓝+大圆角+白色文字，无图标 */
     private fun showUpdateDialog(config: UpdateChecker.UpdateConfig) {
         val ctx = this
         val contentView = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(UiKitDp(20f), UiKitDp(20f), UiKitDp(20f), UiKitDp(8f))
+            setPadding(UiKitDp(24f), UiKitDp(24f), UiKitDp(24f), UiKitDp(12f))
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = UiKitDp(20f).toFloat()
-                setColor(0xF21A1F2E.toInt())
-                setStroke(UiKitDp(1f), 0x33FFFFFF.toInt())
+                cornerRadius = UiKitDp(28f).toFloat()
+                setColor(0xE64A90D9.toInt())
+                setStroke(UiKitDp(1f), 0x40FFFFFF.toInt())
             }
         }
         contentView.addView(TextView(ctx).apply {
-            text = "🔄 发现新版本 v${config.versionName}"
+            text = "发现新版本 v${config.versionName}"
             setTextColor(0xFFFFFFFF.toInt())
-            textSize = 18f
+            textSize = 20f
             paint.isFakeBoldText = true
         })
-        contentView.addView(TextView(ctx).apply {
+        val changelogTv = TextView(ctx).apply {
             text = config.changelog.ifBlank { config.describe }
-            setTextColor(0xCCFFFFFF.toInt())
-            textSize = 13f
-            setPadding(0, UiKitDp(10f), 0, UiKitDp(10f))
-        })
+            setTextColor(0xF0FFFFFF.toInt())
+            textSize = 14f
+            setLineSpacing(UiKitDp(4f).toFloat(), 1.2f)
+            setPadding(0, UiKitDp(14f), 0, UiKitDp(14f))
+        }
+        val scroll = ScrollView(ctx).apply { addView(changelogTv) }
+        contentView.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ).apply { topMargin = UiKitDp(4f); bottomMargin = UiKitDp(4f) })
 
         val dialog = AlertDialog.Builder(ctx)
             .setView(contentView)
@@ -275,18 +285,22 @@ class MainActivity : BaseActivity() {
         if (!config.force) {
             btnRow.addView(TextView(ctx).apply {
                 text = "稍后"
-                setTextColor(0x99FFFFFF.toInt())
+                setTextColor(0xCCFFFFFF.toInt())
                 textSize = 15f
-                setPadding(UiKitDp(16f), UiKitDp(10f), UiKitDp(16f), UiKitDp(10f))
+                setPadding(UiKitDp(20f), UiKitDp(12f), UiKitDp(20f), UiKitDp(12f))
                 setOnClickListener { dialog.dismiss() }
             })
         }
         btnRow.addView(TextView(ctx).apply {
             text = "立即更新"
-            setTextColor(0xFF7AB8FF.toInt())
-            textSize = 15f
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 16f
             paint.isFakeBoldText = true
-            setPadding(UiKitDp(16f), UiKitDp(10f), UiKitDp(16f), UiKitDp(10f))
+            setPadding(UiKitDp(20f), UiKitDp(12f), UiKitDp(20f), UiKitDp(12f))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = UiKitDp(20f).toFloat()
+                setColor(0x33FFFFFF.toInt())
+            }
             setOnClickListener {
                 val giteeUrl = UpdateChecker.giteeDirectUrl(config.versionName)
                 startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
