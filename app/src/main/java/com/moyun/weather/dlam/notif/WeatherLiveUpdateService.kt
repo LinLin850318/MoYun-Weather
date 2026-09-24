@@ -1,0 +1,143 @@
+package com.moyun.weather.dlam.notif
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import com.moyun.weather.dlam.MainActivity
+import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.R
+
+/**
+ * Android Live Update 实时更新前台服务。
+ *
+ * 参考实况通知/ LiveLyric 的实现：
+ * - POST_PROMOTED_NOTIFICATIONS 权限 + FOREGROUND_SERVICE_SPECIAL_USE
+ * - foregroundServiceType="specialUse" + PROPERTY_SPECIAL_USE_FGS_SUBTYPE
+ * - 通知渠道 IMPORTANCE_HIGH + ongoing + onlyAlertOnce
+ * - 用户需在系统设置中开启「通知提升」(APP_NOTIFICATION_PROMOTION_SETTINGS)
+ *
+ * 该服务维持实时天气/预警通知，支持高频次更新内容（Live Update 通道）。
+ */
+class WeatherLiveUpdateService : Service() {
+
+    companion object {
+        private const val NOTIFICATION_ID = 5001
+        private const val ACTION_START = "com.moyun.weather.dlam.START_LIVE_UPDATE"
+        private const val ACTION_STOP = "com.moyun.weather.dlam.STOP_LIVE_UPDATE"
+        private const val ACTION_UPDATE = "com.moyun.weather.dlam.UPDATE_LIVE_UPDATE"
+        private const val EXTRA_TITLE = "title"
+        private const val EXTRA_TEXT = "text"
+
+        /** 启动 Live Update 前台服务并显示初始通知 */
+        fun start(context: Context, title: String, text: String) {
+            val intent = Intent(context, WeatherLiveUpdateService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_TITLE, title)
+                putExtra(EXTRA_TEXT, text)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        /** 更新当前 Live Update 通知内容 */
+        fun update(context: Context, title: String, text: String) {
+            val intent = Intent(context, WeatherLiveUpdateService::class.java).apply {
+                action = ACTION_UPDATE
+                putExtra(EXTRA_TITLE, title)
+                putExtra(EXTRA_TEXT, text)
+            }
+            context.startService(intent)
+        }
+
+        /** 停止 Live Update 前台服务 */
+        fun stop(context: Context) {
+            val intent = Intent(context, WeatherLiveUpdateService::class.java).apply {
+                action = ACTION_STOP
+            }
+            context.startService(intent)
+        }
+
+        /** 检查是否已开启通知提升权限（Live Update 必需） */
+        fun isPromotionEnabled(context: Context): Boolean {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                return true // Android 14 以下无此限制
+            }
+            val nm = context.getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+            return nm.areNotificationsPaused().not() &&
+                    (context.checkSelfPermission("android.permission.POST_PROMOTED_NOTIFICATIONS") ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED)
+        }
+
+        /** 打开系统「通知提升」设置页 */
+        fun openPromotionSettings(context: Context) {
+            runCatching {
+                val intent = Intent("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS").apply {
+                    putExtra("android.provider.extra.APP_PACKAGE", context.packageName)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+            }.getOrElse {
+                // 回退到应用通知设置
+                val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+            }
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> {
+                val title = intent.getStringExtra(EXTRA_TITLE) ?: "墨云天气"
+                val text = intent.getStringExtra(EXTRA_TEXT) ?: "实时天气更新中…"
+                startForeground(NOTIFICATION_ID, buildNotification(title, text))
+            }
+            ACTION_UPDATE -> {
+                val title = intent.getStringExtra(EXTRA_TITLE) ?: "墨云天气"
+                val text = intent.getStringExtra(EXTRA_TEXT) ?: "实时天气更新中…"
+                val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+                nm.notify(NOTIFICATION_ID, buildNotification(title, text))
+            }
+            ACTION_STOP -> {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun buildNotification(title: String, text: String): Notification {
+        val launchIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val pi = PendingIntent.getActivity(
+            this, 0, launchIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        return NotificationCompat.Builder(this, MoyunApp.CHANNEL_LIVE_UPDATE)
+            .setSmallIcon(R.drawable.w_cloudy)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(pi)
+            .setAutoCancel(false)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+}

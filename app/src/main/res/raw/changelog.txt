@@ -1,5 +1,23 @@
 # 墨云天气更新日志
 
+## v1.3.0
+
+> 2026-09-24
+
+### 修复
+
+- 修复 Android Live Update 实时更新通知通道无法使用问题：
+  - 根因：缺少 `POST_PROMOTED_NOTIFICATIONS` 权限和 `FOREGROUND_SERVICE_SPECIAL_USE` 前台服务，系统设置中不显示 Live Update 通道
+  - 新增 `POST_PROMOTED_NOTIFICATIONS`、`FOREGROUND_SERVICE_SPECIAL_USE`、`ACCESS_NOTIFICATION_POLICY` 权限
+  - 新增 `WeatherLiveUpdateService` 前台服务（foregroundServiceType=specialUse，subtype=weather_live_update）
+  - 持续通知走前台服务维持，适配系统 Live Update / 通知提升通道
+  - 关于页新增「Live Update 实时通知」入口，直达系统通知提升设置页
+  - 参考实况通知/LiveLyric/LLPower 实现方式，对齐 OPPO/小米官方接入规范
+
+### 说明
+
+- versionCode=32，MoYun 证书签名
+
 ## v1.2.9
 
 > 2026-09-24

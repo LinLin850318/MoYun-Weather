@@ -190,6 +190,12 @@ class AboutFragment : Fragment() {
             }
             startActivity(intent)
         })
+        svcCard.addView(UiKit.divider(p))
+        svcCard.addView(UiKit.actionRow(p, "Live Update 实时通知",
+            "开启通知提升后可使用实时活动/灵动岛样式通知") {
+            AppLogger.logUserAction("关于页", "打开Live Update通知提升设置")
+            com.moyun.weather.dlam.notif.WeatherLiveUpdateService.openPromotionSettings(requireContext())
+        })
         content.addView(svcCard)
 
         // ---- 更新日志：默认仅显示最新版，右上角“全部日志”查看完整 ----

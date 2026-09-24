@@ -193,8 +193,13 @@ object WeatherNotifier {
     /**
      * 通过 Android Live Update 实时更新通道发送通知。
      * 支持高频次更新的持续通知，用于实时天气数据、灾害预警进展、台风路径等动态信息。
+     *
+     * 实现方式：
+     * - ongoing=true 时通过 WeatherLiveUpdateService 前台服务维持（适配系统 Live Update/通知提升）
+     * - ongoing=false 时直接发送高优先级通知
+     *
      * @param notificationId 通知 ID（相同 ID 会更新而非新建）
-     * @param ongoing 是否为持续通知（true 则不可滑动清除）
+     * @param ongoing 是否为持续通知（true 则不可滑动清除，走前台服务）
      */
     fun postLiveUpdate(
         context: Context,
@@ -207,6 +212,11 @@ object WeatherNotifier {
                 context, Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) return
+        if (ongoing) {
+            // 持续通知走前台服务，适配 Android Live Update / 通知提升通道
+            WeatherLiveUpdateService.start(context, title, text)
+            return
+        }
         val intent = Intent(context, MainActivity::class.java)
         val pi = PendingIntent.getActivity(
             context, 0, intent,
@@ -217,17 +227,23 @@ object WeatherNotifier {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setOngoing(ongoing)
+            .setOngoing(false)
             .setOnlyAlertOnce(true)
             .setContentIntent(pi)
-            .setAutoCancel(!ongoing)
+            .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         }
         ContextCompat.getSystemService(context, NotificationManager::class.java)
             ?.notify(notificationId, builder.build())
+    }
+
+    /** 停止 Live Update 前台服务 */
+    fun stopLiveUpdate(context: Context) {
+        WeatherLiveUpdateService.stop(context)
     }
 
     fun cancel(context: Context) {
