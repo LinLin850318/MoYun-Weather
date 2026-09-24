@@ -85,6 +85,12 @@
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
         <activity
+            android:name=".ui.caiyun.CaiyunRadarActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar"
+            android:configChanges="orientation|screenSize" />
+
+        <activity
             android:name=".ui.nmc.NmcActivity"
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />

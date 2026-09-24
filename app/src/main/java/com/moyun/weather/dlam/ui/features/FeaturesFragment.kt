@@ -114,6 +114,10 @@ class FeaturesFragment : Fragment() {
             startActivity(Intent(requireContext(), RadarMapActivity::class.java))
         })
         mapCard.addView(UiKit.dividerLight())
+        mapCard.addView(UiKit.actionRowLight("彩云雷达图", "彩云天气v1雷达API：实况+预报动画，单站/拼图切换（需企业Token）") {
+            startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.caiyun.CaiyunRadarActivity::class.java))
+        })
+        mapCard.addView(UiKit.dividerLight())
         mapCard.addView(UiKit.actionRowLight("台风路径图", "中央气象台官方：实测路径 + BABJ 预报（免 Key）") {
             startActivity(Intent(requireContext(), TyphoonActivity::class.java))
         })
