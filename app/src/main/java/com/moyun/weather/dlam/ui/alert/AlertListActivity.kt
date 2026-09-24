@@ -221,6 +221,23 @@ class AlertListActivity : BaseActivity() {
     }
 
     private fun openDetail(a: EmergencyAlert) {
+        // 地震预警跳转到地震详情页（墨迹天气风格）
+        if (a.source == EmergencyAlert.Source.CEA || a.source == EmergencyAlert.Source.ICL
+            || a.type.contains("地震") || a.magnitude != null) {
+            val i = Intent(this, com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity::class.java).apply {
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_ID, a.id)
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_TITLE, a.title)
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_MAG, a.magnitude ?: 0.0)
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_PLACE, a.region)
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_TIME, a.publishTime)
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_DEPTH, a.depthKm ?: 0.0)
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_LAT, a.latitude ?: 0.0)
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_LNG, a.longitude ?: 0.0)
+                putExtra(com.moyun.weather.dlam.ui.earthquake.EarthquakeDetailActivity.EXTRA_SOURCE, a.source.displayName)
+            }
+            startActivity(i)
+            return
+        }
         val i = Intent(this, AlertDetailActivity::class.java).apply {
             putExtra(AlertDetailActivity.EXTRA_ALERT_ID, a.id)
             putExtra(AlertDetailActivity.EXTRA_TITLE, a.title)
