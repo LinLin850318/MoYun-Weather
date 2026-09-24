@@ -125,7 +125,7 @@ class WeatherLiveUpdateService : Service() {
             this, 0, launchIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        return NotificationCompat.Builder(this, MoyunApp.CHANNEL_LIVE_UPDATE)
+        val builder = NotificationCompat.Builder(this, MoyunApp.CHANNEL_LIVE_UPDATE)
             .setSmallIcon(R.drawable.w_cloudy)
             .setContentTitle(title)
             .setContentText(text)
@@ -138,6 +138,39 @@ class WeatherLiveUpdateService : Service() {
             .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .build()
+
+        // ===== 全厂商 Live Update / 实时活动 元数据 =====
+        // 标准Android Live Update (Android 14+)
+        builder.extras.putBoolean("android.liveUpdate", true)
+        builder.extras.putString("android.liveUpdate.type", "weather")
+
+        // OPPO/一加/真我/ColorOS 流体云/实时通知
+        builder.extras.putString("com.oplus.liveupdate.type", "weather")
+        builder.extras.putBoolean("com.oplus.liveupdate.enable", true)
+
+        // vivo/iQOO/OriginOS 原子通知
+        builder.extras.putString("com.vivo.atomnotification.type", "weather")
+        builder.extras.putBoolean("com.vivo.liveupdate.enable", true)
+
+        // 小米/红米/澎湃OS 实时活动/通知
+        builder.extras.putString("com.miui.liveupdate.type", "weather")
+        builder.extras.putBoolean("com.miui.liveupdate.enable", true)
+
+        // 荣耀/MagicOS 实时通知
+        builder.extras.putString("com.hihonor.liveupdate.type", "weather")
+        builder.extras.putBoolean("com.hihonor.liveupdate.enable", true)
+
+        // 华为/EMUI 实时通知
+        builder.extras.putString("com.huawei.liveupdate.type", "weather")
+        builder.extras.putBoolean("com.huawei.liveupdate.enable", true)
+
+        // 三星/One UI 实时通知
+        builder.extras.putString("com.samsung.liveupdate.type", "weather")
+        builder.extras.putBoolean("com.samsung.liveupdate.enable", true)
+
+        // 谷歌/Pixel Live Update
+        builder.extras.putString("com.google.liveupdate.type", "weather")
+
+        return builder.build()
     }
 }

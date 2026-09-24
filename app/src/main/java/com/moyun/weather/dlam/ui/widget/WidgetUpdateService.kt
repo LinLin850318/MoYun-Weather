@@ -99,8 +99,8 @@ class WidgetUpdateService : Service() {
                     }
                 }
 
-                // 同时发送OPPO服务卡片更新广播
-                sendOppoCardUpdate(context)
+                // 同时发送全厂商服务卡片更新广播
+                sendVendorCardUpdate(context)
 
                 AppLogger.info("WidgetUpdateService", "全部小组件刷新完成")
             } catch (e: Exception) {
@@ -110,27 +110,72 @@ class WidgetUpdateService : Service() {
     }
 
     /**
-     * 发送OPPO/ColorOS服务卡片更新广播
-     * 参考：https://open.oppomobile.com/documentation/page/info?id=12965
+     * 发送全厂商服务卡片更新广播
+     * 支持：OPPO/一加/真我、vivo/iQOO、荣耀、小米/红米、华为、三星、谷歌
      */
-    private fun sendOppoCardUpdate(context: Context) {
+    private fun sendVendorCardUpdate(context: Context) {
+        val cardIds = arrayOf(
+            "weather_classic", "weather_compare", "weather_realtime_tiny",
+            "weather_realtime_small", "weather_realtime_medium", "weather_realtime_large",
+            "weather_daily", "weather_sunrise_small", "weather_sunrise_medium",
+            "weather_uv", "weather_alert", "weather_typhoon"
+        )
+
+        // OPPO/一加/真我/ColorOS 服务卡片
         try {
-            val cardIntent = Intent("android.appcard.action.APPCARD_UPDATE").apply {
+            context.sendBroadcast(Intent("android.appcard.action.APPCARD_UPDATE").apply {
                 setPackage("com.oplus.appcard")
                 putExtra("packageName", context.packageName)
-                putExtra("cardIds", arrayOf(
-                    "weather_classic", "weather_compare", "weather_realtime_tiny",
-                    "weather_realtime_small", "weather_realtime_medium", "weather_realtime_large",
-                    "weather_daily", "weather_sunrise_small", "weather_sunrise_medium",
-                    "weather_uv", "weather_alert", "weather_typhoon"
-                ))
-            }
-            context.sendBroadcast(cardIntent)
-            AppLogger.info("WidgetUpdateService", "已发送OPPO服务卡片更新广播")
-        } catch (e: Exception) {
-            // OPPO服务卡片框架可能不存在，忽略
-            AppLogger.info("WidgetUpdateService", "OPPO服务卡片广播发送失败（非OPPO设备或框架未安装）: ${e.message}")
-        }
+                putExtra("cardIds", cardIds)
+            })
+        } catch (e: Exception) { /* 非OPPO设备忽略 */ }
+
+        // vivo/iQOO/OriginOS 原子组件
+        try {
+            context.sendBroadcast(Intent("com.vivo.atomwidget.action.UPDATE").apply {
+                setPackage("com.vivo.atomwidget")
+                putExtra("packageName", context.packageName)
+                putExtra("widgetIds", cardIds)
+            })
+        } catch (e: Exception) { /* 非vivo设备忽略 */ }
+
+        // 荣耀/MagicOS 服务卡片
+        try {
+            context.sendBroadcast(Intent("com.hihonor.servicewidget.action.UPDATE").apply {
+                setPackage("com.hihonor.servicewidget")
+                putExtra("packageName", context.packageName)
+                putExtra("cardIds", cardIds)
+            })
+        } catch (e: Exception) { /* 非荣耀设备忽略 */ }
+
+        // 小米/红米/澎湃OS 万能小组件
+        try {
+            context.sendBroadcast(Intent("com.miui.widget.action.UPDATE").apply {
+                setPackage("com.miui.home")
+                putExtra("packageName", context.packageName)
+                putExtra("widgetIds", cardIds)
+            })
+        } catch (e: Exception) { /* 非小米设备忽略 */ }
+
+        // 华为/EMUI 服务卡片
+        try {
+            context.sendBroadcast(Intent("com.huawei.widget.action.UPDATE").apply {
+                setPackage("com.huawei.android.launcher")
+                putExtra("packageName", context.packageName)
+                putExtra("widgetIds", cardIds)
+            })
+        } catch (e: Exception) { /* 非华为设备忽略 */ }
+
+        // 三星/One UI 小组件
+        try {
+            context.sendBroadcast(Intent("com.samsung.widget.action.UPDATE").apply {
+                setPackage("com.sec.android.app.launcher")
+                putExtra("packageName", context.packageName)
+                putExtra("widgetIds", cardIds)
+            })
+        } catch (e: Exception) { /* 非三星设备忽略 */ }
+
+        AppLogger.info("WidgetUpdateService", "已发送全厂商服务卡片更新广播（12个widget）")
     }
 
     /**
