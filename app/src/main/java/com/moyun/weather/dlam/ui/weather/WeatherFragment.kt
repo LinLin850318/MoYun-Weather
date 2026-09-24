@@ -29,6 +29,13 @@ import kotlinx.coroutines.launch
 class WeatherFragment : Fragment() {
 
     private lateinit var content: LinearLayout
+    private var lastWeatherText: String? = null
+
+    override fun onResume() {
+        super.onResume()
+        // 动态背景开关切换后返回页面时即时生效，无需重启应用
+        view?.let { applyBackground(it, lastWeatherText) }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -97,7 +104,8 @@ class WeatherFragment : Fragment() {
     private fun render(data: WeatherData) {
         val p = ThemeController.current()
         // 应用随天气动态背景
-        view?.let { applyBackground(it, data.now?.text) }
+        lastWeatherText = data.now?.text
+        view?.let { applyBackground(it, lastWeatherText) }
         // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
         val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f
 

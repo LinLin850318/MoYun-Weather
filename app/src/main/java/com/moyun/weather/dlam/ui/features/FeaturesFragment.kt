@@ -32,7 +32,11 @@ class FeaturesFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_features, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        view.background = ThemeController.background(ThemeController.current())
+        // 图2样式：蓝色渐变背景 + 玻璃态卡片
+        view.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xFF1E88E5.toInt(), 0xFF42A5F5.toInt())
+        )
         val content = view.findViewById<LinearLayout>(R.id.content)
         content.post { build(content) }
     }
@@ -42,13 +46,13 @@ class FeaturesFragment : Fragment() {
         val p = ThemeController.current()
         val prefs = MoyunApp.prefs
 
-        // 图3样式：大号黑色粗体标题 + 灰色副标题
-        content.addView(UiKit.tv("天气功能", 24f, 0xFF1A1A1A.toInt(), bold = true).apply {
+        // 图2样式：大号白色粗体标题 + 半透明白色副标题
+        content.addView(UiKit.tv("天气功能", 24f, 0xFFFFFFFF.toInt(), bold = true).apply {
             setPadding(0, 0, 0, UiKit.dp(4f))
         })
         content.addView(UiKit.tv(
             "选择需要获取与展示的数据模块，关闭后将不再请求对应接口",
-            13f, 0xFF8E8E93.toInt()).apply {
+            13f, 0xCCFFFFFF.toInt()).apply {
             setPadding(0, 0, 0, UiKit.dp(16f))
         })
 
@@ -94,7 +98,7 @@ class FeaturesFragment : Fragment() {
         content.addView(card)
 
         // ---- 城市与地图 ----
-        content.addView(UiKit.tv("城市与地图", 18f, 0xFF1A1A1A.toInt(), bold = true).apply {
+        content.addView(UiKit.tv("城市与地图", 18f, 0xFFFFFFFF.toInt(), bold = true).apply {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })
         val mapCard = UiKit.cardWhite()
@@ -114,12 +118,8 @@ class FeaturesFragment : Fragment() {
             startActivity(Intent(requireContext(), TyphoonActivity::class.java))
         })
         mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("气象灾害风险预警", "地质灾害/渍涝/中小河流洪水/山洪灾害（原生集成）") {
-            startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.disaster.DisasterAlertActivity::class.java))
-        })
-        mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("中央气象台资讯", "NMC 官网：天气公报/灾害预警/降水气温预报等18栏目") {
-            startActivity(Intent(requireContext(), NmcActivity::class.java))
+        mapCard.addView(UiKit.actionRowLight("中央气象台", "NMC 深度集成：公报/提示/实况/地图预报") {
+            startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.nmc.NmcDashboardActivity::class.java))
         })
         mapCard.addView(UiKit.dividerLight())
         mapCard.addView(UiKit.actionRowLight("地图图源管理", "切换底图/雷达/卫星，填写 OWM/Tomorrow/Xweather Key") {
@@ -128,7 +128,7 @@ class FeaturesFragment : Fragment() {
         content.addView(mapCard)
 
         // ---- AI 与工具 ----
-        content.addView(UiKit.tv("AI 与工具", 18f, 0xFF1A1A1A.toInt(), bold = true).apply {
+        content.addView(UiKit.tv("AI 与工具", 18f, 0xFFFFFFFF.toInt(), bold = true).apply {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })
         val aiCard = UiKit.cardWhite()
@@ -139,7 +139,7 @@ class FeaturesFragment : Fragment() {
 
         content.addView(UiKit.tv(
             "提示：各服务商支持的数据范围不同，不支持的模块会自动隐藏。",
-            12f, 0xFF8E8E93.toInt(), gravity = Gravity.CENTER).apply {
+            12f, 0xCCFFFFFF.toInt(), gravity = Gravity.CENTER).apply {
             setPadding(0, UiKit.dp(8f), 0, 0)
         })
     }

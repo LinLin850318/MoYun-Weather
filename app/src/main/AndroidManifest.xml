@@ -78,6 +78,16 @@
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
         <activity
+            android:name=".ui.nmc.NmcDashboardActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
+            android:name=".ui.nmc.NmcWebActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
             android:name=".ui.disaster.DisasterAlertActivity"
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />

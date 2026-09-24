@@ -72,9 +72,13 @@ class AlertListActivity : BaseActivity() {
             rerender()
         })
         filterCard.addView(UiKit.divider(p))
+        // 横向可滚动标签栏，避免标签被截断
+        val chipScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(0, UiKit.dp(6f), 0, UiKit.dp(2f))
+        }
         val chipRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, UiKit.dp(6f), 0, UiKit.dp(2f))
         }
         val cats = listOf(
             AlertRepository.CAT_ALL to "全部",
@@ -93,7 +97,8 @@ class AlertListActivity : BaseActivity() {
             c.tag = cat
             chipRow.addView(c)
         }
-        filterCard.addView(chipRow)
+        chipScroll.addView(chipRow)
+        filterCard.addView(chipScroll)
         filterCard.addView(UiKit.actionRow(p, "立即同步", "与官方数据源实时同步，预警 12 小时后自动失效") {
             loadData()
         })

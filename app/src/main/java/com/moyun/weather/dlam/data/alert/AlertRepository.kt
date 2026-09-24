@@ -188,7 +188,7 @@ object AlertRepository {
             val t = a.title
             when {
                 listOf("海区","海域","海上","近海","渔场","风暴潮","海浪","海雾").any { t.contains(it) } -> CAT_OCEAN
-                listOf("地质","山洪","滑坡","泥石流","森林火险","城市内涝","洪水").any { t.contains(it) } -> CAT_GEO
+                listOf("地质","山洪","滑坡","泥石流","森林火险","城市内涝","洪水","渍涝","中小河流","渍水","内涝").any { t.contains(it) } -> CAT_GEO
                 else -> CAT_METEO
             }
         }
