@@ -34,7 +34,7 @@ class FeaturesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         // 主题自适应背景
         val p = ThemeController.current()
-        view.background = ThemeController.background(p)
+        view.background = ThemeController.pageBackground(p)
         val content = view.findViewById<LinearLayout>(R.id.content)
         content.post { build(content) }
     }

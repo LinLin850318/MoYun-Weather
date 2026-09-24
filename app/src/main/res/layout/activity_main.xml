@@ -5,6 +5,12 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="false">
 
+    <!-- 全局随天气动态背景（所有页面共享） -->
+    <com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
+        android:id="@+id/globalDynamicBg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <FrameLayout
         android:id="@+id/container"
         android:layout_width="match_parent"

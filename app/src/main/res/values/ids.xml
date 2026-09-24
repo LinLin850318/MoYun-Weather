@@ -3,4 +3,5 @@
     <item name="navBar" type="id" />
     <item name="switch_widget" type="id" />
     <item name="value_text" type="id" />
+    <item name="globalDynamicBg" type="id" />
 </resources>

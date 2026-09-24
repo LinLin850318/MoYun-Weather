@@ -27,7 +27,7 @@ class DetailsFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_details, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState:Bundle?) {
-        view.background = ThemeController.background(ThemeController.current())
+        view.background = ThemeController.pageBackground(ThemeController.current())
         val content = view.findViewById<LinearLayout>(R.id.content)
 
         viewLifecycleOwner.lifecycleScope.launch {

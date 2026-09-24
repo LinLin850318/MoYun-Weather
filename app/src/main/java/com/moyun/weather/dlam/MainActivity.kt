@@ -15,6 +15,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.moyun.weather.dlam.data.UpdateChecker
+import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.notif.WeatherNotifier
 import com.moyun.weather.dlam.ui.WeatherViewModel
 import com.moyun.weather.dlam.ui.about.AboutFragment
@@ -22,6 +23,8 @@ import com.moyun.weather.dlam.ui.details.DetailsFragment
 import com.moyun.weather.dlam.ui.features.FeaturesFragment
 import com.moyun.weather.dlam.ui.nav.FloatingNavBar
 import com.moyun.weather.dlam.ui.theme.ThemeController
+import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
+import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
 import kotlinx.coroutines.launch
 
@@ -39,12 +42,28 @@ class MainActivity : BaseActivity() {
         ThemeController.applySystemBars(this, p)
 
         val root = FrameLayout(this).apply {
-            background = ThemeController.background(p)
+            // 动态背景开启时根背景透明，让全局DynamicWeatherBackground显示
+            background = if (MoyunApp.prefs.dynamicBg) android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT) else ThemeController.background(p)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
+
+        // 全局随天气动态背景（所有页面共享，切换Fragment不中断）
+        val globalBg = DynamicWeatherBackground(this).apply {
+            id = R.id.globalDynamicBg
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            visibility = if (MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        root.addView(globalBg)
+        WeatherBackgroundHolder.backgroundView = globalBg
+        WeatherBackgroundHolder.currentWeatherText?.let { globalBg.setWeather(it) }
+        if (MoyunApp.prefs.dynamicBg) globalBg.start()
+
         val container = FrameLayout(this).apply {
             id = R.id.container
             layoutParams = FrameLayout.LayoutParams(
