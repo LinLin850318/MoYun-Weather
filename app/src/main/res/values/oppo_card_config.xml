@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OPPO/ColorOS 服务卡片（AppCard）配置数组
+  每个item对应一个服务卡片，name为卡片标识，与AppWidgetProvider对应。
+  参考：https://open.oppomobile.com/documentation/page/info?id=12965
+-->
+<resources>
+    <string-array name="oppo_card_providers">
+        <item>weather_classic</item>
+        <item>weather_compare</item>
+        <item>weather_realtime_tiny</item>
+        <item>weather_realtime_small</item>
+        <item>weather_realtime_medium</item>
+        <item>weather_realtime_large</item>
+        <item>weather_daily</item>
+        <item>weather_sunrise_small</item>
+        <item>weather_sunrise_medium</item>
+        <item>weather_uv</item>
+        <item>weather_alert</item>
+        <item>weather_typhoon</item>
+    </string-array>
+</resources>

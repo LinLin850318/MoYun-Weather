@@ -7,5 +7,7 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_compare"
     android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen"
-    android:description="@string/widget_compare_desc" />
+    android:widgetCategory="home_screen|keyguard|searchbox"
+    android:previewImage="@drawable/widget_preview_compare"
+    android:description="@string/widget_desc_compare"
+    android:previewLayout="@layout/widget_compare" />

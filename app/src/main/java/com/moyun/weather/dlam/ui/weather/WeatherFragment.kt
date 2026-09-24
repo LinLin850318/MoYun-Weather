@@ -470,19 +470,8 @@ class WeatherFragment : Fragment() {
             } else {
                 prefs.widgetAlertTitle = ""
             }
-            // 刷新全部小组件
-            com.moyun.weather.dlam.ui.widget.WeatherWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.CompareWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.RealtimeTinyWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.RealtimeSmallWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.RealtimeMediumWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.RealtimeLargeWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.DailyWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.SunriseMediumWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.SunriseSmallWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.UvWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.AlertWidget.refreshAll(requireContext())
-            com.moyun.weather.dlam.ui.widget.TyphoonWidget.refreshAll(requireContext())
+            // 刷新全部小组件（服务组件格式：统一后台更新+OPPO appcard实时更新）
+            com.moyun.weather.dlam.ui.widget.WidgetUpdateService.refresh(requireContext())
         }
     }
 
