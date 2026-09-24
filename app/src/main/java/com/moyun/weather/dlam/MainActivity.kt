@@ -131,6 +131,9 @@ class MainActivity : BaseActivity() {
     private val tabNames = arrayOf("天气", "详情", "功能", "关于")
     private var currentTab = -1
 
+    /** 外部跳转回天气页（用于功能页AI助手入口等） */
+    fun switchToWeather() { switchTo(0) }
+
     private fun switchTo(index: Int) {
         val fm = supportFragmentManager
         val tx = fm.beginTransaction()

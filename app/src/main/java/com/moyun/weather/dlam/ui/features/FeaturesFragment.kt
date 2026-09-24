@@ -132,8 +132,10 @@ class FeaturesFragment : Fragment() {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })
         val aiCard = UiKit.cardWhite()
-        aiCard.addView(UiKit.actionRowLight("本地 AI 助手", "魔搭轻量模型，ONNX Runtime 设备端推理，离线可用、不上传数据") {
-            startActivity(android.content.Intent(requireContext(), com.moyun.weather.dlam.ui.ai.AiChatActivity::class.java))
+        aiCard.addView(UiKit.actionRowLight("AI 天气助手（已内置）",
+            "首页智能洞察：穿衣/出行/运动/雨伞/空气质量建议，无需对话框") {
+            // 跳转到天气页查看AI助手卡片
+            (requireActivity() as? com.moyun.weather.dlam.MainActivity)?.switchToWeather()
         })
         content.addView(aiCard)
 
