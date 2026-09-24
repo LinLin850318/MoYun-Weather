@@ -72,31 +72,37 @@ object UpdateChecker {
     )
 
     // ---- 本地兜底数据（网络不可用时使用） ----
+    // Gitee 直链随版本号动态生成，避免硬编码旧版本链接
 
-    val LOCAL_DOWNLOAD_LINKS = listOf(
-        DownloadLink(
-            label = "Gitee 直链下载",
-            url = "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v1.3.4/MoYunWeather-v1.3.4-release.apk"
-        ),
-        DownloadLink(
-            label = "中国移动云盘",
-            url = "https://yun.139.com/shareweb/#/w/i/2xTrGj4xL0Ee1/*k9yB0L7Gy2vT:/"
-        ),
-        DownloadLink(
-            label = "蓝葵云网盘",
-            url = "https://wwaqg.lanzouu.com/b01gibkmqb",
-            password = "1590"
-        ),
-        DownloadLink(
-            label = "夸克网盘",
-            url = "https://pan.quark.cn/s/1b4b6ec2d555"
-        ),
-        DownloadLink(
-            label = "迅雷网盘",
-            url = "https://pan.xunlei.com/s/VP1rYSPuV6asxMmtN7LiZj1MA1?pwd=nkx2#",
-            password = "nkx2"
+    fun giteeDirectUrl(versionName: String = BuildConfig.VERSION_NAME): String =
+        "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v$versionName/MoYunWeather-v$versionName-release.apk"
+
+    val LOCAL_DOWNLOAD_LINKS: List<DownloadLink>
+        get() = listOf(
+            DownloadLink(
+                label = "Gitee 直链下载",
+                url = giteeDirectUrl()
+            ),
+            DownloadLink(
+                label = "中国移动云盘（备用）",
+                url = "https://yun.139.com/shareweb/#/w/i/2xTrGj4xL0Ee1/*k9yB0L7Gy2vT:/",
+                password = null
+            ),
+            DownloadLink(
+                label = "蓝葵云网盘（备用）",
+                url = "https://wwaqg.lanzouu.com/b01gibkmqb",
+                password = "1590"
+            ),
+            DownloadLink(
+                label = "夸克网盘（备用）",
+                url = "https://pan.quark.cn/s/1b4b6ec2d555"
+            ),
+            DownloadLink(
+                label = "迅雷网盘（备用）",
+                url = "https://pan.xunlei.com/s/VP1rYSPuV6asxMmtN7LiZj1MA1?pwd=nkx2#",
+                password = "nkx2"
+            )
         )
-    )
 
     /**
      * 检查更新（在 IO 线程执行）

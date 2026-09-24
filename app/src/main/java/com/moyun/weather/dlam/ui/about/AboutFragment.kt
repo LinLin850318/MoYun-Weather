@@ -163,6 +163,8 @@ class AboutFragment : Fragment() {
             AppLogger.logUserAction("关于页", "切换动态背景")
             prefs.dynamicBg = !prefs.dynamicBg
             (activity as? MainActivity)?.refreshWeather()
+            // 重建页面以更新开关状态文本
+            content.post { build(content) }
         })
         content.addView(persCard)
 
@@ -238,24 +240,41 @@ class AboutFragment : Fragment() {
         val dlCard = UiKit.card(p)
         dlCard.addView(badgeTitle(p, R.drawable.ic_bd_cloud, "下载渠道"))
         dlCard.addView(UiKit.divider(p))
-        UpdateChecker.LOCAL_DOWNLOAD_LINKS.forEach { link ->
-            val subtitle = link.password?.let { "提取码: $it" } ?: "点击直接下载"
-            dlCard.addView(badgeRow(p, R.drawable.ic_bd_cloud, link.label, subtitle) {
-                AppLogger.logUserAction("关于页", "打开下载渠道: ${link.label}")
-                // 复制提取码到剪贴板
-                link.password?.let { pwd ->
-                    val cb = requireContext()
-                        .getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cb.setPrimaryClip(ClipData.newPlainText("提取码", pwd))
+        // 先显示本地兜底链接，再异步从服务端拉取最新配置替换
+        val dlLinksContainer = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+        fun renderDownloadLinks(links: List<UpdateChecker.DownloadLink>) {
+            dlLinksContainer.removeAllViews()
+            links.forEachIndexed { idx, link ->
+                val isGitee = link.label.contains("Gitee") || link.url.contains("gitee.com")
+                val subtitle = when {
+                    isGitee -> link.password?.let { "提取码: $it" } ?: "官方直链，实时同步最新版"
+                    else -> link.password?.let { "提取码: $it · 备用下载源，更新可能延迟" } ?: "备用下载源，更新可能存在延迟"
                 }
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
-                } catch (_: Exception) { }
-            })
-            dlCard.addView(UiKit.divider(p))
+                dlLinksContainer.addView(badgeRow(p, R.drawable.ic_bd_cloud, link.label, subtitle) {
+                    AppLogger.logUserAction("关于页", "打开下载渠道: ${link.label}")
+                    link.password?.let { pwd ->
+                        val cb = requireContext()
+                            .getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cb.setPrimaryClip(ClipData.newPlainText("提取码", pwd))
+                    }
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                    } catch (_: Exception) { }
+                })
+                if (idx < links.size - 1) dlLinksContainer.addView(UiKit.divider(p))
+            }
         }
-        // 去掉最后一个分隔线
-        if (dlCard.childCount > 0) dlCard.removeViewAt(dlCard.childCount - 1)
+        renderDownloadLinks(UpdateChecker.LOCAL_DOWNLOAD_LINKS)
+        dlCard.addView(dlLinksContainer)
+        // 异步拉取服务端最新下载链接
+        lifecycleScope.launch {
+            try {
+                val result = UpdateChecker.check()
+                result.config?.downloadLinks?.takeIf { it.isNotEmpty() }?.let { links ->
+                    renderDownloadLinks(links)
+                }
+            } catch (_: Exception) { }
+        }
         content.addView(dlCard)
 
         // ---- 更新 / 日志 / 许可 ----
@@ -265,6 +284,12 @@ class AboutFragment : Fragment() {
             requestNotifPermissionIfNeeded()
             startActivity(Intent(requireContext(),
                 com.moyun.weather.dlam.ui.alert.AlertListActivity::class.java))
+        })
+        moreCard.addView(UiKit.divider(p))
+        moreCard.addView(badgeRow(p, R.drawable.ic_warning, "地震预警订阅", "墨迹风格：启用预警/悬浮窗/预警演示/自定义烈度") {
+            AppLogger.logUserAction("关于页", "打开地震预警订阅")
+            startActivity(Intent(requireContext(),
+                com.moyun.weather.dlam.ui.earthquake.EarthquakeSubscribeActivity::class.java))
         })
         moreCard.addView(UiKit.divider(p))
         moreCard.addView(badgeRow(p, R.drawable.ic_bd_history, "检查更新") {
