@@ -190,6 +190,46 @@ object WeatherNotifier {
         else -> 0xFF1E88E5.toInt()
     }
 
+    /**
+     * 通过 Android Live Update 实时更新通道发送通知。
+     * 支持高频次更新的持续通知，用于实时天气数据、灾害预警进展、台风路径等动态信息。
+     * @param notificationId 通知 ID（相同 ID 会更新而非新建）
+     * @param ongoing 是否为持续通知（true 则不可滑动清除）
+     */
+    fun postLiveUpdate(
+        context: Context,
+        notificationId: Int,
+        title: String,
+        text: String,
+        ongoing: Boolean = false
+    ) {
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val intent = Intent(context, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(
+            context, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val builder = NotificationCompat.Builder(context, MoyunApp.CHANNEL_LIVE_UPDATE)
+            .setSmallIcon(R.drawable.w_cloudy)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setOngoing(ongoing)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(pi)
+            .setAutoCancel(!ongoing)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        }
+        ContextCompat.getSystemService(context, NotificationManager::class.java)
+            ?.notify(notificationId, builder.build())
+    }
+
     fun cancel(context: Context) {
         ContextCompat.getSystemService(context, NotificationManager::class.java)
             ?.cancel(NID_WEATHER)

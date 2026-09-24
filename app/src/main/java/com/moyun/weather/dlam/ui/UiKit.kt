@@ -46,6 +46,27 @@ object UiKit {
         return v
     }
 
+    /** 图3样式白色卡片：白底 + 大圆角 + 阴影，用于功能开关页 */
+    fun cardWhite(block: (LinearLayout.() -> Unit)? = null): LinearLayout {
+        val v = LinearLayout(MoyunApp.instance).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(20f).toFloat()
+                setColor(0xFFFFFFFF.toInt())
+            }
+            elevation = dp(2f).toFloat()
+            setPadding(dp(20f), dp(18f), dp(20f), dp(18f))
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            lp.bottomMargin = dp(14f)
+            layoutParams = lp
+        }
+        block?.invoke(v)
+        return v
+    }
+
     fun sectionTitle(text: String, p: Palette): TextView =
         tv(text, 15f, p.textColor, bold = true).apply {
             setPadding(dp(4f), dp(16f), 0, dp(8f))
@@ -81,6 +102,46 @@ object UiKit {
         ).apply { topMargin = dp(8f); bottomMargin = dp(8f) }
     }
 
+    /** 图3样式白色卡片内分隔线（浅灰） */
+    fun dividerLight(): View = View(MoyunApp.instance).apply {
+        setBackgroundColor(0xFFF0F0F2.toInt())
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(1f)
+        ).apply { topMargin = dp(10f); bottomMargin = dp(10f) }
+    }
+
+    /** 图3样式白色卡片内操作行（黑色粗体标题 + 灰色副标题 + 右侧箭头） */
+    fun actionRowLight(
+        title: String,
+        subtitle: String?,
+        onClick: () -> Unit
+    ): LinearLayout {
+        val row = LinearLayout(MoyunApp.instance).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2f), dp(12f), dp(2f), dp(12f))
+            setOnClickListener { onClick() }
+            isClickable = true
+        }
+        val texts = LinearLayout(MoyunApp.instance).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        texts.addView(tv(title, 16f, 0xFF1A1A1A.toInt()).apply {
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        if (!subtitle.isNullOrBlank()) {
+            texts.addView(tv(subtitle, 13f, 0xFF8E8E93.toInt()).apply {
+                setPadding(0, dp(3f), 0, 0)
+            })
+        }
+        val arrow = tv("›", 24f, 0xFFC7C7CC.toInt())
+        row.addView(texts)
+        row.addView(arrow)
+        return row
+    }
+
     fun switchRow(
         p: Palette,
         title: String,
@@ -91,17 +152,20 @@ object UiKit {
         val row = LinearLayout(MoyunApp.instance).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2f), dp(11f), dp(2f), dp(11f))
+            setPadding(dp(4f), dp(14f), dp(4f), dp(14f))
         }
         val texts = LinearLayout(MoyunApp.instance).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        texts.addView(tv(title, 15f, p.textColor))
+        // 图3样式：大号粗体标题（18sp）+ 灰色副标题（14sp）
+        texts.addView(tv(title, 17f, 0xFF1A1A1A.toInt()).apply {
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
         if (!subtitle.isNullOrBlank()) {
-            texts.addView(tv(subtitle, 12f, p.subTextColor).apply {
-                setPadding(0, dp(3f), 0, 0)
+            texts.addView(tv(subtitle, 13.5f, 0xFF8E8E93.toInt()).apply {
+                setPadding(0, dp(4f), 0, 0)
             })
         }
         // MaterialSwitch 校验 AppCompat 主题，Application 上下文不满足，
@@ -109,7 +173,17 @@ object UiKit {
         val swCtx = android.view.ContextThemeWrapper(MoyunApp.instance, R.style.Theme_MoYun)
         val sw = MaterialSwitch(swCtx).apply {
             isChecked = checked
-            trackDecorationTintList = android.content.res.ColorStateList.valueOf(p.accentColor)
+            // 图3样式：蓝色椭圆开关（#007AFF），白色圆形滑块
+            trackTintList = android.content.res.ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(0xFF007AFF.toInt(), 0xFFE0E0E0.toInt())
+            )
+            thumbTintList = android.content.res.ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt())
+            )
+            // 增大开关尺寸
+            switchMinWidth = dp(52f)
             setOnClickListener { onChange(isChecked) }
         }
         row.addView(texts)
