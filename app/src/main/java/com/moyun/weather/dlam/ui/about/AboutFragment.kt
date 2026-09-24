@@ -110,8 +110,8 @@ class AboutFragment : Fragment() {
         val p = ThemeController.current()
         val prefs = MoyunApp.prefs
 
-        // ---- 头部卡片（LLPower 风格蓝色渐变）----
-        content.addView(buildHeaderCard())
+        // ---- 头部卡片（主题自适应渐变）----
+        content.addView(buildHeaderCard(p))
 
         // ---- 基本信息 ----
         val infoCard = UiKit.card(p)
@@ -322,13 +322,14 @@ class AboutFragment : Fragment() {
     }
 
     /** LLPower 风格头部：蓝色渐变 + 图标 + 名称 + 版本胶囊 */
-    private fun buildHeaderCard(): LinearLayout {
+    private fun buildHeaderCard(p: Palette): LinearLayout {
         val card = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            // 主题自适应渐变：使用主题bgTop→bgBottom，与页面背景统一
             background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF5B9BFF.toInt(), 0xFF3E7BE6.toInt())
+                p.gradientOrientation,
+                intArrayOf(p.bgTop, p.bgBottom)
             ).apply { cornerRadius = UiKit.dp(20f).toFloat() }
             setPadding(UiKit.dp(20f), UiKit.dp(22f), UiKit.dp(18f), UiKit.dp(22f))
             layoutParams = LinearLayout.LayoutParams(
@@ -337,12 +338,12 @@ class AboutFragment : Fragment() {
             ).apply { bottomMargin = UiKit.dp(14f) }
         }
 
-        // 白色圆角底 + 应用图标
+        // 主题自适应图标底
         val iconBox = LinearLayout(requireContext()).apply {
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 cornerRadius = UiKit.dp(15f).toFloat()
-                setColor(0xFFFFFFFF.toInt())
+                setColor(p.bigIconBg)
             }
         }
         iconBox.addView(ImageView(requireContext()).apply {
@@ -357,15 +358,15 @@ class AboutFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        texts.addView(UiKit.tv("墨云天气", 20f, 0xFFFFFFFF.toInt(), bold = true))
-        texts.addView(UiKit.tv("墨染天际，云知冷暖", 12f, 0xCCFFFFFF.toInt()).apply {
+        texts.addView(UiKit.tv("墨云天气", 20f, p.textColor, bold = true))
+        texts.addView(UiKit.tv("墨染天际，云知冷暖", 12f, p.subTextColor).apply {
             setPadding(0, UiKit.dp(3f), 0, UiKit.dp(9f))
         })
         val chipRow = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
         }
-        chipRow.addView(headerChip("Version ${BuildConfig.VERSION_NAME}"))
-        chipRow.addView(headerChip("Release"), LinearLayout.LayoutParams(
+        chipRow.addView(headerChip(p, "Version ${BuildConfig.VERSION_NAME}"))
+        chipRow.addView(headerChip(p, "Release"), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { marginStart = UiKit.dp(8f) })
@@ -374,13 +375,13 @@ class AboutFragment : Fragment() {
         return card
     }
 
-    private fun headerChip(text: String): TextView = TextView(requireContext()).apply {
+    private fun headerChip(p: Palette, text: String): TextView = TextView(requireContext()).apply {
         this.text = text
-        setTextColor(0xFFFFFFFF.toInt())
+        setTextColor(p.textColor)
         textSize = 11f
         background = GradientDrawable().apply {
             cornerRadius = UiKit.dp(999f).toFloat()
-            setColor(0x33FFFFFF)
+            setColor(p.chipColor)
         }
         setPadding(UiKit.dp(12f), UiKit.dp(5f), UiKit.dp(12f), UiKit.dp(5f))
     }
@@ -392,7 +393,7 @@ class AboutFragment : Fragment() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(UiKit.dp(2f), UiKit.dp(2f), UiKit.dp(2f), UiKit.dp(2f))
         }
-        row.addView(ImageBadge(iconRes))
+        row.addView(ImageBadge(p, iconRes))
         row.addView(UiKit.tv(title, 16f, p.textColor, bold = true).apply {
             setPadding(UiKit.dp(11f), 0, 0, 0)
         })
@@ -408,7 +409,7 @@ class AboutFragment : Fragment() {
             setPadding(UiKit.dp(2f), UiKit.dp(13f), UiKit.dp(2f), UiKit.dp(13f))
             setOnClickListener { onClick() }
         }
-        row.addView(ImageBadge(iconRes, sizeDp = 38f, iconDp = 19f))
+        row.addView(ImageBadge(p, iconRes, sizeDp = 38f, iconDp = 19f))
         row.addView(UiKit.tv(title, 15f, p.textColor).apply {
             setPadding(UiKit.dp(11f), 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(0,
@@ -433,7 +434,7 @@ class AboutFragment : Fragment() {
             setPadding(UiKit.dp(2f), UiKit.dp(13f), UiKit.dp(2f), UiKit.dp(13f))
             setOnClickListener { onClick() }
         }
-        row.addView(ImageBadge(iconRes, sizeDp = 38f, iconDp = 19f))
+        row.addView(ImageBadge(p, iconRes, sizeDp = 38f, iconDp = 19f))
         val textCol = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(UiKit.dp(11f), 0, 0, 0)
@@ -453,21 +454,21 @@ class AboutFragment : Fragment() {
         return row
     }
 
-    /** LLPower 浅蓝圆形徽章 */
-    private fun ImageBadge(iconRes: Int, sizeDp: Float = 34f, iconDp: Float = 18f): View {
+    /** 主题自适应圆形图标徽章 */
+    private fun ImageBadge(p: Palette, iconRes: Int, sizeDp: Float = 34f, iconDp: Float = 18f): View {
         val size = UiKit.dp(sizeDp)
         val box = LinearLayout(requireContext()).apply {
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = sizeDp.dp() / 2
-                setColor(0x1A3E8BFF)
+                setColor(p.bigIconBg)
             }
             layoutParams = LinearLayout.LayoutParams(size, size)
         }
         box.addView(ImageView(requireContext()).apply {
             setImageResource(iconRes)
-            setColorFilter(0xFF2F7FE8.toInt())
+            if (p.bigIconTint != null) setColorFilter(p.bigIconTint)
         }, LinearLayout.LayoutParams(UiKit.dp(iconDp), UiKit.dp(iconDp)))
         return box
     }

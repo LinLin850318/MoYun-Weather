@@ -57,11 +57,6 @@ class WeatherFragment : Fragment() {
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        bgAnimator?.cancel()
-    }
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -85,9 +80,11 @@ class WeatherFragment : Fragment() {
                     content.removeAllViews()
                     when (state) {
                         is WeatherViewModel.UiState.Loading -> {
+                            val loadingP = ThemeController.current()
+                            val loadingColor = if (MoyunApp.prefs.dynamicBg) 0xCCFFFFFF.toInt() else loadingP.subTextColor
                             content.addView(
                                 UiKit.tv("正在获取天气数据…", 14f,
-                                    ThemeController.current().subTextColor,
+                                    loadingColor,
                                     gravity = Gravity.CENTER).apply {
                                     setPadding(0, UiKit.dp(80f), 0, 0)
                                 })
@@ -108,7 +105,12 @@ class WeatherFragment : Fragment() {
         ViewModelProvider(requireActivity())[WeatherViewModel::class.java]
 
     private fun buildError(message: String): View {
-        val p = ThemeController.current()
+        val baseP = ThemeController.current()
+        val p = if (MoyunApp.prefs.dynamicBg) baseP.copy(
+            textColor = 0xFFFFFFFF.toInt(),
+            subTextColor = 0xCCFFFFFF.toInt(),
+            accentColor = 0xFFFFFFFF.toInt()
+        ) else baseP
         val box = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -127,7 +129,15 @@ class WeatherFragment : Fragment() {
     }
 
     private fun render(data: WeatherData) {
-        val p = ThemeController.current()
+        val baseP = ThemeController.current()
+        // 动态背景开启时：动态背景为深色/彩色，强制使用白色文字确保可读
+        val p = if (MoyunApp.prefs.dynamicBg) baseP.copy(
+            textColor = 0xFFFFFFFF.toInt(),
+            subTextColor = 0xCCFFFFFF.toInt(),
+            accentColor = 0xFFFFFFFF.toInt(),
+            dividerColor = 0x33FFFFFF,
+            chipColor = 0x26FFFFFF
+        ) else baseP
         // 应用随天气动态背景（底层DynamicWeatherBackground）
         lastWeatherText = data.now?.text
         view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.setWeather(lastWeatherText)
@@ -490,78 +500,6 @@ class WeatherFragment : Fragment() {
             setPadding(0, UiKit.dp(3f), 0, 0)
         })
         return box
-    }
-
-    /**
-     * 应用首页背景：动态天气背景（默认）或主题背景。
-     * 动态背景根据天气状况显示对应渐变：晴=蓝天、多云=浅蓝、阴=灰蓝、
-     * 雨=深蓝灰、雪=浅蓝白、雾/霾=灰、雷暴=深蓝紫。
-     */
-    private fun applyBackground(view: View, weatherText: String?) {
-        if (!MoyunApp.prefs.dynamicBg) {
-            view.background = ThemeController.background(ThemeController.current())
-            view.tag = null
-            return
-        }
-        // 鲜明的天气配色：每种天气有独特的渐变色调，避免与主题背景雷同
-        val (top, bottom) = when {
-            weatherText == null -> 0xFF1565C0.toInt() to 0xFF42A5F5.toInt()
-            weatherText.contains("雷") -> 0xFF1A237E.toInt() to 0xFF3949AB.toInt()
-            weatherText.contains("雪") -> 0xFF81D4FA.toInt() to 0xFFE1F5FE.toInt()
-            weatherText.contains("雨") -> 0xFF263238.toInt() to 0xFF455A64.toInt()
-            weatherText.contains("雾") || weatherText.contains("霾") -> 0xFF546E7A.toInt() to 0xFF78909C.toInt()
-            weatherText.contains("阴") -> 0xFF455A64.toInt() to 0xFF607D8B.toInt()
-            weatherText.contains("多云") || weatherText.contains("云") -> 0xFF1976D2.toInt() to 0xFF64B5F6.toInt()
-            weatherText.contains("晴") -> 0xFF0288D1.toInt() to 0xFF4FC3F7.toInt() // 晴天：明亮天蓝
-            else -> 0xFF1565C0.toInt() to 0xFF42A5F5.toInt()
-        }
-        val gradient = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(top, bottom)
-        )
-        view.background = gradient
-        // 启动缓慢的背景色呼吸动画（动态效果）
-        view.tag = top to bottom
-        startBgAnimation(view, top, bottom)
-    }
-
-    private var bgAnimator: android.animation.ValueAnimator? = null
-    private fun startBgAnimation(view: View, top: Int, bottom: Int) {
-        bgAnimator?.cancel()
-        // 计算略亮的中间色用于呼吸效果
-        val lighten = { c: Int ->
-            val r = ((c shr 16) and 0xFF).coerceAtMost(255)
-            val g = ((c shr 8) and 0xFF).coerceAtMost(255)
-            val b = (c and 0xFF).coerceAtMost(255)
-            android.graphics.Color.rgb(
-                (r + 20).coerceAtMost(255),
-                (g + 20).coerceAtMost(255),
-                (b + 20).coerceAtMost(255)
-            )
-        }
-        val top2 = lighten(top)
-        val bottom2 = lighten(bottom)
-        bgAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 4000
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            repeatMode = android.animation.ValueAnimator.REVERSE
-            addUpdateListener { anim ->
-                val f = anim.animatedValue as Float
-                val t = blendColor(top, top2, f)
-                val b = blendColor(bottom, bottom2, f)
-                (view.background as? android.graphics.drawable.GradientDrawable)?.let { gd ->
-                    gd.colors = intArrayOf(t, b)
-                }
-            }
-            start()
-        }
-    }
-
-    private fun blendColor(c1: Int, c2: Int, f: Float): Int {
-        val r = (android.graphics.Color.red(c1) * (1 - f) + android.graphics.Color.red(c2) * f).toInt()
-        val g = (android.graphics.Color.green(c1) * (1 - f) + android.graphics.Color.green(c2) * f).toInt()
-        val b = (android.graphics.Color.blue(c1) * (1 - f) + android.graphics.Color.blue(c2) * f).toInt()
-        return android.graphics.Color.rgb(r, g, b)
     }
 
     /** AI 助手卡片中的建议行 */
