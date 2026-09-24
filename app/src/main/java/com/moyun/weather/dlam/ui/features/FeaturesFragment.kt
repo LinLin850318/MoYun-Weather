@@ -122,6 +122,10 @@ class FeaturesFragment : Fragment() {
             startActivity(Intent(requireContext(), TyphoonActivity::class.java))
         })
         mapCard.addView(UiKit.dividerLight())
+        mapCard.addView(UiKit.actionRowLight("地震预警订阅", "墨迹风格：启用预警/悬浮窗/预警演示/自定义烈度") {
+            startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.earthquake.EarthquakeSubscribeActivity::class.java))
+        })
+        mapCard.addView(UiKit.dividerLight())
         mapCard.addView(UiKit.actionRowLight("中央气象台", "NMC 深度集成：公报/提示/实况/地图预报") {
             startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.nmc.NmcDashboardActivity::class.java))
         })

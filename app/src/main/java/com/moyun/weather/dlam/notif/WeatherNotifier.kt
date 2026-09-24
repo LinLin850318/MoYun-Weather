@@ -250,4 +250,192 @@ object WeatherNotifier {
         ContextCompat.getSystemService(context, NotificationManager::class.java)
             ?.cancel(NID_WEATHER)
     }
+
+    // ==================== 墨迹天气风格通知 ====================
+
+    private const val NID_DAILY_BRIEFING = 4001
+    private const val NID_RAIN_REMINDER = 4002
+    private const val NID_EARTHQUAKE_WARNING = 4003
+    private const val NID_TEMP_CHANGE = 4004
+
+    /**
+     * 每日天气简报（墨迹风格）
+     * 早晨推送：今日天气概览 + 穿衣建议 + 出行提醒
+     */
+    fun postDailyBriefing(context: Context, data: WeatherData) {
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val now = data.now ?: return
+        val today = data.daily.firstOrNull()
+
+        val intent = Intent(context, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(
+            context, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val title = "${data.city}今日天气：${now.temp ?: "--"}℃ ${now.text}"
+        val text = buildString {
+            today?.let {
+                append("${it.tempMin ?: "--"}°~${it.tempMax ?: "--"}°")
+                append(" · ${it.dayText}转${it.nightText}")
+            }
+            now.feelsLike?.let { append(" · 体感${it}°") }
+            data.air?.category?.takeIf { it.isNotBlank() }?.let { append(" · 空气$it") }
+            data.minutely?.summary?.takeIf { it.isNotBlank() }?.let { append("\n$it") }
+        }
+
+        val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_WEATHER)
+            .setSmallIcon(R.drawable.w_cloudy)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+        ContextCompat.getSystemService(context, NotificationManager::class.java)
+            ?.notify(NID_DAILY_BRIEFING, n)
+    }
+
+    /**
+     * 降雨/降雪提醒（墨迹风格）
+     * 当分钟级降水或小时预报有雨时推送
+     */
+    fun postRainReminder(context: Context, data: WeatherData) {
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val minutely = data.minutely
+        val hourlyRain = data.hourly.firstOrNull { it.precipProb ?: 0 >= 50 }
+
+        val title: String
+        val text: String
+        if (minutely != null && minutely.intensity.any { it > 0 }) {
+            title = "${data.city}即将下雨"
+            text = minutely.description.ifBlank { minutely.summary.ifBlank { "未来两小时有降水，请携带雨具" } }
+        } else if (hourlyRain != null) {
+            title = "${data.city}${hourlyRain.time}有雨"
+            text = "降水概率${hourlyRain.precipProb ?: 0}%，${hourlyRain.text}，建议携带雨具"
+        } else {
+            return
+        }
+
+        val intent = Intent(context, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(
+            context, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_ALERT)
+            .setSmallIcon(R.drawable.w_cloudy)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+        ContextCompat.getSystemService(context, NotificationManager::class.java)
+            ?.notify(NID_RAIN_REMINDER, n)
+    }
+
+    /**
+     * 地震预警通知（墨迹风格）
+     * 地震波到达前推送倒计时预警
+     */
+    fun postEarthquakeWarning(
+        context: Context,
+        city: String,
+        magnitude: Double,
+        distanceKm: Double,
+        secondsToArrival: Int,
+        epicenter: String
+    ) {
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val intent = Intent(context, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(
+            context, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val fullScreenPi = PendingIntent.getActivity(
+            context, 1, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val title = "🚨 地震预警：M$magnitude 地震"
+        val text = "地震波${secondsToArrival}秒后到达${city}\n震中：$epicenter，距您${distanceKm.toInt()}km\n请立即避险！"
+
+        val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_ALERT_ISLAND)
+            .setSmallIcon(R.drawable.ic_warning)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(pi)
+            .setFullScreenIntent(fullScreenPi, true)
+            .setAutoCancel(true)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(0xFFE53935.toInt())
+            .setTimeoutAfter(5 * 60 * 1000L)
+            .build()
+        ContextCompat.getSystemService(context, NotificationManager::class.java)
+            ?.notify(NID_EARTHQUAKE_WARNING, n)
+    }
+
+    /**
+     * 气温变化提醒（墨迹风格）
+     * 当今日气温与昨日差异较大时推送
+     */
+    fun postTemperatureChange(
+        context: Context,
+        city: String,
+        todayMax: Int,
+        yesterdayMax: Int,
+        todayMin: Int,
+        yesterdayMin: Int
+    ) {
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val diff = todayMax - yesterdayMax
+        if (kotlin.math.abs(diff) < 5) return
+
+        val intent = Intent(context, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(
+            context, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val direction = if (diff > 0) "升温" else "降温"
+        val title = "${city}气温${direction}${kotlin.math.abs(diff)}°"
+        val text = "今日${todayMin}°~${todayMax}°，昨日${yesterdayMin}°~${yesterdayMax}°\n请注意${if (diff > 0) "减衣" else "添衣"}"
+
+        val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_WEATHER)
+            .setSmallIcon(R.drawable.w_cloudy)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+        ContextCompat.getSystemService(context, NotificationManager::class.java)
+            ?.notify(NID_TEMP_CHANGE, n)
+    }
 }

@@ -180,6 +180,21 @@ class PrefsManager(context: Context) {
         get() = kv.decodeBool(KEY_ISLAND, true)
         set(v) { kv.encode(KEY_ISLAND, v) }
 
+    /** 地震预警开关 */
+    var earthquakeEnabled: Boolean
+        get() = kv.decodeBool(KEY_EARTHQUAKE_ENABLED, false)
+        set(v) { kv.encode(KEY_EARTHQUAKE_ENABLED, v) }
+
+    /** 地震预警白天烈度阈值（2-5） */
+    var earthquakeDayIntensity: Int
+        get() = kv.decodeInt(KEY_EARTHQUAKE_DAY_INTENSITY, 4)
+        set(v) { kv.encode(KEY_EARTHQUAKE_DAY_INTENSITY, v) }
+
+    /** 地震预警夜晚烈度阈值（2-5） */
+    var earthquakeNightIntensity: Int
+        get() = kv.decodeInt(KEY_EARTHQUAKE_NIGHT_INTENSITY, 3)
+        set(v) { kv.encode(KEY_EARTHQUAKE_NIGHT_INTENSITY, v) }
+
     /** 大字模式（参考准雨天气大字版）：主界面文字整体放大 */
     var bigFont: Boolean
         get() = kv.decodeBool(KEY_BIG_FONT, false)
@@ -384,6 +399,9 @@ class PrefsManager(context: Context) {
         private const val KEY_W_TYPHOON_SPEED = "widget_typhoon_speed"
         private const val KEY_W_TYPHOON_POWER = "widget_typhoon_power"
         private const val KEY_W_TYPHOON_PRESSURE = "widget_typhoon_pressure"
+        private const val KEY_EARTHQUAKE_ENABLED = "earthquake_enabled"
+        private const val KEY_EARTHQUAKE_DAY_INTENSITY = "earthquake_day_intensity"
+        private const val KEY_EARTHQUAKE_NIGHT_INTENSITY = "earthquake_night_intensity"
 
         /** 功能页开关的 key 与默认值 */
         val FEATURE_KEYS = listOf(
