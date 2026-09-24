@@ -184,6 +184,9 @@ class PrefsManager(context: Context) {
     var bigFont: Boolean
         get() = kv.decodeBool(KEY_BIG_FONT, false)
         set(v) { kv.encode(KEY_BIG_FONT, v) }
+    var dynamicBg: Boolean
+        get() = kv.decodeBool(KEY_DYNAMIC_BG, true)
+        set(v) { kv.encode(KEY_DYNAMIC_BG, v) }
 
     // ---- 桌面小组件快照（主界面刷新时写入）----
     var widgetCity: String
@@ -201,6 +204,60 @@ class PrefsManager(context: Context) {
     var widgetAqi: String
         get() = kv.decodeString(KEY_W_AQI, "") ?: ""
         set(v) { kv.encode(KEY_W_AQI, v) }
+    var widgetAqiCategory: String
+        get() = kv.decodeString(KEY_W_AQI_CAT, "") ?: ""
+        set(v) { kv.encode(KEY_W_AQI_CAT, v) }
+    var widgetHourly: String
+        get() = kv.decodeString(KEY_W_HOURLY, "") ?: ""
+        set(v) { kv.encode(KEY_W_HOURLY, v) }
+    var widgetDaily: String
+        get() = kv.decodeString(KEY_W_DAILY, "") ?: ""
+        set(v) { kv.encode(KEY_W_DAILY, v) }
+    var widgetSunrise: String
+        get() = kv.decodeString(KEY_W_SUNRISE, "") ?: ""
+        set(v) { kv.encode(KEY_W_SUNRISE, v) }
+    var widgetSunset: String
+        get() = kv.decodeString(KEY_W_SUNSET, "") ?: ""
+        set(v) { kv.encode(KEY_W_SUNSET, v) }
+    var widgetUv: String
+        get() = kv.decodeString(KEY_W_UV, "") ?: ""
+        set(v) { kv.encode(KEY_W_UV, v) }
+    var widgetUvLevel: String
+        get() = kv.decodeString(KEY_W_UV_LEVEL, "") ?: ""
+        set(v) { kv.encode(KEY_W_UV_LEVEL, v) }
+    var widgetAlertTitle: String
+        get() = kv.decodeString(KEY_W_ALERT_TITLE, "") ?: ""
+        set(v) { kv.encode(KEY_W_ALERT_TITLE, v) }
+    var widgetAlertContent: String
+        get() = kv.decodeString(KEY_W_ALERT_CONTENT, "") ?: ""
+        set(v) { kv.encode(KEY_W_ALERT_CONTENT, v) }
+    var widgetAlertLevel: String
+        get() = kv.decodeString(KEY_W_ALERT_LEVEL, "") ?: ""
+        set(v) { kv.encode(KEY_W_ALERT_LEVEL, v) }
+    var widgetAlertTime: String
+        get() = kv.decodeString(KEY_W_ALERT_TIME, "") ?: ""
+        set(v) { kv.encode(KEY_W_ALERT_TIME, v) }
+    var widgetAlertRegion: String
+        get() = kv.decodeString(KEY_W_ALERT_REGION, "") ?: ""
+        set(v) { kv.encode(KEY_W_ALERT_REGION, v) }
+    var widgetTyphoonName: String
+        get() = kv.decodeString(KEY_W_TYPHOON_NAME, "") ?: ""
+        set(v) { kv.encode(KEY_W_TYPHOON_NAME, v) }
+    var widgetTyphoonStatus: String
+        get() = kv.decodeString(KEY_W_TYPHOON_STATUS, "") ?: ""
+        set(v) { kv.encode(KEY_W_TYPHOON_STATUS, v) }
+    var widgetTyphoonDist: String
+        get() = kv.decodeString(KEY_W_TYPHOON_DIST, "") ?: ""
+        set(v) { kv.encode(KEY_W_TYPHOON_DIST, v) }
+    var widgetTyphoonSpeed: String
+        get() = kv.decodeString(KEY_W_TYPHOON_SPEED, "") ?: ""
+        set(v) { kv.encode(KEY_W_TYPHOON_SPEED, v) }
+    var widgetTyphoonPower: String
+        get() = kv.decodeString(KEY_W_TYPHOON_POWER, "") ?: ""
+        set(v) { kv.encode(KEY_W_TYPHOON_POWER, v) }
+    var widgetTyphoonPressure: String
+        get() = kv.decodeString(KEY_W_TYPHOON_PRESSURE, "") ?: ""
+        set(v) { kv.encode(KEY_W_TYPHOON_PRESSURE, v) }
 
     fun featureFlags(): FeatureFlags = FeatureFlags(
         realtime = kv.decodeBool("feat_realtime", true),
@@ -303,11 +360,30 @@ class PrefsManager(context: Context) {
         private const val KEY_SUMMARY = "last_summary"
         private const val KEY_ISLAND = "island_enabled"
         private const val KEY_BIG_FONT = "big_font"
+        private const val KEY_DYNAMIC_BG = "dynamic_bg"
         private const val KEY_W_CITY = "widget_city"
         private const val KEY_W_TEMP = "widget_temp"
         private const val KEY_W_TEXT = "widget_text"
         private const val KEY_W_RANGE = "widget_range"
         private const val KEY_W_AQI = "widget_aqi"
+        private const val KEY_W_AQI_CAT = "widget_aqi_cat"
+        private const val KEY_W_HOURLY = "widget_hourly"
+        private const val KEY_W_DAILY = "widget_daily"
+        private const val KEY_W_SUNRISE = "widget_sunrise"
+        private const val KEY_W_SUNSET = "widget_sunset"
+        private const val KEY_W_UV = "widget_uv"
+        private const val KEY_W_UV_LEVEL = "widget_uv_level"
+        private const val KEY_W_ALERT_TITLE = "widget_alert_title"
+        private const val KEY_W_ALERT_CONTENT = "widget_alert_content"
+        private const val KEY_W_ALERT_LEVEL = "widget_alert_level"
+        private const val KEY_W_ALERT_TIME = "widget_alert_time"
+        private const val KEY_W_ALERT_REGION = "widget_alert_region"
+        private const val KEY_W_TYPHOON_NAME = "widget_typhoon_name"
+        private const val KEY_W_TYPHOON_STATUS = "widget_typhoon_status"
+        private const val KEY_W_TYPHOON_DIST = "widget_typhoon_dist"
+        private const val KEY_W_TYPHOON_SPEED = "widget_typhoon_speed"
+        private const val KEY_W_TYPHOON_POWER = "widget_typhoon_power"
+        private const val KEY_W_TYPHOON_PRESSURE = "widget_typhoon_pressure"
 
         /** 功能页开关的 key 与默认值 */
         val FEATURE_KEYS = listOf(

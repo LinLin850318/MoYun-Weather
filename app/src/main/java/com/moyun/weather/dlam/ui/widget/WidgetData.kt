@@ -1,0 +1,69 @@
+package com.moyun.weather.dlam.ui.widget
+
+import android.content.Context
+import com.moyun.weather.dlam.MoyunApp
+
+/** 小组件共享数据读取：主界面刷新后写入 PrefsManager 快照 */
+object WidgetData {
+    data class Snapshot(
+        val city: String,
+        val temp: String,
+        val text: String,
+        val range: String,
+        val aqi: String,
+        val aqiCategory: String,
+        val hourly: List<HourItem>,
+        val daily: List<DayItem>,
+        val sunrise: String,
+        val sunset: String,
+        val uv: String,
+        val uvLevel: String
+    )
+    data class HourItem(val time: String, val temp: String, val icon: String)
+    data class DayItem(val date: String, val day: String, val icon: String, val range: String)
+
+    fun snapshot(context: Context): Snapshot {
+        val p = MoyunApp.prefs
+        return Snapshot(
+            city = p.widgetCity.ifBlank { "我的位置" },
+            temp = if (p.widgetTemp.isBlank()) "--" else p.widgetTemp,
+            text = p.widgetText.ifBlank { "晴" },
+            range = p.widgetRange,
+            aqi = p.widgetAqi,
+            aqiCategory = p.widgetAqiCategory,
+            hourly = parseHourly(p.widgetHourly),
+            daily = parseDaily(p.widgetDaily),
+            sunrise = p.widgetSunrise.ifBlank { "06:00" },
+            sunset = p.widgetSunset.ifBlank { "18:00" },
+            uv = p.widgetUv.ifBlank { "0" },
+            uvLevel = p.widgetUvLevel.ifBlank { "很弱" }
+        )
+    }
+
+    private fun parseHourly(raw: String): List<HourItem> {
+        if (raw.isBlank()) return emptyList()
+        return raw.split("|").take(6).mapNotNull { seg ->
+            val parts = seg.split(",")
+            if (parts.size >= 3) HourItem(parts[0], parts[1], parts[2]) else null
+        }
+    }
+
+    private fun parseDaily(raw: String): List<DayItem> {
+        if (raw.isBlank()) return emptyList()
+        return raw.split("|").take(5).mapNotNull { seg ->
+            val parts = seg.split(",")
+            if (parts.size >= 4) DayItem(parts[0], parts[1], parts[2], parts[3]) else null
+        }
+    }
+
+    /** 根据天气文本返回对应渐变背景色（上/下） */
+    fun weatherGradient(text: String): Pair<Int, Int> = when {
+        text.contains("雷") -> 0xFF1A237E.toInt() to 0xFF283593.toInt()
+        text.contains("雪") -> 0xFFB3E5FC.toInt() to 0xFF81D4FA.toInt()
+        text.contains("雨") -> 0xFF37474F.toInt() to 0xFF546E7A.toInt()
+        text.contains("雾") || text.contains("霾") -> 0xFF78909C.toInt() to 0xFF90A4AE.toInt()
+        text.contains("阴") -> 0xFF546E7A.toInt() to 0xFF78909C.toInt()
+        text.contains("多云") || text.contains("云") -> 0xFF42A5F5.toInt() to 0xFF64B5F6.toInt()
+        else -> 0xFF2196F3.toInt() to 0xFF42A5F5.toInt() // 晴
+    }
+}

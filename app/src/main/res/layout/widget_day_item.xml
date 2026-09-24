@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="3dp">
+
+    <TextView
+        android:id="@+id/d_day"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="今天"
+        android:textColor="#CCFFFFFF"
+        android:textSize="11sp" />
+
+    <ImageView
+        android:id="@+id/d_icon"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:src="@drawable/w_clear"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/d_range"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:text="20°/28°"
+        android:textColor="@android:color/white"
+        android:textSize="11sp" />
+</LinearLayout>
