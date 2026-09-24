@@ -144,24 +144,34 @@ class WeatherFragment : Fragment() {
         // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
         val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f
 
-        // ---- 头部：城市（点击进入多城管理） / 更新时间 ----
+        // ---- 头部：城市（点击进入多城管理） / OPPO风格玻璃按钮 ----
         val cityRow = android.widget.LinearLayout(requireContext()).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        cityRow.addView(UiKit.tv(data.city.ifBlank { "当前位置" }, 22f * fs, p.textColor, bold = true).apply {
+        val cityTexts = android.widget.LinearLayout(requireContext()).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
             layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        val cityBtn = UiKit.chip("🏙 城市", p)
-        cityBtn.setOnClickListener {
-            startActivity(android.content.Intent(requireContext(), com.moyun.weather.dlam.ui.city.CityManageActivity::class.java))
         }
-        cityRow.addView(cityBtn)
+        cityTexts.addView(UiKit.tv(data.city.ifBlank { "当前位置" }, 24f * fs, p.textColor, bold = true))
+        cityTexts.addView(UiKit.tv(
+            "实时定位 · ${data.providerName}",
+            12f * fs, p.subTextColor
+        ).apply { setPadding(0, UiKit.dp(2f), 0, 0) })
+        cityRow.addView(cityTexts)
+        // OPPO风格圆形玻璃按钮：语音播报
+        cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_volume, 42f) {
+            com.moyun.weather.dlam.data.WeatherSpeech.speak(requireContext(), data)
+        })
+        // OPPO风格圆形玻璃按钮：城市管理/更多
+        cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_more, 42f) {
+            startActivity(android.content.Intent(requireContext(), com.moyun.weather.dlam.ui.city.CityManageActivity::class.java))
+        })
         content.addView(cityRow)
         content.addView(UiKit.tv(
             "${data.providerName} · 更新于 ${WeatherUtils.nowTime()}",
             12f * fs, p.subTextColor
-        ).apply { setPadding(0, UiKit.dp(4f), 0, UiKit.dp(14f)) })
+        ).apply { setPadding(0, UiKit.dp(6f), 0, UiKit.dp(14f)) })
 
         val n = data.now
         // ---- 大温度块 ----

@@ -4,12 +4,17 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import com.moyun.weather.dlam.ui.BaseActivity
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import com.moyun.weather.dlam.data.UpdateChecker
 import com.moyun.weather.dlam.notif.WeatherNotifier
 import com.moyun.weather.dlam.ui.WeatherViewModel
 import com.moyun.weather.dlam.ui.about.AboutFragment
@@ -79,6 +84,11 @@ class MainActivity : BaseActivity() {
         switchTo(0)
         if (savedInstanceState == null) {
             viewModel.refresh()
+            // 启动时自动检测公告和更新（延迟1.5秒，避免与首屏加载竞争）
+            lifecycleScope.launch {
+                kotlinx.coroutines.delay(1500)
+                checkStartupUpdates()
+            }
         }
 
         navBar.applyStyle(p, MoyunApp.prefs.navAlpha)
@@ -126,6 +136,166 @@ class MainActivity : BaseActivity() {
 
     fun updateNavAlpha(alphaPercent: Int) {
         navBar.applyStyle(ThemeController.current(), alphaPercent)
+    }
+
+    // ---- 启动公告与更新检测 ----
+
+    private val dismissedAnnouncementsKey = "dismissed_announcement_ids"
+
+    private fun getDismissedAnnouncements(): Set<String> {
+        return getSharedPreferences("app_prefs", MODE_PRIVATE)
+            .getStringSet(dismissedAnnouncementsKey, emptySet()) ?: emptySet()
+    }
+
+    private fun markAnnouncementDismissed(id: String) {
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val current = getDismissedAnnouncements().toMutableSet()
+        current.add(id)
+        prefs.edit().putStringSet(dismissedAnnouncementsKey, current).apply()
+    }
+
+    private suspend fun checkStartupUpdates() {
+        val result = UpdateChecker.check()
+        val dismissed = getDismissedAnnouncements()
+
+        // 过滤未读公告
+        val unreadAnnouncements = result.announcements.filter { it.id !in dismissed }
+
+        // 先显示公告（如果有），再显示更新
+        if (unreadAnnouncements.isNotEmpty()) {
+            showAnnouncementDialog(unreadAnnouncements.first()) {
+                // 公告关闭后检查更新
+                if (result.hasUpdate && result.config != null) {
+                    showUpdateDialog(result.config)
+                }
+            }
+        } else if (result.hasUpdate && result.config != null) {
+            showUpdateDialog(result.config)
+        }
+    }
+
+    /** OPPO风格公告弹窗：玻璃态卡片 */
+    private fun showAnnouncementDialog(
+        ann: UpdateChecker.Announcement,
+        onDismiss: () -> Unit
+    ) {
+        val ctx = this
+        val contentView = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKitDp(20f), UiKitDp(20f), UiKitDp(20f), UiKitDp(8f))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = UiKitDp(20f).toFloat()
+                setColor(0xF21A1F2E.toInt())
+                setStroke(UiKitDp(1f), 0x33FFFFFF.toInt())
+            }
+        }
+        contentView.addView(TextView(ctx).apply {
+            text = "📢 ${ann.title.ifBlank { "公告" }}"
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 18f
+            paint.isFakeBoldText = true
+        })
+        if (ann.date.isNotBlank()) {
+            contentView.addView(TextView(ctx).apply {
+                text = ann.date
+                setTextColor(0x99FFFFFF.toInt())
+                textSize = 11f
+                setPadding(0, UiKitDp(4f), 0, 0)
+            })
+        }
+        val contentTv = TextView(ctx).apply {
+            text = ann.content
+            setTextColor(0xCCFFFFFF.toInt())
+            textSize = 14f
+            setPadding(0, UiKitDp(12f), 0, UiKitDp(12f))
+        }
+        val scroll = ScrollView(ctx).apply { addView(contentTv) }
+        contentView.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ).apply { topMargin = UiKitDp(8f); bottomMargin = UiKitDp(8f) })
+
+        val dialog = AlertDialog.Builder(ctx)
+            .setView(contentView)
+            .setCancelable(false)
+            .create()
+        val btnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            addView(TextView(ctx).apply {
+                text = "我知道了"
+                setTextColor(0xFF7AB8FF.toInt())
+                textSize = 15f
+                paint.isFakeBoldText = true
+                setPadding(UiKitDp(16f), UiKitDp(10f), UiKitDp(16f), UiKitDp(10f))
+                setOnClickListener {
+                    markAnnouncementDismissed(ann.id)
+                    dialog.dismiss()
+                    onDismiss()
+                }
+            })
+        }
+        contentView.addView(btnRow)
+        dialog.show()
+    }
+
+    /** OPPO风格更新弹窗：玻璃态卡片，与公告分离提示 */
+    private fun showUpdateDialog(config: UpdateChecker.UpdateConfig) {
+        val ctx = this
+        val contentView = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKitDp(20f), UiKitDp(20f), UiKitDp(20f), UiKitDp(8f))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = UiKitDp(20f).toFloat()
+                setColor(0xF21A1F2E.toInt())
+                setStroke(UiKitDp(1f), 0x33FFFFFF.toInt())
+            }
+        }
+        contentView.addView(TextView(ctx).apply {
+            text = "🔄 发现新版本 v${config.versionName}"
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 18f
+            paint.isFakeBoldText = true
+        })
+        contentView.addView(TextView(ctx).apply {
+            text = config.changelog.ifBlank { config.describe }
+            setTextColor(0xCCFFFFFF.toInt())
+            textSize = 13f
+            setPadding(0, UiKitDp(10f), 0, UiKitDp(10f))
+        })
+
+        val dialog = AlertDialog.Builder(ctx)
+            .setView(contentView)
+            .setCancelable(!config.force)
+            .create()
+
+        val btnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+        }
+        if (!config.force) {
+            btnRow.addView(TextView(ctx).apply {
+                text = "稍后"
+                setTextColor(0x99FFFFFF.toInt())
+                textSize = 15f
+                setPadding(UiKitDp(16f), UiKitDp(10f), UiKitDp(16f), UiKitDp(10f))
+                setOnClickListener { dialog.dismiss() }
+            })
+        }
+        btnRow.addView(TextView(ctx).apply {
+            text = "立即更新"
+            setTextColor(0xFF7AB8FF.toInt())
+            textSize = 15f
+            paint.isFakeBoldText = true
+            setPadding(UiKitDp(16f), UiKitDp(10f), UiKitDp(16f), UiKitDp(10f))
+            setOnClickListener {
+                val giteeUrl = UpdateChecker.giteeDirectUrl(config.versionName)
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(giteeUrl)))
+                dialog.dismiss()
+            }
+        })
+        contentView.addView(btnRow)
+        dialog.show()
     }
 
     private val tabNames = arrayOf("天气", "详情", "功能", "关于")

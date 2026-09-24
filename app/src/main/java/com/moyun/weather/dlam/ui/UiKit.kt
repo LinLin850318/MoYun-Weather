@@ -215,4 +215,28 @@ object UiKit {
         row.addView(arrow)
         return row
     }
+
+    /** OPPO天气风格圆形玻璃按钮：半透明白底+细边框+居中图标 */
+    fun glassCircleButton(iconRes: Int, sizeDp: Float = 40f, onClick: (() -> Unit)? = null): android.widget.FrameLayout {
+        val box = android.widget.FrameLayout(MoyunApp.instance).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0x33FFFFFF)
+                setStroke(dp(1f), 0x40FFFFFF.toInt())
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply {
+                marginStart = dp(8f)
+            }
+            isClickable = true
+            onClick?.let { setOnClickListener { it() } }
+        }
+        box.addView(android.widget.ImageView(MoyunApp.instance).apply {
+            setImageResource(iconRes)
+            setColorFilter(0xFFFFFFFF.toInt())
+            layoutParams = android.widget.FrameLayout.LayoutParams(dp(sizeDp * 0.5f), dp(sizeDp * 0.5f)).apply {
+                gravity = android.view.Gravity.CENTER
+            }
+        })
+        return box
+    }
 }
