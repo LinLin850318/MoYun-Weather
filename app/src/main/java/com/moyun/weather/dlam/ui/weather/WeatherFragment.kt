@@ -34,14 +34,25 @@ class WeatherFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         // 动态背景开关切换后返回页面时即时生效
-        val dynamicBg = view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)
+        applyDynamicBg()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden) applyDynamicBg()
+    }
+
+    private fun applyDynamicBg() {
+        val dynamicBg = view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg) ?: return
         val refresh = view?.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
         if (MoyunApp.prefs.dynamicBg) {
-            dynamicBg?.visibility = android.view.View.VISIBLE
-            dynamicBg?.setWeather(lastWeatherText)
+            dynamicBg.visibility = android.view.View.VISIBLE
+            dynamicBg.setWeather(lastWeatherText)
+            dynamicBg.start()
             refresh?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         } else {
-            dynamicBg?.visibility = android.view.View.GONE
+            dynamicBg.visibility = android.view.View.GONE
+            dynamicBg.stop()
             refresh?.background = ThemeController.background(ThemeController.current())
         }
     }
@@ -59,17 +70,9 @@ class WeatherFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         // 动态天气背景（底层View，参考OPPO天气全息渲染）
-        val dynamicBg = view.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)
-        val refresh = view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
-        if (MoyunApp.prefs.dynamicBg) {
-            dynamicBg.visibility = android.view.View.VISIBLE
-            dynamicBg.setWeather(null)
-            refresh.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        } else {
-            dynamicBg.visibility = android.view.View.GONE
-            refresh.background = ThemeController.background(ThemeController.current())
-        }
+        applyDynamicBg()
         content = view.findViewById(R.id.content)
+        val refresh = view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
         refresh.setColorSchemeColors(0xFFFFFFFF.toInt(), 0xFFFFD400.toInt())
         refresh.setOnRefreshListener {
             viewModel().refresh()
