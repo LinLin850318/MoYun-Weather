@@ -32,11 +32,9 @@ class FeaturesFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_features, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        // 图2样式：蓝色渐变背景 + 玻璃态卡片
-        view.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xFF1E88E5.toInt(), 0xFF42A5F5.toInt())
-        )
+        // 主题自适应背景
+        val p = ThemeController.current()
+        view.background = ThemeController.background(p)
         val content = view.findViewById<LinearLayout>(R.id.content)
         content.post { build(content) }
     }
@@ -46,18 +44,18 @@ class FeaturesFragment : Fragment() {
         val p = ThemeController.current()
         val prefs = MoyunApp.prefs
 
-        // 图2样式：大号白色粗体标题 + 半透明白色副标题
-        content.addView(UiKit.tv("天气功能", 24f, 0xFFFFFFFF.toInt(), bold = true).apply {
+        // 主题自适应标题
+        content.addView(UiKit.tv("天气功能", 24f, p.textColor, bold = true).apply {
             setPadding(0, 0, 0, UiKit.dp(4f))
         })
         content.addView(UiKit.tv(
             "选择需要获取与展示的数据模块，关闭后将不再请求对应接口",
-            13f, 0xCCFFFFFF.toInt()).apply {
+            13f, p.subTextColor).apply {
             setPadding(0, 0, 0, UiKit.dp(16f))
         })
 
-        // 图3样式：白色圆角卡片 + 大号蓝色椭圆开关
-        val card = UiKit.cardWhite()
+        // 主题自适应卡片
+        val card = UiKit.card(p)
         val defs = listOf(
             Triple("feat_realtime", "实况天气", "当前温度、体感、风向风力、湿度、气压等"),
             Triple("feat_hourly", "24 小时预报", "逐小时温度与降水概率"),
@@ -93,54 +91,54 @@ class FeaturesFragment : Fragment() {
                     ViewModelProvider(requireActivity())[WeatherViewModel::class.java].refresh()
                 }
             })
-            if (idx != defs.lastIndex) card.addView(UiKit.dividerLight())
+            if (idx != defs.lastIndex) card.addView(UiKit.divider(p))
         }
         content.addView(card)
 
         // ---- 城市与地图 ----
-        content.addView(UiKit.tv("城市与地图", 18f, 0xFFFFFFFF.toInt(), bold = true).apply {
+        content.addView(UiKit.tv("城市与地图", 18f, p.textColor, bold = true).apply {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })
-        val mapCard = UiKit.cardWhite()
-        mapCard.addView(UiKit.actionRowLight("多城市管理", "搜索添加城市、切换当前城市") {
+        val mapCard = UiKit.card(p)
+        mapCard.addView(UiKit.actionRow(p, "多城市管理", "搜索添加城市、切换当前城市") {
             startActivity(Intent(requireContext(), CityManageActivity::class.java))
         })
-        mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("双城天气对比", "并排对比两座城市的实况与空气质量") {
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "双城天气对比", "并排对比两座城市的实况与空气质量") {
             startActivity(Intent(requireContext(), CompareActivity::class.java))
         })
-        mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("全球雷达降水图", "RainViewer 雷达回波动画 + 临近预报（免 Key）") {
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "全球雷达降水图", "RainViewer 雷达回波动画 + 临近预报（免 Key）") {
             startActivity(Intent(requireContext(), RadarMapActivity::class.java))
         })
-        mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("彩云雷达图", "彩云天气v1雷达API：实况+预报动画，单站/拼图切换（需企业Token）") {
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "彩云雷达图", "彩云天气v1雷达API：实况+预报动画，单站/拼图切换（需企业Token）") {
             startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.caiyun.CaiyunRadarActivity::class.java))
         })
-        mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("台风路径图", "中央气象台官方：实测路径 + BABJ 预报（免 Key）") {
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "台风路径图", "中央气象台官方：实测路径 + BABJ 预报（免 Key）") {
             startActivity(Intent(requireContext(), TyphoonActivity::class.java))
         })
-        mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("地震预警订阅", "墨迹风格：启用预警/悬浮窗/预警演示/自定义烈度") {
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "地震预警订阅", "墨迹风格：启用预警/悬浮窗/预警演示/自定义烈度") {
             startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.earthquake.EarthquakeSubscribeActivity::class.java))
         })
-        mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("中央气象台", "NMC 深度集成：公报/提示/实况/地图预报") {
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "中央气象台", "NMC 深度集成：公报/提示/实况/地图预报") {
             startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.nmc.NmcDashboardActivity::class.java))
         })
-        mapCard.addView(UiKit.dividerLight())
-        mapCard.addView(UiKit.actionRowLight("地图图源管理", "切换底图/雷达/卫星，填写 OWM/Tomorrow/Xweather Key") {
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "地图图源管理", "切换底图/雷达/卫星，填写 OWM/Tomorrow/Xweather Key") {
             MapSourceDialog.show(requireContext())
         })
         content.addView(mapCard)
 
         // ---- AI 与工具 ----
-        content.addView(UiKit.tv("AI 与工具", 18f, 0xFFFFFFFF.toInt(), bold = true).apply {
+        content.addView(UiKit.tv("AI 与工具", 18f, p.textColor, bold = true).apply {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })
-        val aiCard = UiKit.cardWhite()
-        aiCard.addView(UiKit.actionRowLight("AI 天气助手（已内置）",
+        val aiCard = UiKit.card(p)
+        aiCard.addView(UiKit.actionRow(p, "AI 天气助手（已内置）",
             "首页智能洞察：穿衣/出行/运动/雨伞/空气质量建议，无需对话框") {
             // 跳转到天气页查看AI助手卡片
             (requireActivity() as? com.moyun.weather.dlam.MainActivity)?.switchToWeather()
@@ -149,7 +147,7 @@ class FeaturesFragment : Fragment() {
 
         content.addView(UiKit.tv(
             "提示：各服务商支持的数据范围不同，不支持的模块会自动隐藏。",
-            12f, 0xCCFFFFFF.toInt(), gravity = Gravity.CENTER).apply {
+            12f, p.subTextColor, gravity = Gravity.CENTER).apply {
             setPadding(0, UiKit.dp(8f), 0, 0)
         })
     }
