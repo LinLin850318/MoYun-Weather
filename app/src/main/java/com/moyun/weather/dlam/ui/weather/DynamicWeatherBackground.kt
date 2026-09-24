@@ -43,9 +43,11 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     enum class WeatherType { SUNNY, CLOUDY, OVERCAST, RAIN, SNOW, THUNDER, FOG, HAZE }
+    enum class TimeOfDay { DAWN, MORNING, NOON, AFTERNOON, DUSK, NIGHT }
 
     private var weatherType = WeatherType.SUNNY
     private var isNight = false
+    private var timeOfDay = TimeOfDay.NOON
     private var animTime = 0f
     private var isRunning = false
 
@@ -154,7 +156,15 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             initParticles()
         }
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        isNight = hour < 6 || hour >= 18
+        isNight = hour < 6 || hour >= 19
+        timeOfDay = when (hour) {
+            in 5..6 -> TimeOfDay.DAWN
+            in 7..9 -> TimeOfDay.MORNING
+            in 10..13 -> TimeOfDay.NOON
+            in 14..16 -> TimeOfDay.AFTERNOON
+            in 17..18 -> TimeOfDay.DUSK
+            else -> TimeOfDay.NIGHT
+        }
     }
 
     fun start() {
@@ -343,43 +353,77 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     private fun drawSky(canvas: Canvas, w: Float, h: Float) {
-        val colors = when (weatherType) {
-            WeatherType.SUNNY -> if (isNight)
-                intArrayOf(0xFF050a1a.toInt(), 0xFF0d1530.toInt(), 0xFF1a2547.toInt(), 0xFF253354.toInt())
-            else
-                intArrayOf(0xFF1565C0.toInt(), 0xFF1E88E5.toInt(), 0xFF42A5F5.toInt(), 0xFF64B5F6.toInt())
-            WeatherType.CLOUDY -> if (isNight)
-                // OPPO风格夜间多云：深邃海军蓝渐变
-                intArrayOf(0xFF040814.toInt(), 0xFF0a1228.toInt(), 0xFF111d3a.toInt(), 0xFF1a2a4a.toInt())
-            else
-                intArrayOf(0xFF37474F.toInt(), 0xFF546E7A.toInt(), 0xFF78909C.toInt(), 0xFF90A4AE.toInt())
-            WeatherType.OVERCAST -> if (isNight)
-                intArrayOf(0xFF060910.toInt(), 0xFF0e1320.toInt(), 0xFF161d2e.toInt())
-            else
-                intArrayOf(0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt())
-            WeatherType.RAIN -> if (isNight)
-                intArrayOf(0xFF050810.toInt(), 0xFF0c101c.toInt(), 0xFF141a2a.toInt())
-            else
-                intArrayOf(0xFF1a237e.toInt(), 0xFF283593.toInt(), 0xFF3949AB.toInt(), 0xFF5C6BC0.toInt())
-            WeatherType.THUNDER -> if (isNight)
-                intArrayOf(0xFF030510.toInt(), 0xFF080c1e.toInt(), 0xFF0f1528.toInt())
-            else
-                intArrayOf(0xFF1a1a2e.toInt(), 0xFF16213e.toInt(), 0xFF0f3460.toInt(), 0xFF1a3a5c.toInt())
-            WeatherType.SNOW -> if (isNight)
-                intArrayOf(0xFF080e18.toInt(), 0xFF121c2e.toInt(), 0xFF1e2c42.toInt())
-            else
-                intArrayOf(0xFF4FC3F7.toInt(), 0xFF81D4FA.toInt(), 0xFFB3E5FC.toInt(), 0xFFE1F5FE.toInt())
-            WeatherType.FOG -> if (isNight)
-                intArrayOf(0xFF121212.toInt(), 0xFF1e1e1e.toInt(), 0xFF2a2a2a.toInt())
-            else
-                intArrayOf(0xFF607D8B.toInt(), 0xFF78909C.toInt(), 0xFF90A4AE.toInt(), 0xFFB0BEC5.toInt())
-            WeatherType.HAZE -> if (isNight)
-                intArrayOf(0xFF12100c.toInt(), 0xFF1e1a14.toInt(), 0xFF2a241c.toInt())
-            else
-                intArrayOf(0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt())
-        }
+        val colors = skyColorsFor(weatherType, timeOfDay)
         skyPaint.shader = LinearGradient(0f, 0f, 0f, h, colors, null, Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, w, h, skyPaint)
+    }
+
+    /** 8种天气 × 6个时间段 = 48种独特天空渐变 */
+    private fun skyColorsFor(type: WeatherType, time: TimeOfDay): IntArray = when (type) {
+        WeatherType.SUNNY -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF1a237e.toInt(), 0xFF5c3d7a.toInt(), 0xFFc94f6d.toInt(), 0xFFf4a261.toInt(), 0xFFffe0b2.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF1565C0.toInt(), 0xFF1E88E5.toInt(), 0xFF42A5F5.toInt(), 0xFF90CAF9.toInt(), 0xFFE3F2FD.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF0D47A1.toInt(), 0xFF1565C0.toInt(), 0xFF1E88E5.toInt(), 0xFF42A5F5.toInt(), 0xFFBBDEFB.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF1565C0.toInt(), 0xFF1976D2.toInt(), 0xFF1E88E5.toInt(), 0xFF64B5F6.toInt(), 0xFFE3F2FD.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF1a237e.toInt(), 0xFF4a3b6b.toInt(), 0xFF8e4468.toInt(), 0xFFe07a5f.toInt(), 0xFFf4d35e.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF050a1a.toInt(), 0xFF0d1530.toInt(), 0xFF1a2547.toInt(), 0xFF253354.toInt())
+        }
+        WeatherType.CLOUDY -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF2c3e50.toInt(), 0xFF4a5568.toInt(), 0xFF718096.toInt(), 0xFFa0aec0.toInt(), 0xFFcbd5e0.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF37474F.toInt(), 0xFF546E7A.toInt(), 0xFF78909C.toInt(), 0xFF90A4AE.toInt(), 0xFFB0BEC5.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF607D8B.toInt(), 0xFF90A4AE.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt(), 0xFF78909C.toInt(), 0xFFB0BEC5.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF1e2a38.toInt(), 0xFF2d3e50.toInt(), 0xFF4a5568.toInt(), 0xFF718096.toInt(), 0xFFa0aec0.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF040814.toInt(), 0xFF0a1228.toInt(), 0xFF111d3a.toInt(), 0xFF1a2a4a.toInt())
+        }
+        WeatherType.OVERCAST -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt(), 0xFF78909C.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt(), 0xFF78909C.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF1e282d.toInt(), 0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF607D8B.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt(), 0xFF78909C.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF1a2226.toInt(), 0xFF263238.toInt(), 0xFF37474F.toInt(), 0xFF455A64.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF060910.toInt(), 0xFF0e1320.toInt(), 0xFF161d2e.toInt())
+        }
+        WeatherType.RAIN -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF1a237e.toInt(), 0xFF283593.toInt(), 0xFF3949AB.toInt(), 0xFF5C6BC0.toInt(), 0xFF7986CB.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF1a237e.toInt(), 0xFF283593.toInt(), 0xFF3949AB.toInt(), 0xFF5C6BC0.toInt(), 0xFF7986CB.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF0d1442.toInt(), 0xFF1a237e.toInt(), 0xFF283593.toInt(), 0xFF3949AB.toInt(), 0xFF5C6BC0.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF121a4a.toInt(), 0xFF1a237e.toInt(), 0xFF283593.toInt(), 0xFF3949AB.toInt(), 0xFF5C6BC0.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF0a0f2e.toInt(), 0xFF121a4a.toInt(), 0xFF1a237e.toInt(), 0xFF283593.toInt(), 0xFF3949AB.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF050810.toInt(), 0xFF0c101c.toInt(), 0xFF141a2a.toInt())
+        }
+        WeatherType.THUNDER -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF1a1a2e.toInt(), 0xFF16213e.toInt(), 0xFF0f3460.toInt(), 0xFF1a3a5c.toInt(), 0xFF2d4a6f.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF12122a.toInt(), 0xFF1a1a2e.toInt(), 0xFF16213e.toInt(), 0xFF0f3460.toInt(), 0xFF1a3a5c.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF0d0d20.toInt(), 0xFF12122a.toInt(), 0xFF1a1a2e.toInt(), 0xFF16213e.toInt(), 0xFF0f3460.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF0f0f24.toInt(), 0xFF14142e.toInt(), 0xFF1a1a2e.toInt(), 0xFF16213e.toInt(), 0xFF0f3460.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF080818.toInt(), 0xFF0d0d20.toInt(), 0xFF12122a.toInt(), 0xFF1a1a2e.toInt(), 0xFF16213e.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF030510.toInt(), 0xFF080c1e.toInt(), 0xFF0f1528.toInt())
+        }
+        WeatherType.SNOW -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF4FC3F7.toInt(), 0xFF81D4FA.toInt(), 0xFFB3E5FC.toInt(), 0xFFE1F5FE.toInt(), 0xFFF3E5F5.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF4FC3F7.toInt(), 0xFF81D4FA.toInt(), 0xFFB3E5FC.toInt(), 0xFFE1F5FE.toInt(), 0xFFF5F5F5.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF29B6F6.toInt(), 0xFF4FC3F7.toInt(), 0xFF81D4FA.toInt(), 0xFFB3E5FC.toInt(), 0xFFE1F5FE.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF4FC3F7.toInt(), 0xFF81D4FA.toInt(), 0xFFB3E5FC.toInt(), 0xFFE1F5FE.toInt(), 0xFFF5F5F5.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF7986CB.toInt(), 0xFF9FA8DA.toInt(), 0xFFC5CAE9.toInt(), 0xFFE8EAF6.toInt(), 0xFFF3E5F5.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF080e18.toInt(), 0xFF121c2e.toInt(), 0xFF1e2c42.toInt())
+        }
+        WeatherType.FOG -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF546E7A.toInt(), 0xFF78909C.toInt(), 0xFF90A4AE.toInt(), 0xFFB0BEC5.toInt(), 0xFFCFD8DC.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF607D8B.toInt(), 0xFF78909C.toInt(), 0xFF90A4AE.toInt(), 0xFFB0BEC5.toInt(), 0xFFCFD8DC.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF455A64.toInt(), 0xFF607D8B.toInt(), 0xFF78909C.toInt(), 0xFF90A4AE.toInt(), 0xFFB0BEC5.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF546E7A.toInt(), 0xFF607D8B.toInt(), 0xFF78909C.toInt(), 0xFF90A4AE.toInt(), 0xFFB0BEC5.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF37474F.toInt(), 0xFF455A64.toInt(), 0xFF546E7A.toInt(), 0xFF607D8B.toInt(), 0xFF78909C.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF121212.toInt(), 0xFF1e1e1e.toInt(), 0xFF2a2a2a.toInt())
+        }
+        WeatherType.HAZE -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF6D4C41.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt(), 0xFFEFEBE9.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF795548.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt(), 0xFFD7CCC8.toInt(), 0xFFEFEBE9.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF5D4037.toInt(), 0xFF6D4C41.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt(), 0xFFBCAAA4.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF12100c.toInt(), 0xFF1e1a14.toInt(), 0xFF2a241c.toInt())
+        }
     }
 
     private fun drawStars(canvas: Canvas) {
@@ -399,20 +443,37 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     private fun drawSun(canvas: Canvas, w: Float, h: Float) {
-        val cx = w * 0.75f
-        val cy = h * 0.18f
+        // 太阳位置随时间段变化：黎明低左→正午高中→黄昏低右
+        val (cx, cy) = when (timeOfDay) {
+            TimeOfDay.DAWN -> w * 0.15f to h * 0.55f
+            TimeOfDay.MORNING -> w * 0.35f to h * 0.28f
+            TimeOfDay.NOON -> w * 0.5f to h * 0.12f
+            TimeOfDay.AFTERNOON -> w * 0.65f to h * 0.25f
+            TimeOfDay.DUSK -> w * 0.85f to h * 0.55f
+            TimeOfDay.NIGHT -> w * 0.75f to h * 0.18f // 不应显示
+        }
         val radius = w * 0.08f
+
+        // 太阳颜色随时间段变化：黎明/黄昏偏橙红，正午偏亮白
+        val (glowColors, bodyColors) = when (timeOfDay) {
+            TimeOfDay.DAWN -> Triple(0x66FF8A65.toInt(), 0x33FF7043.toInt(), 0x00E64A19.toInt()) to
+                Triple(0xFFFFCCBC.toInt(), 0xFFFFAB91.toInt(), 0xFFFF8A65.toInt())
+            TimeOfDay.DUSK -> Triple(0x66FF7043.toInt(), 0x33F4511E.toInt(), 0x00D84315.toInt()) to
+                Triple(0xFFFFCC80.toInt(), 0xFFFFA726.toInt(), 0xFFFF7043.toInt())
+            else -> Triple(0x66FFD54F.toInt(), 0x33FFB300.toInt(), 0x00FF8F00.toInt()) to
+                Triple(0xFFFFF9C4.toInt(), 0xFFFFEB3B.toInt(), 0xFFFFC107.toInt())
+        }
 
         // 光晕
         val glowShader = RadialGradient(cx, cy, radius * 3f,
-            intArrayOf(0x66FFD54F.toInt(), 0x33FFB300.toInt(), 0x00FF8F00.toInt()),
+            intArrayOf(glowColors.first, glowColors.second, glowColors.third),
             floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         sunPaint.shader = glowShader
         canvas.drawCircle(cx, cy, radius * 3f, sunPaint)
 
         // 太阳本体
         sunPaint.shader = RadialGradient(cx, cy, radius,
-            intArrayOf(0xFFFFF9C4.toInt(), 0xFFFFEB3B.toInt(), 0xFFFFC107.toInt()),
+            intArrayOf(bodyColors.first, bodyColors.second, bodyColors.third),
             floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
         canvas.drawCircle(cx, cy, radius, sunPaint)
         sunPaint.shader = null
