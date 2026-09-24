@@ -44,23 +44,23 @@ object ThemeController {
 
     val oppo = Palette(
         key = PrefsManager.THEME_OPPO,
-        bgTop = 0xFF3E8BFF.toInt(),
-        bgBottom = 0xFF71D9FF.toInt(),
+        bgTop = 0xFF1a2a4a.toInt(),
+        bgBottom = 0xFF2a4a6a.toInt(),
         gradientOrientation = GradientDrawable.Orientation.TL_BR,
-        cardColor = 0x33FFFFFF,
-        cardStroke = 0x40FFFFFF,
+        cardColor = 0x28FFFFFF,
+        cardStroke = 0x33FFFFFF,
         cardStrokeWidthPx = 1,
-        cardRadiusDp = 22f,
+        cardRadiusDp = 28f,
         cardElevationDp = 0f,
         textColor = 0xFFFFFFFF.toInt(),
         subTextColor = 0xCCFFFFFF.toInt(),
         accentColor = 0xFFFFFFFF.toInt(),
         lightStatusBarIcons = false,
-        navColor = 0x40FFFFFF,
-        dividerColor = 0x33FFFFFF,
-        bigIconBg = 0x26FFFFFF,
+        navColor = 0x33FFFFFF,
+        dividerColor = 0x22FFFFFF,
+        bigIconBg = 0x22FFFFFF,
         bigIconTint = null,
-        chipColor = 0x26FFFFFF
+        chipColor = 0x22FFFFFF
     )
 
     val notif = Palette(
@@ -195,6 +195,15 @@ object ThemeController {
         p.gradientOrientation,
         intArrayOf(p.bgTop, p.bgBottom)
     )
+
+    /** 页面背景：动态天气背景开启时返回透明，让全局DynamicWeatherBackground透出 */
+    fun pageBackground(p: Palette): android.graphics.drawable.Drawable {
+        return if (MoyunApp.prefs.dynamicBg) {
+            android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        } else {
+            background(p)
+        }
+    }
 
     fun card(p: Palette, radiusDp: Float = p.cardRadiusDp, fillColor: Int = p.cardColor): GradientDrawable {
         val d = GradientDrawable()

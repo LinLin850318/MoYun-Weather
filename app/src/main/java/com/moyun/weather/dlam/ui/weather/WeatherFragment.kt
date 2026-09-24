@@ -43,18 +43,20 @@ class WeatherFragment : Fragment() {
     }
 
     private fun applyDynamicBg() {
-        val dynamicBg = view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg) ?: return
         val refresh = view?.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
         if (MoyunApp.prefs.dynamicBg) {
-            dynamicBg.visibility = android.view.View.VISIBLE
-            dynamicBg.setWeather(lastWeatherText)
-            dynamicBg.start()
+            // 使用全局背景（MainActivity中共享，切换页面不中断）
+            WeatherBackgroundHolder.setBackgroundEnabled(true)
+            WeatherBackgroundHolder.updateWeather(lastWeatherText)
+            WeatherBackgroundHolder.backgroundView?.start()
             refresh?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         } else {
-            dynamicBg.visibility = android.view.View.GONE
-            dynamicBg.stop()
+            WeatherBackgroundHolder.setBackgroundEnabled(false)
+            WeatherBackgroundHolder.backgroundView?.stop()
             refresh?.background = ThemeController.background(ThemeController.current())
         }
+        // 隐藏Fragment内的独立背景（避免重复渲染）
+        view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.visibility = android.view.View.GONE
     }
 
     override fun onCreateView(
@@ -140,6 +142,8 @@ class WeatherFragment : Fragment() {
         ) else baseP
         // 应用随天气动态背景（底层DynamicWeatherBackground）
         lastWeatherText = data.now?.text
+        // 同步更新全局背景（所有页面共享）
+        WeatherBackgroundHolder.updateWeather(lastWeatherText)
         view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.setWeather(lastWeatherText)
         // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
         val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f

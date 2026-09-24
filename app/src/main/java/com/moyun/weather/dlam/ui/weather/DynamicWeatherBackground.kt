@@ -513,10 +513,11 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         // 6. 云朵
         drawClouds(canvas, w, h)
 
-        // 7. 雨 + 雨滴飞溅
+        // 7. 雨 + 雨滴飞溅 + 地面湿润反光
         if (weatherType == WeatherType.RAIN || weatherType == WeatherType.THUNDER) {
             drawRain(canvas)
             drawRainSplashes(canvas, w, h)
+            drawWetGround(canvas, w, h)
         }
 
         // 8. 雪 + 底部积雪
@@ -602,6 +603,27 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             val alpha = ((1 - progress) * 120).toInt()
             splashPaint.color = Color.argb(alpha, 180, 210, 240)
             canvas.drawCircle(s.x, h - 3f, radius, splashPaint)
+        }
+    }
+
+    // ---- 雨天特效：地面湿润反光 ----
+    private fun drawWetGround(canvas: Canvas, w: Float, h: Float) {
+        // 底部湿润地面渐变（模拟OPPO天气的地面反光）
+        val groundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        groundPaint.shader = LinearGradient(0f, h * 0.75f, 0f, h,
+            intArrayOf(0x00000000, 0x224A90D9.toInt(), 0x443A7BC8.toInt()),
+            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, h * 0.75f, w, h, groundPaint)
+        // 水波纹反光
+        groundPaint.shader = null
+        groundPaint.color = Color.argb(30, 150, 190, 230)
+        groundPaint.style = Paint.Style.STROKE
+        groundPaint.strokeWidth = 1f
+        for (i in 0..3) {
+            val y = h * 0.82f + i * h * 0.04f
+            val offset = sin(animTime * 0.5f + i) * 20f
+            canvas.drawLine(0f + offset, y, w * 0.3f + offset, y, groundPaint)
+            canvas.drawLine(w * 0.5f - offset, y + 5, w * 0.8f - offset, y + 5, groundPaint)
         }
     }
 
@@ -971,11 +993,23 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     private fun drawRain(canvas: Canvas) {
-        rainPaint.color = Color.argb(180, 174, 194, 224)
-        rainPaint.strokeWidth = 2f
+        // OPPO风格：细而长的白色半透明雨滴，带轻微模糊
+        rainPaint.color = Color.argb(140, 200, 215, 235)
+        rainPaint.strokeWidth = 1.5f
         rainPaint.strokeCap = Paint.Cap.ROUND
+        rainPaint.maskFilter = android.graphics.BlurMaskFilter(2f, android.graphics.BlurMaskFilter.Blur.NORMAL)
         rainDrops.forEach { r ->
-            canvas.drawLine(r.x, r.y, r.x + r.drift * 0.05f, r.y + r.size * 4, rainPaint)
+            val dropLength = r.size * 6
+            canvas.drawLine(r.x, r.y, r.x + r.drift * 0.08f, r.y + dropLength, rainPaint)
+        }
+        rainPaint.maskFilter = null
+        // 前景大雨滴（更亮更清晰）
+        rainPaint.color = Color.argb(200, 220, 232, 245)
+        rainPaint.strokeWidth = 1f
+        rainDrops.forEachIndexed { i, r ->
+            if (i % 3 == 0) {
+                canvas.drawLine(r.x + 5, r.y - 10, r.x + 5 + r.drift * 0.08f, r.y - 10 + r.size * 5, rainPaint)
+            }
         }
     }
 

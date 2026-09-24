@@ -100,7 +100,7 @@ class AboutFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_about, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        view.background = ThemeController.background(ThemeController.current())
+        view.background = ThemeController.pageBackground(ThemeController.current())
         val content = view.findViewById<LinearLayout>(R.id.content)
         content.post { build(content) }
     }
