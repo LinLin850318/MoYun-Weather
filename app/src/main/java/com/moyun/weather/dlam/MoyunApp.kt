@@ -99,7 +99,21 @@ class MoyunApp : Application() {
                 setBypassDnd(true)
                 setShowBadge(true)
             }
-            nm.createNotificationChannels(listOf(ch, alert, island))
+            // Android Live Update 实时更新通道：支持高频次更新的持续通知，
+            // 用于实时天气数据、灾害预警进展、台风路径等动态信息推送。
+            // 对齐 Android 14+ Live Update 规范：IMPORTANCE_HIGH + 允许全屏意图 + 振动。
+            val liveUpdate = NotificationChannel(
+                CHANNEL_LIVE_UPDATE,
+                "实时更新 Live Update",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "实时天气数据与灾害预警动态更新（支持 Live Update 通道）"
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                enableVibration(true)
+                enableLights(true)
+                setShowBadge(true)
+            }
+            nm.createNotificationChannels(listOf(ch, alert, island, liveUpdate))
         }
     }
 
@@ -107,6 +121,7 @@ class MoyunApp : Application() {
         const val CHANNEL_WEATHER = "moyun_weather"
         const val CHANNEL_ALERT = "moyun_alert"
         const val CHANNEL_ALERT_ISLAND = "moyun_alert_island"
+        const val CHANNEL_LIVE_UPDATE = "moyun_live_update"
 
         lateinit var instance: MoyunApp
             private set

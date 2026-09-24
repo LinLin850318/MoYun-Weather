@@ -42,14 +42,18 @@ class FeaturesFragment : Fragment() {
         val p = ThemeController.current()
         val prefs = MoyunApp.prefs
 
-        content.addView(UiKit.tv("天气功能", 22f, p.textColor, bold = true))
+        // 图3样式：大号黑色粗体标题 + 灰色副标题
+        content.addView(UiKit.tv("天气功能", 24f, 0xFF1A1A1A.toInt(), bold = true).apply {
+            setPadding(0, 0, 0, UiKit.dp(4f))
+        })
         content.addView(UiKit.tv(
             "选择需要获取与展示的数据模块，关闭后将不再请求对应接口",
-            12f, p.subTextColor).apply {
-            setPadding(0, UiKit.dp(4f), 0, UiKit.dp(12f))
+            13f, 0xFF8E8E93.toInt()).apply {
+            setPadding(0, 0, 0, UiKit.dp(16f))
         })
 
-        val card = UiKit.card(p)
+        // 图3样式：白色圆角卡片 + 大号蓝色椭圆开关
+        val card = UiKit.cardWhite()
         val defs = listOf(
             Triple("feat_realtime", "实况天气", "当前温度、体感、风向风力、湿度、气压等"),
             Triple("feat_hourly", "24 小时预报", "逐小时温度与降水概率"),
@@ -85,50 +89,58 @@ class FeaturesFragment : Fragment() {
                     ViewModelProvider(requireActivity())[WeatherViewModel::class.java].refresh()
                 }
             })
-            if (idx != defs.lastIndex) card.addView(UiKit.divider(p))
+            if (idx != defs.lastIndex) card.addView(UiKit.dividerLight())
         }
         content.addView(card)
 
         // ---- 城市与地图 ----
-        content.addView(UiKit.sectionTitle("城市与地图", p))
-        val mapCard = UiKit.card(p)
-        mapCard.addView(UiKit.actionRow(p, "多城市管理", "搜索添加城市、切换当前城市") {
+        content.addView(UiKit.tv("城市与地图", 18f, 0xFF1A1A1A.toInt(), bold = true).apply {
+            setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
+        })
+        val mapCard = UiKit.cardWhite()
+        mapCard.addView(UiKit.actionRowLight("多城市管理", "搜索添加城市、切换当前城市") {
             startActivity(Intent(requireContext(), CityManageActivity::class.java))
         })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "双城天气对比", "并排对比两座城市的实况与空气质量") {
+        mapCard.addView(UiKit.dividerLight())
+        mapCard.addView(UiKit.actionRowLight("双城天气对比", "并排对比两座城市的实况与空气质量") {
             startActivity(Intent(requireContext(), CompareActivity::class.java))
         })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "全球雷达降水图", "RainViewer 雷达回波动画 + 临近预报（免 Key）") {
+        mapCard.addView(UiKit.dividerLight())
+        mapCard.addView(UiKit.actionRowLight("全球雷达降水图", "RainViewer 雷达回波动画 + 临近预报（免 Key）") {
             startActivity(Intent(requireContext(), RadarMapActivity::class.java))
         })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "台风路径图", "中央气象台官方：实测路径 + BABJ 预报（免 Key）") {
+        mapCard.addView(UiKit.dividerLight())
+        mapCard.addView(UiKit.actionRowLight("台风路径图", "中央气象台官方：实测路径 + BABJ 预报（免 Key）") {
             startActivity(Intent(requireContext(), TyphoonActivity::class.java))
         })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "中央气象台资讯", "NMC 官网：天气公报/灾害预警/降水气温预报/山洪地质灾害/森林火险等18栏目") {
+        mapCard.addView(UiKit.dividerLight())
+        mapCard.addView(UiKit.actionRowLight("气象灾害风险预警", "地质灾害/渍涝/中小河流洪水/山洪灾害（原生集成）") {
+            startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.disaster.DisasterAlertActivity::class.java))
+        })
+        mapCard.addView(UiKit.dividerLight())
+        mapCard.addView(UiKit.actionRowLight("中央气象台资讯", "NMC 官网：天气公报/灾害预警/降水气温预报等18栏目") {
             startActivity(Intent(requireContext(), NmcActivity::class.java))
         })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "地图图源管理", "切换底图/雷达/卫星，填写 OWM/Tomorrow/Xweather Key") {
+        mapCard.addView(UiKit.dividerLight())
+        mapCard.addView(UiKit.actionRowLight("地图图源管理", "切换底图/雷达/卫星，填写 OWM/Tomorrow/Xweather Key") {
             MapSourceDialog.show(requireContext())
         })
         content.addView(mapCard)
 
         // ---- AI 与工具 ----
-        content.addView(UiKit.sectionTitle("AI 与工具", p))
-        val aiCard = UiKit.card(p)
-        aiCard.addView(UiKit.actionRow(p, "本地 AI 助手", "魔搭轻量模型，ONNX Runtime 设备端推理，离线可用、不上传数据") {
+        content.addView(UiKit.tv("AI 与工具", 18f, 0xFF1A1A1A.toInt(), bold = true).apply {
+            setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
+        })
+        val aiCard = UiKit.cardWhite()
+        aiCard.addView(UiKit.actionRowLight("本地 AI 助手", "魔搭轻量模型，ONNX Runtime 设备端推理，离线可用、不上传数据") {
             startActivity(android.content.Intent(requireContext(), com.moyun.weather.dlam.ui.ai.AiChatActivity::class.java))
         })
         content.addView(aiCard)
 
         content.addView(UiKit.tv(
             "提示：各服务商支持的数据范围不同，不支持的模块会自动隐藏。",
-            12f, p.subTextColor, gravity = Gravity.CENTER).apply {
-            setPadding(0, UiKit.dp(6f), 0, 0)
+            12f, 0xFF8E8E93.toInt(), gravity = Gravity.CENTER).apply {
+            setPadding(0, UiKit.dp(8f), 0, 0)
         })
     }
 }
