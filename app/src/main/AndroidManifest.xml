@@ -140,6 +140,48 @@
                 android:resource="@xml/compare_widget_info" />
         </receiver>
 
+        <!-- 实时天气系列小组件 -->
+        <receiver android:name=".ui.widget.RealtimeTinyWidget" android:exported="false" android:label="实时天气·胶囊">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_realtime_tiny_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.RealtimeSmallWidget" android:exported="false" android:label="实时天气·小">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_realtime_small_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.RealtimeMediumWidget" android:exported="false" android:label="实时天气·中">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_realtime_medium_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.RealtimeLargeWidget" android:exported="false" android:label="实时天气·大">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_realtime_large_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.DailyWidget" android:exported="false" android:label="多日天气">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_daily_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.SunriseMediumWidget" android:exported="false" android:label="日出日落·中">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sunrise_medium_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.SunriseSmallWidget" android:exported="false" android:label="日出日落·小">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sunrise_small_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.UvWidget" android:exported="false" android:label="紫外线">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_uv_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.AlertWidget" android:exported="false" android:label="实时气象预警">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_alert_info" />
+        </receiver>
+        <receiver android:name=".ui.widget.TyphoonWidget" android:exported="false" android:label="实时台风路径">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_typhoon_info" />
+        </receiver>
+
         <activity
             android:name=".ui.ai.AiChatActivity"
             android:exported="false"

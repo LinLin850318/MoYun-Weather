@@ -157,6 +157,13 @@ class AboutFragment : Fragment() {
             // recreate 后所有页面整体放大；不再在已销毁视图上 post build（避免闪退）
             activity?.recreate()
         })
+        persCard.addView(UiKit.divider(p))
+        persCard.addView(UiKit.actionRow(p, "随天气动态背景",
+            if (prefs.dynamicBg) "已开启（默认）" else "已关闭（主题背景）") {
+            AppLogger.logUserAction("关于页", "切换动态背景")
+            prefs.dynamicBg = !prefs.dynamicBg
+            (activity as? MainActivity)?.refreshWeather()
+        })
         content.addView(persCard)
 
         // ---- 数据与服务 ----

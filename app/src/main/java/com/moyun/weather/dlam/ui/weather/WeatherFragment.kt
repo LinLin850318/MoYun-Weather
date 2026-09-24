@@ -37,7 +37,7 @@ class WeatherFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_weather, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        view.background = ThemeController.background(ThemeController.current())
+        applyBackground(view, null)
         content = view.findViewById(R.id.content)
         val refresh =
             view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
@@ -96,6 +96,8 @@ class WeatherFragment : Fragment() {
 
     private fun render(data: WeatherData) {
         val p = ThemeController.current()
+        // 应用随天气动态背景
+        view?.let { applyBackground(it, data.now?.text) }
         // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
         val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f
 
@@ -355,8 +357,50 @@ class WeatherFragment : Fragment() {
             val d0 = data.daily.firstOrNull()
             prefs.widgetRange = if (d0 != null) "${d0.tempMin}° ~ ${d0.tempMax}°" else ""
             prefs.widgetAqi = data.air?.aqi?.toString().orEmpty()
+            prefs.widgetAqiCategory = data.air?.category.orEmpty()
+            // 逐小时：time,temp,text 用 | 分隔
+            prefs.widgetHourly = data.hourly.take(6).joinToString("|") { h ->
+                "${h.time},${h.temp},${h.text}"
+            }
+            // 多日：date,week,dayText,min~max 用 | 分隔
+            prefs.widgetDaily = data.daily.take(5).joinToString("|") { d ->
+                "${d.date},${d.week},${d.dayText},${d.tempMin}°/${d.tempMax}°"
+            }
+            prefs.widgetSunrise = data.astronomy?.sunrise.orEmpty()
+            prefs.widgetSunset = data.astronomy?.sunset.orEmpty()
+            val uv = n?.uvIndex ?: d0?.uvIndex
+            prefs.widgetUv = uv?.let { Math.round(it).toString() }.orEmpty()
+            prefs.widgetUvLevel = when {
+                (uv ?: 0.0) >= 11 -> "极强"
+                (uv ?: 0.0) >= 8 -> "很强"
+                (uv ?: 0.0) >= 6 -> "强"
+                (uv ?: 0.0) >= 3 -> "中等"
+                else -> "很弱"
+            }
+            // 预警
+            val alert = data.alerts?.firstOrNull()
+            if (alert != null) {
+                prefs.widgetAlertTitle = alert.title
+                prefs.widgetAlertContent = alert.content
+                prefs.widgetAlertLevel = alert.level
+                prefs.widgetAlertTime = alert.time
+                prefs.widgetAlertRegion = data.city
+            } else {
+                prefs.widgetAlertTitle = ""
+            }
+            // 刷新全部小组件
             com.moyun.weather.dlam.ui.widget.WeatherWidget.refreshAll(requireContext())
             com.moyun.weather.dlam.ui.widget.CompareWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.RealtimeTinyWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.RealtimeSmallWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.RealtimeMediumWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.RealtimeLargeWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.DailyWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.SunriseMediumWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.SunriseSmallWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.UvWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.AlertWidget.refreshAll(requireContext())
+            com.moyun.weather.dlam.ui.widget.TyphoonWidget.refreshAll(requireContext())
         }
     }
 
@@ -372,5 +416,31 @@ class WeatherFragment : Fragment() {
             setPadding(0, UiKit.dp(3f), 0, 0)
         })
         return box
+    }
+
+    /**
+     * 应用首页背景：动态天气背景（默认）或主题背景。
+     * 动态背景根据天气状况显示对应渐变：晴=蓝天、多云=浅蓝、阴=灰蓝、
+     * 雨=深蓝灰、雪=浅蓝白、雾/霾=灰、雷暴=深蓝紫。
+     */
+    private fun applyBackground(view: View, weatherText: String?) {
+        if (!MoyunApp.prefs.dynamicBg) {
+            view.background = ThemeController.background(ThemeController.current())
+            return
+        }
+        val (top, bottom) = when {
+            weatherText == null -> 0xFF1E88E5.toInt() to 0xFF42A5F5.toInt()
+            weatherText.contains("雷") -> 0xFF1A237E.toInt() to 0xFF283593.toInt()
+            weatherText.contains("雪") -> 0xFFB3E5FC.toInt() to 0xFF81D4FA.toInt()
+            weatherText.contains("雨") -> 0xFF37474F.toInt() to 0xFF546E7A.toInt()
+            weatherText.contains("雾") || weatherText.contains("霾") -> 0xFF78909C.toInt() to 0xFF90A4AE.toInt()
+            weatherText.contains("阴") -> 0xFF546E7A.toInt() to 0xFF78909C.toInt()
+            weatherText.contains("多云") || weatherText.contains("云") -> 0xFF42A5F5.toInt() to 0xFF64B5F6.toInt()
+            else -> 0xFF2196F3.toInt() to 0xFF42A5F5.toInt() // 晴
+        }
+        view.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(top, bottom)
+        )
     }
 }
