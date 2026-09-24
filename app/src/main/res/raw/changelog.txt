@@ -1,5 +1,46 @@
 # 墨云天气更新日志
 
+## v1.3.6
+
+> 2026-09-24
+
+### 新增
+
+- 全厂商服务卡片组件支持（12个厂商）：
+  - OPPO/ColorOS：appcard服务卡片（已有，增强）
+  - 一加/OxygenOS：基于OPPO appcard框架
+  - 真我 realme UI：基于OPPO appcard框架
+  - vivo/OriginOS：原子组件（com.vivo.atomwidget）
+  - iQOO：基于vivo原子组件框架
+  - 荣耀/MagicOS：服务卡片（com.hihonor.servicewidget）
+  - 小米/澎湃OS：万能小组件（com.miui.widget）
+  - 红米：基于小米万能小组件框架
+  - 联想/ZUI：小组件分类（com.zui.widget）
+  - 华为/EMUI：服务卡片（com.huawei.widget）
+  - 三星/One UI：小组件（com.samsung.widget）
+  - 索尼：标准Android AppWidget
+  - 谷歌/Pixel：标准Android AppWidget + Live Update
+- 每个widget receiver添加8项厂商元数据：
+  - com.oplus.appcard.card_id（OPPO/一加/真我）
+  - com.miui.widget.category（小米/红米）
+  - com.vivo.widget.category + com.vivo.atomwidget.category（vivo/iQOO）
+  - com.hihonor.widget.category（荣耀）
+  - com.huawei.widget.category（华为）
+  - com.samsung.widget.category（三星）
+  - com.zui.widget.category（联想）
+- 全厂商通知权限：添加OPPO/vivo/小米/荣耀/华为/三星/谷歌推送接收权限
+- 安卓Live Update实时通知服务增强：
+  - 添加12个厂商的Live Update通知元数据（extras）
+  - 支持各厂商实时活动/实时通知通道
+  - 通知携带厂商特定type和enable标记
+- WidgetUpdateService增强：
+  - 发送全厂商服务卡片更新广播（6个厂商通道）
+  - 每个厂商独立try-catch，非对应设备自动忽略
+
+### 说明
+
+- versionCode=38，MoYun 证书签名
+
 ## v1.3.5
 
 > 2026-09-24

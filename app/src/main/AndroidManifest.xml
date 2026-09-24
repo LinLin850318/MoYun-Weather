@@ -12,6 +12,18 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- 全厂商通知/服务组件权限 -->
+    <uses-permission android:name="com.coloros.mcs.permission.RECIEVE_MCS_MESSAGE" />
+    <uses-permission android:name="com.heytap.mcs.permission.RECIEVE_MCS_MESSAGE" />
+    <uses-permission android:name="com.vivo.push.permission.RECEIVE" />
+    <uses-permission android:name="com.miui.push.permission.RECEIVE" />
+    <uses-permission android:name="com.hihonor.push.permission.RECEIVE" />
+    <uses-permission android:name="com.huawei.push.permission.RECEIVE" />
+    <uses-permission android:name="com.samsung.android.push.permission.RECEIVE" />
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Android 11+ 包可见性：允许查询 TTS 引擎 -->
     <queries>
@@ -135,132 +147,256 @@
             </intent-filter>
         </receiver>
 
-        <!-- ========== 小组件（服务组件格式） ========== -->
-        <!-- OPPO/ColorOS 服务卡片配置：全部widget支持appcard实时更新 -->
-        <meta-data
-            android:name="android.card.provider.array"
-            android:resource="@array/oppo_card_providers" />
+        <!-- ========== 小组件（全厂商服务组件格式） ========== -->
+        <!-- OPPO/一加/真我/ColorOS 服务卡片配置 -->
+        <meta-data android:name="android.card.provider.array" android:resource="@array/oppo_card_providers" />
+        <!-- vivo/iQOO/OriginOS 原子组件配置 -->
+        <meta-data android:name="com.vivo.atomwidget.provider" android:value="true" />
+        <!-- 荣耀/MagicOS 服务卡片配置 -->
+        <meta-data android:name="com.hihonor.servicewidget.provider" android:value="true" />
+        <!-- 小米/红米/澎湃OS 万能小组件配置 -->
+        <meta-data android:name="com.miui.widget.provider" android:value="true" />
+        <!-- 三星/One UI 小组件配置 -->
+        <meta-data android:name="com.samsung.widget.provider" android:value="true" />
 
         <!-- 经典天气小组件 -->
-        <receiver
-            android:name=".ui.widget.WeatherWidget"
-            android:exported="true"
-            android:label="墨云天气小组件">
+        <receiver android:name=".ui.widget.WeatherWidget" android:exported="true" android:label="墨云天气小组件">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/weather_widget_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_classic" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
             <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
 
         <!-- 双城天气对比小组件 -->
-        <receiver
-            android:name=".ui.widget.CompareWidget"
-            android:exported="true"
-            android:label="双城天气对比小组件">
+        <receiver android:name=".ui.widget.CompareWidget" android:exported="true" android:label="双城天气对比小组件">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/compare_widget_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_compare" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
             <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
 
-        <!-- 实时天气系列小组件 -->
+        <!-- 实时天气·胶囊 -->
         <receiver android:name=".ui.widget.RealtimeTinyWidget" android:exported="true" android:label="实时天气·胶囊">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_realtime_tiny_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_realtime_tiny" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
+
+        <!-- 实时天气·小 -->
         <receiver android:name=".ui.widget.RealtimeSmallWidget" android:exported="true" android:label="实时天气·小">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_realtime_small_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_realtime_small" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
+
+        <!-- 实时天气·中 -->
         <receiver android:name=".ui.widget.RealtimeMediumWidget" android:exported="true" android:label="实时天气·中">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_realtime_medium_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_realtime_medium" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
+
+        <!-- 实时天气·大 -->
         <receiver android:name=".ui.widget.RealtimeLargeWidget" android:exported="true" android:label="实时天气·大">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_realtime_large_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_realtime_large" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
+
+        <!-- 多日天气 -->
         <receiver android:name=".ui.widget.DailyWidget" android:exported="true" android:label="多日天气">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_daily_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_daily" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
+
+        <!-- 日出日落·中 -->
         <receiver android:name=".ui.widget.SunriseMediumWidget" android:exported="true" android:label="日出日落·中">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sunrise_medium_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_sunrise_medium" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
+
+        <!-- 日出日落·小 -->
         <receiver android:name=".ui.widget.SunriseSmallWidget" android:exported="true" android:label="日出日落·小">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sunrise_small_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_sunrise_small" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
+
+        <!-- 紫外线 -->
         <receiver android:name=".ui.widget.UvWidget" android:exported="true" android:label="紫外线">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_uv_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_uv" />
             <meta-data android:name="com.miui.widget.category" android:value="health" />
+            <meta-data android:name="com.vivo.widget.category" android:value="health" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="health" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="health" />
+            <meta-data android:name="com.huawei.widget.category" android:value="health" />
+            <meta-data android:name="com.samsung.widget.category" android:value="health" />
+            <meta-data android:name="com.zui.widget.category" android:value="health" />
         </receiver>
+
+        <!-- 实时气象预警 -->
         <receiver android:name=".ui.widget.AlertWidget" android:exported="true" android:label="实时气象预警">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_alert_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_alert" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
+
+        <!-- 实时台风路径 -->
         <receiver android:name=".ui.widget.TyphoonWidget" android:exported="true" android:label="实时台风路径">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
+                <action android:name="com.vivo.atomwidget.action.UPDATE" />
+                <action android:name="com.hihonor.servicewidget.action.UPDATE" />
+                <action android:name="com.miui.widget.action.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_typhoon_info" />
             <meta-data android:name="com.oplus.appcard.card_id" android:value="weather_typhoon" />
             <meta-data android:name="com.miui.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.widget.category" android:value="weather" />
+            <meta-data android:name="com.vivo.atomwidget.category" android:value="weather" />
+            <meta-data android:name="com.hihonor.widget.category" android:value="weather" />
+            <meta-data android:name="com.huawei.widget.category" android:value="weather" />
+            <meta-data android:name="com.samsung.widget.category" android:value="weather" />
+            <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
 
         <!-- 小组件后台更新服务（服务组件实时更新） -->
