@@ -58,6 +58,20 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private val stars = mutableListOf<Star>()
     private val clouds = mutableListOf<Cloud>()
 
+    // 增强特效粒子
+    private data class RainSplash(var x: Float, var y: Float, var life: Float, var maxLife: Float)
+    private val rainSplashes = mutableListOf<RainSplash>()
+    private data class SunRay(var angle: Float, var length: Float, var alpha: Float)
+    private val sunRays = mutableListOf<SunRay>()
+    private data class LightningBolt(var points: List<Pair<Float, Float>>, var life: Float, var maxLife: Float)
+    private var lightningBolt: LightningBolt? = null
+    private data class FogLayer(var y: Float, var speed: Float, var alpha: Int, var scale: Float)
+    private val fogLayers = mutableListOf<FogLayer>()
+    private data class DustParticle(var x: Float, var y: Float, var speed: Float, var size: Float, var alpha: Int)
+    private val dustParticles = mutableListOf<DustParticle>()
+    private data class Bird(var x: Float, var y: Float, var speed: Float, var wingPhase: Float)
+    private val birds = mutableListOf<Bird>()
+
     private data class Star(var x: Float, var y: Float, var size: Float, var phase: Float, var speed: Float)
     private data class Cloud(var x: Float, var y: Float, var scale: Float, var speed: Float, var alpha: Int, var type: Int)
 
@@ -70,6 +84,11 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val flashPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rayPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val splashPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val dustPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val birdPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var lightningAlpha = 0f
     private var nextLightning = 3f + Random.nextFloat() * 5f
@@ -197,6 +216,12 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         snowFlakes.clear()
         stars.clear()
         clouds.clear()
+        rainSplashes.clear()
+        sunRays.clear()
+        fogLayers.clear()
+        dustParticles.clear()
+        birds.clear()
+        lightningBolt = null
 
         // 星星（夜间）— OPPO风格：密集明亮的小星星
         if (isNight && weatherType != WeatherType.FOG && weatherType != WeatherType.HAZE) {
@@ -207,6 +232,25 @@ class DynamicWeatherBackground @JvmOverloads constructor(
                     size = 0.8f + Random.nextFloat() * 2f,
                     phase = Random.nextFloat() * Math.PI.toFloat() * 2,
                     speed = 0.3f + Random.nextFloat() * 1.5f
+                ))
+            }
+        }
+
+        // 晴天：太阳光芒 + 飞鸟
+        if (weatherType == WeatherType.SUNNY && !isNight) {
+            repeat(12) {
+                sunRays.add(SunRay(
+                    angle = it * 30f + Random.nextFloat() * 10f,
+                    length = w * 0.3f + Random.nextFloat() * w * 0.2f,
+                    alpha = (15 + Random.nextInt(20)).toFloat()
+                ))
+            }
+            repeat(3) {
+                birds.add(Bird(
+                    x = Random.nextFloat() * w,
+                    y = h * (0.15f + Random.nextFloat() * 0.2f),
+                    speed = 30f + Random.nextFloat() * 20f,
+                    wingPhase = Random.nextFloat() * Math.PI.toFloat() * 2
                 ))
             }
         }
@@ -264,6 +308,31 @@ class DynamicWeatherBackground @JvmOverloads constructor(
                 ))
             }
         }
+
+        // 雾层（雾天）：多层流动雾
+        if (weatherType == WeatherType.FOG) {
+            repeat(5) { i ->
+                fogLayers.add(FogLayer(
+                    y = h * (0.2f + i * 0.15f),
+                    speed = 8f + Random.nextFloat() * 12f,
+                    alpha = 40 + Random.nextInt(40),
+                    scale = 1.5f + Random.nextFloat() * 1.5f
+                ))
+            }
+        }
+
+        // 尘埃粒子（霾天）
+        if (weatherType == WeatherType.HAZE) {
+            repeat(60) {
+                dustParticles.add(DustParticle(
+                    x = Random.nextFloat() * w,
+                    y = Random.nextFloat() * h,
+                    speed = 10f + Random.nextFloat() * 20f,
+                    size = 1f + Random.nextFloat() * 3f,
+                    alpha = 30 + Random.nextInt(50)
+                ))
+            }
+        }
     }
 
     private fun updateParticles() {
@@ -277,17 +346,28 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             if (c.x > w + 200 * c.scale) c.x = -300 * c.scale
         }
 
-        // 雨滴
+        // 雨滴 + 落地飞溅
         rainDrops.forEach { r ->
             r.y += r.speed * dt
             r.x += r.drift * dt
             if (r.y > h) {
                 r.y = -20f
                 r.x = Random.nextFloat() * w
+                // 生成雨滴飞溅
+                if (Random.nextFloat() < 0.3f) {
+                    rainSplashes.add(RainSplash(
+                        x = r.x, y = h - 5f,
+                        life = 0f, maxLife = 0.3f + Random.nextFloat() * 0.2f
+                    ))
+                }
             }
             if (r.x < -20) r.x = w + 20
             if (r.x > w + 20) r.x = -20f
         }
+
+        // 雨滴飞溅更新
+        rainSplashes.removeAll { it.life >= it.maxLife }
+        rainSplashes.forEach { it.life += dt }
 
         // 雪花
         snowFlakes.forEach { s ->
@@ -305,8 +385,48 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             if (nextLightning <= 0) {
                 lightningAlpha = 0.8f + Random.nextFloat() * 0.2f
                 nextLightning = 2f + Random.nextFloat() * 6f
+                // 生成锯齿闪电
+                val startX = w * (0.2f + Random.nextFloat() * 0.6f)
+                val points = mutableListOf(startX to 0f)
+                var cx = startX
+                var cy = 0f
+                while (cy < h * 0.6f) {
+                    cx += -30f + Random.nextFloat() * 60f
+                    cy += 30f + Random.nextFloat() * 50f
+                    points.add(cx to cy)
+                }
+                lightningBolt = LightningBolt(points, 0f, 0.25f)
             }
             lightningAlpha = (lightningAlpha - dt * 3f).coerceAtLeast(0f)
+            lightningBolt?.let { bolt ->
+                bolt.life += dt
+                if (bolt.life >= bolt.maxLife) lightningBolt = null
+            }
+        }
+
+        // 太阳光芒缓慢旋转
+        sunRays.forEach { it.angle += dt * 3f }
+
+        // 飞鸟
+        birds.forEach { b ->
+            b.x += b.speed * dt
+            b.wingPhase += dt * 8f
+            if (b.x > w + 50) {
+                b.x = -50f
+                b.y = h * (0.15f + Random.nextFloat() * 0.2f)
+            }
+        }
+
+        // 雾层流动
+        fogLayers.forEach { f ->
+            f.y += sin(animTime + f.y * 0.01f) * f.speed * dt * 0.3f
+        }
+
+        // 尘埃粒子飘动
+        dustParticles.forEach { d ->
+            d.x += d.speed * dt
+            d.y += sin(animTime * 1.5f + d.x * 0.01f) * 5f * dt
+            if (d.x > w + 10) d.x = -10f
         }
     }
 
@@ -322,33 +442,162 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         // 2. 星星（夜间）
         if (isNight) drawStars(canvas)
 
-        // 3. 太阳/月亮
+        // 3. 太阳光芒（晴天白天）
+        if (weatherType == WeatherType.SUNNY && !isNight) drawSunRays(canvas, w, h)
+
+        // 4. 太阳/月亮
         if (weatherType == WeatherType.SUNNY || weatherType == WeatherType.CLOUDY) {
             if (isNight) drawMoon(canvas, w, h) else drawSun(canvas, w, h)
         }
 
-        // 4. 云朵
+        // 5. 飞鸟（晴天白天）
+        if (weatherType == WeatherType.SUNNY && !isNight) drawBirds(canvas)
+
+        // 6. 云朵
         drawClouds(canvas, w, h)
 
-        // 5. 雨
+        // 7. 雨 + 雨滴飞溅
         if (weatherType == WeatherType.RAIN || weatherType == WeatherType.THUNDER) {
             drawRain(canvas)
+            drawRainSplashes(canvas, w, h)
         }
 
-        // 6. 雪
+        // 8. 雪 + 底部积雪
         if (weatherType == WeatherType.SNOW) {
             drawSnow(canvas)
+            drawSnowAccumulation(canvas, w, h)
         }
 
-        // 7. 闪电
-        if (weatherType == WeatherType.THUNDER && lightningAlpha > 0) {
-            flashPaint.color = Color.argb((lightningAlpha * 255).toInt(), 200, 220, 255)
-            canvas.drawRect(0f, 0f, w, h, flashPaint)
+        // 9. 闪电（锯齿 + 全屏闪光）
+        if (weatherType == WeatherType.THUNDER) {
+            lightningBolt?.let { drawLightningBolt(canvas, it) }
+            if (lightningAlpha > 0) {
+                flashPaint.color = Color.argb((lightningAlpha * 255).toInt(), 200, 220, 255)
+                canvas.drawRect(0f, 0f, w, h, flashPaint)
+            }
         }
 
-        // 8. 雾霾层
+        // 10. 雾层（雾天）
+        if (weatherType == WeatherType.FOG) drawFogLayers(canvas, w, h)
+
+        // 11. 尘埃粒子（霾天）
+        if (weatherType == WeatherType.HAZE) drawDustParticles(canvas)
+
+        // 12. 雾霾覆盖层
         if (weatherType == WeatherType.FOG || weatherType == WeatherType.HAZE) {
             drawFog(canvas, w, h)
+        }
+    }
+
+    // ---- 晴天特效：太阳光芒 ----
+    private fun drawSunRays(canvas: Canvas, w: Float, h: Float) {
+        val (cx, cy) = when (timeOfDay) {
+            TimeOfDay.DAWN -> w * 0.15f to h * 0.55f
+            TimeOfDay.MORNING -> w * 0.35f to h * 0.28f
+            TimeOfDay.NOON -> w * 0.5f to h * 0.12f
+            TimeOfDay.AFTERNOON -> w * 0.65f to h * 0.25f
+            TimeOfDay.DUSK -> w * 0.85f to h * 0.55f
+            TimeOfDay.NIGHT -> w * 0.75f to h * 0.18f
+        }
+        sunRays.forEach { ray ->
+            val rad = Math.toRadians(ray.angle.toDouble()).toFloat()
+            val endX = cx + cos(rad) * ray.length
+            val endY = cy + sin(rad) * ray.length
+            rayPaint.shader = LinearGradient(cx, cy, endX, endY,
+                intArrayOf(Color.argb(ray.alpha.toInt(), 255, 230, 150), Color.argb(0, 255, 230, 150)),
+                null, Shader.TileMode.CLAMP)
+            rayPaint.strokeWidth = 40f
+            rayPaint.style = Paint.Style.STROKE
+            rayPaint.strokeCap = Paint.Cap.ROUND
+            canvas.drawLine(cx, cy, endX, endY, rayPaint)
+        }
+        rayPaint.shader = null
+    }
+
+    // ---- 晴天特效：飞鸟 ----
+    private fun drawBirds(canvas: Canvas) {
+        birdPaint.color = Color.argb(180, 40, 40, 50)
+        birdPaint.style = Paint.Style.STROKE
+        birdPaint.strokeWidth = 2.5f
+        birdPaint.strokeCap = Paint.Cap.ROUND
+        birds.forEach { b ->
+            val wing = sin(b.wingPhase) * 6f
+            // 左翅膀
+            canvas.drawLine(b.x, b.y, b.x - 10f, b.y - wing, birdPaint)
+            // 右翅膀
+            canvas.drawLine(b.x, b.y, b.x + 10f, b.y - wing, birdPaint)
+        }
+    }
+
+    // ---- 雨天特效：雨滴飞溅 ----
+    private fun drawRainSplashes(canvas: Canvas, w: Float, h: Float) {
+        splashPaint.style = Paint.Style.STROKE
+        splashPaint.strokeWidth = 1.5f
+        rainSplashes.forEach { s ->
+            val progress = s.life / s.maxLife
+            val radius = 2f + progress * 12f
+            val alpha = ((1 - progress) * 120).toInt()
+            splashPaint.color = Color.argb(alpha, 180, 210, 240)
+            canvas.drawCircle(s.x, h - 3f, radius, splashPaint)
+        }
+    }
+
+    // ---- 雪天特效：底部积雪 ----
+    private fun drawSnowAccumulation(canvas: Canvas, w: Float, h: Float) {
+        snowPaint.style = Paint.Style.FILL
+        // 底部积雪渐变
+        snowPaint.shader = LinearGradient(0f, h * 0.88f, 0f, h,
+            intArrayOf(0x00FFFFFF.toInt(), 0x44FFFFFF.toInt(), 0x88FFFFFF.toInt()),
+            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        // 波浪形积雪边缘
+        val path = Path()
+        path.moveTo(0f, h)
+        path.lineTo(0f, h * 0.92f)
+        for (x in 0..w.toInt() step 20) {
+            val y = h * 0.92f + sin(x * 0.02f + animTime) * 4f
+            path.lineTo(x.toFloat(), y)
+        }
+        path.lineTo(w, h)
+        path.close()
+        canvas.drawPath(path, snowPaint)
+        snowPaint.shader = null
+    }
+
+    // ---- 雷暴特效：锯齿闪电 ----
+    private fun drawLightningBolt(canvas: Canvas, bolt: LightningBolt) {
+        val progress = bolt.life / bolt.maxLife
+        val alpha = ((1 - progress) * 255).toInt()
+        boltPaint.style = Paint.Style.STROKE
+        boltPaint.strokeWidth = 4f
+        boltPaint.strokeCap = Paint.Cap.ROUND
+        boltPaint.color = Color.argb(alpha, 220, 235, 255)
+        boltPaint.setShadowLayer(15f, 0f, 0f, Color.argb(alpha, 150, 180, 255))
+        val path = Path()
+        bolt.points.forEachIndexed { i, (x, y) ->
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        canvas.drawPath(path, boltPaint)
+        boltPaint.setShadowLayer(0f, 0f, 0f, 0)
+    }
+
+    // ---- 雾天特效：多层流动雾 ----
+    private fun drawFogLayers(canvas: Canvas, w: Float, h: Float) {
+        fogLayers.forEach { f ->
+            fogPaint.style = Paint.Style.FILL
+            fogPaint.shader = LinearGradient(0f, f.y - 60 * f.scale, 0f, f.y + 60 * f.scale,
+                intArrayOf(0x00FFFFFF.toInt(), Color.argb(f.alpha, 220, 225, 230), 0x00FFFFFF.toInt()),
+                null, Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, f.y - 60 * f.scale, w, f.y + 60 * f.scale, fogPaint)
+        }
+        fogPaint.shader = null
+    }
+
+    // ---- 霾天特效：尘埃粒子 ----
+    private fun drawDustParticles(canvas: Canvas) {
+        dustPaint.style = Paint.Style.FILL
+        dustParticles.forEach { d ->
+            dustPaint.color = Color.argb(d.alpha, 180, 150, 100)
+            canvas.drawCircle(d.x, d.y, d.size, dustPaint)
         }
     }
 
