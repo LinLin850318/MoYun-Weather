@@ -8,7 +8,13 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.AttributeSet
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import java.util.Calendar
@@ -66,10 +72,35 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private var lightningAlpha = 0f
     private var nextLightning = 3f + Random.nextFloat() * 5f
 
+    // 长按加速：OPPO天气风格，长按背景加速云/雨/雪移动并振动
+    private var speedMultiplier = 1f
+    private var isLongPressing = false
+    private val vibrator: Vibrator by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+    }
+    private val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onLongPress(e: MotionEvent) {
+            isLongPressing = true
+            speedMultiplier = 6f
+            // 振动反馈：短震
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(30)
+            }
+        }
+    })
+
     private val frameRunnable = object : Runnable {
         override fun run() {
             if (isRunning) {
-                animTime += 0.016f
+                animTime += 0.016f * speedMultiplier
                 updateParticles()
                 invalidate()
                 postDelayed(this, 16)
@@ -86,6 +117,24 @@ class DynamicWeatherBackground @JvmOverloads constructor(
                 return true
             }
         })
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        gestureDetector.onTouchEvent(event)
+        if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
+            if (isLongPressing) {
+                isLongPressing = false
+                speedMultiplier = 1f
+                // 释放时轻振动反馈
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(15, VibrationEffect.DEFAULT_AMPLITUDE))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(15)
+                }
+            }
+        }
+        return true
     }
 
     fun setWeather(weatherText: String?) {
@@ -210,7 +259,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private fun updateParticles() {
         val w = width.toFloat()
         val h = height.toFloat()
-        val dt = 0.016f
+        val dt = 0.016f * speedMultiplier
 
         // 云朵移动
         clouds.forEach { c ->
