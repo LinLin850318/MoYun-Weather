@@ -33,8 +33,17 @@ class WeatherFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        // 动态背景开关切换后返回页面时即时生效，无需重启应用
-        view?.let { applyBackground(it, lastWeatherText) }
+        // 动态背景开关切换后返回页面时即时生效
+        val dynamicBg = view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)
+        val refresh = view?.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
+        if (MoyunApp.prefs.dynamicBg) {
+            dynamicBg?.visibility = android.view.View.VISIBLE
+            dynamicBg?.setWeather(lastWeatherText)
+            refresh?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        } else {
+            dynamicBg?.visibility = android.view.View.GONE
+            refresh?.background = ThemeController.background(ThemeController.current())
+        }
     }
 
     override fun onPause() {
@@ -49,10 +58,18 @@ class WeatherFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_weather, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        applyBackground(view, null)
+        // 动态天气背景（底层View，参考OPPO天气全息渲染）
+        val dynamicBg = view.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)
+        val refresh = view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
+        if (MoyunApp.prefs.dynamicBg) {
+            dynamicBg.visibility = android.view.View.VISIBLE
+            dynamicBg.setWeather(null)
+            refresh.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        } else {
+            dynamicBg.visibility = android.view.View.GONE
+            refresh.background = ThemeController.background(ThemeController.current())
+        }
         content = view.findViewById(R.id.content)
-        val refresh =
-            view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
         refresh.setColorSchemeColors(0xFFFFFFFF.toInt(), 0xFFFFD400.toInt())
         refresh.setOnRefreshListener {
             viewModel().refresh()
@@ -108,9 +125,9 @@ class WeatherFragment : Fragment() {
 
     private fun render(data: WeatherData) {
         val p = ThemeController.current()
-        // 应用随天气动态背景
+        // 应用随天气动态背景（底层DynamicWeatherBackground）
         lastWeatherText = data.now?.text
-        view?.let { applyBackground(it, lastWeatherText) }
+        view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.setWeather(lastWeatherText)
         // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
         val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f
 
