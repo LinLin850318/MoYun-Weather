@@ -37,6 +37,11 @@ class WeatherFragment : Fragment() {
         view?.let { applyBackground(it, lastWeatherText) }
     }
 
+    override fun onPause() {
+        super.onPause()
+        bgAnimator?.cancel()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -236,6 +241,27 @@ class WeatherFragment : Fragment() {
             }
         }
 
+        // ---- AI 天气助手（内置服务，墨迹天气风格）----
+        val insight = com.moyun.weather.dlam.data.ai.AiInsightService.generate(data, data.city)
+        content.addView(UiKit.sectionTitle("AI 天气助手", p))
+        val aiCard = UiKit.card(p)
+        // 今日概述
+        aiCard.addView(UiKit.tv(insight.summary, 14f, p.textColor).apply {
+            setPadding(0, 0, 0, UiKit.dp(10f))
+        })
+        aiCard.addView(UiKit.divider(p))
+        // 各项建议
+        aiCard.addView(insightRow("👕 穿衣", insight.clothing, p))
+        aiCard.addView(insightRow("🚗 出行", insight.travel, p))
+        aiCard.addView(insightRow("🏃 运动", insight.exercise, p))
+        aiCard.addView(insightRow("☂️ 雨伞", insight.umbrella, p))
+        aiCard.addView(insightRow("🌬️ 空气", insight.airQuality, p))
+        aiCard.addView(UiKit.divider(p))
+        aiCard.addView(UiKit.tv("💡 ${insight.tip}", 12f, p.subTextColor).apply {
+            setPadding(0, UiKit.dp(6f), 0, 0)
+        })
+        content.addView(aiCard)
+
         // ---- 24 小时 ----
         if (data.hourly.isNotEmpty()) {
             content.addView(UiKit.sectionTitle("24 小时预报", p))
@@ -339,6 +365,37 @@ class WeatherFragment : Fragment() {
             content.addView(c)
         }
 
+        // ---- 补充生活服务（限行/钓鱼/过敏/晾晒/潮汐）----
+        val extraIndices = com.moyun.weather.dlam.data.life.LifeIndexService.supplementaryIndices(data, data.city)
+        if (extraIndices.isNotEmpty()) {
+            content.addView(UiKit.sectionTitle("生活服务", p))
+            val ec = UiKit.card(p)
+            extraIndices.chunked(2).forEach { chunk ->
+                val r = LinearLayout(requireContext()).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    weightSum = 2f
+                }
+                chunk.forEach { idx ->
+                    val cell = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0,
+                            ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        setPadding(UiKit.dp(8f), UiKit.dp(8f), UiKit.dp(8f), UiKit.dp(8f))
+                    }
+                    cell.addView(UiKit.tv(idx.name, 12f, p.subTextColor))
+                    cell.addView(UiKit.tv(idx.category, 15f, p.textColor, bold = true).apply {
+                        setPadding(0, UiKit.dp(3f), 0, 0)
+                    })
+                    cell.addView(UiKit.tv(idx.text, 10f, p.subTextColor).apply {
+                        setPadding(0, UiKit.dp(2f), 0, 0)
+                    })
+                    r.addView(cell)
+                }
+                ec.addView(r)
+            }
+            content.addView(ec)
+        }
+
         // ---- 日出日落 ----
         data.astronomy?.let { ast ->
             if (ast.sunrise != null || ast.sunset != null) {
@@ -434,21 +491,84 @@ class WeatherFragment : Fragment() {
     private fun applyBackground(view: View, weatherText: String?) {
         if (!MoyunApp.prefs.dynamicBg) {
             view.background = ThemeController.background(ThemeController.current())
+            view.tag = null
             return
         }
+        // 鲜明的天气配色：每种天气有独特的渐变色调，避免与主题背景雷同
         val (top, bottom) = when {
-            weatherText == null -> 0xFF1E88E5.toInt() to 0xFF42A5F5.toInt()
-            weatherText.contains("雷") -> 0xFF1A237E.toInt() to 0xFF283593.toInt()
-            weatherText.contains("雪") -> 0xFFB3E5FC.toInt() to 0xFF81D4FA.toInt()
-            weatherText.contains("雨") -> 0xFF37474F.toInt() to 0xFF546E7A.toInt()
-            weatherText.contains("雾") || weatherText.contains("霾") -> 0xFF78909C.toInt() to 0xFF90A4AE.toInt()
-            weatherText.contains("阴") -> 0xFF546E7A.toInt() to 0xFF78909C.toInt()
-            weatherText.contains("多云") || weatherText.contains("云") -> 0xFF42A5F5.toInt() to 0xFF64B5F6.toInt()
-            else -> 0xFF2196F3.toInt() to 0xFF42A5F5.toInt() // 晴
+            weatherText == null -> 0xFF1565C0.toInt() to 0xFF42A5F5.toInt()
+            weatherText.contains("雷") -> 0xFF1A237E.toInt() to 0xFF3949AB.toInt()
+            weatherText.contains("雪") -> 0xFF81D4FA.toInt() to 0xFFE1F5FE.toInt()
+            weatherText.contains("雨") -> 0xFF263238.toInt() to 0xFF455A64.toInt()
+            weatherText.contains("雾") || weatherText.contains("霾") -> 0xFF546E7A.toInt() to 0xFF78909C.toInt()
+            weatherText.contains("阴") -> 0xFF455A64.toInt() to 0xFF607D8B.toInt()
+            weatherText.contains("多云") || weatherText.contains("云") -> 0xFF1976D2.toInt() to 0xFF64B5F6.toInt()
+            weatherText.contains("晴") -> 0xFF0288D1.toInt() to 0xFF4FC3F7.toInt() // 晴天：明亮天蓝
+            else -> 0xFF1565C0.toInt() to 0xFF42A5F5.toInt()
         }
-        view.background = android.graphics.drawable.GradientDrawable(
+        val gradient = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(top, bottom)
         )
+        view.background = gradient
+        // 启动缓慢的背景色呼吸动画（动态效果）
+        view.tag = top to bottom
+        startBgAnimation(view, top, bottom)
+    }
+
+    private var bgAnimator: android.animation.ValueAnimator? = null
+    private fun startBgAnimation(view: View, top: Int, bottom: Int) {
+        bgAnimator?.cancel()
+        // 计算略亮的中间色用于呼吸效果
+        val lighten = { c: Int ->
+            val r = ((c shr 16) and 0xFF).coerceAtMost(255)
+            val g = ((c shr 8) and 0xFF).coerceAtMost(255)
+            val b = (c and 0xFF).coerceAtMost(255)
+            android.graphics.Color.rgb(
+                (r + 20).coerceAtMost(255),
+                (g + 20).coerceAtMost(255),
+                (b + 20).coerceAtMost(255)
+            )
+        }
+        val top2 = lighten(top)
+        val bottom2 = lighten(bottom)
+        bgAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 4000
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            addUpdateListener { anim ->
+                val f = anim.animatedValue as Float
+                val t = blendColor(top, top2, f)
+                val b = blendColor(bottom, bottom2, f)
+                (view.background as? android.graphics.drawable.GradientDrawable)?.let { gd ->
+                    gd.colors = intArrayOf(t, b)
+                }
+            }
+            start()
+        }
+    }
+
+    private fun blendColor(c1: Int, c2: Int, f: Float): Int {
+        val r = (android.graphics.Color.red(c1) * (1 - f) + android.graphics.Color.red(c2) * f).toInt()
+        val g = (android.graphics.Color.green(c1) * (1 - f) + android.graphics.Color.green(c2) * f).toInt()
+        val b = (android.graphics.Color.blue(c1) * (1 - f) + android.graphics.Color.blue(c2) * f).toInt()
+        return android.graphics.Color.rgb(r, g, b)
+    }
+
+    /** AI 助手卡片中的建议行 */
+    private fun insightRow(label: String, value: String, p: Palette): android.widget.LinearLayout {
+        val row = android.widget.LinearLayout(requireContext()).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            setPadding(0, UiKit.dp(5f), 0, UiKit.dp(5f))
+        }
+        row.addView(UiKit.tv(label, 12f, p.subTextColor, bold = true).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                UiKit.dp(60f), android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
+        })
+        row.addView(UiKit.tv(value, 12f, p.textColor).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(0,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        return row
     }
 }
