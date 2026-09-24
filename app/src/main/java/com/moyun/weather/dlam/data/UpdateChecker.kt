@@ -75,6 +75,10 @@ object UpdateChecker {
 
     val LOCAL_DOWNLOAD_LINKS = listOf(
         DownloadLink(
+            label = "Gitee 直链下载",
+            url = "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v1.3.4/MoYunWeather-v1.3.4-release.apk"
+        ),
+        DownloadLink(
             label = "中国移动云盘",
             url = "https://yun.139.com/shareweb/#/w/i/2xTrGj4xL0Ee1/*k9yB0L7Gy2vT:/"
         ),
