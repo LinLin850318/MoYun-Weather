@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Android Live Update (实时活动/通知提升) 必需权限 -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
@@ -109,6 +110,12 @@
             android:name=".ui.earthquake.EarthquakeDetailActivity"
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
+            android:name=".ui.earthquake.EarthquakeSubscribeActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar"
+            android:configChanges="orientation|screenSize" />
 
         <activity
             android:name=".ui.disaster.DisasterAlertActivity"
