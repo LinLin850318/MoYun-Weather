@@ -1,5 +1,34 @@
 # 墨云天气更新日志
 
+## v1.3.5
+
+> 2026-09-24
+
+### 新增
+
+- 全部12个小组件添加为服务组件格式：
+  - OPPO/ColorOS 服务卡片（AppCard）支持：添加 `android.appcard.action.APPCARD_UPDATE` intent-filter、`com.oplus.appcard.card_id` 元数据、`android.card.provider.array` 配置数组
+  - 小米/澎湃OS 万能小组件支持：添加 `com.miui.widget.category` 分类元数据
+  - vivo/OriginOS 原子组件支持：添加 `com.vivo.widget.category` 分类元数据
+  - 全部widget receiver 改为 `android:exported="true"`，支持系统服务组件框架调用
+  - 每个widget添加 `previewImage` 预览图和 `description` 描述
+  - widgetCategory 扩展为 `home_screen|keyguard|search`，支持更多入口
+- 新增 WidgetUpdateService 后台更新服务：
+  - 统一管理12个小组件的实时数据更新
+  - 支持OPPO服务卡片实时更新广播
+  - 30分钟定时自动刷新
+  - 开机自启动（BootReceiver集成）
+  - 天气数据刷新后自动触发全部widget更新
+
+### 优化
+
+- WeatherFragment 中12个单独的widget刷新调用合并为 WidgetUpdateService.refresh() 统一调用
+
+### 说明
+
+- versionCode=37，MoYun 证书签名
+- 参考文档：OPPO流体云卡片 https://open.oppomobile.com/documentation/page/info?id=12965
+
 ## v1.3.4
 
 > 2026-09-24

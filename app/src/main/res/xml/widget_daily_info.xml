@@ -7,5 +7,7 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_daily"
     android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen|keyguard"
-    />
+    android:widgetCategory="home_screen|keyguard|searchbox"
+    android:previewImage="@drawable/widget_preview_daily"
+    android:description="@string/widget_desc_daily"
+    android:previewLayout="@layout/widget_daily" />

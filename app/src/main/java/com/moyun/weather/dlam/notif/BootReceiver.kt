@@ -11,6 +11,12 @@ import com.moyun.weather.dlam.R
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        // 启动小组件后台更新服务（服务组件格式）
+        try {
+            context.startService(Intent(context, com.moyun.weather.dlam.ui.widget.WidgetUpdateService::class.java))
+        } catch (e: Exception) {
+            // 忽略启动失败
+        }
         val prefs = MoyunApp.prefs
         if (!prefs.featureFlags().notification) return
         val summary = prefs.lastSummary

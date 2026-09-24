@@ -52,4 +52,18 @@
     <string name="api_user_hint">用户 ID / 账号（可选）</string>
     <string name="manual_city_hint">手动城市名称（无定位时）</string>
     <string name="widget_compare_desc">双城天气对比小组件</string>
+
+    <!-- 小组件描述（服务组件格式） -->
+    <string name="widget_desc_weather">经典天气小组件：实时温度、天气状况、城市名</string>
+    <string name="widget_desc_compare">双城天气对比：同时显示两个城市的天气数据</string>
+    <string name="widget_desc_realtime_tiny">实时天气胶囊：极简温度显示</string>
+    <string name="widget_desc_realtime_small">实时天气小：温度+天气图标</string>
+    <string name="widget_desc_realtime_medium">实时天气中：温度+天气+城市</string>
+    <string name="widget_desc_realtime_large">实时天气大：完整实时天气信息</string>
+    <string name="widget_desc_daily">多日天气：未来多天天气预报</string>
+    <string name="widget_desc_sunrise_small">日出日落小：日出日落时间</string>
+    <string name="widget_desc_sunrise_medium">日出日落中：完整日出日落信息</string>
+    <string name="widget_desc_uv">紫外线指数：实时紫外线强度</string>
+    <string name="widget_desc_alert">气象预警：实时气象灾害预警</string>
+    <string name="widget_desc_typhoon">台风路径：实时台风路径追踪</string>
 </resources>
