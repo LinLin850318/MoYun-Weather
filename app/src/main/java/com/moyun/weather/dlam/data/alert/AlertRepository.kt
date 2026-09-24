@@ -136,41 +136,32 @@ object AlertRepository {
         )
     }
 
-    /** 地震速报：CENC 正式目录（wolfx 公开镜像） */
+    /** 地震速报：CENC 正式目录 + USGS 全球数据（增强版，含烈度估算） */
     suspend fun fetchEarthquake(): List<EmergencyAlert> = withContext(Dispatchers.IO) {
         try {
-            val body = Http.get(CENC_URL)
-            val obj = JSONObject(body)
-            val keys = obj.keys().asSequence().filter { it.startsWith("No") }.toList()
-            keys.mapNotNull { k ->
-                val o = obj.optJSONObject(k) ?: return@mapNotNull null
-                val loc = o.optString("location").ifBlank { o.optString("placeName") }
-                val mag = o.optString("magnitude").toDoubleOrNull() ?: return@mapNotNull null
+            val eqs = com.moyun.weather.dlam.data.earthquake.EarthquakeRepository.fetchLatest(20)
+            eqs.map { eq ->
                 EmergencyAlert(
-                    id = "cenc-${o.optString("EventID", k)}",
-                    source = EmergencyAlert.Source.CEA,
-                    title = "%s 发生 M%s 地震".format(loc, o.optString("magnitude")),
-                    level = "M" + o.optString("magnitude"),
+                    id = eq.id,
+                    source = if (eq.source == "USGS") EmergencyAlert.Source.CEA else EmergencyAlert.Source.CEA,
+                    title = eq.title,
+                    level = "M" + eq.magnitude,
                     type = "地震速报",
-                    content = "据中国地震台网正式目录：%s，%s（%.2f, %.2f）发生 %s 级地震，"
-                        .format(o.optString("time"), loc,
-                            o.optString("latitude").toDoubleOrNull() ?: 0.0,
-                            o.optString("longitude").toDoubleOrNull() ?: 0.0,
-                            o.optString("magnitude")) +
-                        "震源深度 %s 千米，最大烈度 %s 度。".format(
-                            o.optString("depth"), o.optString("intensity")),
-                    region = loc,
-                    publishTime = o.optString("time"),
+                    content = "据${eq.source}：${eq.time}，${eq.place}（%.2f, %.2f）发生 M%s 级地震，".format(
+                        eq.latitude, eq.longitude, eq.magnitude) +
+                        "震源深度 ${eq.depthKm} 千米，估算最大烈度 ${eq.intensity}。",
+                    region = eq.place,
+                    publishTime = eq.time,
                     expireTime = "—",
-                    latitude = o.optString("latitude").toDoubleOrNull(),
-                    longitude = o.optString("longitude").toDoubleOrNull(),
-                    magnitude = mag,
-                    depthKm = o.optString("depth").toDoubleOrNull(),
+                    latitude = eq.latitude,
+                    longitude = eq.longitude,
+                    magnitude = eq.magnitude,
+                    depthKm = eq.depthKm,
                     detailUrl = "https://www.ceic.ac.cn/"
                 )
-            }.take(20)
+            }
         } catch (e: Exception) {
-            Log.w(TAG, "CENC 地震目录拉取失败: ${e.message}")
+            Log.w(TAG, "地震目录拉取失败: ${e.message}")
             emptyList()
         }
     }

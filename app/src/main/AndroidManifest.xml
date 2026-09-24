@@ -88,6 +88,11 @@
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
         <activity
+            android:name=".ui.earthquake.EarthquakeDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
             android:name=".ui.disaster.DisasterAlertActivity"
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />
