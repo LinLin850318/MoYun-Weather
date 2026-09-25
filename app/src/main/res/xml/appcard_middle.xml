@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<card-provider xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:cardLoadingIcon="@drawable/oppo_ic_hour_sunny_day"
+    app:groupImage="@drawable/oppo_ic_hour_sunny_day"
+    app:groupTitle="@string/appcard_group_title"
+    app:oplus_card_desc="@string/appcard_desc_middle"
+    app:oplus_card_name="@string/appcard_name_middle"
+    app:oplus_card_settingUrl="com.moyun.weather.dlam.appcard.action.SETTING"
+    app:oplus_card_size="2"
+    app:oplus_card_type="2"
+    app:previewImage="@drawable/widget_preview_realtime_medium" />
