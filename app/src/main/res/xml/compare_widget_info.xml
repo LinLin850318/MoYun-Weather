@@ -9,4 +9,5 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard|searchbox"
     android:description="@string/widget_desc_compare"
+    android:previewImage="@drawable/widget_preview_compare"
     android:previewLayout="@layout/widget_compare_preview" />
