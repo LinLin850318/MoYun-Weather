@@ -42,6 +42,19 @@ object WeatherBackgroundHolder {
         canvasView?.stop()
     }
 
+    /** 按压加速：触摸时6倍速 */
+    fun setPressAccelerate(accelerate: Boolean) {
+        glView?.pressSpeedMultiplier = if (accelerate) 6f else 1f
+        canvasView?.setSpeedMultiplier(if (accelerate) 6f else 1f)
+    }
+
+    /** 切换渲染引擎：true=OpenGL ES, false=Canvas */
+    fun setRenderer(useGLES: Boolean) {
+        useGL = useGLES
+        glView?.visibility = if (useGLES && bgEnabled) View.VISIBLE else View.GONE
+        canvasView?.visibility = if (!useGLES && bgEnabled) View.VISIBLE else View.GONE
+    }
+
     private fun parseWeatherType(text: String?): DynamicWeatherBackground.WeatherType {
         return when {
             text == null -> DynamicWeatherBackground.WeatherType.SUNNY

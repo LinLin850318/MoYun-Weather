@@ -202,6 +202,9 @@ class PrefsManager(context: Context) {
     var dynamicBg: Boolean
         get() = kv.decodeBool(KEY_DYNAMIC_BG, true)
         set(v) { kv.encode(KEY_DYNAMIC_BG, v) }
+    var useGLRenderer: Boolean
+        get() = kv.decodeBool(KEY_USE_GL, true)
+        set(v) { kv.encode(KEY_USE_GL, v) }
 
     // ---- 桌面小组件快照（主界面刷新时写入）----
     var widgetCity: String
@@ -376,6 +379,7 @@ class PrefsManager(context: Context) {
         private const val KEY_ISLAND = "island_enabled"
         private const val KEY_BIG_FONT = "big_font"
         private const val KEY_DYNAMIC_BG = "dynamic_bg"
+        private const val KEY_USE_GL = "use_gl_renderer"
         private const val KEY_W_CITY = "widget_city"
         private const val KEY_W_TEMP = "widget_temp"
         private const val KEY_W_TEXT = "widget_text"

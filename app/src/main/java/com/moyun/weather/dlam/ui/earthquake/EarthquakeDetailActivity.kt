@@ -160,8 +160,12 @@ class EarthquakeDetailActivity : BaseActivity() {
             root.addView(guideCard)
         }
 
-        val scroll = ScrollView(this).apply { addView(root) }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            addView(root)
+        }
         setContentView(scroll)
+        window.setBackgroundDrawable(ThemeController.background(ThemeController.current()))
 
         // 加载历史地震
         lifecycleScope.launch {

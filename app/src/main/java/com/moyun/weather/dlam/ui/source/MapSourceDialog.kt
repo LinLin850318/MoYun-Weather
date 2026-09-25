@@ -1,6 +1,7 @@
 package com.moyun.weather.dlam.ui.source
 
 import android.content.Context
+import android.view.Gravity
 import android.view.ContextThemeWrapper
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -57,10 +58,52 @@ object MapSourceDialog {
         val prefs = MoyunApp.prefs
         val pad = UiKit.dp(16f)
 
+        val dialog = android.app.Dialog(dc)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+
         val root = LinearLayout(dc).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, 0)
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(0xFFFFFFFF.toInt())
         }
+
+        // 标题栏：标题 + 明显的X关闭按钮
+        val titleBar = LinearLayout(dc).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        titleBar.addView(TextView(dc).apply {
+            text = "地图图源管理"
+            textSize = 17f
+            setTextColor(TEXT)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        // 大尺寸X关闭按钮，48dp触摸区域
+        val closeBtn = android.widget.ImageButton(dc).apply {
+            setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setPadding(UiKit.dp(8f), UiKit.dp(8f), UiKit.dp(8f), UiKit.dp(8f))
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            layoutParams = LinearLayout.LayoutParams(UiKit.dp(40f), UiKit.dp(40f))
+            setOnClickListener { dialog.dismiss() }
+            contentDescription = "关闭"
+        }
+        titleBar.addView(closeBtn)
+        root.addView(titleBar)
+
+        // 分割线
+        root.addView(android.view.View(dc).apply {
+            setBackgroundColor(0xFFE0E0E0.toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, UiKit.dp(1f)
+            ).apply { setMargins(0, UiKit.dp(8f), 0, UiKit.dp(8f)) }
+        })
+
         fun title(t: String) = TextView(dc).apply {
             text = t; textSize = 14f; setTextColor(TEXT)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -72,6 +115,7 @@ object MapSourceDialog {
         val baseBtns = bases.map { (baseId, name) ->
             RadioButton(dc).apply {
                 text = name; setTextColor(TEXT); setId(ViewIdGen.next()); tag = baseId
+                setPadding(0, UiKit.dp(6f), 0, UiKit.dp(6f))
                 if (baseId == prefs.mapBase) isChecked = true
                 baseGroup.addView(this)
             }
@@ -83,6 +127,7 @@ object MapSourceDialog {
         overlays.forEach { ov ->
             ovGroup.addView(RadioButton(dc).apply {
                 text = ov.name; setTextColor(TEXT); tag = ov.id; setId(ViewIdGen.next())
+                setPadding(0, UiKit.dp(6f), 0, UiKit.dp(6f))
                 if (ov.id == prefs.mapOverlay) isChecked = true
                 isEnabled = ov.enabled
             })
@@ -104,13 +149,27 @@ object MapSourceDialog {
             setPadding(0, UiKit.dp(8f), 0, UiKit.dp(8f))
         })
 
-        val scroll = ScrollView(dc).apply { addView(root) }
-
-        MaterialAlertDialogBuilder(dc)
-            .setTitle("地图图源管理")
-            .setView(scroll)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("保存") { _, _ ->
+        // 底部按钮栏：保存 + 关闭
+        val btnBar = LinearLayout(dc).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(0, UiKit.dp(8f), 0, 0)
+        }
+        val cancelBtn = android.widget.Button(dc).apply {
+            text = "关闭"
+            textSize = 14f
+            setTextColor(0xFF5C6672.toInt())
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setPadding(UiKit.dp(16f), UiKit.dp(10f), UiKit.dp(16f), UiKit.dp(10f))
+            setOnClickListener { dialog.dismiss() }
+        }
+        val saveBtn = android.widget.Button(dc).apply {
+            text = "保存"
+            textSize = 14f
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(0xFF1976D2.toInt())
+            setPadding(UiKit.dp(20f), UiKit.dp(10f), UiKit.dp(20f), UiKit.dp(10f))
+            setOnClickListener {
                 baseBtns.firstOrNull { it.isChecked }?.let { prefs.mapBase = it.tag as String }
                 for (i in 0 until ovGroup.childCount) {
                     val b = ovGroup.getChildAt(i) as RadioButton
@@ -121,8 +180,20 @@ object MapSourceDialog {
                 prefs.setMapKey(PrefsManager.MAP_KEY_XWEATHER_ID, xidEdit.second.text.toString())
                 prefs.setMapKey(PrefsManager.MAP_KEY_XWEATHER_SECRET, xsecEdit.second.text.toString())
                 onSaved?.invoke()
+                dialog.dismiss()
             }
-            .show()
+        }
+        btnBar.addView(cancelBtn)
+        btnBar.addView(saveBtn)
+        root.addView(btnBar)
+
+        val scroll = ScrollView(dc).apply { addView(root) }
+        dialog.setContentView(scroll)
+        dialog.window?.setLayout(
+            (context.resources.displayMetrics.widthPixels * 0.92f).toInt(),
+            (context.resources.displayMetrics.heightPixels * 0.85f).toInt()
+        )
+        dialog.show()
     }
 
     private fun keyField(context: Context, hint: String, value: String): Pair<LinearLayout, EditText> {

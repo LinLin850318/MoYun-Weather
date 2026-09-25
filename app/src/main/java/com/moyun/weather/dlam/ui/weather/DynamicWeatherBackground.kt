@@ -101,6 +101,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
     // 长按加速：OPPO天气风格，长按背景加速云/雨/雪移动并振动
     private var speedMultiplier = 1f
+    fun setSpeedMultiplier(multiplier: Float) { speedMultiplier = multiplier }
     private var isLongPressing = false
     private val vibrator: Vibrator by lazy {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

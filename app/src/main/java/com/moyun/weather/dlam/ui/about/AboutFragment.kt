@@ -33,6 +33,7 @@ import com.moyun.weather.dlam.ui.source.MapSourceDialog
 import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.WeatherAnimManager
+import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.util.AppLogger
 import kotlinx.coroutines.launch
 
@@ -164,6 +165,14 @@ class AboutFragment : Fragment() {
             prefs.dynamicBg = !prefs.dynamicBg
             (activity as? MainActivity)?.refreshWeather()
             // 重建页面以更新开关状态文本
+            content.post { build(content) }
+        })
+        persCard.addView(UiKit.divider(p))
+        persCard.addView(UiKit.actionRow(p, "渲染引擎",
+            if (prefs.useGLRenderer) "OpenGL ES（GPU加速）" else "Canvas（兼容模式）") {
+            AppLogger.logUserAction("关于页", "切换渲染引擎")
+            prefs.useGLRenderer = !prefs.useGLRenderer
+            WeatherBackgroundHolder.setRenderer(prefs.useGLRenderer)
             content.post { build(content) }
         })
         content.addView(persCard)
