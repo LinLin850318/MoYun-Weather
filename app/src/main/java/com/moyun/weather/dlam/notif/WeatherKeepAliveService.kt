@@ -20,6 +20,23 @@ class WeatherKeepAliveService : Service() {
         private const val NID_KEEPALIVE = 5001
         const val ACTION_START = "com.moyun.weather.dlam.START_KEEPALIVE"
         const val ACTION_STOP = "com.moyun.weather.dlam.STOP_KEEPALIVE"
+        @Volatile var isRunning = false
+            private set
+
+        /** 请求电池优化白名单 */
+        fun requestBatteryOptimization(context: android.content.Context) {
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                    val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+                    if (!pm.isIgnoringBatteryOptimizations(context.packageName)) {
+                        val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                        intent.data = android.net.Uri.parse("package:${context.packageName}")
+                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    }
+                }
+            } catch (_: Exception) {}
+        }
 
         fun start(context: android.content.Context) {
             try {
@@ -31,6 +48,8 @@ class WeatherKeepAliveService : Service() {
                 } else {
                     context.startService(intent)
                 }
+                // 调度保活闹钟（参考实况通知）
+                KeepAliveTickReceiver.schedule(context)
             } catch (_: Exception) {}
         }
 
@@ -40,6 +59,7 @@ class WeatherKeepAliveService : Service() {
                     action = ACTION_STOP
                 }
                 context.stopService(intent)
+                KeepAliveTickReceiver.cancel(context)
             } catch (_: Exception) {}
         }
     }
@@ -57,6 +77,7 @@ class WeatherKeepAliveService : Service() {
         // 确保startForeground一定被调用，避免RemoteServiceException
         try {
             startForeground(NID_KEEPALIVE, buildNotification())
+            isRunning = true
         } catch (e: Exception) {
             // 通知构建失败时使用最简通知
             try {
@@ -94,6 +115,7 @@ class WeatherKeepAliveService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        isRunning = false
         // START_STICKY 会自动重启服务，无需额外广播
     }
 }

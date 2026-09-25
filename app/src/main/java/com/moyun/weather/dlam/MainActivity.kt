@@ -288,13 +288,12 @@ class MainActivity : BaseActivity() {
         val result = UpdateChecker.check()
         val dismissed = getDismissedAnnouncements()
 
-        // 过滤未读公告
-        val unreadAnnouncements = result.announcements.filter { it.id !in dismissed }
-
-        // 先显示公告（如果有），再显示更新
-        if (unreadAnnouncements.isNotEmpty()) {
-            showAnnouncementDialog(unreadAnnouncements.first()) {
-                // 公告关闭后检查更新
+        // 只提示最新公告，旧公告不提示（自动标记为已读）
+        val latestAnnouncement = result.announcements.firstOrNull()
+        if (latestAnnouncement != null && latestAnnouncement.id !in dismissed) {
+            // 标记旧公告为已读（除了最新的）
+            result.announcements.drop(1).forEach { markAnnouncementDismissed(it.id) }
+            showAnnouncementDialog(latestAnnouncement) {
                 if (result.hasUpdate && result.config != null) {
                     showUpdateDialog(result.config)
                 }

@@ -42,6 +42,9 @@ class AboutFragment : Fragment() {
     /** 远程完整更新日志（Gitee MoYun-UpdateService），拉取成功后覆盖内置 */
     private var remoteChangelog: String? = null
 
+    /** 公告列表（从Gitee拉取） */
+    private var announcements: List<com.moyun.weather.dlam.data.UpdateChecker.Announcement> = emptyList()
+
     private val remoteChangelogUrl =
         "https://gitee.com/Xie-2010/MoYun-UpdateService/raw/master/changelog/moyun-weather.md"
 
@@ -91,6 +94,40 @@ class AboutFragment : Fragment() {
             .create()
         dialog.show()
         // 弹窗窗口背景设为主题卡片色，避免 ColorOS 等白字主题下白字白底
+        dialog.window?.setBackgroundDrawable(ThemeController.card(p))
+    }
+
+    /** "全部公告"弹窗：显示所有历史公告 */
+    private fun showAllAnnouncements() {
+        val p = ThemeController.current()
+        val scroll = android.widget.ScrollView(requireContext()).apply {
+            background = ThemeController.card(p)
+        }
+        val container = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(18f), UiKit.dp(14f), UiKit.dp(18f), UiKit.dp(14f))
+        }
+        if (announcements.isEmpty()) {
+            container.addView(UiKit.tv("暂无公告", 13f, p.textColor))
+        } else {
+            announcements.forEach { ann ->
+                container.addView(UiKit.tv("【${ann.date}】${ann.title}", 14f, p.textColor, bold = true).apply {
+                    setPadding(0, UiKit.dp(8f), 0, UiKit.dp(2f))
+                })
+                container.addView(UiKit.tv(ann.content, 12f, p.textColor).apply {
+                    setLineSpacing(UiKit.dp(2f).toFloat(), 1f)
+                    setPadding(0, UiKit.dp(2f), 0, UiKit.dp(8f))
+                })
+                container.addView(UiKit.divider(p))
+            }
+        }
+        scroll.addView(container)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("全部公告")
+            .setView(scroll)
+            .setPositiveButton("关闭", null)
+            .create()
+        dialog.show()
         dialog.window?.setBackgroundDrawable(ThemeController.card(p))
     }
 
@@ -259,6 +296,50 @@ class AboutFragment : Fragment() {
                     val remote = com.moyun.weather.dlam.data.net.Http.get(remoteChangelogUrl)
                     if (remote.isNotBlank()) {
                         remoteChangelog = remote
+                        content.post { build(content) }
+                    }
+                } catch (_: Exception) { }
+            }
+        }
+
+        // ---- 公告内容：默认显示最新公告，点击"全部公告"查看全部 ----
+        val announceCard = UiKit.card(p)
+        val annTitleRow = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        annTitleRow.addView(badgeTitle(p, R.drawable.ic_bd_info, "公告内容"))
+        annTitleRow.addView(android.widget.Space(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+        })
+        val allAnnBtn = UiKit.tv("全部公告", 13f, p.textColor, bold = true)
+        allAnnBtn.setOnClickListener { showAllAnnouncements() }
+        annTitleRow.addView(allAnnBtn)
+        announceCard.addView(annTitleRow)
+        announceCard.addView(UiKit.divider(p))
+        // 显示最新公告
+        val latestAnn = announcements.firstOrNull()
+        if (latestAnn != null) {
+            announceCard.addView(UiKit.tv("【${latestAnn.date}】${latestAnn.title}", 13f, p.textColor, bold = true).apply {
+                setPadding(UiKit.dp(4f), UiKit.dp(10f), UiKit.dp(4f), UiKit.dp(2f))
+            })
+            announceCard.addView(UiKit.tv(latestAnn.content, 12f, p.textColor).apply {
+                setLineSpacing(UiKit.dp(2f).toFloat(), 1f)
+                setPadding(UiKit.dp(4f), UiKit.dp(4f), UiKit.dp(4f), UiKit.dp(8f))
+            })
+        } else {
+            announceCard.addView(UiKit.tv("暂无公告", 12f, p.textColor).apply {
+                setPadding(UiKit.dp(4f), UiKit.dp(12f), UiKit.dp(4f), UiKit.dp(12f))
+            })
+        }
+        content.addView(announceCard)
+        // 异步拉取公告
+        if (announcements.isEmpty()) {
+            lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val result = com.moyun.weather.dlam.data.UpdateChecker.check()
+                    if (result.announcements.isNotEmpty()) {
+                        announcements = result.announcements
                         content.post { build(content) }
                     }
                 } catch (_: Exception) { }
