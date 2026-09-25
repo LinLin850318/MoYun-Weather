@@ -530,9 +530,40 @@ object CityManager {
             AppLogger.logErrorWithStack("CityManager", "Weatherbit搜索失败", e)
         }
 
+        // 判断查询是否包含地标/POI关键词（仅当包含时才显示地标结果）
+        val poiKeywordsForFilter = listOf(
+            "医院","卫生院","诊所","学校","小学","中学","大学","学院","幼儿园","小区","花园","家园","公寓",
+            "政府","局","委员会","管委会","办事处","派出所","法院","检察院","林场","农场","水库","大坝","水电站",
+            "大桥","桥","隧道","火车站","高铁站","地铁站","机场","港口","广场","商场","超市","公司","集团",
+            "工厂","厂","矿","公园","景区","景点","寺庙","博物馆","图书馆","体育馆","大厦","大楼","中心",
+            "酒店","宾馆","饭店","银行","邮局","看守所","监狱","殡仪馆","公墓"
+        )
+        val queryHasPoi = poiKeywordsForFilter.any { q.contains(it) }
+
+        // 省市同名特殊处理：吉林 → 同时标注吉林省/吉林市
+        val isJilinQuery = q == "吉林" || q == "吉林市" || q == "吉林省"
+
         // 排序：国家 > 省级 > 市级 > 县级 > 街道/地标 > 乡镇 > 村屯
         // 同类型内按名称匹配度排序
-        return coordMap.values.sortedWith(compareByDescending<SavedCity> { city ->
+        return coordMap.values.asSequence()
+            // 纯城市名搜索时过滤地标结果（地标必须城市名+地标名才显示）
+            .filter { city ->
+                if (city.type == CityType.LANDMARK && !queryHasPoi) return@filter false
+                true
+            }
+            // 吉林省市同名：确保吉林省和吉林市都出现且标注清晰
+            .map { city ->
+                if (isJilinQuery && city.name == "吉林") {
+                    when {
+                        city.region.contains("吉林市") || city.region.contains("市") ->
+                            city.copy(name = "吉林市", type = CityType.CITY)
+                        city.region.contains("吉林省") || city.region.contains("省") ->
+                            city.copy(name = "吉林省", type = CityType.PROVINCE)
+                        else -> city
+                    }
+                } else city
+            }
+            .sortedWith(compareByDescending<SavedCity> { city ->
             val typeOrder = when (city.type) {
                 CityType.COUNTRY -> 7
                 CityType.PROVINCE -> 6
@@ -550,6 +581,6 @@ object CityManager {
             else if (city.name.contains(q)) score += 10
             if (city.region.contains(q)) score += 5
             score
-        })
+        }).toList()
     }
 }

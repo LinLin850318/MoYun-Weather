@@ -20,62 +20,73 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * 双城天气对比小组件（4x2）：展示收藏城市前两座的城市名 / 气温 / 天气。
- * 数据走免 Key 的 Open-Meteo；不足两座城市时提示去城市管理。点击进入双城对比页。
+ * 双城天气对比小组件（4x2）。
+ * 所有操作包裹runCatching，避免单个异常导致载入失败。
  */
 class CompareWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val pi = PendingIntent.getActivity(
+            context, 0,
+            Intent(context, CompareActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_compare)
-            val pi = PendingIntent.getActivity(
-                context, 0,
-                Intent(context, CompareActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-            views.setOnClickPendingIntent(R.id.widget_compare_root, pi)
+            runCatching {
+                val v = RemoteViews(context.packageName, R.layout.widget_compare)
+                v.safeClick(R.id.widget_compare_root, pi)
+                v.safeBg(R.id.widget_compare_root)
 
-            val cities = CityManager.cities()
-            if (cities.size < 2) {
-                showEmpty(views)
-                manager.updateAppWidget(id, views)
-                continue
-            }
-            views.setTextViewText(R.id.cc_city1, cities[0].name)
-            views.setTextViewText(R.id.cc_city2, cities[1].name)
-            views.setTextViewText(R.id.cc_temp1, "--")
-            views.setTextViewText(R.id.cc_temp2, "--")
-            views.setTextViewText(R.id.cc_text1, "加载中")
-            views.setTextViewText(R.id.cc_text2, "加载中")
-            manager.updateAppWidget(id, views)
+                val cities = runCatching { CityManager.cities() }.getOrNull() ?: emptyList()
+                if (cities.size < 2) {
+                    showEmpty(v)
+                    manager.updateAppWidget(id, v)
+                    return@runCatching
+                }
+                v.safeText(R.id.cc_city1, cities[0].name)
+                v.safeText(R.id.cc_city2, cities[1].name)
+                v.safeText(R.id.cc_temp1, "--")
+                v.safeText(R.id.cc_temp2, "--")
+                v.safeText(R.id.cc_text1, "加载中")
+                v.safeText(R.id.cc_text2, "加载中")
+                manager.updateAppWidget(id, v)
 
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                val d1 = runCatching {
-                    OpenMeteoProvider.fetch(cities[0].geo(), FeatureFlags(), Credentials("", "", "", ""))
-                }.getOrNull()
-                val d2 = runCatching {
-                    OpenMeteoProvider.fetch(cities[1].geo(), FeatureFlags(), Credentials("", "", "", ""))
-                }.getOrNull()
-                d1?.now?.let {
-                    views.setTextViewText(R.id.cc_temp1, "${it.temp}°")
-                    views.setTextViewText(R.id.cc_text1, it.text)
-                } ?: views.setTextViewText(R.id.cc_text1, "获取失败")
-                d2?.now?.let {
-                    views.setTextViewText(R.id.cc_temp2, "${it.temp}°")
-                    views.setTextViewText(R.id.cc_text2, it.text)
-                } ?: views.setTextViewText(R.id.cc_text2, "获取失败")
-                manager.updateAppWidget(id, views)
+                // 异步获取天气数据
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    runCatching {
+                        val d1 = runCatching {
+                            OpenMeteoProvider.fetch(cities[0].geo(), FeatureFlags(), Credentials("", "", "", ""))
+                        }.getOrNull()
+                        val d2 = runCatching {
+                            OpenMeteoProvider.fetch(cities[1].geo(), FeatureFlags(), Credentials("", "", "", ""))
+                        }.getOrNull()
+                        val v2 = RemoteViews(context.packageName, R.layout.widget_compare)
+                        v2.safeClick(R.id.widget_compare_root, pi)
+                        v2.safeBg(R.id.widget_compare_root)
+                        v2.safeText(R.id.cc_city1, cities[0].name)
+                        v2.safeText(R.id.cc_city2, cities[1].name)
+                        d1?.now?.let {
+                            v2.safeText(R.id.cc_temp1, "${it.temp}°")
+                            v2.safeText(R.id.cc_text1, it.text)
+                        } ?: v2.safeText(R.id.cc_text1, "获取失败")
+                        d2?.now?.let {
+                            v2.safeText(R.id.cc_temp2, "${it.temp}°")
+                            v2.safeText(R.id.cc_text2, it.text)
+                        } ?: v2.safeText(R.id.cc_text2, "获取失败")
+                        manager.updateAppWidget(id, v2)
+                    }
+                }
             }
         }
     }
 
-    private fun showEmpty(views: RemoteViews) {
-        views.setViewVisibility(R.id.cc_col1, View.GONE)
-        views.setViewVisibility(R.id.cc_col2, View.GONE)
-        views.setViewVisibility(R.id.cc_divider, View.GONE)
-        views.setViewVisibility(R.id.cc_hint, View.VISIBLE)
+    private fun showEmpty(v: RemoteViews) {
+        runCatching { v.setViewVisibility(R.id.cc_col1, View.GONE) }
+        runCatching { v.setViewVisibility(R.id.cc_col2, View.GONE) }
+        runCatching { v.setViewVisibility(R.id.cc_divider, View.GONE) }
+        runCatching { v.setViewVisibility(R.id.cc_hint, View.VISIBLE) }
     }
 
     companion object {
@@ -93,4 +104,16 @@ class CompareWidget : AppWidgetProvider() {
             }
         }
     }
+}
+
+private fun RemoteViews.safeText(viewId: Int, text: String) {
+    runCatching { setTextViewText(viewId, text) }
+}
+
+private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
+    runCatching { setOnClickPendingIntent(viewId, pi) }
+}
+
+private fun RemoteViews.safeBg(viewId: Int) {
+    runCatching { setInt(viewId, "setBackgroundResource", R.drawable.widget_sky_bg) }
 }
