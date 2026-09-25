@@ -8,6 +8,5 @@
     android:initialLayout="@layout/widget_realtime_large"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard|searchbox"
-    android:previewImage="@drawable/widget_preview_realtime_large"
     android:description="@string/widget_desc_realtime_large"
     android:previewLayout="@layout/widget_realtime_large" />
