@@ -20,6 +20,7 @@ data class SavedCity(
     val display: String
         get() {
             val typeLabel = when (type) {
+                CityType.PROVINCE -> "省"
                 CityType.STREET -> "街道"
                 CityType.LANDMARK -> "地标"
                 CityType.TOWNSHIP -> "乡镇"
@@ -28,6 +29,7 @@ data class SavedCity(
                 CityType.DEFAULT -> ""
             }
             val nameWithType = when (type) {
+                CityType.PROVINCE -> if (name.endsWith("省") || name.endsWith("市") || name.contains("自治区")) name else "${name}省"
                 CityType.STREET -> if (name.endsWith("街道")) name else "${name}街道"
                 CityType.LANDMARK -> "${name}(地标)"
                 CityType.TOWNSHIP -> when {
@@ -37,7 +39,7 @@ data class SavedCity(
                     name.endsWith("屯") -> name
                     else -> "${name}乡镇"
                 }
-                CityType.COUNTY -> if (name.endsWith("区") || name.endsWith("县")) "$name($typeLabel)" else name
+                CityType.COUNTY -> if (name.endsWith("区") || name.endsWith("县") || name.endsWith("市")) "$name($typeLabel)" else name
                 else -> name
             }
             return if (region.isNotBlank() && region != name) "$nameWithType · $region" else nameWithType
@@ -47,8 +49,9 @@ data class SavedCity(
 /** 城市搜索结果类型 */
 enum class CityType {
     DEFAULT,    // 默认/未知
-    CITY,       // 城市
-    COUNTY,     // 区/县
+    PROVINCE,   // 省/直辖市/自治区
+    CITY,       // 城市/地级市
+    COUNTY,     // 区/县/县级市
     TOWNSHIP,   // 乡镇
     STREET,     // 街道
     LANDMARK    // 地标/POI
@@ -135,7 +138,19 @@ object CityManager {
         fun detectType(name: String, admin4: String = "", admin3: String = "", region: String = ""): CityType {
             // 合并所有可用于判断行政区划的文本
             val all = "$name $admin4 $admin3 $region"
+            // POI/地标关键词：仅多字关键词，避免单字误判城市名（如唐山/珠海/黑河/青岛）
+            val poiKeywords = listOf("广场", "公园", "大厦", "大楼", "中心", "医院", "学校", "大学",
+                "学院", "车站", "机场", "港口", "码头", "景区", "景点", "寺庙", "教堂", "博物馆",
+                "图书馆", "体育馆", "体育场", "商场", "超市", "酒店", "宾馆", "饭店", "餐厅",
+                "工厂", "公司", "集团", "园区", "开发区", "高新区", "经开区", "保税区",
+                "风景区", "度假区", "游乐园", "动物园", "植物园", "纪念馆", "美术馆",
+                "火车站", "高铁站", "地铁站", "公交站", "客运站", "高速口", "服务区")
+            val isPoi = poiKeywords.any { name.contains(it) }
             return when {
+                // 省级：名称含省/自治区/特别行政区，或是直辖市名称
+                name.contains("省") || name.contains("自治区") || name.contains("特别行政区")
+                        || name in listOf("北京", "上海", "天津", "重庆", "北京市", "上海市", "天津市", "重庆市")
+                        || name in listOf("内蒙古", "广西", "西藏", "宁夏", "新疆", "香港", "澳门") -> CityType.PROVINCE
                 // 街道：名称或上级区域含"街道"
                 all.contains("街道") -> CityType.STREET
                 // 乡镇/村屯：名称或上级区域含"镇/乡/村/屯/嘎查"
@@ -144,13 +159,12 @@ object CityManager {
                 // 区县：名称或上级区域含"区/县/旗/自治县/林区"
                 all.contains("区") || all.contains("县") || all.contains("旗")
                         || all.contains("林区") -> CityType.COUNTY
-                // 城市：名称含"市"（含县级市，统一按城市处理）
-                name.contains("市") -> CityType.CITY
-                // 省级：名称含"省/自治区/特别行政区"
-                name.contains("省") || name.contains("自治区") || name.contains("特别行政区") -> CityType.DEFAULT
-                // 名称较短且不含任何行政区划后缀 → 可能是地标/POI
-                // 但如果region中有明确的市/区/县信息，则按DEFAULT（城市级）处理，避免误判
-                name.length <= 6 && region.isBlank() && admin3.isBlank() -> CityType.LANDMARK
+                // 城市：名称含"市"，或短名称且上级有市/州/盟信息
+                name.contains("市") || (name.length <= 6 && (all.contains("市") || all.contains("州") || all.contains("盟"))) -> CityType.CITY
+                // 地标：名称包含POI关键词且无行政区划信息
+                isPoi && !all.contains("市") && !all.contains("区") && !all.contains("县") -> CityType.LANDMARK
+                // 短名称 → 按城市处理（如吉林、大理、丽江、舒兰等县级市/城市名）
+                name.length <= 6 -> CityType.CITY
                 else -> CityType.DEFAULT
             }
         }
@@ -158,11 +172,12 @@ object CityManager {
         // 按坐标去重：同一坐标只保留一条（类型最明确、region最详细的）
         val coordMap = HashMap<String, SavedCity>()
         fun typeScore(t: CityType): Int = when (t) {
-            CityType.STREET -> 5
-            CityType.LANDMARK -> 4
-            CityType.TOWNSHIP -> 3
-            CityType.COUNTY -> 2
-            CityType.CITY -> 1
+            CityType.STREET -> 6
+            CityType.LANDMARK -> 5
+            CityType.TOWNSHIP -> 4
+            CityType.COUNTY -> 3
+            CityType.CITY -> 2
+            CityType.PROVINCE -> 1
             CityType.DEFAULT -> 0
         }
         fun addCity(name: String, lat: Double, lng: Double, region: String, type: CityType = CityType.DEFAULT) {
@@ -346,6 +361,7 @@ object CityManager {
         // 同类型内按名称匹配度排序
         return coordMap.values.sortedWith(compareByDescending<SavedCity> { city ->
             val typeOrder = when (city.type) {
+                CityType.PROVINCE -> 5
                 CityType.CITY -> 4
                 CityType.COUNTY -> 3
                 CityType.TOWNSHIP -> 2

@@ -29,6 +29,13 @@
     <uses-permission android:name="com.oplus.permission.safe.ASSISTANT" />
     <uses-permission android:name="oplus.permission.OPLUS_COMPONENT_SAFE" />
     <uses-permission android:name="oppo.permission.OPPO_COMPONENT_SAFE" />
+    <!-- OPPO 无缝动画/物光引擎/小布建议权限 -->
+    <uses-permission android:name="com.oplus.permission.safe.SEAMLESS_ANIMATION" />
+    <uses-permission android:name="com.oplus.permission.safe.MATERIAL_ENGINE" />
+    <uses-permission android:name="com.oplus.permission.safe.BREENO_SUGGESTION" />
+    <uses-permission android:name="com.oplus.permission.safe.NEGATIVE_SCREEN" />
+    <uses-permission android:name="com.oplus.permission.safe.CROSS_DEVICE" />
+    <uses-permission android:name="com.oplus.permission.safe.AI_COMPUTING" />
     <!-- 保活相关权限 -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -59,6 +66,24 @@
         <!-- OPPO/ColorOS 服务卡片(AppCard)配置 -->
         <meta-data android:name="com.oplus.weather.quickCard.versionCode" android:value="7" />
         <meta-data android:name="com.oplus.ocs.card.AUTH_CODE" android:value="" />
+
+        <!-- OPPO 无缝动画(Seamless Animation) -->
+        <meta-data android:name="com.oplus.seamless_animation.enable" android:value="true" />
+        <!-- OPPO 物光引擎(Material Engine) -->
+        <meta-data android:name="com.oplus.material_engine.enable" android:value="true" />
+        <!-- OPPO 小布建议(Breeno Suggestions) -->
+        <meta-data android:name="com.oplus.breeno.suggestion.enable" android:value="true" />
+        <meta-data android:name="com.oplus.breeno.suggestion.category" android:value="weather" />
+        <!-- OPPO 负一屏(Negative Screen)卡片支持 -->
+        <meta-data android:name="com.oplus.negative_screen.enable" android:value="true" />
+        <!-- OPPO 跨端设备(Cross-device)协同 -->
+        <meta-data android:name="com.oplus.cross_device.enable" android:value="true" />
+        <!-- OPPO AI机密计算系统 -->
+        <meta-data android:name="com.oplus.ai.confidential_computing.enable" android:value="true" />
+
+        <!-- 平板适配 -->
+        <meta-data android:name="android.software.leanback" android:value="false" />
+        <meta-data android:name="android.hardware.touchscreen" android:value="false" />
 
         <activity
             android:name=".ui.onboarding.OnboardingActivity"
