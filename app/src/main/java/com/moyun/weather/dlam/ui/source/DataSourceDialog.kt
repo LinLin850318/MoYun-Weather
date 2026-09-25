@@ -212,6 +212,9 @@ object DataSourceDialog {
                         }
                 }
             }
-            .show()
+            .apply {
+                show()
+                window?.setBackgroundDrawable(com.moyun.weather.dlam.ui.theme.ThemeController.card(com.moyun.weather.dlam.ui.theme.ThemeController.current()))
+            }
     }
 }
