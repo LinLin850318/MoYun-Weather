@@ -214,7 +214,7 @@ object DataSourceDialog {
             }
             .apply {
                 show()
-                window?.setBackgroundDrawable(com.moyun.weather.dlam.ui.theme.ThemeController.card(com.moyun.weather.dlam.ui.theme.ThemeController.current()))
+                window?.setBackgroundDrawable(com.moyun.weather.dlam.ui.theme.ThemeController.dialogCard(com.moyun.weather.dlam.ui.theme.ThemeController.current()))
             }
     }
 }

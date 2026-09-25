@@ -376,7 +376,7 @@ object WeatherNotifier {
         val title = "🚨 地震预警：M$magnitude 地震"
         val text = "地震波${secondsToArrival}秒后到达${city}\n震中：$epicenter，距您${distanceKm.toInt()}km\n请立即避险！"
 
-        val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_ALERT_ISLAND)
+        val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_EARTHQUAKE)
             .setSmallIcon(R.drawable.ic_warning)
             .setContentTitle(title)
             .setContentText(text)

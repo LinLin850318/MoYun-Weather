@@ -232,6 +232,15 @@ object ThemeController {
         return d
     }
 
+    /** 弹窗专用不透明卡片背景（忽略cardAlpha/glassBlur，防止背景透体重叠） */
+    fun dialogCard(p: Palette): GradientDrawable {
+        val d = GradientDrawable()
+        d.shape = GradientDrawable.RECTANGLE
+        d.cornerRadius = p.cardRadiusDp.dp()
+        d.setColor(p.cardColor)
+        return d
+    }
+
     fun pill(p: Palette, color: Int = p.chipColor): GradientDrawable {
         val d = GradientDrawable()
         d.shape = GradientDrawable.RECTANGLE

@@ -54,8 +54,8 @@ object MapSourceDialog {
     )
 
     fun show(context: Context, onSaved: (() -> Unit)? = null) {
-        // 固定浅色上下文，保证任意 App 主题下文字可读
-        val dc = ContextThemeWrapper(context, R.style.Theme_MoYun_Dialog)
+        val dc = context
+        val palette = ThemeController.current()
         val prefs = MoyunApp.prefs
         val pad = UiKit.dp(16f)
 
@@ -65,7 +65,7 @@ object MapSourceDialog {
         val root = LinearLayout(dc).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
-            background = ThemeController.card(ThemeController.current())
+            background = ThemeController.dialogCard(palette)
         }
 
         // 标题栏：标题 + 明显的X关闭按钮
@@ -80,7 +80,7 @@ object MapSourceDialog {
         titleBar.addView(TextView(dc).apply {
             text = "地图图源管理"
             textSize = 17f
-            setTextColor(TEXT)
+            setTextColor(palette.textColor)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
@@ -97,16 +97,17 @@ object MapSourceDialog {
         titleBar.addView(closeBtn)
         root.addView(titleBar)
 
-        // 分割线
-        root.addView(android.view.View(dc).apply {
-            setBackgroundColor(ThemeController.current().dividerColor)
+        // 分割线（TextView替代裸View）
+        root.addView(TextView(dc).apply {
+            setBackgroundColor(palette.dividerColor)
+            text = ""
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, UiKit.dp(1f)
             ).apply { setMargins(0, UiKit.dp(8f), 0, UiKit.dp(8f)) }
         })
 
         fun title(t: String) = TextView(dc).apply {
-            text = t; textSize = 14f; setTextColor(TEXT)
+            text = t; textSize = 14f; setTextColor(palette.textColor)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setPadding(0, UiKit.dp(10f), 0, UiKit.dp(4f))
         }
@@ -115,7 +116,7 @@ object MapSourceDialog {
         val baseGroup = RadioGroup(dc)
         val baseBtns = bases.map { (baseId, name) ->
             RadioButton(dc).apply {
-                text = name; setTextColor(TEXT); setId(ViewIdGen.next()); tag = baseId
+                text = name; setTextColor(palette.textColor); setId(ViewIdGen.next()); tag = baseId
                 setPadding(0, UiKit.dp(6f), 0, UiKit.dp(6f))
                 if (baseId == prefs.mapBase) isChecked = true
                 baseGroup.addView(this)
@@ -127,7 +128,7 @@ object MapSourceDialog {
         val ovGroup = RadioGroup(dc)
         overlays.forEach { ov ->
             ovGroup.addView(RadioButton(dc).apply {
-                text = ov.name; setTextColor(TEXT); tag = ov.id; setId(ViewIdGen.next())
+                text = ov.name; setTextColor(palette.textColor); tag = ov.id; setId(ViewIdGen.next())
                 setPadding(0, UiKit.dp(6f), 0, UiKit.dp(6f))
                 if (ov.id == prefs.mapOverlay) isChecked = true
                 isEnabled = ov.enabled
@@ -146,7 +147,7 @@ object MapSourceDialog {
             text = "说明：免Key图层（RainViewer 雷达/云图、NOAA、OSM/高德底图）可直接使用；" +
                 "OpenWeatherMap/Tomorrow/Xweather 填入 Key 后在地图图层列表自动解锁。" +
                 "台风路径请使用功能页「台风路径图」（中央气象台官方数据，免Key）。"
-            textSize = 11.5f; setTextColor(SUB)
+            textSize = 11.5f; setTextColor(palette.subTextColor)
             setPadding(0, UiKit.dp(8f), 0, UiKit.dp(8f))
         })
 
@@ -159,7 +160,7 @@ object MapSourceDialog {
         val cancelBtn = android.widget.Button(dc).apply {
             text = "关闭"
             textSize = 14f
-            setTextColor(0xFF5C6672.toInt())
+            setTextColor(palette.subTextColor)
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setPadding(UiKit.dp(16f), UiKit.dp(10f), UiKit.dp(16f), UiKit.dp(10f))
             setOnClickListener { dialog.dismiss() }
@@ -168,7 +169,7 @@ object MapSourceDialog {
             text = "保存"
             textSize = 14f
             setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundColor(0xFF1976D2.toInt())
+            setBackgroundColor(palette.accentColor)
             setPadding(UiKit.dp(20f), UiKit.dp(10f), UiKit.dp(20f), UiKit.dp(10f))
             setOnClickListener {
                 baseBtns.firstOrNull { it.isChecked }?.let { prefs.mapBase = it.tag as String }
@@ -195,6 +196,7 @@ object MapSourceDialog {
             (context.resources.displayMetrics.heightPixels * 0.85f).toInt()
         )
         dialog.show()
+        dialog.window?.setBackgroundDrawable(ThemeController.dialogCard(palette))
     }
 
     private fun keyField(context: Context, hint: String, value: String): Pair<LinearLayout, EditText> {

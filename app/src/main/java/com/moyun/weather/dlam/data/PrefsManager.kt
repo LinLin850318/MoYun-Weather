@@ -225,6 +225,19 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_TTS_MODEL_SOURCE, "auto") ?: "auto"
         set(v) { kv.encode(KEY_TTS_MODEL_SOURCE, v) }
 
+    /** 天气变化检测：上一次天气分类 */
+    var lastWeatherCat: String
+        get() = kv.decodeString("last_weather_cat", "") ?: ""
+        set(v) { kv.encode("last_weather_cat", v) }
+    /** 天气变化检测：上一次气温（Int.MIN_VALUE=未知） */
+    var lastWeatherTemp: Int
+        get() = kv.decodeInt("last_weather_temp", Int.MIN_VALUE)
+        set(v) { kv.encode("last_weather_temp", v) }
+    /** 天气变化检测：上一次推送时间 */
+    var lastChangeNotifyMs: Long
+        get() = kv.decodeLong("last_change_notify_ms", 0L)
+        set(v) { kv.encode("last_change_notify_ms", v) }
+
     // ---- 桌面小组件快照（主界面刷新时写入）----
     var widgetCity: String
         get() = kv.decodeString(KEY_W_CITY, "") ?: ""

@@ -118,6 +118,49 @@ class MoyunApp : Application() {
                 setShowBadge(true)
             }
             nm.createNotificationChannels(listOf(ch, alert, island, liveUpdate))
+
+            // 地震预警专用通道（新ID，显式提示音+振动，解决旧通道无声音问题）
+            val earthquake = NotificationChannel(
+                CHANNEL_EARTHQUAKE,
+                "地震预警",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "地震预警通知，含提示音和振动"
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500)
+                enableLights(true)
+                lightColor = 0xFFFF0000.toInt()
+                setBypassDnd(true)
+                setShowBadge(true)
+                setSound(
+                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+            }
+            nm.createNotificationChannel(earthquake)
+
+            // 天气变化提醒通道（雨势提醒、天气转变上岛）
+            val weatherChange = NotificationChannel(
+                CHANNEL_WEATHER_CHANGE,
+                "天气变化提醒",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "雨势提醒、天气转变、气温变化等通知"
+                enableVibration(true)
+                setShowBadge(true)
+                setSound(
+                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION),
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+            }
+            nm.createNotificationChannel(weatherChange)
         }
     }
 
@@ -126,6 +169,8 @@ class MoyunApp : Application() {
         const val CHANNEL_ALERT = "moyun_alert"
         const val CHANNEL_ALERT_ISLAND = "moyun_alert_island"
         const val CHANNEL_LIVE_UPDATE = "moyun_live_update"
+        const val CHANNEL_EARTHQUAKE = "moyun_earthquake_v2"
+        const val CHANNEL_WEATHER_CHANGE = "moyun_weather_change"
 
         lateinit var instance: MoyunApp
             private set
