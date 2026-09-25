@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "update_url": "https://gitee.com/Xie-2010/MoYun-Weather/raw/master/app/src/main/assets/cities.json",
   "hot_cities": [
     "北京",
@@ -5086,7 +5086,1663 @@
       "lat": 27.97,
       "lng": 119.64,
       "level": "county"
+    },
+    {
+      "name": "双辽市",
+      "province": "吉林省",
+      "city": "四平市",
+      "code": "101060405",
+      "lat": 43.52,
+      "lng": 123.5,
+      "level": "county"
+    },
+    {
+      "name": "扶余市",
+      "province": "吉林省",
+      "city": "松原市",
+      "code": "101060305",
+      "lat": 44.98,
+      "lng": 125.99,
+      "level": "county"
+    },
+    {
+      "name": "胶州市",
+      "province": "山东省",
+      "city": "青岛市",
+      "code": "101120207",
+      "lat": 36.28,
+      "lng": 120.03,
+      "level": "county"
+    },
+    {
+      "name": "平度市",
+      "province": "山东省",
+      "city": "青岛市",
+      "code": "101120208",
+      "lat": 36.78,
+      "lng": 119.97,
+      "level": "county"
+    },
+    {
+      "name": "莱西市",
+      "province": "山东省",
+      "city": "青岛市",
+      "code": "101120209",
+      "lat": 36.87,
+      "lng": 120.49,
+      "level": "county"
+    },
+    {
+      "name": "滕州市",
+      "province": "山东省",
+      "city": "枣庄市",
+      "code": "101121305",
+      "lat": 35.09,
+      "lng": 117.15,
+      "level": "county"
+    },
+    {
+      "name": "龙口市",
+      "province": "山东省",
+      "city": "烟台市",
+      "code": "101120507",
+      "lat": 37.64,
+      "lng": 120.51,
+      "level": "county"
+    },
+    {
+      "name": "莱阳市",
+      "province": "山东省",
+      "city": "烟台市",
+      "code": "101120508",
+      "lat": 36.98,
+      "lng": 120.71,
+      "level": "county"
+    },
+    {
+      "name": "莱州市",
+      "province": "山东省",
+      "city": "烟台市",
+      "code": "101120509",
+      "lat": 37.18,
+      "lng": 119.93,
+      "level": "county"
+    },
+    {
+      "name": "蓬莱市",
+      "province": "山东省",
+      "city": "烟台市",
+      "code": "101120510",
+      "lat": 37.81,
+      "lng": 120.75,
+      "level": "county"
+    },
+    {
+      "name": "招远市",
+      "province": "山东省",
+      "city": "烟台市",
+      "code": "101120511",
+      "lat": 37.36,
+      "lng": 120.39,
+      "level": "county"
+    },
+    {
+      "name": "栖霞市",
+      "province": "山东省",
+      "city": "烟台市",
+      "code": "101120512",
+      "lat": 37.3,
+      "lng": 120.83,
+      "level": "county"
+    },
+    {
+      "name": "海阳市",
+      "province": "山东省",
+      "city": "烟台市",
+      "code": "101120513",
+      "lat": 36.77,
+      "lng": 121.18,
+      "level": "county"
+    },
+    {
+      "name": "青州市",
+      "province": "山东省",
+      "city": "潍坊市",
+      "code": "101120607",
+      "lat": 36.68,
+      "lng": 118.48,
+      "level": "county"
+    },
+    {
+      "name": "诸城市",
+      "province": "山东省",
+      "city": "潍坊市",
+      "code": "101120608",
+      "lat": 35.99,
+      "lng": 119.4,
+      "level": "county"
+    },
+    {
+      "name": "寿光市",
+      "province": "山东省",
+      "city": "潍坊市",
+      "code": "101120609",
+      "lat": 36.88,
+      "lng": 118.74,
+      "level": "county"
+    },
+    {
+      "name": "安丘市",
+      "province": "山东省",
+      "city": "潍坊市",
+      "code": "101120610",
+      "lat": 36.43,
+      "lng": 119.12,
+      "level": "county"
+    },
+    {
+      "name": "高密市",
+      "province": "山东省",
+      "city": "潍坊市",
+      "code": "101120611",
+      "lat": 36.38,
+      "lng": 119.76,
+      "level": "county"
+    },
+    {
+      "name": "昌邑市",
+      "province": "山东省",
+      "city": "潍坊市",
+      "code": "101120612",
+      "lat": 36.86,
+      "lng": 119.41,
+      "level": "county"
+    },
+    {
+      "name": "曲阜市",
+      "province": "山东省",
+      "city": "济宁市",
+      "code": "101120707",
+      "lat": 35.59,
+      "lng": 116.99,
+      "level": "county"
+    },
+    {
+      "name": "邹城市",
+      "province": "山东省",
+      "city": "济宁市",
+      "code": "101120708",
+      "lat": 35.41,
+      "lng": 116.98,
+      "level": "county"
+    },
+    {
+      "name": "新泰市",
+      "province": "山东省",
+      "city": "泰安市",
+      "code": "101120807",
+      "lat": 35.89,
+      "lng": 117.77,
+      "level": "county"
+    },
+    {
+      "name": "肥城市",
+      "province": "山东省",
+      "city": "泰安市",
+      "code": "101120808",
+      "lat": 36.18,
+      "lng": 116.77,
+      "level": "county"
+    },
+    {
+      "name": "荣成市",
+      "province": "山东省",
+      "city": "威海市",
+      "code": "101120907",
+      "lat": 37.16,
+      "lng": 122.41,
+      "level": "county"
+    },
+    {
+      "name": "乳山市",
+      "province": "山东省",
+      "city": "威海市",
+      "code": "101120908",
+      "lat": 36.92,
+      "lng": 121.53,
+      "level": "county"
+    },
+    {
+      "name": "乐陵市",
+      "province": "山东省",
+      "city": "德州市",
+      "code": "101121107",
+      "lat": 37.74,
+      "lng": 117.23,
+      "level": "county"
+    },
+    {
+      "name": "禹城市",
+      "province": "山东省",
+      "city": "德州市",
+      "code": "101121108",
+      "lat": 36.95,
+      "lng": 116.66,
+      "level": "county"
+    },
+    {
+      "name": "临清市",
+      "province": "山东省",
+      "city": "聊城市",
+      "code": "101121207",
+      "lat": 36.84,
+      "lng": 115.71,
+      "level": "county"
+    },
+    {
+      "name": "巩义市",
+      "province": "河南省",
+      "city": "郑州市",
+      "code": "101180107",
+      "lat": 34.75,
+      "lng": 113.03,
+      "level": "county"
+    },
+    {
+      "name": "荥阳市",
+      "province": "河南省",
+      "city": "郑州市",
+      "code": "101180108",
+      "lat": 34.79,
+      "lng": 113.38,
+      "level": "county"
+    },
+    {
+      "name": "新密市",
+      "province": "河南省",
+      "city": "郑州市",
+      "code": "101180109",
+      "lat": 34.54,
+      "lng": 113.39,
+      "level": "county"
+    },
+    {
+      "name": "新郑市",
+      "province": "河南省",
+      "city": "郑州市",
+      "code": "101180110",
+      "lat": 34.4,
+      "lng": 113.73,
+      "level": "county"
+    },
+    {
+      "name": "登封市",
+      "province": "河南省",
+      "city": "郑州市",
+      "code": "101180111",
+      "lat": 34.46,
+      "lng": 113.03,
+      "level": "county"
+    },
+    {
+      "name": "偃师市",
+      "province": "河南省",
+      "city": "洛阳市",
+      "code": "101180907",
+      "lat": 34.73,
+      "lng": 112.78,
+      "level": "county"
+    },
+    {
+      "name": "舞钢市",
+      "province": "河南省",
+      "city": "平顶山市",
+      "code": "101180507",
+      "lat": 33.43,
+      "lng": 113.52,
+      "level": "county"
+    },
+    {
+      "name": "汝州市",
+      "province": "河南省",
+      "city": "平顶山市",
+      "code": "101180508",
+      "lat": 34.17,
+      "lng": 112.85,
+      "level": "county"
+    },
+    {
+      "name": "林州市",
+      "province": "河南省",
+      "city": "安阳市",
+      "code": "101180207",
+      "lat": 36.09,
+      "lng": 113.82,
+      "level": "county"
+    },
+    {
+      "name": "卫辉市",
+      "province": "河南省",
+      "city": "新乡市",
+      "code": "101180307",
+      "lat": 35.41,
+      "lng": 114.06,
+      "level": "county"
+    },
+    {
+      "name": "辉县市",
+      "province": "河南省",
+      "city": "新乡市",
+      "code": "101180308",
+      "lat": 35.46,
+      "lng": 113.81,
+      "level": "county"
+    },
+    {
+      "name": "沁阳市",
+      "province": "河南省",
+      "city": "焦作市",
+      "code": "101181107",
+      "lat": 35.09,
+      "lng": 112.94,
+      "level": "county"
+    },
+    {
+      "name": "孟州市",
+      "province": "河南省",
+      "city": "焦作市",
+      "code": "101181108",
+      "lat": 34.91,
+      "lng": 112.78,
+      "level": "county"
+    },
+    {
+      "name": "禹州市",
+      "province": "河南省",
+      "city": "许昌市",
+      "code": "101180407",
+      "lat": 34.16,
+      "lng": 113.47,
+      "level": "county"
+    },
+    {
+      "name": "长葛市",
+      "province": "河南省",
+      "city": "许昌市",
+      "code": "101180408",
+      "lat": 34.22,
+      "lng": 113.76,
+      "level": "county"
+    },
+    {
+      "name": "义马市",
+      "province": "河南省",
+      "city": "三门峡市",
+      "code": "101181707",
+      "lat": 34.73,
+      "lng": 111.88,
+      "level": "county"
+    },
+    {
+      "name": "灵宝市",
+      "province": "河南省",
+      "city": "三门峡市",
+      "code": "101181708",
+      "lat": 34.52,
+      "lng": 110.89,
+      "level": "county"
+    },
+    {
+      "name": "邓州市",
+      "province": "河南省",
+      "city": "南阳市",
+      "code": "101180707",
+      "lat": 32.69,
+      "lng": 112.09,
+      "level": "county"
+    },
+    {
+      "name": "永城市",
+      "province": "河南省",
+      "city": "商丘市",
+      "code": "101181007",
+      "lat": 33.93,
+      "lng": 116.45,
+      "level": "county"
+    },
+    {
+      "name": "项城市",
+      "province": "河南省",
+      "city": "周口市",
+      "code": "101180607",
+      "lat": 33.44,
+      "lng": 114.9,
+      "level": "county"
+    },
+    {
+      "name": "济源市",
+      "province": "河南省",
+      "city": "济源市",
+      "code": "101181801",
+      "lat": 35.07,
+      "lng": 112.6,
+      "level": "city"
+    },
+    {
+      "name": "兴平市",
+      "province": "陕西省",
+      "city": "咸阳市",
+      "code": "101110207",
+      "lat": 34.31,
+      "lng": 108.49,
+      "level": "county"
+    },
+    {
+      "name": "彬州市",
+      "province": "陕西省",
+      "city": "咸阳市",
+      "code": "101110208",
+      "lat": 35.04,
+      "lng": 108.08,
+      "level": "county"
+    },
+    {
+      "name": "韩城市",
+      "province": "陕西省",
+      "city": "渭南市",
+      "code": "101110507",
+      "lat": 35.48,
+      "lng": 110.45,
+      "level": "county"
+    },
+    {
+      "name": "华阴市",
+      "province": "陕西省",
+      "city": "渭南市",
+      "code": "101110508",
+      "lat": 34.57,
+      "lng": 110.09,
+      "level": "county"
+    },
+    {
+      "name": "子长市",
+      "province": "陕西省",
+      "city": "延安市",
+      "code": "101110307",
+      "lat": 37.12,
+      "lng": 109.66,
+      "level": "county"
+    },
+    {
+      "name": "神木市",
+      "province": "陕西省",
+      "city": "榆林市",
+      "code": "101110407",
+      "lat": 38.84,
+      "lng": 110.49,
+      "level": "county"
+    },
+    {
+      "name": "旬阳市",
+      "province": "陕西省",
+      "city": "安康市",
+      "code": "101110707",
+      "lat": 32.82,
+      "lng": 109.36,
+      "level": "county"
+    },
+    {
+      "name": "玉门市",
+      "province": "甘肃省",
+      "city": "酒泉市",
+      "code": "101160407",
+      "lat": 40.29,
+      "lng": 97.04,
+      "level": "county"
+    },
+    {
+      "name": "敦煌市",
+      "province": "甘肃省",
+      "city": "酒泉市",
+      "code": "101160408",
+      "lat": 40.14,
+      "lng": 94.66,
+      "level": "county"
+    },
+    {
+      "name": "临夏市",
+      "province": "甘肃省",
+      "city": "临夏回族自治州",
+      "code": "101160801",
+      "lat": 35.6,
+      "lng": 103.21,
+      "level": "city"
+    },
+    {
+      "name": "合作市",
+      "province": "甘肃省",
+      "city": "甘南藏族自治州",
+      "code": "101160901",
+      "lat": 35.0,
+      "lng": 102.91,
+      "level": "city"
+    },
+    {
+      "name": "格尔木市",
+      "province": "青海省",
+      "city": "海西蒙古族藏族自治州",
+      "code": "101150602",
+      "lat": 36.42,
+      "lng": 94.91,
+      "level": "county"
+    },
+    {
+      "name": "德令哈市",
+      "province": "青海省",
+      "city": "海西蒙古族藏族自治州",
+      "code": "101150603",
+      "lat": 37.37,
+      "lng": 97.37,
+      "level": "county"
+    },
+    {
+      "name": "玉树市",
+      "province": "青海省",
+      "city": "玉树藏族自治州",
+      "code": "101150501",
+      "lat": 33.0,
+      "lng": 97.01,
+      "level": "city"
+    },
+    {
+      "name": "灵武市",
+      "province": "宁夏回族自治区",
+      "city": "银川市",
+      "code": "101170106",
+      "lat": 38.1,
+      "lng": 106.34,
+      "level": "county"
+    },
+    {
+      "name": "青铜峡市",
+      "province": "宁夏回族自治区",
+      "city": "吴忠市",
+      "code": "101170305",
+      "lat": 37.89,
+      "lng": 105.99,
+      "level": "county"
+    },
+    {
+      "name": "石河子市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101131501",
+      "lat": 44.3,
+      "lng": 86.05,
+      "level": "city"
+    },
+    {
+      "name": "阿拉尔市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101131601",
+      "lat": 40.55,
+      "lng": 81.28,
+      "level": "city"
+    },
+    {
+      "name": "图木舒克市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101131701",
+      "lat": 39.87,
+      "lng": 79.07,
+      "level": "city"
+    },
+    {
+      "name": "五家渠市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101131801",
+      "lat": 44.36,
+      "lng": 87.52,
+      "level": "city"
+    },
+    {
+      "name": "北屯市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101131901",
+      "lat": 47.34,
+      "lng": 87.82,
+      "level": "city"
+    },
+    {
+      "name": "铁门关市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101132001",
+      "lat": 41.86,
+      "lng": 85.58,
+      "level": "city"
+    },
+    {
+      "name": "双河市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101132101",
+      "lat": 44.89,
+      "lng": 82.28,
+      "level": "city"
+    },
+    {
+      "name": "可克达拉市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101132201",
+      "lat": 43.92,
+      "lng": 80.78,
+      "level": "city"
+    },
+    {
+      "name": "昆玉市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101132301",
+      "lat": 37.44,
+      "lng": 79.27,
+      "level": "city"
+    },
+    {
+      "name": "胡杨河市",
+      "province": "新疆维吾尔自治区",
+      "city": "自治区直辖县级行政区划",
+      "code": "101132401",
+      "lat": 44.84,
+      "lng": 84.91,
+      "level": "city"
+    },
+    {
+      "name": "库尔勒市",
+      "province": "新疆维吾尔自治区",
+      "city": "巴音郭楞蒙古自治州",
+      "code": "101130601",
+      "lat": 41.76,
+      "lng": 86.15,
+      "level": "city"
+    },
+    {
+      "name": "阿克苏市",
+      "province": "新疆维吾尔自治区",
+      "city": "阿克苏地区",
+      "code": "101130801",
+      "lat": 41.17,
+      "lng": 80.26,
+      "level": "city"
+    },
+    {
+      "name": "喀什市",
+      "province": "新疆维吾尔自治区",
+      "city": "喀什地区",
+      "code": "101130901",
+      "lat": 39.47,
+      "lng": 75.99,
+      "level": "city"
+    },
+    {
+      "name": "伊宁市",
+      "province": "新疆维吾尔自治区",
+      "city": "伊犁哈萨克自治州",
+      "code": "101131001",
+      "lat": 43.91,
+      "lng": 81.32,
+      "level": "city"
+    },
+    {
+      "name": "奎屯市",
+      "province": "新疆维吾尔自治区",
+      "city": "伊犁哈萨克自治州",
+      "code": "101131002",
+      "lat": 44.42,
+      "lng": 84.89,
+      "level": "county"
+    },
+    {
+      "name": "霍尔果斯市",
+      "province": "新疆维吾尔自治区",
+      "city": "伊犁哈萨克自治州",
+      "code": "101131003",
+      "lat": 44.22,
+      "lng": 80.41,
+      "level": "county"
+    },
+    {
+      "name": "塔城市",
+      "province": "新疆维吾尔自治区",
+      "city": "塔城地区",
+      "code": "101131101",
+      "lat": 46.75,
+      "lng": 82.98,
+      "level": "city"
+    },
+    {
+      "name": "乌苏市",
+      "province": "新疆维吾尔自治区",
+      "city": "塔城地区",
+      "code": "101131102",
+      "lat": 44.43,
+      "lng": 84.67,
+      "level": "county"
+    },
+    {
+      "name": "阿勒泰市",
+      "province": "新疆维吾尔自治区",
+      "city": "阿勒泰地区",
+      "code": "101131201",
+      "lat": 47.85,
+      "lng": 88.14,
+      "level": "city"
+    },
+    {
+      "name": "阿图什市",
+      "province": "新疆维吾尔自治区",
+      "city": "克孜勒苏柯尔克孜自治州",
+      "code": "101130701",
+      "lat": 39.71,
+      "lng": 76.17,
+      "level": "city"
+    },
+    {
+      "name": "和田市",
+      "province": "新疆维吾尔自治区",
+      "city": "和田地区",
+      "code": "101131301",
+      "lat": 37.11,
+      "lng": 79.92,
+      "level": "city"
+    },
+    {
+      "name": "昌吉市",
+      "province": "新疆维吾尔自治区",
+      "city": "昌吉回族自治州",
+      "code": "101130401",
+      "lat": 44.01,
+      "lng": 87.31,
+      "level": "city"
+    },
+    {
+      "name": "阜康市",
+      "province": "新疆维吾尔自治区",
+      "city": "昌吉回族自治州",
+      "code": "101130402",
+      "lat": 44.15,
+      "lng": 87.97,
+      "level": "county"
+    },
+    {
+      "name": "呼图壁县",
+      "province": "新疆维吾尔自治区",
+      "city": "昌吉回族自治州",
+      "code": "101130403",
+      "lat": 44.19,
+      "lng": 86.87,
+      "level": "county"
+    },
+    {
+      "name": "玛纳斯县",
+      "province": "新疆维吾尔自治区",
+      "city": "昌吉回族自治州",
+      "code": "101130404",
+      "lat": 44.31,
+      "lng": 86.23,
+      "level": "county"
+    },
+    {
+      "name": "奇台县",
+      "province": "新疆维吾尔自治区",
+      "city": "昌吉回族自治州",
+      "code": "101130405",
+      "lat": 44.02,
+      "lng": 89.52,
+      "level": "county"
+    },
+    {
+      "name": "吉木萨尔县",
+      "province": "新疆维吾尔自治区",
+      "city": "昌吉回族自治州",
+      "code": "101130406",
+      "lat": 44.0,
+      "lng": 89.13,
+      "level": "county"
+    },
+    {
+      "name": "木垒哈萨克自治县",
+      "province": "新疆维吾尔自治区",
+      "city": "昌吉回族自治州",
+      "code": "101130407",
+      "lat": 43.83,
+      "lng": 90.35,
+      "level": "county"
+    },
+    {
+      "name": "日喀则市",
+      "province": "西藏自治区",
+      "city": "日喀则市",
+      "code": "101140201",
+      "lat": 29.27,
+      "lng": 88.88,
+      "level": "city"
+    },
+    {
+      "name": "昌都市",
+      "province": "西藏自治区",
+      "city": "昌都市",
+      "code": "101140301",
+      "lat": 31.14,
+      "lng": 97.18,
+      "level": "city"
+    },
+    {
+      "name": "林芝市",
+      "province": "西藏自治区",
+      "city": "林芝市",
+      "code": "101140401",
+      "lat": 29.65,
+      "lng": 94.36,
+      "level": "city"
+    },
+    {
+      "name": "山南市",
+      "province": "西藏自治区",
+      "city": "山南市",
+      "code": "101140501",
+      "lat": 29.24,
+      "lng": 91.77,
+      "level": "city"
+    },
+    {
+      "name": "那曲市",
+      "province": "西藏自治区",
+      "city": "那曲市",
+      "code": "101140601",
+      "lat": 31.48,
+      "lng": 92.05,
+      "level": "city"
+    },
+    {
+      "name": "噶尔县",
+      "province": "西藏自治区",
+      "city": "阿里地区",
+      "code": "101140701",
+      "lat": 32.5,
+      "lng": 80.1,
+      "level": "county"
+    },
+    {
+      "name": "都江堰市",
+      "province": "四川省",
+      "city": "成都市",
+      "code": "101270108",
+      "lat": 30.99,
+      "lng": 103.62,
+      "level": "county"
+    },
+    {
+      "name": "彭州市",
+      "province": "四川省",
+      "city": "成都市",
+      "code": "101270109",
+      "lat": 30.99,
+      "lng": 103.94,
+      "level": "county"
+    },
+    {
+      "name": "邛崃市",
+      "province": "四川省",
+      "city": "成都市",
+      "code": "101270110",
+      "lat": 30.42,
+      "lng": 103.47,
+      "level": "county"
+    },
+    {
+      "name": "崇州市",
+      "province": "四川省",
+      "city": "成都市",
+      "code": "101270111",
+      "lat": 30.64,
+      "lng": 103.66,
+      "level": "county"
+    },
+    {
+      "name": "简阳市",
+      "province": "四川省",
+      "city": "成都市",
+      "code": "101270112",
+      "lat": 30.39,
+      "lng": 104.54,
+      "level": "county"
+    },
+    {
+      "name": "广汉市",
+      "province": "四川省",
+      "city": "德阳市",
+      "code": "101270207",
+      "lat": 31.0,
+      "lng": 104.29,
+      "level": "county"
+    },
+    {
+      "name": "什邡市",
+      "province": "四川省",
+      "city": "德阳市",
+      "code": "101270208",
+      "lat": 31.13,
+      "lng": 104.17,
+      "level": "county"
+    },
+    {
+      "name": "绵竹市",
+      "province": "四川省",
+      "city": "德阳市",
+      "code": "101270209",
+      "lat": 31.33,
+      "lng": 104.2,
+      "level": "county"
+    },
+    {
+      "name": "江油市",
+      "province": "四川省",
+      "city": "绵阳市",
+      "code": "101270407",
+      "lat": 31.77,
+      "lng": 104.74,
+      "level": "county"
+    },
+    {
+      "name": "峨眉山市",
+      "province": "四川省",
+      "city": "乐山市",
+      "code": "101271407",
+      "lat": 29.6,
+      "lng": 103.49,
+      "level": "county"
+    },
+    {
+      "name": "阆中市",
+      "province": "四川省",
+      "city": "南充市",
+      "code": "101270507",
+      "lat": 31.56,
+      "lng": 105.97,
+      "level": "county"
+    },
+    {
+      "name": "华蓥市",
+      "province": "四川省",
+      "city": "广安市",
+      "code": "101270807",
+      "lat": 30.38,
+      "lng": 106.75,
+      "level": "county"
+    },
+    {
+      "name": "万源市",
+      "province": "四川省",
+      "city": "达州市",
+      "code": "101270607",
+      "lat": 32.07,
+      "lng": 108.04,
+      "level": "county"
+    },
+    {
+      "name": "马尔康市",
+      "province": "四川省",
+      "city": "阿坝藏族羌族自治州",
+      "code": "101271901",
+      "lat": 31.9,
+      "lng": 102.22,
+      "level": "city"
+    },
+    {
+      "name": "康定市",
+      "province": "四川省",
+      "city": "甘孜藏族自治州",
+      "code": "101271801",
+      "lat": 30.06,
+      "lng": 101.96,
+      "level": "city"
+    },
+    {
+      "name": "西昌市",
+      "province": "四川省",
+      "city": "凉山彝族自治州",
+      "code": "101271601",
+      "lat": 27.9,
+      "lng": 102.27,
+      "level": "city"
+    },
+    {
+      "name": "安宁市",
+      "province": "云南省",
+      "city": "昆明市",
+      "code": "101290107",
+      "lat": 24.95,
+      "lng": 102.48,
+      "level": "county"
+    },
+    {
+      "name": "宣威市",
+      "province": "云南省",
+      "city": "曲靖市",
+      "code": "101290407",
+      "lat": 26.22,
+      "lng": 104.1,
+      "level": "county"
+    },
+    {
+      "name": "腾冲市",
+      "province": "云南省",
+      "city": "保山市",
+      "code": "101290607",
+      "lat": 25.02,
+      "lng": 98.5,
+      "level": "county"
+    },
+    {
+      "name": "楚雄市",
+      "province": "云南省",
+      "city": "楚雄彝族自治州",
+      "code": "101290801",
+      "lat": 25.04,
+      "lng": 101.54,
+      "level": "city"
+    },
+    {
+      "name": "个旧市",
+      "province": "云南省",
+      "city": "红河哈尼族彝族自治州",
+      "code": "101290701",
+      "lat": 23.36,
+      "lng": 103.16,
+      "level": "county"
+    },
+    {
+      "name": "开远市",
+      "province": "云南省",
+      "city": "红河哈尼族彝族自治州",
+      "code": "101290702",
+      "lat": 23.73,
+      "lng": 103.24,
+      "level": "county"
+    },
+    {
+      "name": "蒙自市",
+      "province": "云南省",
+      "city": "红河哈尼族彝族自治州",
+      "code": "101290703",
+      "lat": 23.37,
+      "lng": 103.4,
+      "level": "city"
+    },
+    {
+      "name": "弥勒市",
+      "province": "云南省",
+      "city": "红河哈尼族彝族自治州",
+      "code": "101290704",
+      "lat": 24.42,
+      "lng": 103.44,
+      "level": "county"
+    },
+    {
+      "name": "文山市",
+      "province": "云南省",
+      "city": "文山壮族苗族自治州",
+      "code": "101290901",
+      "lat": 23.37,
+      "lng": 104.24,
+      "level": "city"
+    },
+    {
+      "name": "景洪市",
+      "province": "云南省",
+      "city": "西双版纳傣族自治州",
+      "code": "101291601",
+      "lat": 22.01,
+      "lng": 100.8,
+      "level": "city"
+    },
+    {
+      "name": "大理市",
+      "province": "云南省",
+      "city": "大理白族自治州",
+      "code": "101290201",
+      "lat": 25.61,
+      "lng": 100.27,
+      "level": "city"
+    },
+    {
+      "name": "瑞丽市",
+      "province": "云南省",
+      "city": "德宏傣族景颇族自治州",
+      "code": "101291501",
+      "lat": 24.01,
+      "lng": 97.85,
+      "level": "county"
+    },
+    {
+      "name": "芒市",
+      "province": "云南省",
+      "city": "德宏傣族景颇族自治州",
+      "code": "101291502",
+      "lat": 24.44,
+      "lng": 98.59,
+      "level": "county"
+    },
+    {
+      "name": "泸水市",
+      "province": "云南省",
+      "city": "怒江傈僳族自治州",
+      "code": "101291201",
+      "lat": 25.85,
+      "lng": 98.86,
+      "level": "city"
+    },
+    {
+      "name": "香格里拉市",
+      "province": "云南省",
+      "city": "迪庆藏族自治州",
+      "code": "101291301",
+      "lat": 27.83,
+      "lng": 99.71,
+      "level": "city"
+    },
+    {
+      "name": "临沧市",
+      "province": "云南省",
+      "city": "临沧市",
+      "code": "101291101",
+      "lat": 23.88,
+      "lng": 100.09,
+      "level": "city"
+    },
+    {
+      "name": "清镇市",
+      "province": "贵州省",
+      "city": "贵阳市",
+      "code": "101260107",
+      "lat": 26.57,
+      "lng": 106.47,
+      "level": "county"
+    },
+    {
+      "name": "赤水市",
+      "province": "贵州省",
+      "city": "遵义市",
+      "code": "101260207",
+      "lat": 28.59,
+      "lng": 105.7,
+      "level": "county"
+    },
+    {
+      "name": "仁怀市",
+      "province": "贵州省",
+      "city": "遵义市",
+      "code": "101260208",
+      "lat": 27.82,
+      "lng": 106.4,
+      "level": "county"
+    },
+    {
+      "name": "盘州市",
+      "province": "贵州省",
+      "city": "六盘水市",
+      "code": "101260307",
+      "lat": 25.79,
+      "lng": 104.64,
+      "level": "county"
+    },
+    {
+      "name": "兴义市",
+      "province": "贵州省",
+      "city": "黔西南布依族苗族自治州",
+      "code": "101260901",
+      "lat": 25.09,
+      "lng": 104.9,
+      "level": "city"
+    },
+    {
+      "name": "毕节市",
+      "province": "贵州省",
+      "city": "毕节市",
+      "code": "101260701",
+      "lat": 27.3,
+      "lng": 105.29,
+      "level": "city"
+    },
+    {
+      "name": "凯里市",
+      "province": "贵州省",
+      "city": "黔东南苗族侗族自治州",
+      "code": "101260501",
+      "lat": 26.58,
+      "lng": 107.98,
+      "level": "city"
+    },
+    {
+      "name": "都匀市",
+      "province": "贵州省",
+      "city": "黔南布依族苗族自治州",
+      "code": "101260401",
+      "lat": 26.26,
+      "lng": 107.52,
+      "level": "city"
+    },
+    {
+      "name": "福泉市",
+      "province": "贵州省",
+      "city": "黔南布依族苗族自治州",
+      "code": "101260402",
+      "lat": 26.7,
+      "lng": 107.51,
+      "level": "county"
+    },
+    {
+      "name": "岑溪市",
+      "province": "广西壮族自治区",
+      "city": "梧州市",
+      "code": "101300507",
+      "lat": 22.93,
+      "lng": 110.95,
+      "level": "county"
+    },
+    {
+      "name": "桂平市",
+      "province": "广西壮族自治区",
+      "city": "贵港市",
+      "code": "101290307",
+      "lat": 23.38,
+      "lng": 110.08,
+      "level": "county"
+    },
+    {
+      "name": "北流市",
+      "province": "广西壮族自治区",
+      "city": "玉林市",
+      "code": "101300607",
+      "lat": 22.72,
+      "lng": 110.34,
+      "level": "county"
+    },
+    {
+      "name": "靖西市",
+      "province": "广西壮族自治区",
+      "city": "百色市",
+      "code": "101301007",
+      "lat": 23.14,
+      "lng": 106.42,
+      "level": "county"
+    },
+    {
+      "name": "宜州市",
+      "province": "广西壮族自治区",
+      "city": "河池市",
+      "code": "101301207",
+      "lat": 24.48,
+      "lng": 108.65,
+      "level": "county"
+    },
+    {
+      "name": "东兴市",
+      "province": "广西壮族自治区",
+      "city": "防城港市",
+      "code": "101301407",
+      "lat": 21.55,
+      "lng": 107.97,
+      "level": "county"
+    },
+    {
+      "name": "增城区",
+      "province": "广东省",
+      "city": "广州市",
+      "code": "101280107",
+      "lat": 23.28,
+      "lng": 113.82,
+      "level": "county"
+    },
+    {
+      "name": "从化区",
+      "province": "广东省",
+      "city": "广州市",
+      "code": "101280108",
+      "lat": 23.55,
+      "lng": 113.59,
+      "level": "county"
+    },
+    {
+      "name": "南澳县",
+      "province": "广东省",
+      "city": "汕头市",
+      "code": "101280507",
+      "lat": 23.42,
+      "lng": 117.03,
+      "level": "county"
+    },
+    {
+      "name": "台山市",
+      "province": "广东省",
+      "city": "江门市",
+      "code": "101281107",
+      "lat": 22.25,
+      "lng": 112.8,
+      "level": "county"
+    },
+    {
+      "name": "开平市",
+      "province": "广东省",
+      "city": "江门市",
+      "code": "101281108",
+      "lat": 22.38,
+      "lng": 112.7,
+      "level": "county"
+    },
+    {
+      "name": "鹤山市",
+      "province": "广东省",
+      "city": "江门市",
+      "code": "101281109",
+      "lat": 22.77,
+      "lng": 112.97,
+      "level": "county"
+    },
+    {
+      "name": "恩平市",
+      "province": "广东省",
+      "city": "江门市",
+      "code": "101281110",
+      "lat": 22.18,
+      "lng": 112.3,
+      "level": "county"
+    },
+    {
+      "name": "廉江市",
+      "province": "广东省",
+      "city": "湛江市",
+      "code": "101281007",
+      "lat": 21.62,
+      "lng": 110.29,
+      "level": "county"
+    },
+    {
+      "name": "雷州市",
+      "province": "广东省",
+      "city": "湛江市",
+      "code": "101281008",
+      "lat": 20.91,
+      "lng": 110.1,
+      "level": "county"
+    },
+    {
+      "name": "吴川市",
+      "province": "广东省",
+      "city": "湛江市",
+      "code": "101281009",
+      "lat": 21.43,
+      "lng": 110.78,
+      "level": "county"
+    },
+    {
+      "name": "高州市",
+      "province": "广东省",
+      "city": "茂名市",
+      "code": "101282007",
+      "lat": 21.92,
+      "lng": 110.87,
+      "level": "county"
+    },
+    {
+      "name": "化州市",
+      "province": "广东省",
+      "city": "茂名市",
+      "code": "101282008",
+      "lat": 21.66,
+      "lng": 110.6,
+      "level": "county"
+    },
+    {
+      "name": "信宜市",
+      "province": "广东省",
+      "city": "茂名市",
+      "code": "101282009",
+      "lat": 22.35,
+      "lng": 110.94,
+      "level": "county"
+    },
+    {
+      "name": "四会市",
+      "province": "广东省",
+      "city": "肇庆市",
+      "code": "101280907",
+      "lat": 23.34,
+      "lng": 112.69,
+      "level": "county"
+    },
+    {
+      "name": "兴宁市",
+      "province": "广东省",
+      "city": "梅州市",
+      "code": "101280707",
+      "lat": 24.14,
+      "lng": 115.73,
+      "level": "county"
+    },
+    {
+      "name": "陆丰市",
+      "province": "广东省",
+      "city": "汕尾市",
+      "code": "101282107",
+      "lat": 22.96,
+      "lng": 115.65,
+      "level": "county"
+    },
+    {
+      "name": "阳春市",
+      "province": "广东省",
+      "city": "阳江市",
+      "code": "101281807",
+      "lat": 22.17,
+      "lng": 111.79,
+      "level": "county"
+    },
+    {
+      "name": "英德市",
+      "province": "广东省",
+      "city": "清远市",
+      "code": "101281307",
+      "lat": 24.18,
+      "lng": 113.42,
+      "level": "county"
+    },
+    {
+      "name": "连州市",
+      "province": "广东省",
+      "city": "清远市",
+      "code": "101281308",
+      "lat": 24.78,
+      "lng": 112.39,
+      "level": "county"
+    },
+    {
+      "name": "普宁市",
+      "province": "广东省",
+      "city": "揭阳市",
+      "code": "101281907",
+      "lat": 23.31,
+      "lng": 116.17,
+      "level": "county"
+    },
+    {
+      "name": "罗定市",
+      "province": "广东省",
+      "city": "云浮市",
+      "code": "101281607",
+      "lat": 22.77,
+      "lng": 111.57,
+      "level": "county"
+    },
+    {
+      "name": "五指山市",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101310201",
+      "lat": 18.78,
+      "lng": 109.52,
+      "level": "city"
+    },
+    {
+      "name": "琼海市",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101310301",
+      "lat": 19.26,
+      "lng": 110.47,
+      "level": "city"
+    },
+    {
+      "name": "文昌市",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101310401",
+      "lat": 19.55,
+      "lng": 110.8,
+      "level": "city"
+    },
+    {
+      "name": "万宁市",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101310501",
+      "lat": 18.8,
+      "lng": 110.39,
+      "level": "city"
+    },
+    {
+      "name": "东方市",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101310601",
+      "lat": 19.1,
+      "lng": 108.65,
+      "level": "city"
+    },
+    {
+      "name": "儋州市",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101310701",
+      "lat": 19.52,
+      "lng": 109.58,
+      "level": "city"
+    },
+    {
+      "name": "三沙市",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101310801",
+      "lat": 16.83,
+      "lng": 112.33,
+      "level": "city"
+    },
+    {
+      "name": "琼中黎族苗族自治县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101310901",
+      "lat": 19.04,
+      "lng": 109.84,
+      "level": "county"
+    },
+    {
+      "name": "保亭黎族苗族自治县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311001",
+      "lat": 18.64,
+      "lng": 109.7,
+      "level": "county"
+    },
+    {
+      "name": "白沙黎族自治县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311101",
+      "lat": 19.23,
+      "lng": 109.45,
+      "level": "county"
+    },
+    {
+      "name": "昌江黎族自治县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311201",
+      "lat": 19.26,
+      "lng": 109.05,
+      "level": "county"
+    },
+    {
+      "name": "乐东黎族自治县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311301",
+      "lat": 18.75,
+      "lng": 109.17,
+      "level": "county"
+    },
+    {
+      "name": "陵水黎族自治县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311401",
+      "lat": 18.51,
+      "lng": 110.04,
+      "level": "county"
+    },
+    {
+      "name": "定安县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311501",
+      "lat": 19.69,
+      "lng": 110.36,
+      "level": "county"
+    },
+    {
+      "name": "屯昌县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311601",
+      "lat": 19.36,
+      "lng": 110.1,
+      "level": "county"
+    },
+    {
+      "name": "澄迈县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311701",
+      "lat": 19.75,
+      "lng": 110.0,
+      "level": "county"
+    },
+    {
+      "name": "临高县",
+      "province": "海南省",
+      "city": "海南省",
+      "code": "101311801",
+      "lat": 19.91,
+      "lng": 109.69,
+      "level": "county"
     }
   ],
-  "total": 597
+  "total": 781
 }
