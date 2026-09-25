@@ -25,6 +25,7 @@ import com.moyun.weather.dlam.data.CityManager
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.util.AppLogger
 
 /**
@@ -51,27 +52,28 @@ class EarthquakeSubscribeActivity : BaseActivity() {
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val palette = ThemeController.current()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF0A0A0A.toInt())
+            background = ThemeController.background(palette)
         }
 
         // 顶部标题栏
         val titleBar = FrameLayout(this).apply {
             setPadding(UiKit.dp(16f), UiKit.dp(14f), UiKit.dp(16f), UiKit.dp(14f))
-            setBackgroundColor(0xFF1A1A1A.toInt())
+            background = ThemeController.card(palette)
         }
         val backBtn = TextView(this).apply {
             text = "‹"
             textSize = 28f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(palette.textColor)
             setOnClickListener { finish() }
         }
         val titleText = TextView(this).apply {
             text = "地震预警订阅"
             textSize = 18f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(palette.textColor)
             gravity = Gravity.CENTER
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -85,20 +87,20 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         // 悬浮窗权限提示条
         val overlayBanner = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(0xFF1A2A3A.toInt())
+            background = ThemeController.card(palette)
             setPadding(UiKit.dp(16f), UiKit.dp(10f), UiKit.dp(16f), UiKit.dp(10f))
             visibility = if (hasOverlayPermission()) View.GONE else View.VISIBLE
         }
         val bannerText = TextView(this).apply {
             text = "未获取悬浮窗权限，无法获取有声的地震预警"
             textSize = 13f
-            setTextColor(0xFF4A90D9.toInt())
+            setTextColor(palette.accentColor)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val bannerBtn = TextView(this).apply {
             text = "去开启"
             textSize = 13f
-            setTextColor(0xFF4A90D9.toInt())
+            setTextColor(palette.accentColor)
             setOnClickListener { requestOverlayPermission() }
         }
         overlayBanner.addView(bannerText)
@@ -181,7 +183,7 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(1f)
         )
-        setBackgroundColor(0xFF222222.toInt())
+        setBackgroundColor(ThemeController.current().dividerColor)
     }
 
     private fun createSwitchRow(
@@ -202,12 +204,12 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val titleTv = TextView(this).apply {
             text = title
             textSize = 16f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
         }
         val descTv = TextView(this).apply {
             text = desc
             textSize = 12f
-            setTextColor(0xFF888888.toInt())
+            setTextColor(ThemeController.current().subTextColor)
             setPadding(0, UiKit.dp(4f), 0, 0)
         }
         textCol.addView(titleTv)
@@ -236,13 +238,13 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val titleTv = TextView(this).apply {
             text = title
             textSize = 16f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
         }
         if (desc.isNotBlank()) {
             val descTv = TextView(this).apply {
                 text = desc
                 textSize = 12f
-                setTextColor(0xFF888888.toInt())
+                setTextColor(ThemeController.current().subTextColor)
                 setPadding(0, UiKit.dp(4f), 0, 0)
             }
             textCol.addView(descTv)
@@ -251,7 +253,7 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val arrow = TextView(this).apply {
             text = "›"
             textSize = 24f
-            setTextColor(0xFF666666.toInt())
+            setTextColor(ThemeController.current().subTextColor)
         }
         row.addView(textCol)
         row.addView(arrow)
@@ -268,19 +270,19 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val titleTv = TextView(this).apply {
             text = title
             textSize = 16f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val valueTv = TextView(this).apply {
             id = R.id.value_text
             text = value
             textSize = 14f
-            setTextColor(0xFF888888.toInt())
+            setTextColor(ThemeController.current().subTextColor)
         }
         val arrow = TextView(this).apply {
             text = "›"
             textSize = 24f
-            setTextColor(0xFF666666.toInt())
+            setTextColor(ThemeController.current().subTextColor)
             setPadding(UiKit.dp(8f), 0, 0, 0)
         }
         row.addView(titleTv)
@@ -310,11 +312,11 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(UiKit.dp(24f), UiKit.dp(24f), UiKit.dp(24f), UiKit.dp(24f))
-            setBackgroundColor(0xFF1A1A1A.toInt())
+            background = ThemeController.dialogCard(ThemeController.current())
         }
         // 预警预览图
         val preview = FrameLayout(this).apply {
-            setBackgroundColor(0xFF8B6914.toInt())
+            setBackgroundColor(0x66FB8C00.toInt())
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(140f)
             )
@@ -329,23 +331,23 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val alertLabel = TextView(this).apply {
             text = "🚨 地震预警"
             textSize = 14f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
         }
         val countdown = TextView(this).apply {
             text = "18秒后"
             textSize = 36f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
             setPadding(0, UiKit.dp(8f), 0, 0)
         }
         val alertDesc = TextView(this).apply {
             text = "地震波将到四川省成都市"
             textSize = 14f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
         }
         val alertDist = TextView(this).apply {
             text = "震中距离您239km"
             textSize = 12f
-            setTextColor(0xFFCCCCCC.toInt())
+            setTextColor(ThemeController.current().subTextColor)
         }
         previewContent.addView(alertLabel)
         previewContent.addView(countdown)
@@ -357,22 +359,22 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val dialogTitle = TextView(this).apply {
             text = "开启悬浮窗权限"
             textSize = 20f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
             gravity = Gravity.CENTER
             setPadding(0, UiKit.dp(16f), 0, UiKit.dp(8f))
         }
         val dialogDesc = TextView(this).apply {
             text = "开启此权限，当地震来临时我们将以弹窗的形式为您预警"
             textSize = 14f
-            setTextColor(0xFFAAAAAA.toInt())
+            setTextColor(ThemeController.current().subTextColor)
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, UiKit.dp(20f))
         }
         val authBtn = Button(this).apply {
             text = "去授权"
             textSize = 16f
-            setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundColor(0xFF2196F3.toInt())
+            setTextColor(ThemeController.current().textColor)
+            setBackgroundColor(ThemeController.current().accentColor)
             setOnClickListener {
                 dialog.dismiss()
                 requestOverlayPermission()
@@ -407,7 +409,7 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(16f))
-            setBackgroundColor(0xFF1A1A1A.toInt())
+            background = ThemeController.dialogCard(ThemeController.current())
         }
 
         // 标题栏
@@ -419,20 +421,20 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val cancelBtn = TextView(this).apply {
             text = "取消"
             textSize = 16f
-            setTextColor(0xFF888888.toInt())
+            setTextColor(ThemeController.current().subTextColor)
             setOnClickListener { dialog.dismiss() }
         }
         val dialogTitle = TextView(this).apply {
             text = "自定义预警烈度"
             textSize = 18f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val confirmBtn = TextView(this).apply {
             text = "确定"
             textSize = 16f
-            setTextColor(0xFF2196F3.toInt())
+            setTextColor(ThemeController.current().accentColor)
             setOnClickListener { dialog.dismiss() }
         }
         titleBar.addView(cancelBtn)
@@ -447,7 +449,7 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val dayLabel = TextView(this).apply {
             text = "白天（7-23时）"
             textSize = 18f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
             setPadding(0, UiKit.dp(8f), 0, UiKit.dp(8f))
         }
         container.addView(dayLabel)
@@ -467,7 +469,7 @@ class EarthquakeSubscribeActivity : BaseActivity() {
             val tv = TextView(this).apply {
                 text = label
                 textSize = 12f
-                setTextColor(0xFF888888.toInt())
+                setTextColor(ThemeController.current().subTextColor)
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -479,7 +481,7 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         val nightLabel = TextView(this).apply {
             text = "夜晚（23-7时）"
             textSize = 18f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(ThemeController.current().textColor)
             setPadding(0, UiKit.dp(8f), 0, UiKit.dp(8f))
         }
         container.addView(nightLabel)
@@ -499,7 +501,7 @@ class EarthquakeSubscribeActivity : BaseActivity() {
             val tv = TextView(this).apply {
                 text = label
                 textSize = 12f
-                setTextColor(0xFF888888.toInt())
+                setTextColor(ThemeController.current().subTextColor)
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }

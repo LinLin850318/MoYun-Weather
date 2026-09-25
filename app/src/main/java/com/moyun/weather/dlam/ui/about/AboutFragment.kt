@@ -81,7 +81,7 @@ class AboutFragment : Fragment() {
     private fun showFullChangelog() {
         val p = ThemeController.current()
         val scroll = android.widget.ScrollView(requireContext()).apply {
-            background = ThemeController.card(p)
+            background = ThemeController.dialogCard(p)
         }
         val tv = UiKit.tv(fullChangelog(), 13f, p.textColor).apply {
             setPadding(UiKit.dp(18f), UiKit.dp(14f), UiKit.dp(18f), UiKit.dp(14f))
@@ -94,14 +94,14 @@ class AboutFragment : Fragment() {
             .create()
         dialog.show()
         // 弹窗窗口背景设为主题卡片色，避免 ColorOS 等白字主题下白字白底
-        dialog.window?.setBackgroundDrawable(ThemeController.card(p))
+        dialog.window?.setBackgroundDrawable(ThemeController.dialogCard(p))
     }
 
     /** "全部公告"弹窗：显示所有历史公告 */
     private fun showAllAnnouncements() {
         val p = ThemeController.current()
         val scroll = android.widget.ScrollView(requireContext()).apply {
-            background = ThemeController.card(p)
+            background = ThemeController.dialogCard(p)
         }
         val container = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
@@ -128,7 +128,7 @@ class AboutFragment : Fragment() {
             .setPositiveButton("关闭", null)
             .create()
         dialog.show()
-        dialog.window?.setBackgroundDrawable(ThemeController.card(p))
+        dialog.window?.setBackgroundDrawable(ThemeController.dialogCard(p))
     }
 
     /** 开启保活时自动申请所需权限 */
@@ -259,7 +259,7 @@ class AboutFragment : Fragment() {
             .setPositiveButton("关闭", null)
             .create().apply {
                 show()
-                window?.setBackgroundDrawable(ThemeController.card(p))
+                window?.setBackgroundDrawable(ThemeController.dialogCard(p))
             }
     }
 
@@ -284,7 +284,7 @@ class AboutFragment : Fragment() {
             .setPositiveButton("关闭", null)
             .create().apply {
                 show()
-                window?.setBackgroundDrawable(ThemeController.card(p))
+                window?.setBackgroundDrawable(ThemeController.dialogCard(p))
             }
     }
 
@@ -986,13 +986,6 @@ class AboutFragment : Fragment() {
                     link.password?.let { sb.append("（提取码: $it）") }
                     sb.append("\n")
                 }
-                // 公告
-                if (result.announcements.isNotEmpty()) {
-                    sb.append("\n📢 公告：\n")
-                    result.announcements.forEach { ann ->
-                        sb.append("• ${ann.title}：${ann.content}\n")
-                    }
-                }
 
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle("发现新版本")
@@ -1022,13 +1015,6 @@ class AboutFragment : Fragment() {
                 sb.append("天气数据来自用户自行配置的服务提供商，")
                 sb.append("数据版权归原服务商所有。\n\n")
                 sb.append("UI 风格参考 OPPO 天气、实况通知及 BiliPai。")
-                // 公告
-                if (result.announcements.isNotEmpty()) {
-                    sb.append("\n📢 公告：\n")
-                    result.announcements.forEach { ann ->
-                        sb.append("• ${ann.title}：${ann.content}\n")
-                    }
-                }
 
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle("检查更新")
