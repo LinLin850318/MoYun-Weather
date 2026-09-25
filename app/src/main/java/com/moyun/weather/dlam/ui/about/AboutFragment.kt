@@ -369,6 +369,31 @@ class AboutFragment : Fragment() {
             WeatherBackgroundHolder.setRenderer(prefs.useGLRenderer)
             content.post { build(content) }
         })
+        persCard.addView(UiKit.divider(p))
+        // 卡片背景透明度调节
+        val alphaRow = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(2f), UiKit.dp(8f), UiKit.dp(2f), UiKit.dp(4f))
+        }
+        val alphaLabel = UiKit.tv("卡片背景透明度：${prefs.cardAlpha}%", 14f, p.textColor)
+        alphaRow.addView(alphaLabel)
+        val alphaSeek = android.widget.SeekBar(requireContext()).apply {
+            max = 100
+            progress = prefs.cardAlpha
+            setPadding(0, UiKit.dp(4f), 0, 0)
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: android.widget.SeekBar?, v: Int, fromUser: Boolean) {
+                    prefs.cardAlpha = v
+                    alphaLabel.text = "卡片背景透明度：${v}%"
+                }
+                override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {
+                    content.post { build(content) }
+                }
+            })
+        }
+        alphaRow.addView(alphaSeek)
+        persCard.addView(alphaRow)
         content.addView(persCard)
 
         // ---- 数据与服务 ----

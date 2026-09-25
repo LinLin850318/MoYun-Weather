@@ -10,6 +10,7 @@ import android.widget.TextView
 import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.lifecycle.lifecycleScope
 import com.moyun.weather.dlam.data.CityManager
+import com.moyun.weather.dlam.data.CityType
 import com.moyun.weather.dlam.data.SavedCity
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.theme.ThemeController
@@ -77,7 +78,8 @@ class CityManageActivity : BaseActivity() {
         val loading = UiKit.card(p).apply { addView(UiKit.tv("搜索中…", 13f, p.subTextColor)) }
         resultBox.addView(loading)
         lifecycleScope.launch {
-            val list = withContext(Dispatchers.IO) { CityManager.search(query) }
+            val source = com.moyun.weather.dlam.MoyunApp.prefs.citySearchSource
+            val list = withContext(Dispatchers.IO) { CityManager.search(query, source) }
             resultBox.removeAllViews()
             if (list.isEmpty()) {
                 resultBox.addView(UiKit.card(p).apply {
@@ -85,18 +87,94 @@ class CityManageActivity : BaseActivity() {
                 })
                 return@launch
             }
-            val card = UiKit.card(p)
-            card.addView(UiKit.tv("搜索结果（点按添加）", 13f, p.subTextColor))
-            list.take(12).forEach { c ->
-                card.addView(UiKit.divider(p))
-                val row = cityRow(c.display, "＋ 添加") {
-                    CityManager.add(c)
-                    renderSaved()
-                    doSearch(query)
+
+            // 按类型分组
+            val cities = list.filter { it.type == CityType.CITY || it.type == CityType.DEFAULT }
+            val counties = list.filter { it.type == CityType.COUNTY }
+            val townships = list.filter { it.type == CityType.TOWNSHIP }
+            val streets = list.filter { it.type == CityType.STREET }
+            val landmarks = list.filter { it.type == CityType.LANDMARK }
+
+            // 城市/区县：默认展开
+            if (cities.isNotEmpty() || counties.isNotEmpty()) {
+                val card = UiKit.card(p)
+                card.addView(UiKit.tv("城市 / 区县", 13f, p.subTextColor))
+                (cities + counties).take(10).forEach { c ->
+                    card.addView(UiKit.divider(p))
+                    card.addView(cityRow(c.display, "＋ 添加") {
+                        CityManager.add(c)
+                        renderSaved()
+                        doSearch(query)
+                    })
                 }
-                card.addView(row)
+                resultBox.addView(card)
             }
-            resultBox.addView(card)
+
+            // 街道/乡镇/村屯：默认折叠
+            if (townships.isNotEmpty() || streets.isNotEmpty()) {
+                val sectionTitle = "街道 / 乡镇 / 村屯 (${townships.size + streets.size})"
+                val collapsed = booleanArrayOf(true)
+                val toggleRow = LinearLayout(this@CityManageActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    isClickable = true
+                    setPadding(UiKit.dp(4f), UiKit.dp(8f), UiKit.dp(4f), UiKit.dp(4f))
+                }
+                val arrow = UiKit.tv("▶", 12f, p.subTextColor).apply {
+                    setPadding(0, 0, UiKit.dp(6f), 0)
+                }
+                toggleRow.addView(arrow)
+                toggleRow.addView(UiKit.tv(sectionTitle, 13f, p.subTextColor, bold = true))
+                val contentCard = UiKit.card(p)
+                (townships + streets).take(15).forEach { c ->
+                    contentCard.addView(UiKit.divider(p))
+                    contentCard.addView(cityRow(c.display, "＋ 添加") {
+                        CityManager.add(c)
+                        renderSaved()
+                        doSearch(query)
+                    })
+                }
+                contentCard.visibility = View.GONE
+                toggleRow.setOnClickListener {
+                    collapsed[0] = !collapsed[0]
+                    contentCard.visibility = if (collapsed[0]) View.GONE else View.VISIBLE
+                    arrow.text = if (collapsed[0]) "▶" else "▼"
+                }
+                resultBox.addView(toggleRow)
+                resultBox.addView(contentCard)
+            }
+
+            // 地标/POI：默认折叠
+            if (landmarks.isNotEmpty()) {
+                val sectionTitle = "地标 / POI (${landmarks.size})"
+                val collapsed = booleanArrayOf(true)
+                val toggleRow = LinearLayout(this@CityManageActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    isClickable = true
+                    setPadding(UiKit.dp(4f), UiKit.dp(8f), UiKit.dp(4f), UiKit.dp(4f))
+                }
+                val arrow = UiKit.tv("▶", 12f, p.subTextColor).apply {
+                    setPadding(0, 0, UiKit.dp(6f), 0)
+                }
+                toggleRow.addView(arrow)
+                toggleRow.addView(UiKit.tv(sectionTitle, 13f, p.subTextColor, bold = true))
+                val contentCard = UiKit.card(p)
+                landmarks.take(15).forEach { c ->
+                    contentCard.addView(UiKit.divider(p))
+                    contentCard.addView(cityRow(c.display, "＋ 添加") {
+                        CityManager.add(c)
+                        renderSaved()
+                        doSearch(query)
+                    })
+                }
+                contentCard.visibility = View.GONE
+                toggleRow.setOnClickListener {
+                    collapsed[0] = !collapsed[0]
+                    contentCard.visibility = if (collapsed[0]) View.GONE else View.VISIBLE
+                    arrow.text = if (collapsed[0]) "▶" else "▼"
+                }
+                resultBox.addView(toggleRow)
+                resultBox.addView(contentCard)
+            }
         }
     }
 
