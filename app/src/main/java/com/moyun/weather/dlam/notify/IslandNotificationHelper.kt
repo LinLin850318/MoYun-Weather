@@ -1,0 +1,181 @@
+package com.moyun.weather.dlam.notify
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
+import androidx.core.app.NotificationCompat
+
+/**
+ * 各厂商通知上岛辅助类
+ * 支持：OPPO流体云、小米超级岛、vivo原子通知、荣耀胶囊、华为灵动岛、三星通知岛
+ * 天气预警和天气预报通知自动适配各厂商上岛样式
+ */
+object IslandNotificationHelper {
+
+    const val CHANNEL_WEATHER_ALERT = "weather_alert"
+    const val CHANNEL_WEATHER_DAILY = "weather_daily"
+    const val CHANNEL_WEATHER_LIVE = "weather_live"
+
+    private var initialized = false
+
+    fun init(context: Context) {
+        if (initialized) return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        // 天气预警通道（高优先级，支持上岛）
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val alertChannel = NotificationChannel(
+                CHANNEL_WEATHER_ALERT, "天气预警", NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "气象灾害预警通知，支持各厂商灵动岛/流体云显示"
+                enableVibration(true)
+                enableLights(true)
+            }
+            nm.createNotificationChannel(alertChannel)
+
+            // 每日天气通道
+            val dailyChannel = NotificationChannel(
+                CHANNEL_WEATHER_DAILY, "每日天气", NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "每日天气预报通知"
+                enableVibration(false)
+            }
+            nm.createNotificationChannel(dailyChannel)
+
+            // 实况天气通道（低优先级）
+            val liveChannel = NotificationChannel(
+                CHANNEL_WEATHER_LIVE, "实况天气", NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "实时天气实况通知"
+            }
+            nm.createNotificationChannel(liveChannel)
+        }
+        initialized = true
+    }
+
+    /**
+     * 构建支持上岛的天气预警通知
+     */
+    fun buildAlertNotification(
+        context: Context,
+        title: String,
+        content: String,
+        alertLevel: String = "蓝色"
+    ): Notification {
+        init(context)
+        val color = when (alertLevel) {
+            "红色" -> 0xFFE53935.toInt()
+            "橙色" -> 0xFFFB8C00.toInt()
+            "黄色" -> 0xFFFDD835.toInt()
+            "蓝色" -> 0xFF1E88E5.toInt()
+            else -> 0xFF1E88E5.toInt()
+        }
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_WEATHER_ALERT)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setColor(color)
+            .setAutoCancel(true)
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE or NotificationCompat.DEFAULT_SOUND)
+
+        // 应用各厂商上岛Extras
+        applyIslandExtras(builder, title, content, "alert")
+
+        return builder.build()
+    }
+
+    /**
+     * 构建支持上岛的每日天气通知
+     */
+    fun buildDailyNotification(
+        context: Context,
+        city: String,
+        weather: String,
+        temp: String,
+        tip: String
+    ): Notification {
+        init(context)
+        val title = "$city · $weather $temp"
+        val builder = NotificationCompat.Builder(context, CHANNEL_WEATHER_DAILY)
+            .setSmallIcon(android.R.drawable.ic_menu_recent_history)
+            .setContentTitle(title)
+            .setContentText(tip)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setAutoCancel(true)
+
+        applyIslandExtras(builder, title, tip, "daily")
+        return builder.build()
+    }
+
+    /**
+     * 应用各厂商上岛Extras
+     */
+    private fun applyIslandExtras(
+        builder: NotificationCompat.Builder,
+        title: String,
+        content: String,
+        type: String
+    ) {
+        val brand = Build.BRAND.lowercase()
+        val manufacturer = Build.MANUFACTURER.lowercase()
+
+        when {
+            // OPPO/一加/真我 流体云
+            brand.contains("oppo") || brand.contains("oneplus") || brand.contains("realme") -> {
+                builder.extras.putString("oplus_fluidcloud_title", title)
+                builder.extras.putString("oplus_fluidcloud_content", content)
+                builder.extras.putString("oplus_fluidcloud_type", type)
+                builder.extras.putBoolean("oplus_fluidcloud_enable", true)
+            }
+            // 小米/红米/POCO 超级岛
+            brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco") -> {
+                builder.extras.putString("miui_superisland_title", title)
+                builder.extras.putString("miui_superisland_content", content)
+                builder.extras.putString("miui_superisland_category", "weather")
+                builder.extras.putBoolean("miui_superisland_enable", true)
+            }
+            // vivo/iQOO 原子通知
+            brand.contains("vivo") || brand.contains("iqoo") -> {
+                builder.extras.putString("vivo_atomnotification_title", title)
+                builder.extras.putString("vivo_atomnotification_content", content)
+                builder.extras.putBoolean("vivo_atomnotification_enable", true)
+            }
+            // 荣耀 胶囊通知
+            brand.contains("honor") || brand.contains("hihonor") -> {
+                builder.extras.putString("honor_capsule_title", title)
+                builder.extras.putString("honor_capsule_content", content)
+                builder.extras.putBoolean("honor_capsule_enable", true)
+            }
+            // 华为 灵动岛
+            brand.contains("huawei") -> {
+                builder.extras.putString("huawei_dynamicisland_title", title)
+                builder.extras.putString("huawei_dynamicisland_content", content)
+                builder.extras.putBoolean("huawei_dynamicisland_enable", true)
+            }
+            // 三星 通知岛
+            brand.contains("samsung") -> {
+                builder.extras.putString("samsung_island_title", title)
+                builder.extras.putString("samsung_island_content", content)
+                builder.extras.putBoolean("samsung_island_enable", true)
+            }
+        }
+    }
+
+    /** 发送天气预警通知（支持上岛） */
+    fun sendAlert(context: Context, title: String, content: String, level: String = "蓝色", id: Int = 1001) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(id, buildAlertNotification(context, title, content, level))
+    }
+
+    /** 发送每日天气通知（支持上岛） */
+    fun sendDaily(context: Context, city: String, weather: String, temp: String, tip: String, id: Int = 1002) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(id, buildDailyNotification(context, city, weather, temp, tip))
+    }
+}

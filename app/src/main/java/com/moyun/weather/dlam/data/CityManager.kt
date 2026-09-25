@@ -20,26 +20,38 @@ data class SavedCity(
     val display: String
         get() {
             val typeLabel = when (type) {
+                CityType.COUNTRY -> "国家"
                 CityType.PROVINCE -> "省"
                 CityType.STREET -> "街道"
                 CityType.LANDMARK -> "地标"
                 CityType.TOWNSHIP -> "乡镇"
+                CityType.VILLAGE -> "村屯"
                 CityType.COUNTY -> "区县"
                 CityType.CITY -> ""
                 CityType.DEFAULT -> ""
             }
             val nameWithType = when (type) {
-                CityType.PROVINCE -> if (name.endsWith("省") || name.endsWith("市") || name.contains("自治区")) name else "${name}省"
+                CityType.COUNTRY -> name
+                CityType.PROVINCE -> if (name.endsWith("省") || name.endsWith("市") || name.contains("自治区") || name.contains("特别行政区")) name else "${name}省"
                 CityType.STREET -> if (name.endsWith("街道")) name else "${name}街道"
                 CityType.LANDMARK -> "${name}(地标)"
                 CityType.TOWNSHIP -> when {
                     name.endsWith("镇") -> name
                     name.endsWith("乡") -> name
-                    name.endsWith("村") -> name
-                    name.endsWith("屯") -> name
+                    name.endsWith("嘎查") -> name
                     else -> "${name}乡镇"
                 }
-                CityType.COUNTY -> if (name.endsWith("区") || name.endsWith("县") || name.endsWith("市")) "$name($typeLabel)" else name
+                CityType.VILLAGE -> when {
+                    name.endsWith("村") -> name
+                    name.endsWith("屯") -> name
+                    name.endsWith("嘎查") -> name
+                    else -> "${name}村"
+                }
+                CityType.COUNTY -> when {
+                    name.endsWith("市") -> "$name(县级市)"
+                    name.endsWith("区") || name.endsWith("县") || name.endsWith("旗") -> "$name($typeLabel)"
+                    else -> name
+                }
                 else -> name
             }
             return if (region.isNotBlank() && region != name) "$nameWithType · $region" else nameWithType
@@ -148,20 +160,27 @@ object CityManager {
                 "风景区", "度假区", "游乐园", "动物园", "植物园", "纪念馆", "美术馆",
                 "火车站", "高铁站", "地铁站", "公交站", "客运站", "高速口", "服务区")
             val isPoi = poiKeywords.any { name.contains(it) }
+            // 县级市判断：名称以"市"结尾，且上级区域含"市/州/盟/地区"（说明是县级市而非地级市）
+            val isCountyLevelCity = name.endsWith("市") && name.length <= 4 &&
+                    (all.contains("市") || all.contains("州") || all.contains("盟") || all.contains("地区"))
             return when {
+                // 国家：名称含"国"且为国家名
+                name in listOf("中国", "中华人民共和国", "China", "美国", "日本", "韩国", "俄罗斯", "印度", "英国", "法国", "德国", "加拿大", "澳大利亚", "巴西", "新加坡", "马来西亚", "泰国", "越南", "朝鲜", "蒙古")
+                        || name.endsWith("国") && name.length <= 6 -> CityType.COUNTRY
                 // 省级：名称含省/自治区/特别行政区，或是直辖市名称
                 name.contains("省") || name.contains("自治区") || name.contains("特别行政区")
                         || name in listOf("北京", "上海", "天津", "重庆", "北京市", "上海市", "天津市", "重庆市")
                         || name in listOf("内蒙古", "广西", "西藏", "宁夏", "新疆", "香港", "澳门") -> CityType.PROVINCE
+                // 村屯：名称以村/屯/嘎查结尾（最小行政单位，优先于乡镇判断）
+                name.endsWith("村") || name.endsWith("屯") || name.endsWith("嘎查") -> CityType.VILLAGE
                 // 街道：名称或上级区域含"街道"
                 all.contains("街道") -> CityType.STREET
-                // 乡镇/村屯：名称或上级区域含"镇/乡/村/屯/嘎查"
-                all.contains("镇") || all.contains("乡") || all.contains("村")
-                        || all.contains("屯") || all.contains("嘎查") -> CityType.TOWNSHIP
-                // 区县：名称或上级区域含"区/县/旗/自治县/林区"
+                // 乡镇：名称以镇/乡/苏木结尾（不含村/屯）
+                name.endsWith("镇") || name.endsWith("乡") || name.endsWith("苏木") -> CityType.TOWNSHIP
+                // 区县：名称或上级区域含"区/县/旗/自治县/林区"，或县级市
                 all.contains("区") || all.contains("县") || all.contains("旗")
-                        || all.contains("林区") -> CityType.COUNTY
-                // 城市：名称含"市"，或短名称且上级有市/州/盟信息
+                        || all.contains("林区") || isCountyLevelCity -> CityType.COUNTY
+                // 城市：名称含"市"（地级市），或短名称且上级有市/州/盟信息
                 name.contains("市") || (name.length <= 6 && (all.contains("市") || all.contains("州") || all.contains("盟"))) -> CityType.CITY
                 // 地标：名称包含POI关键词且无行政区划信息
                 isPoi && !all.contains("市") && !all.contains("区") && !all.contains("县") -> CityType.LANDMARK
@@ -174,12 +193,14 @@ object CityManager {
         // 按坐标去重：同一坐标只保留一条（类型最明确、region最详细的）
         val coordMap = HashMap<String, SavedCity>()
         fun typeScore(t: CityType): Int = when (t) {
-            CityType.STREET -> 6
-            CityType.LANDMARK -> 5
-            CityType.TOWNSHIP -> 4
-            CityType.COUNTY -> 3
-            CityType.CITY -> 2
-            CityType.PROVINCE -> 1
+            CityType.COUNTRY -> 7
+            CityType.PROVINCE -> 6
+            CityType.CITY -> 5
+            CityType.COUNTY -> 4
+            CityType.STREET -> 3
+            CityType.LANDMARK -> 3
+            CityType.TOWNSHIP -> 2
+            CityType.VILLAGE -> 1
             CityType.DEFAULT -> 0
         }
         fun addCity(name: String, lat: Double, lng: Double, region: String, type: CityType = CityType.DEFAULT) {
@@ -359,17 +380,144 @@ object CityManager {
             AppLogger.logErrorWithStack("CityManager", "Nominatim搜索失败", e)
         }
 
-        // 排序：城市/区县优先，然后乡镇/村屯，然后街道，最后地标
+        // 6. 心知天气 Seniverse 城市搜索（需API Key，可在关于页面填写）
+        val seniverseKey = MMKV.defaultMMKV().decodeString("seniverse_api_key", "") ?: ""
+        if (seniverseKey.isNotBlank()) try {
+            val sUrl = "https://api.seniverse.com/v3/location/search.json?key=$seniverseKey&q=" +
+                URLEncoder.encode(q, "UTF-8") + "&limit=10&language=zh-Hans"
+            val sBody = Http.get(sUrl)
+            val sObj = org.json.JSONObject(sBody)
+            val sArr = sObj.optJSONArray("results")
+            if (sArr != null) {
+                for (i in 0 until sArr.length()) {
+                    val o = sArr.getJSONObject(i)
+                    val name = o.optString("name", "")
+                    val lat = o.optString("latitude", "").toDoubleOrNull() ?: continue
+                    val lng = o.optString("longitude", "").toDoubleOrNull() ?: continue
+                    val country = o.optString("country", "")
+                    val province = o.optString("province", "")
+                    val city = o.optString("city", "")
+                    val district = o.optString("district", "")
+                    val region = listOf(district, city, province, country).filter { it.isNotBlank() }.joinToString(" ")
+                    addCity(name, lat, lng, region)
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack("CityManager", "心知天气搜索失败", e)
+        }
+
+        // 7. OpenWeatherMap 地理编码（需API Key）
+        val owmKey = MMKV.defaultMMKV().decodeString("owm_api_key", "") ?: ""
+        if (owmKey.isNotBlank()) try {
+            val oUrl = "https://api.openweathermap.org/geo/1.0/direct?q=" +
+                URLEncoder.encode(q, "UTF-8") + "&limit=10&appid=$owmKey&lang=zh_cn"
+            val oBody = Http.get(oUrl)
+            val oArr = org.json.JSONArray(oBody)
+            for (i in 0 until oArr.length()) {
+                val o = oArr.getJSONObject(i)
+                val name = o.optString("name", "")
+                val lat = o.optDouble("lat", Double.NaN)
+                val lng = o.optDouble("lon", Double.NaN)
+                val country = o.optString("country", "")
+                val state = o.optString("state", "")
+                val region = listOf(state, country).filter { it.isNotBlank() }.joinToString(" ")
+                addCity(name, lat, lng, region)
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack("CityManager", "OpenWeatherMap搜索失败", e)
+        }
+
+        // 8. 高德地图 城市搜索（需Web服务API Key）
+        val amapKey = MMKV.defaultMMKV().decodeString("amap_api_key", "") ?: ""
+        if (amapKey.isNotBlank()) try {
+            val aUrl = "https://restapi.amap.com/v3/place/text?keywords=" +
+                URLEncoder.encode(q, "UTF-8") + "&key=$amapKey&offset=15&page=1&extensions=base&language=zh_cn"
+            val aBody = Http.get(aUrl)
+            val aObj = org.json.JSONObject(aBody)
+            val aArr = aObj.optJSONArray("pois")
+            if (aArr != null) {
+                for (i in 0 until aArr.length()) {
+                    val o = aArr.getJSONObject(i)
+                    val name = o.optString("name", "")
+                    val location = o.optString("location", "").split(",")
+                    if (location.size < 2) continue
+                    val lng = location[0].toDoubleOrNull() ?: continue
+                    val lat = location[1].toDoubleOrNull() ?: continue
+                    val addr = o.optString("address", "")
+                    val pname = o.optString("pname", "")
+                    val cityname = o.optString("cityname", "")
+                    val adname = o.optString("adname", "")
+                    val type = o.optString("type", "")
+                    val region = listOf(adname, cityname, pname).filter { it.isNotBlank() }.joinToString(" ")
+                    val aType = when {
+                        type.contains("风景名胜") || type.contains("景点") -> CityType.LANDMARK
+                        type.contains("道路") || type.contains("街巷") -> CityType.STREET
+                        type.contains("乡镇") || type.contains("村庄") -> CityType.TOWNSHIP
+                        else -> detectType(name, region = region)
+                    }
+                    addCity(name, lat, lng, region, aType)
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack("CityManager", "高德地图搜索失败", e)
+        }
+
+        // 9. Tomorrow.io 地理编码（需API Key）
+        val tomorrowKey = MMKV.defaultMMKV().decodeString("tomorrow_api_key", "") ?: ""
+        if (tomorrowKey.isNotBlank()) try {
+            val tUrl = "https://api.tomorrow.io/v4/geocoding?apikey=$tomorrowKey&location=" +
+                URLEncoder.encode(q, "UTF-8")
+            val tBody = Http.get(tUrl)
+            val tArr = org.json.JSONArray(tBody)
+            for (i in 0 until tArr.length()) {
+                val o = tArr.getJSONObject(i)
+                val name = o.optString("name", "")
+                val lat = o.optDouble("lat", Double.NaN)
+                val lng = o.optDouble("lon", Double.NaN)
+                val country = o.optString("country", "")
+                val state = o.optString("state", "")
+                val county = o.optString("county", "")
+                val region = listOf(county, state, country).filter { it.isNotBlank() }.joinToString(" ")
+                addCity(name, lat, lng, region)
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack("CityManager", "Tomorrow.io搜索失败", e)
+        }
+
+        // 10. Weatherbit 城市搜索（需API Key）
+        val wbKey = MMKV.defaultMMKV().decodeString("weatherbit_api_key", "") ?: ""
+        if (wbKey.isNotBlank()) try {
+            val wUrl = "https://api.weatherbit.io/v2.0/find/city?city=" +
+                URLEncoder.encode(q, "UTF-8") + "&key=$wbKey&country=CN&lang=zh"
+            val wBody = Http.get(wUrl)
+            val wArr = org.json.JSONArray(wBody)
+            for (i in 0 until wArr.length()) {
+                val o = wArr.getJSONObject(i)
+                val name = o.optString("city_name", "")
+                val lat = o.optDouble("lat", Double.NaN)
+                val lng = o.optDouble("lon", Double.NaN)
+                val country = o.optString("country_code", "")
+                val state = o.optString("state_code", "")
+                val region = listOf(state, country).filter { it.isNotBlank() }.joinToString(" ")
+                addCity(name, lat, lng, region)
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack("CityManager", "Weatherbit搜索失败", e)
+        }
+
+        // 排序：国家 > 省级 > 市级 > 县级 > 街道/地标 > 乡镇 > 村屯
         // 同类型内按名称匹配度排序
         return coordMap.values.sortedWith(compareByDescending<SavedCity> { city ->
             val typeOrder = when (city.type) {
-                CityType.PROVINCE -> 5
-                CityType.CITY -> 4
-                CityType.COUNTY -> 3
+                CityType.COUNTRY -> 7
+                CityType.PROVINCE -> 6
+                CityType.CITY -> 5
+                CityType.COUNTY -> 4
+                CityType.STREET -> 3
+                CityType.LANDMARK -> 3
                 CityType.TOWNSHIP -> 2
-                CityType.STREET -> 1
-                CityType.LANDMARK -> 0
-                CityType.DEFAULT -> 1
+                CityType.VILLAGE -> 1
+                CityType.DEFAULT -> 0
             }
             var score = typeOrder * 100
             if (city.name == q) score += 50

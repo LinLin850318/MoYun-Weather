@@ -25,6 +25,15 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 各厂商通知上岛/灵动岛/流体云/超级岛权限 -->
+    <uses-permission android:name="com.oplus.fluidcloud.permission.USE" />
+    <uses-permission android:name="com.coloros.fluidcloud.permission.USE" />
+    <uses-permission android:name="com.miui.superisland.permission.USE" />
+    <uses-permission android:name="com.xiaomi.superisland.permission.USE" />
+    <uses-permission android:name="com.vivo.atomnotification.permission.USE" />
+    <uses-permission android:name="com.hihonor.capsulenotification.permission.USE" />
+    <uses-permission android:name="com.huawei.dynamicisland.permission.USE" />
+    <uses-permission android:name="com.samsung.android.notificationisland.permission.USE" />
     <!-- OPPO/ColorOS 服务卡片/组件安全权限 -->
     <uses-permission android:name="com.oplus.permission.safe.ASSISTANT" />
     <uses-permission android:name="oplus.permission.OPLUS_COMPONENT_SAFE" />
@@ -80,6 +89,23 @@
         <meta-data android:name="com.oplus.cross_device.enable" android:value="true" />
         <!-- OPPO AI机密计算系统 -->
         <meta-data android:name="com.oplus.ai.confidential_computing.enable" android:value="true" />
+
+        <!-- 各厂商通知上岛/灵动岛配置 -->
+        <!-- OPPO/一加/真我 流体云(Fluid Cloud) -->
+        <meta-data android:name="com.oplus.fluidcloud.enable" android:value="true" />
+        <meta-data android:name="com.oplus.fluidcloud.channel.weather_alert" android:value="weather_alert" />
+        <meta-data android:name="com.oplus.fluidcloud.channel.weather_daily" android:value="weather_daily" />
+        <!-- 小米/红米/POCO 超级岛(Super Island) -->
+        <meta-data android:name="com.miui.superisland.enable" android:value="true" />
+        <meta-data android:name="com.miui.superisland.category" android:value="weather" />
+        <!-- vivo/iQOO 原子通知(Atom Notification) -->
+        <meta-data android:name="com.vivo.atomnotification.enable" android:value="true" />
+        <!-- 荣耀 胶囊通知(Capsule Notification) -->
+        <meta-data android:name="com.hihonor.capsulenotification.enable" android:value="true" />
+        <!-- 华为 灵动岛/动态岛(Dynamic Island) -->
+        <meta-data android:name="com.huawei.dynamicisland.enable" android:value="true" />
+        <!-- 三星 通知岛(Notification Island) -->
+        <meta-data android:name="com.samsung.notificationisland.enable" android:value="true" />
 
         <!-- 平板适配 -->
         <meta-data android:name="android.software.leanback" android:value="false" />
