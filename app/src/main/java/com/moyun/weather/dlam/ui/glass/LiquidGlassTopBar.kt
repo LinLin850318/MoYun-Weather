@@ -1,0 +1,147 @@
+package com.moyun.weather.dlam.ui.glass
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect as ComposeRect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.moyun.weather.dlam.liquid.backdrop.Backdrop
+import com.moyun.weather.dlam.liquid.backdrop.drawBackdrop
+import com.moyun.weather.dlam.liquid.backdrop.effects.blur
+import com.moyun.weather.dlam.liquid.backdrop.effects.vibrancy
+
+/**
+ * 全局单一玻璃顶栏。
+ *
+ * 参考 `Shizuku-master/.../NextScaffold.kt:241-310` 的 `NextTopBarGlass`，
+ * 但**已解耦** Shizuku 的 `R` / `ThemeHelper` / `AppCompatDelegate`：
+ * 标题与 actions 由调用方传入，配色取自本项目的 `MaterialTheme.colorScheme`。
+ *
+ * ## 采样的正确性（三条铁律之一）
+ *
+ * 本组件**只消费** [backdrop]，绝不自己去 `layerBackdrop`。调用方必须把
+ * `layerBackdrop(backdrop)` 挂在**只包含页面内容**的 Box 上，且本顶栏是该 Box 的
+ * **兄弟节点**。否则玻璃会采样到自己，表现为纯色块/黑块或递归泛白。
+ *
+ * ## 底边必须是渐隐而不是硬边
+ *
+ * `onDrawSurface` 只能叠一层**颜色**，模糊像素本身仍然存在，所以底边依然是刀切硬边。
+ * 真正要淡出的是**模糊结果本身**——这由 `onDrawBackdrop` 里的 `DstIn` 垂直渐变完成。
+ * 四个 canvas 调用（`save` / `saveLayer` / `restore` / `restore`）**一个都不能少且必须成对**，
+ * 漏掉 `saveLayer` 会让 `DstIn` 作用到整个画布、把页面其它内容一起擦掉。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LiquidGlassTopBar(
+    title: String,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+    isDarkTheme: Boolean = false,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+    val glassSurfaceAlpha = GlassTokens.glassSurfaceAlpha(isDarkTheme)
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(GlassTokens.TOP_BAR_HEIGHT)
+    ) {
+        // 【铁律 2】保持玻璃面板是**一整个连续 layer**。
+        // 拆成多个分别采样的块会产生可见接缝，并让 56/84dp 处的模糊发生跳变。
+        Box(
+            Modifier
+                .fillMaxSize()
+                // 【铁律 3】外层 graphicsLayer 必须显式 Offscreen，
+                // 否则内层的 renderEffect / clip 会失效 → 圆角变方角、渐变被抹平。
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { RoundedCornerShape(0.dp) },
+                    highlight = null,
+                    shadow = null,
+                    effects = {
+                        vibrancy()
+                        // API < 31 时 blur() 在 Blur.kt:14 静默 return，这里不会报错。
+                        blur(GlassTokens.BLUR_RADIUS.toPx())
+                    },
+                    onDrawBackdrop = { drawBackdrop ->
+                        // 淡出的是模糊后的像素本身，而不只是那层色。
+                        // 这样页面才能在顶栏下方平滑地透上来。
+                        //
+                        // 四个 canvas 调用必须严格成对出现：
+                        //   save()      —— 保存当前画布状态
+                        //   saveLayer() —— 建一个独立图层，让 DstIn 只作用于图层内容
+                        //   restore()   —— 结束图层合成
+                        //   restore()   —— 恢复画布状态
+                        // 漏掉 saveLayer 会让 DstIn 直接作用到整个画布，
+                        // 把页面其它内容一起擦掉（坑 6）。
+                        drawIntoCanvas { canvas ->
+                            val bounds = ComposeRect(0f, 0f, size.width, size.height)
+                            canvas.save()
+                            canvas.saveLayer(bounds, Paint())
+                            drawBackdrop()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.White,
+                                    0.46f to Color.White.copy(alpha = 0.82f),
+                                    0.78f to Color.White.copy(alpha = 0.3f),
+                                    1f to Color.Transparent
+                                ),
+                                blendMode = BlendMode.DstIn
+                            )
+                            canvas.restore()
+                            canvas.restore()
+                        }
+                    },
+                    onDrawSurface = {
+                        // 颜色渐变是**第二套独立**的衰减曲线，与上面的几何渐变都要保留。
+                        drawRect(
+                            Brush.verticalGradient(
+                                0f to surfaceColor.copy(alpha = glassSurfaceAlpha),
+                                0.42f to surfaceColor.copy(alpha = glassSurfaceAlpha * 0.78f),
+                                0.78f to surfaceColor.copy(alpha = glassSurfaceAlpha * 0.34f),
+                                1f to Color.Transparent
+                            )
+                        )
+                    }
+                )
+        )
+
+        TopAppBar(
+            title = {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            navigationIcon = navigationIcon,
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+        )
+    }
+}

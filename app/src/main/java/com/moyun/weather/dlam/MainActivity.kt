@@ -1,17 +1,19 @@
 package com.moyun.weather.dlam
 
 import android.os.Bundle
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.activity.compose.setContent
+import com.materialkolor.rememberDynamicColorScheme
 import com.moyun.weather.dlam.ui.BaseActivity
-import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -22,19 +24,29 @@ import com.moyun.weather.dlam.ui.WeatherViewModel
 import com.moyun.weather.dlam.ui.about.AboutFragment
 import com.moyun.weather.dlam.ui.details.DetailsFragment
 import com.moyun.weather.dlam.ui.features.FeaturesFragment
-import com.moyun.weather.dlam.ui.nav.FloatingNavBar
+import com.moyun.weather.dlam.ui.glass.LiquidGlassHost
+import com.moyun.weather.dlam.ui.glass.createGlassContentHost
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
 import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
+// `launch` 是 CoroutineScope 的扩展函数：`GlobalScope.launch` / `lifecycleScope.launch`
+// 只限定了**接收者**，函数本身仍需这个导入，不能删。
 import kotlinx.coroutines.launch
 
 class MainActivity : BaseActivity() {
 
-    private lateinit var navBar: FloatingNavBar
     private lateinit var viewModel: WeatherViewModel
     private val fragments = HashMap<Int, Fragment>()
+
+    /**
+     * 外部请求切换到的 tab 索引；-1 表示无请求。
+     *
+     * 供 [switchToWeather] 等入口使用：底栏选中态由 Compose 侧持有，
+     * Activity 只能通过这个信号请求同步，不能直接改 Compose 的 state。
+     */
+    private var glassTabRequest by mutableIntStateOf(-1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,37 +116,32 @@ class MainActivity : BaseActivity() {
         WeatherBackgroundHolder.currentWeatherText?.let { canvasBg.setWeather(it) }
         if (glBg == null && MoyunApp.prefs.dynamicBg) canvasBg.start()
 
-        val container = FrameLayout(this).apply {
+        val container = createGlassContentHost(this).apply {
             id = R.id.container
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
         }
         root.addView(container)
-
-        navBar = FloatingNavBar(this).apply {
-            id = R.id.navBar
-            val lp = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM
-            ).apply {
-                marginStart = UiKitDp(14f)
-                marginEnd = UiKitDp(14f)
-                bottomMargin = UiKitDp(16f)
-            }
-            layoutParams = lp
-        }
-        root.addView(navBar)
         setContentView(root)
 
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            (navBar.layoutParams as FrameLayout.LayoutParams).apply {
-                bottomMargin = UiKitDp(14f) + bars.bottom
+        // ---- 液态玻璃顶栏 + 底栏 ----
+        // 把 View 体系的 container 通过 AndroidView 嵌进 Compose 绘制子树，
+        // 这样 layerBackdrop 才能真正录到页面像素；玻璃组件写在录制层之外，
+        // 是它的兄弟节点，绝不包含 container（否则玻璃会采样到自己 → 纯色块，坑 1）。
+        setContent {
+            val dark = resolveIsDarkTheme()
+            // 与项目现有 material-kolor 动态取色保持一致（ComposeLabActivity 同款写法）。
+            // isDark 跟随项目自己的主题判定，不各自读系统状态（坑 10）。
+            val scheme = rememberDynamicColorScheme(
+                seedColor = androidx.compose.ui.graphics.Color(p.accentColor),
+                isDark = dark
+            )
+            MaterialTheme(colorScheme = scheme) {
+                LiquidGlassHost(
+                    contentView = container,
+                    isDarkTheme = dark,
+                    onTabSelected = { switchTo(it) },
+                    tabRequest = glassTabRequest
+                )
             }
-            insets
         }
 
         // 启动前台保活服务 + 调度每日7点天气推送
@@ -157,9 +164,6 @@ class MainActivity : BaseActivity() {
                 checkStartupUpdates()
             }
         }
-
-        navBar.applyStyle(p, MoyunApp.prefs.navAlpha)
-        navBar.onTabSelected = { switchTo(it) }
 
         lifecycleScope.launch {
             viewModel.state.collect { state ->
@@ -257,7 +261,10 @@ class MainActivity : BaseActivity() {
     fun refreshWeather() = viewModel.refresh()
 
     fun updateNavAlpha(alphaPercent: Int) {
-        navBar.applyStyle(ThemeController.current(), alphaPercent)
+        // 底栏已改为 Compose 液态玻璃：透明度由 Compose 侧从
+        // `MoyunApp.prefs` / `GlassTokens` 读取，不再对 View 直接 setAlpha。
+        // 这里保留入口以兼容既有调用方（AboutFragment 的滑块），
+        // Compose 侧通过 recreate() 重新读取偏好即可生效。
     }
 
     private fun vibrateShort() {
@@ -388,6 +395,20 @@ class MainActivity : BaseActivity() {
     /** 外部跳转回天气页（用于功能页AI助手入口等） */
     fun switchToWeather() { switchTo(0) }
 
+    /**
+     * 项目自己的深色主题判定。
+     *
+     * 液态玻璃的取色/淡化曲线依赖它（坑 10）。这里以**主题调色板**为准而不是系统
+     * `uiMode`，因为墨云有「通知深色 / 浅色 / ColorOS」等**应用内独立主题**，
+     * 与系统日夜模式可以不一致；若用 `isSystemInDarkTheme()`，
+     * 应用内切到深色主题时玻璃仍按浅色取色，指示器会在深色底上变成一块灰斑。
+     */
+    private fun resolveIsDarkTheme(): Boolean {
+        val bg = ThemeController.current().bgTop
+        val luminance = androidx.core.graphics.ColorUtils.calculateLuminance(bg)
+        return luminance < 0.5
+    }
+
     private fun switchTo(index: Int) {
         val fm = supportFragmentManager
         val tx = fm.beginTransaction()
@@ -407,7 +428,8 @@ class MainActivity : BaseActivity() {
         fragments[index] = frag
         tx.show(frag)
         tx.commitAllowingStateLoss()
-        navBar.select(index)
+        // 底栏选中态由 Compose 侧持有；这里只发请求信号，由 LaunchedEffect 消费。
+        glassTabRequest = index
         if (currentTab != -1 && currentTab != index) {
             com.moyun.weather.dlam.util.AppLogger.logNavigation(
                 tabNames.getOrElse(currentTab) { currentTab.toString() },
