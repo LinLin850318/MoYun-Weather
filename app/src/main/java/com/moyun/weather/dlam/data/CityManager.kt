@@ -49,11 +49,13 @@ data class SavedCity(
 /** 城市搜索结果类型 */
 enum class CityType {
     DEFAULT,    // 默认/未知
+    COUNTRY,    // 国家
     PROVINCE,   // 省/直辖市/自治区
     CITY,       // 城市/地级市
     COUNTY,     // 区/县/县级市
-    TOWNSHIP,   // 乡镇
     STREET,     // 街道
+    TOWNSHIP,   // 乡镇
+    VILLAGE,    // 村屯
     LANDMARK    // 地标/POI
 }
 
