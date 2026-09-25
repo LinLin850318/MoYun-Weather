@@ -131,6 +131,163 @@ class AboutFragment : Fragment() {
         dialog.window?.setBackgroundDrawable(ThemeController.card(p))
     }
 
+    /** 开启保活时自动申请所需权限 */
+    private fun requestKeepAlivePermissions() {
+        val ctx = requireContext()
+        // 1. 请求电池优化白名单
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                val pm = ctx.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+                if (!pm.isIgnoringBatteryOptimizations(ctx.packageName)) {
+                    val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                    intent.data = android.net.Uri.parse("package:${ctx.packageName}")
+                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    ctx.startActivity(intent)
+                }
+            }
+        } catch (_: Exception) {}
+        // 2. 请求通知权限（Android 13+）
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                val nm = ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+                if (!nm.areNotificationsEnabled()) {
+                    val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    intent.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    ctx.startActivity(intent)
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    /** 保活权限设置弹窗：引导用户开启电池优化、无障碍、通知权限 */
+    private fun showKeepAlivePermissionDialog() {
+        val p = ThemeController.current()
+        val ctx = requireContext()
+        val items = arrayOf(
+            "电池优化白名单（避免被系统杀死）",
+            "无障碍服务（增强保活，可选）",
+            "通知权限（保证天气推送）",
+            "自启动权限（厂商系统设置）"
+        )
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("保活权限设置")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> {
+                        // 电池优化
+                        try {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                            intent.data = android.net.Uri.parse("package:${ctx.packageName}")
+                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            ctx.startActivity(intent)
+                        } catch (_: Exception) {}
+                    }
+                    1 -> {
+                        // 无障碍服务设置
+                        try {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            ctx.startActivity(intent)
+                        } catch (_: Exception) {}
+                    }
+                    2 -> {
+                        // 通知设置
+                        try {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            intent.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            ctx.startActivity(intent)
+                        } catch (_: Exception) {}
+                    }
+                    3 -> {
+                        // 自启动设置（厂商）
+                        try {
+                            val intent = android.content.Intent()
+                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            intent.action = "android.settings.APPLICATION_DETAILS_SETTINGS"
+                            intent.data = android.net.Uri.fromParts("package", ctx.packageName, null)
+                            ctx.startActivity(intent)
+                        } catch (_: Exception) {}
+                    }
+                }
+            }
+            .setPositiveButton("关闭", null)
+            .show()
+    }
+
+    /** 城市搜索数据源名称 */
+    private fun citySearchSourceName(): String = when (MoyunApp.prefs.citySearchSource) {
+        "auto" -> "自动（多源聚合）"
+        "cma" -> "中国天气网"
+        "qweather" -> "和风天气"
+        "caiyun" -> "彩云天气"
+        "openmeteo" -> "Open-Meteo"
+        "nominatim" -> "Nominatim"
+        else -> "自动"
+    }
+
+    /** TTS模型源名称 */
+    private fun ttsModelSourceName(): String = when (MoyunApp.prefs.ttsModelSource) {
+        "auto" -> "自动（系统优先+离线兜底）"
+        "offline" -> "仅离线TTS"
+        "system" -> "仅系统TTS"
+        else -> "自动"
+    }
+
+    /** 城市搜索数据源选择弹窗 */
+    private fun showCitySearchSourceDialog() {
+        val p = ThemeController.current()
+        val options = listOf(
+            "auto" to "自动（多源聚合，推荐）",
+            "cma" to "中国天气网（中国气象台）",
+            "qweather" to "和风天气",
+            "caiyun" to "彩云天气",
+            "openmeteo" to "Open-Meteo",
+            "nominatim" to "Nominatim（POI/街道）"
+        )
+        val current = MoyunApp.prefs.citySearchSource
+        val items = options.map { (_, label) -> label }.toTypedArray()
+        val checked = options.indexOfFirst { it.first == current }.coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("城市搜索数据源")
+            .setSingleChoiceItems(items, checked) { dialog, which ->
+                MoyunApp.prefs.citySearchSource = options[which].first
+                dialog.dismiss()
+                view?.findViewById<LinearLayout>(R.id.content)?.let { build(it) }
+            }
+            .setPositiveButton("关闭", null)
+            .create().apply {
+                show()
+                window?.setBackgroundDrawable(ThemeController.card(p))
+            }
+    }
+
+    /** TTS模型源选择弹窗 */
+    private fun showTtsModelSourceDialog() {
+        val p = ThemeController.current()
+        val options = listOf(
+            "auto" to "自动（系统优先，离线兜底）",
+            "system" to "仅系统TTS",
+            "offline" to "仅离线TTS（内置OPPO引擎）"
+        )
+        val current = MoyunApp.prefs.ttsModelSource
+        val items = options.map { (_, label) -> label }.toTypedArray()
+        val checked = options.indexOfFirst { it.first == current }.coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("TTS模型源")
+            .setSingleChoiceItems(items, checked) { dialog, which ->
+                MoyunApp.prefs.ttsModelSource = options[which].first
+                dialog.dismiss()
+                view?.findViewById<LinearLayout>(R.id.content)?.let { build(it) }
+            }
+            .setPositiveButton("关闭", null)
+            .create().apply {
+                show()
+                window?.setBackgroundDrawable(ThemeController.card(p))
+            }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -231,6 +388,16 @@ class AboutFragment : Fragment() {
             MapSourceDialog.show(requireContext())
         })
         svcCard.addView(UiKit.divider(p))
+        svcCard.addView(UiKit.actionRow(p, "城市搜索数据源", citySearchSourceName()) {
+            AppLogger.logUserAction("关于页", "切换城市搜索数据源")
+            showCitySearchSourceDialog()
+        })
+        svcCard.addView(UiKit.divider(p))
+        svcCard.addView(UiKit.actionRow(p, "TTS模型源", ttsModelSourceName()) {
+            AppLogger.logUserAction("关于页", "切换TTS模型源")
+            showTtsModelSourceDialog()
+        })
+        svcCard.addView(UiKit.divider(p))
         svcCard.addView(UiKit.actionRow(p, "权限管理", "定位、通知权限") {
             AppLogger.logUserAction("关于页", "打开系统权限设置")
             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -251,10 +418,17 @@ class AboutFragment : Fragment() {
             prefs.keepAlive = !prefs.keepAlive
             if (prefs.keepAlive) {
                 com.moyun.weather.dlam.notif.WeatherKeepAliveService.start(requireContext())
+                // 开启保活时申请所需权限
+                requestKeepAlivePermissions()
             } else {
                 com.moyun.weather.dlam.notif.WeatherKeepAliveService.stop(requireContext())
             }
             content.post { build(content) }
+        })
+        svcCard.addView(UiKit.divider(p))
+        svcCard.addView(UiKit.actionRow(p, "保活权限设置", "电池优化/无障碍/通知权限") {
+            AppLogger.logUserAction("关于页", "打开保活权限设置")
+            showKeepAlivePermissionDialog()
         })
         svcCard.addView(UiKit.divider(p))
         svcCard.addView(UiKit.actionRow(p, "每日7点天气推送",
