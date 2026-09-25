@@ -9,4 +9,4 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_desc_weather"
-    android:previewImage="@drawable/widget_preview_medium" />
+    android:previewImage="@drawable/widget_preview_weather" />
