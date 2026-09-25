@@ -9,6 +9,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.moyun.weather.dlam.ui.BaseActivity
 import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -310,142 +311,73 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    /** 玻璃态公告弹窗：半透明浅蓝+大圆角+白色文字 */
+    /** 公告弹窗：主题自适应卡片样式，无白边 */
     private fun showAnnouncementDialog(
         ann: UpdateChecker.Announcement,
         onDismiss: () -> Unit
     ) {
         val ctx = this
-        val contentView = LinearLayout(ctx).apply {
+        val p = ThemeController.current()
+        val scroll = ScrollView(ctx).apply { background = ThemeController.card(p) }
+        val container = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(UiKitDp(24f), UiKitDp(24f), UiKitDp(24f), UiKitDp(12f))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = UiKitDp(28f).toFloat()
-                setColor(0xE64A90D9.toInt())
-                setStroke(UiKitDp(1f), 0x40FFFFFF.toInt())
-            }
+            setPadding(UiKitDp(18f), UiKitDp(14f), UiKitDp(18f), UiKitDp(14f))
         }
-        contentView.addView(TextView(ctx).apply {
-            text = ann.title.ifBlank { "公告" }
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 20f
-            paint.isFakeBoldText = true
-        })
         if (ann.date.isNotBlank()) {
-            contentView.addView(TextView(ctx).apply {
+            container.addView(TextView(ctx).apply {
                 text = ann.date
-                setTextColor(0xCCFFFFFF.toInt())
+                setTextColor(p.subTextColor)
                 textSize = 12f
-                setPadding(0, UiKitDp(6f), 0, 0)
+                setPadding(0, 0, 0, UiKitDp(6f))
             })
         }
-        val contentTv = TextView(ctx).apply {
+        container.addView(TextView(ctx).apply {
             text = ann.content
-            setTextColor(0xF0FFFFFF.toInt())
+            setTextColor(p.textColor)
             textSize = 14f
             setLineSpacing(UiKitDp(4f).toFloat(), 1.2f)
-            setPadding(0, UiKitDp(14f), 0, UiKitDp(14f))
-        }
-        val scroll = ScrollView(ctx).apply { addView(contentTv) }
-        contentView.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ).apply { topMargin = UiKitDp(4f); bottomMargin = UiKitDp(4f) })
-
-        val dialog = AlertDialog.Builder(ctx)
-            .setView(contentView)
+        })
+        scroll.addView(container)
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setTitle(ann.title.ifBlank { "公告" })
+            .setView(scroll)
+            .setPositiveButton("我知道了") { _, _ ->
+                markAnnouncementDismissed(ann.id)
+                onDismiss()
+            }
             .setCancelable(false)
             .create()
-        val btnRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
-            addView(TextView(ctx).apply {
-                text = "我知道了"
-                setTextColor(0xFFFFFFFF.toInt())
-                textSize = 16f
-                paint.isFakeBoldText = true
-                setPadding(UiKitDp(20f), UiKitDp(12f), UiKitDp(20f), UiKitDp(12f))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = UiKitDp(20f).toFloat()
-                    setColor(0x33FFFFFF.toInt())
-                }
-                setOnClickListener {
-                    markAnnouncementDismissed(ann.id)
-                    dialog.dismiss()
-                    onDismiss()
-                }
-            })
-        }
-        contentView.addView(btnRow)
         dialog.show()
+        dialog.window?.setBackgroundDrawable(ThemeController.card(p))
     }
 
-    /** 玻璃态更新弹窗：半透明浅蓝+大圆角+白色文字，无图标 */
+    /** 更新弹窗：主题自适应卡片样式，无白边 */
     private fun showUpdateDialog(config: UpdateChecker.UpdateConfig) {
         val ctx = this
-        val contentView = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(UiKitDp(24f), UiKitDp(24f), UiKitDp(24f), UiKitDp(12f))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = UiKitDp(28f).toFloat()
-                setColor(0xE64A90D9.toInt())
-                setStroke(UiKitDp(1f), 0x40FFFFFF.toInt())
-            }
-        }
-        contentView.addView(TextView(ctx).apply {
-            text = "发现新版本 v${config.versionName}"
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 20f
-            paint.isFakeBoldText = true
-        })
-        val changelogTv = TextView(ctx).apply {
+        val p = ThemeController.current()
+        val scroll = ScrollView(ctx).apply { background = ThemeController.card(p) }
+        val tv = TextView(ctx).apply {
             text = config.changelog.ifBlank { config.describe }
-            setTextColor(0xF0FFFFFF.toInt())
+            setTextColor(p.textColor)
             textSize = 14f
             setLineSpacing(UiKitDp(4f).toFloat(), 1.2f)
-            setPadding(0, UiKitDp(14f), 0, UiKitDp(14f))
+            setPadding(UiKitDp(18f), UiKitDp(14f), UiKitDp(18f), UiKitDp(14f))
         }
-        val scroll = ScrollView(ctx).apply { addView(changelogTv) }
-        contentView.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ).apply { topMargin = UiKitDp(4f); bottomMargin = UiKitDp(4f) })
-
-        val dialog = AlertDialog.Builder(ctx)
-            .setView(contentView)
-            .setCancelable(!config.force)
-            .create()
-
-        val btnRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
-        }
-        if (!config.force) {
-            btnRow.addView(TextView(ctx).apply {
-                text = "稍后"
-                setTextColor(0xCCFFFFFF.toInt())
-                textSize = 15f
-                setPadding(UiKitDp(20f), UiKitDp(12f), UiKitDp(20f), UiKitDp(12f))
-                setOnClickListener { dialog.dismiss() }
-            })
-        }
-        btnRow.addView(TextView(ctx).apply {
-            text = "立即更新"
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 16f
-            paint.isFakeBoldText = true
-            setPadding(UiKitDp(20f), UiKitDp(12f), UiKitDp(20f), UiKitDp(12f))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = UiKitDp(20f).toFloat()
-                setColor(0x33FFFFFF.toInt())
-            }
-            setOnClickListener {
+        scroll.addView(tv)
+        val builder = MaterialAlertDialogBuilder(ctx)
+            .setTitle("发现新版本 v${config.versionName}")
+            .setView(scroll)
+            .setPositiveButton("立即更新") { _, _ ->
                 val giteeUrl = UpdateChecker.giteeDirectUrl(config.versionName)
                 startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
                     android.net.Uri.parse(giteeUrl)))
-                dialog.dismiss()
             }
-        })
-        contentView.addView(btnRow)
+        if (!config.force) {
+            builder.setNegativeButton("稍后", null)
+        }
+        val dialog = builder.setCancelable(!config.force).create()
         dialog.show()
+        dialog.window?.setBackgroundDrawable(ThemeController.card(p))
     }
 
     private val tabNames = arrayOf("天气", "详情", "功能", "关于")

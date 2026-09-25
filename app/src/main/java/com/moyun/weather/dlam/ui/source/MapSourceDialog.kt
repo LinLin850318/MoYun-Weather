@@ -14,6 +14,7 @@ import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.ThemeController
 
 /**
  * 地图图源管理：底图、雷达/云图/温雨雪叠加层、各 Key 型厂商凭据。
@@ -24,8 +25,8 @@ import com.moyun.weather.dlam.ui.UiKit
  */
 object MapSourceDialog {
 
-    private const val TEXT = 0xFF1B2430.toInt()
-    private const val SUB = 0xFF5C6672.toInt()
+    private val TEXT get() = ThemeController.current().textColor
+    private val SUB get() = ThemeController.current().subTextColor
 
     private data class Ov(val id: String, val name: String, val enabled: Boolean = true)
 
@@ -64,7 +65,7 @@ object MapSourceDialog {
         val root = LinearLayout(dc).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
-            setBackgroundColor(0xFFFFFFFF.toInt())
+            background = ThemeController.card(ThemeController.current())
         }
 
         // 标题栏：标题 + 明显的X关闭按钮
@@ -98,7 +99,7 @@ object MapSourceDialog {
 
         // 分割线
         root.addView(android.view.View(dc).apply {
-            setBackgroundColor(0xFFE0E0E0.toInt())
+            setBackgroundColor(ThemeController.current().dividerColor)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, UiKit.dp(1f)
             ).apply { setMargins(0, UiKit.dp(8f), 0, UiKit.dp(8f)) }
