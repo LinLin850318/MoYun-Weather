@@ -125,7 +125,7 @@ object UpdateChecker {
                 // 过滤目标为 all 或 moyun-weather 的公告
                 announcements.addAll(
                     annIndex.items.filter {
-                        it.target == "all" || it.target == "moyun-weather"
+                        it.target == null || it.target == "all" || it.target == "moyun-weather"
                     }
                 )
             } catch (e: Exception) {

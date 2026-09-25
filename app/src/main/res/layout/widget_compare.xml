@@ -50,12 +50,13 @@
             android:layout_marginTop="2dp" />
     </LinearLayout>
 
-    <View
+    <TextView
         android:id="@+id/cc_divider"
         android:layout_width="1dp"
         android:layout_height="match_parent"
         android:layout_gravity="center"
-        android:background="#33FFFFFF" />
+        android:background="#33FFFFFF"
+        android:text="" />
 
     <LinearLayout
         android:id="@+id/cc_col2"
