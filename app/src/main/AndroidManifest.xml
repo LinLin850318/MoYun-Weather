@@ -38,13 +38,11 @@
     <uses-permission android:name="com.oplus.permission.safe.ASSISTANT" />
     <uses-permission android:name="oplus.permission.OPLUS_COMPONENT_SAFE" />
     <uses-permission android:name="oppo.permission.OPPO_COMPONENT_SAFE" />
-    <!-- OPPO 无缝动画/物光引擎/小布建议权限 -->
-    <uses-permission android:name="com.oplus.permission.safe.SEAMLESS_ANIMATION" />
-    <uses-permission android:name="com.oplus.permission.safe.MATERIAL_ENGINE" />
-    <uses-permission android:name="com.oplus.permission.safe.BREENO_SUGGESTION" />
-    <uses-permission android:name="com.oplus.permission.safe.NEGATIVE_SCREEN" />
-    <uses-permission android:name="com.oplus.permission.safe.CROSS_DEVICE" />
-    <uses-permission android:name="com.oplus.permission.safe.AI_COMPUTING" />
+    <!-- OPPO服务框架权限（使用系统已有权限，避免自定义权限导致安装问题） -->
+    <uses-permission android:name="com.coloros.mcs.permission.RECIEVE_MCS_MESSAGE" />
+    <uses-permission android:name="com.heytap.mcs.permission.RECIEVE_MCS_MESSAGE" />
+    <uses-permission android:name="com.oplus.fluidcloud.permission.USE" />
+    <uses-permission android:name="com.coloros.fluidcloud.permission.USE" />
     <!-- 保活相关权限 -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -243,11 +241,11 @@
         <provider
             android:name=".oppo.BreenoSuggestionProvider"
             android:authorities="${applicationId}.breeno.suggestion"
-            android:exported="true"
-            android:permission="com.oplus.permission.safe.BREENO_SUGGESTION">
+            android:exported="true">
             <intent-filter>
                 <action android:name="com.oplus.breeno.suggestion.action.QUERY" />
                 <action android:name="com.oplus.breeno.action.SUGGESTION_QUERY" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <meta-data android:name="com.oplus.breeno.suggestion.category" android:value="weather" />
             <meta-data android:name="com.oplus.breeno.suggestion.version" android:value="2" />
@@ -257,11 +255,11 @@
         <provider
             android:name=".oppo.NegativeScreenCardProvider"
             android:authorities="${applicationId}.negative.card"
-            android:exported="true"
-            android:permission="com.oplus.permission.safe.NEGATIVE_SCREEN">
+            android:exported="true">
             <intent-filter>
                 <action android:name="pantanal.card.action.RPKCARD_UPDATE" />
                 <action android:name="com.oplus.negative_screen.action.GET_CARD" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <meta-data android:name="pantanal.card.provider.array" android:resource="@array/oppo_card_providers" />
             <meta-data android:name="com.oplus.negative_screen.card_type" android:value="weather" />
@@ -270,8 +268,7 @@
         <!-- 跨端设备(Cross-device)协同服务 -->
         <service
             android:name=".oppo.CrossDeviceService"
-            android:exported="true"
-            android:permission="com.oplus.permission.safe.CROSS_DEVICE">
+            android:exported="true">
             <intent-filter>
                 <action android:name="com.moyun.weather.dlam.crossdevice.SYNC_WEATHER" />
                 <action android:name="com.moyun.weather.dlam.crossdevice.GET_WEATHER" />
