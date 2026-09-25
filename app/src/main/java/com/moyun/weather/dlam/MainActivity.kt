@@ -38,7 +38,9 @@ class MainActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 预热系统 TTS，避免首次点「语音播报」无反应
-        com.moyun.weather.dlam.data.WeatherSpeech.warmUp(this)
+        try {
+            com.moyun.weather.dlam.data.WeatherSpeech.warmUp(this)
+        } catch (_: Exception) {}
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 
@@ -51,32 +53,42 @@ class MainActivity : BaseActivity() {
             )
         }
 
-        // 全局随天气动态背景（OpenGL ES渲染，所有页面共享，切换Fragment不中断）
-        val useGL = MoyunApp.prefs.useGLRenderer
-        val glBg = GLWeatherView(this).apply {
-            id = R.id.globalDynamicBg
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-            visibility = if (MoyunApp.prefs.dynamicBg && useGL) android.view.View.VISIBLE else android.view.View.GONE
+        // 全局随天气动态背景：优先OpenGL ES，初始化失败自动降级Canvas
+        val useGL = MoyunApp.prefs.useGLRenderer && MoyunApp.prefs.dynamicBg && GLWeatherView.isSupported(this)
+        var glBg: GLWeatherView? = null
+        if (useGL) {
+            try {
+                glBg = GLWeatherView(this).apply {
+                    id = R.id.globalDynamicBg
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                    visibility = android.view.View.VISIBLE
+                }
+                root.addView(glBg)
+                WeatherBackgroundHolder.glView = glBg
+                WeatherBackgroundHolder.currentWeatherText?.let { glBg.setWeatherType(WeatherBackgroundHolder.currentWeatherType) }
+            } catch (e: Exception) {
+                // GL初始化失败，降级到Canvas
+                glBg = null
+                WeatherBackgroundHolder.glView = null
+                MoyunApp.prefs.useGLRenderer = false
+            }
         }
-        root.addView(glBg)
-        WeatherBackgroundHolder.glView = glBg
-        WeatherBackgroundHolder.currentWeatherText?.let { glBg.setWeatherType(WeatherBackgroundHolder.currentWeatherType) }
 
-        // Canvas降级背景（GL不可用时使用）
+        // Canvas背景（GL不可用或用户选择Canvas时使用）
         val canvasBg = DynamicWeatherBackground(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            visibility = if (MoyunApp.prefs.dynamicBg && !useGL) android.view.View.VISIBLE else android.view.View.GONE
+            visibility = if (glBg == null && MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
         }
         root.addView(canvasBg)
         WeatherBackgroundHolder.canvasView = canvasBg
         WeatherBackgroundHolder.currentWeatherText?.let { canvasBg.setWeather(it) }
-        if (MoyunApp.prefs.dynamicBg && !useGL) canvasBg.start()
+        if (glBg == null && MoyunApp.prefs.dynamicBg) canvasBg.start()
 
         val container = FrameLayout(this).apply {
             id = R.id.container
@@ -162,11 +174,25 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        try { WeatherBackgroundHolder.start() } catch (_: Exception) {}
         val sig = currentCitySig()
         if (citySig.isNotEmpty() && sig != citySig) {
             viewModel.refresh()
         }
         citySig = sig
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try { WeatherBackgroundHolder.stop() } catch (_: Exception) {}
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            WeatherBackgroundHolder.glView = null
+            WeatherBackgroundHolder.canvasView = null
+        } catch (_: Exception) {}
     }
 
     /** 全局触摸拦截：任何页面按压都触发背景加速+震动 */

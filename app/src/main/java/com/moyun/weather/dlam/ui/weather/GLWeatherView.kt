@@ -28,6 +28,22 @@ class GLWeatherView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : GLSurfaceView(context, attrs) {
 
+    companion object {
+        /** 检测设备是否支持OpenGL ES 3.0 */
+        fun isSupported(context: Context): Boolean {
+            return try {
+                val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                val configInfo = am.deviceConfigurationInfo
+                // reqGLEsVersion: 高16位为主版本，低16位为次版本
+                val major = configInfo.reqGlEsVersion shr 16
+                major >= 3
+            } catch (_: Exception) {
+                // 无法检测时保守返回true，让GL尝试初始化
+                true
+            }
+        }
+    }
+
     private val renderer = GLWeatherRenderer(context)
     var pressSpeedMultiplier = 1f
         set(value) {
