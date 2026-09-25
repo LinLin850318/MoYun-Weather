@@ -13,9 +13,7 @@ import com.moyun.weather.dlam.R
 
 /**
  * 桌面天气小组件（4x2）。
- *
- * 主界面成功刷新天气后会把最新城市/温度/天气/范围/空气质量写入 PrefsManager，
- * 本组件读取该快照渲染；点击组件打开主界面。
+ * 所有操作包裹runCatching，避免单个异常导致载入失败。
  */
 class WeatherWidget : AppWidgetProvider() {
 
@@ -25,30 +23,29 @@ class WeatherWidget : AppWidgetProvider() {
         ids: IntArray
     ) {
         val prefs = MoyunApp.prefs
+        val launch = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val pi = PendingIntent.getActivity(
+            context, 0, launch,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_weather)
-            views.setTextViewText(R.id.widget_city, prefs.widgetCity.ifBlank { "我的位置" })
-            views.setTextViewText(R.id.widget_temp,
-                if (prefs.widgetTemp.isBlank()) "--" else "${prefs.widgetTemp}°")
-            views.setTextViewText(R.id.widget_text, prefs.widgetText.ifBlank { "天气" })
-            views.setTextViewText(R.id.widget_range, prefs.widgetRange)
-            views.setTextViewText(R.id.widget_aqi,
-                if (prefs.widgetAqi.isBlank()) "" else "AQI ${prefs.widgetAqi}")
-
-            val launch = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            runCatching {
+                val v = RemoteViews(context.packageName, R.layout.widget_weather)
+                v.safeText(R.id.widget_city, prefs.widgetCity.ifBlank { "我的位置" })
+                v.safeText(R.id.widget_temp, if (prefs.widgetTemp.isBlank()) "--" else "${prefs.widgetTemp}°")
+                v.safeText(R.id.widget_text, prefs.widgetText.ifBlank { "天气" })
+                v.safeText(R.id.widget_range, prefs.widgetRange)
+                v.safeText(R.id.widget_aqi, if (prefs.widgetAqi.isBlank()) "" else "AQI ${prefs.widgetAqi}")
+                v.safeAnimBg(R.id.widget_root, prefs.widgetText)
+                v.safeClick(R.id.widget_root, pi)
+                manager.updateAppWidget(id, v)
             }
-            val pi = PendingIntent.getActivity(
-                context, 0, launch,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-            views.setOnClickPendingIntent(R.id.widget_root, pi)
-            manager.updateAppWidget(id, views)
         }
     }
 
     companion object {
-        /** 主界面刷新后调用，主动更新所有组件实例 */
         fun refreshAll(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
             val cn = ComponentName(context, WeatherWidget::class.java)
@@ -65,4 +62,30 @@ class WeatherWidget : AppWidgetProvider() {
             }
         }
     }
+}
+
+/** 安全设置文本 */
+private fun RemoteViews.safeText(viewId: Int, text: String) {
+    runCatching { setTextViewText(viewId, text) }
+}
+
+/** 安全设置点击事件 */
+private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
+    runCatching { setOnClickPendingIntent(viewId, pi) }
+}
+
+/** 根据天气类型返回动画背景 */
+private fun weatherAnimBg(text: String): Int = when {
+    text.contains("雷") -> R.drawable.widget_thunder_anim
+    text.contains("雪") -> R.drawable.widget_snow_anim
+    text.contains("雨") -> R.drawable.widget_rain_anim
+    text.contains("雾") || text.contains("霾") -> R.drawable.widget_cloudy_anim
+    text.contains("阴") -> R.drawable.widget_cloudy_anim
+    text.contains("多云") || text.contains("云") -> R.drawable.widget_cloudy_anim
+    else -> R.drawable.widget_sunny_anim
+}
+
+/** 安全设置动画背景 */
+private fun RemoteViews.safeAnimBg(viewId: Int, text: String) {
+    runCatching { setInt(viewId, "setBackgroundResource", weatherAnimBg(text)) }
 }
