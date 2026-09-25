@@ -14,7 +14,7 @@
     </item>
     <item android:top="18dp" android:right="13dp" android:gravity="top|right">
         <shape android:shape="oval">
-            <stroke android:width="2dp" android:color="#180FFEB3B"/>
+            <stroke android:width="2dp" android:color="#B4FFEB3B"/>
             <size android:width="50dp" android:height="50dp"/>
         </shape>
     </item>
