@@ -297,6 +297,7 @@ class AboutFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         view.background = ThemeController.pageBackground(ThemeController.current())
         val content = view.findViewById<LinearLayout>(R.id.content)
+        com.moyun.weather.dlam.ui.ScreenUtils.constrainContent(content)
         content.post { build(content) }
     }
 
@@ -357,9 +358,10 @@ class AboutFragment : Fragment() {
             if (prefs.dynamicBg) "已开启（默认）" else "已关闭（主题背景）") {
             AppLogger.logUserAction("关于页", "切换动态背景")
             prefs.dynamicBg = !prefs.dynamicBg
-            (activity as? MainActivity)?.refreshWeather()
-            // 重建页面以更新开关状态文本
-            content.post { build(content) }
+            // 立即应用：同步背景视图可见性 + 窗口背景，再自动重建（无需手动关闭重开）
+            com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
+                .setBackgroundEnabled(prefs.dynamicBg)
+            activity?.recreate()
         })
         persCard.addView(UiKit.divider(p))
         persCard.addView(UiKit.actionRow(p, "渲染引擎",
@@ -367,7 +369,7 @@ class AboutFragment : Fragment() {
             AppLogger.logUserAction("关于页", "切换渲染引擎")
             prefs.useGLRenderer = !prefs.useGLRenderer
             WeatherBackgroundHolder.setRenderer(prefs.useGLRenderer)
-            content.post { build(content) }
+            activity?.recreate()
         })
         persCard.addView(UiKit.divider(p))
         // 卡片背景透明度调节

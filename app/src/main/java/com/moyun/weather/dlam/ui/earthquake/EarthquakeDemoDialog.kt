@@ -35,6 +35,7 @@ object EarthquakeDemoDialog {
 
     private var soundPool: SoundPool? = null
     private var alarmSoundId: Int = 0
+    private var ringtone: android.media.Ringtone? = null
     private var handler: Handler? = null
     private var currentDialog: Dialog? = null
 
@@ -251,38 +252,62 @@ object EarthquakeDemoDialog {
 
     private fun playAlarmSound(context: Context) {
         try {
-            if (soundPool == null) {
-                soundPool = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    SoundPool.Builder()
-                        .setMaxStreams(1)
-                        .setAudioAttributes(
-                            AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_ALARM)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                .build()
-                        )
+            // 已在播放则不重复触发
+            if (ringtone?.isPlaying == true) return
+            // 停止旧实例
+            ringtone?.stop()
+            // 取系统真实默认警报音（content URI，Ringtone 可正确解析）
+            val uri = android.media.RingtoneManager.getActualDefaultRingtoneUri(
+                context, android.media.RingtoneManager.TYPE_ALARM
+            ) ?: android.media.RingtoneManager.getActualDefaultRingtoneUri(
+                context, android.media.RingtoneManager.TYPE_NOTIFICATION
+            )
+            val rt = if (uri != null) {
+                android.media.RingtoneManager.getRingtone(context, uri)
+            } else null
+            if (rt == null) {
+                // 最后兜底：用 MediaPlayer 直接播放默认警报
+                val fallbackUri = android.media.RingtoneManager.getDefaultUri(
+                    android.media.RingtoneManager.TYPE_ALARM
+                )
+                val mp = android.media.MediaPlayer()
+                mp.setDataSource(context, fallbackUri)
+                mp.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
-                } else {
-                    @Suppress("DEPRECATION")
-                    SoundPool(1, android.media.AudioManager.STREAM_ALARM, 0)
-                }
-                // 使用系统警报音
-                alarmSoundId = soundPool?.load(
-                    android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI?.path ?: return, 1
-                ) ?: 0
+                )
+                mp.isLooping = true
+                mp.prepare(); mp.start()
+                mediaPlayer = mp
+                return
             }
-            soundPool?.play(alarmSoundId, 1.0f, 1.0f, 1, 0, 1.0f)
+            rt.audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            ringtone = rt
+            rt.play()
         } catch (e: Exception) {
             AppLogger.logErrorWithStack("EarthquakeDemo", "播放警报音失败", e)
         }
     }
 
+    private var mediaPlayer: android.media.MediaPlayer? = null
+
     private fun stopAlarmSound() {
-        soundPool?.stop(alarmSoundId)
+        try { ringtone?.stop() } catch (_: Exception) {}
+        ringtone = null
+        try {
+            mediaPlayer?.let { if (it.isPlaying) it.stop(); it.release() }
+        } catch (_: Exception) {}
+        mediaPlayer = null
     }
 
     fun dismiss() {
         handler?.removeCallbacksAndMessages(null)
+        stopAlarmSound()
         currentDialog?.dismiss()
         currentDialog = null
         soundPool?.release()

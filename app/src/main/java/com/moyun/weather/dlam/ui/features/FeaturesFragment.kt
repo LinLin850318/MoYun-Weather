@@ -36,6 +36,7 @@ class FeaturesFragment : Fragment() {
         val p = ThemeController.current()
         view.background = ThemeController.pageBackground(p)
         val content = view.findViewById<LinearLayout>(R.id.content)
+        com.moyun.weather.dlam.ui.ScreenUtils.constrainContent(content)
         content.post { build(content) }
     }
 

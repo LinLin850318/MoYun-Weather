@@ -24,14 +24,26 @@ object WidgetData {
 
     fun snapshot(context: Context): Snapshot {
         val p = MoyunApp.prefs
-        // 温度多级兜底：widgetTemp → 从lastSummary解析 → "--"
-        val temp = when {
-            p.widgetTemp.isNotBlank() -> p.widgetTemp
-            p.lastSummary.isNotBlank() -> {
-                // lastSummary格式: "城市 温度℃ 天气"
-                val m = Regex("""(-?\d+)\s*℃""").find(p.lastSummary)
-                m?.groupValues?.get(1) ?: "--"
+        // 从 lastSummary 提取温度的多级正则（℃ / °C / ° / 首个数字）
+        fun parseSummaryTemp(s: String): String {
+            val patterns = listOf(
+                """(-?\d{1,2})\s*℃""",
+                """(-?\d{1,2})\s*°\s*C""",
+                """(-?\d{1,2})\s*°"""
+            )
+            for (pat in patterns) {
+                Regex(pat).find(s)?.groupValues?.get(1)?.let { return it }
             }
+            // 兜底：城市名后的第一个数字
+            Regex("""[\u4e00-\u9fa5A-Za-z]\s+(-?\d{1,2})""").find(s)
+                ?.groupValues?.get(1)?.let { return it }
+            return "--"
+        }
+        // 温度多级兜底：有效widgetTemp → 从lastSummary解析 → "--"
+        val wt = p.widgetTemp.takeIf { it.isNotBlank() && it != "null" }
+        val temp = when {
+            wt != null -> wt
+            p.lastSummary.isNotBlank() -> parseSummaryTemp(p.lastSummary)
             else -> "--"
         }
         // 城市兜底：widgetCity → lastSummary中的城市名 → "我的位置"

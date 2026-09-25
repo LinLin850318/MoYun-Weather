@@ -25,6 +25,14 @@ open class BaseActivity : AppCompatActivity() {
         super.attachBaseContext(newBase.createConfigurationContext(cfg))
     }
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // 启用 OPPO 无缝动画（底层为 AOSP 共享元素/内容转场，全机型可用）
+        try {
+            com.moyun.weather.dlam.oppo.SeamlessAnimationHelper.enableSeamlessTransition(this)
+        } catch (_: Exception) {}
+        super.onCreate(savedInstanceState)
+    }
+
     companion object {
         const val BIG_FONT_SCALE = 1.30f
     }

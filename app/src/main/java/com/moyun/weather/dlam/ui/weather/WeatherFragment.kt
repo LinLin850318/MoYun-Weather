@@ -69,6 +69,7 @@ class WeatherFragment : Fragment() {
         // 动态天气背景（底层View，参考OPPO天气全息渲染）
         applyDynamicBg()
         content = view.findViewById(R.id.content)
+        com.moyun.weather.dlam.ui.ScreenUtils.constrainContent(content)
         val refresh = view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
         refresh.setColorSchemeColors(0xFFFFFFFF.toInt(), 0xFFFFD400.toInt())
         refresh.setOnRefreshListener {

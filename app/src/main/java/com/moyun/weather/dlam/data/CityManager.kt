@@ -148,6 +148,19 @@ object CityManager {
         if (localResults.isNotEmpty() && source == "local") {
             return localResults
         }
+        // auto 模式：本地数据已覆盖全国省/市/县（3240 条权威数据）。
+        // 若本地已有完全匹配或地级市前缀匹配，直接返回本地结果，
+        // 避免多个在线源（Nominatim 等）返回重复/错误划分的同名地点。
+        if (localResults.isNotEmpty() && source == "auto") {
+            val strongLocal = localResults.any {
+                it.name == q || it.name.startsWith(q) || q.startsWith(it.name)
+            }
+            // 查询为普通行政区划名（不含POI关键词）时优先本地
+            val looksAdmin = q.length >= 2 && !q.contains(Regex("[0-9a-zA-Z#]"))
+            if (strongLocal && looksAdmin) {
+                return localResults
+            }
+        }
 
         fun detectType(name: String, admin4: String = "", admin3: String = "", region: String = ""): CityType {
             // 合并所有可用于判断行政区划的文本
