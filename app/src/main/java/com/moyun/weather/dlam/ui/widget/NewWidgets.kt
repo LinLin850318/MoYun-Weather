@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.widget.RemoteViews
 import com.moyun.weather.dlam.MainActivity
 import com.moyun.weather.dlam.MoyunApp
@@ -32,26 +33,21 @@ private fun weatherIcon(text: String): Int = when {
     else -> R.drawable.w_clear
 }
 
-/** 根据天气类型返回动画背景drawable */
-private fun weatherAnimBg(text: String): Int = when {
-    text.contains("雷") -> R.drawable.widget_thunder_anim
-    text.contains("雪") -> R.drawable.widget_snow_anim
-    text.contains("雨") -> R.drawable.widget_rain_anim
-    text.contains("雾") || text.contains("霾") -> R.drawable.widget_cloudy_anim
-    text.contains("阴") -> R.drawable.widget_cloudy_anim
-    text.contains("多云") || text.contains("云") -> R.drawable.widget_cloudy_anim
-    else -> R.drawable.widget_sunny_anim
-}
-
-/** 安全设置widget背景为动画drawable */
-private fun RemoteViews.safeAnimBg(viewId: Int, text: String) {
-    runCatching { setInt(viewId, "setBackgroundResource", weatherAnimBg(text)) }
+/** 根据天气类型返回静态渐变背景 */
+private fun weatherBg(text: String): Int = when {
+    text.contains("雷") -> R.drawable.widget_bg_thunder
+    text.contains("雪") -> R.drawable.widget_bg_snow
+    text.contains("雨") -> R.drawable.widget_bg_rain
+    text.contains("雾") || text.contains("霾") -> R.drawable.widget_bg_overcast
+    text.contains("阴") -> R.drawable.widget_bg_overcast
+    text.contains("多云") || text.contains("云") -> R.drawable.widget_bg_cloudy
+    else -> R.drawable.widget_bg_sunny
 }
 
 private fun refreshBroadcast(context: Context, cls: Class<*>) {
-    val mgr = AppWidgetManager.getInstance(context)
-    val cn = ComponentName(context, cls)
     runCatching {
+        val mgr = AppWidgetManager.getInstance(context)
+        val cn = ComponentName(context, cls)
         val ids = mgr.getAppWidgetIds(cn)
         if (ids.isNotEmpty()) {
             context.sendBroadcast(
@@ -64,43 +60,74 @@ private fun refreshBroadcast(context: Context, cls: Class<*>) {
     }
 }
 
-/** 安全设置文本，避免ID不存在导致崩溃 */
+/** 安全操作RemoteViews，所有调用包裹try-catch */
 private fun RemoteViews.safeText(viewId: Int, text: String) {
-    runCatching { setTextViewText(viewId, text) }
+    try { setTextViewText(viewId, text) } catch (e: Exception) { Log.w("Widget", "safeText $viewId failed: ${e.message}") }
 }
-
-/** 安全设置图片资源 */
 private fun RemoteViews.safeImage(viewId: Int, resId: Int) {
-    runCatching { setImageViewResource(viewId, resId) }
+    try { setImageViewResource(viewId, resId) } catch (e: Exception) { Log.w("Widget", "safeImage $viewId failed: ${e.message}") }
 }
-
-/** 安全设置点击事件 */
 private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
-    runCatching { setOnClickPendingIntent(viewId, pi) }
+    try { setOnClickPendingIntent(viewId, pi) } catch (e: Exception) { Log.w("Widget", "safeClick $viewId failed: ${e.message}") }
 }
-
-/** 安全添加子视图到容器 */
 private fun RemoteViews.safeAdd(containerId: Int, child: RemoteViews) {
-    runCatching { addView(containerId, child) }
+    try { addView(containerId, child) } catch (e: Exception) { Log.w("Widget", "safeAdd $containerId failed: ${e.message}") }
+}
+private fun RemoteViews.safeRemove(containerId: Int) {
+    try { removeAllViews(containerId) } catch (e: Exception) { Log.w("Widget", "safeRemove $containerId failed: ${e.message}") }
+}
+private fun RemoteViews.safeBg(viewId: Int, resId: Int) {
+    try { setInt(viewId, "setBackgroundResource", resId) } catch (e: Exception) { Log.w("Widget", "safeBg $viewId failed: ${e.message}") }
+}
+private fun RemoteViews.safeVisible(viewId: Int, visible: Boolean) {
+    try { setViewVisibility(viewId, if (visible) android.view.View.VISIBLE else android.view.View.GONE) } catch (e: Exception) { Log.w("Widget", "safeVisible $viewId failed: ${e.message}") }
 }
 
-/** 安全移除所有子视图 */
-private fun RemoteViews.safeRemove(containerId: Int) {
-    runCatching { removeAllViews(containerId) }
+/** 安全获取widget数据快照，失败时返回默认值 */
+private fun safeSnapshot(context: Context): WidgetData.Snapshot {
+    return try { WidgetData.snapshot(context) } catch (e: Exception) {
+        Log.e("Widget", "snapshot failed: ${e.message}")
+        WidgetData.Snapshot(
+            city = "我的位置", temp = "--", text = "晴", range = "",
+            aqi = "", aqiCategory = "", hourly = emptyList(), daily = emptyList(),
+            sunrise = "06:00", sunset = "18:00", uv = "0", uvLevel = "很弱"
+        )
+    }
+}
+
+/** 创建多日天气占位项（数据为空时显示） */
+private fun dayPlaceholder(context: Context, day: String): RemoteViews {
+    val dv = RemoteViews(context.packageName, R.layout.widget_day_item)
+    dv.safeText(R.id.d_day, day)
+    dv.safeImage(R.id.d_icon, R.drawable.w_clear)
+    dv.safeText(R.id.d_range, "--/--")
+    return dv
+}
+
+/** 创建逐小时占位项 */
+private fun hourPlaceholder(context: Context, time: String): RemoteViews {
+    val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
+    hv.safeText(R.id.h_time, time)
+    hv.safeText(R.id.h_temp, "--°")
+    hv.safeImage(R.id.h_icon, R.drawable.w_clear)
+    return hv
 }
 
 // ========== 实时天气·胶囊(1x1) ==========
 class RealtimeTinyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.snapshot(context)
+        val s = safeSnapshot(context)
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_tiny)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
-                v.safeAnimBg(R.id.widget_root, s.text)
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, weatherBg(s.text))
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "TinyWidget update failed: ${e.message}")
             }
         }
     }
@@ -110,18 +137,21 @@ class RealtimeTinyWidget : AppWidgetProvider() {
 // ========== 实时天气·小(2x2) ==========
 class RealtimeSmallWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.snapshot(context)
+        val s = safeSnapshot(context)
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_small)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeText(R.id.widget_text, s.text)
                 v.safeText(R.id.widget_range, s.range)
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
-                v.safeAnimBg(R.id.widget_root, s.text)
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, weatherBg(s.text))
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "SmallWidget update failed: ${e.message}")
             }
         }
     }
@@ -131,37 +161,44 @@ class RealtimeSmallWidget : AppWidgetProvider() {
 // ========== 实时天气·中(3x2) ==========
 class RealtimeMediumWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.snapshot(context)
+        val s = safeSnapshot(context)
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_medium)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 v.safeRemove(R.id.hourly_container)
-                s.hourly.take(5).forEach { h ->
+                val hours = s.hourly.ifEmpty {
+                    listOf("现在", "1小时", "2小时", "3小时", "4小时", "5小时").map { WidgetData.HourItem(it, "--", "晴") }
+                }
+                hours.take(5).forEach { h ->
                     val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
                     hv.safeText(R.id.h_time, h.time)
                     hv.safeText(R.id.h_temp, "${h.temp}°")
                     hv.safeImage(R.id.h_icon, weatherIcon(h.icon))
                     v.safeAdd(R.id.hourly_container, hv)
                 }
-                v.safeAnimBg(R.id.widget_root, s.text)
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, weatherBg(s.text))
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "MediumWidget update failed: ${e.message}")
             }
         }
     }
     companion object { fun refreshAll(c: Context) = refreshBroadcast(c, RealtimeMediumWidget::class.java) }
 }
 
-// ========== 实时天气·大(4x3) ==========
+// ========== 实时天气·大(3x3) ==========
 class RealtimeLargeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.snapshot(context)
+        val s = safeSnapshot(context)
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_large)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
@@ -169,7 +206,10 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 // 逐小时
                 v.safeRemove(R.id.hourly_container)
-                s.hourly.take(6).forEach { h ->
+                val hours = s.hourly.ifEmpty {
+                    listOf("现在", "1h", "2h", "3h", "4h", "5h").map { WidgetData.HourItem(it, "--", "晴") }
+                }
+                hours.take(6).forEach { h ->
                     val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
                     hv.safeText(R.id.h_time, h.time)
                     hv.safeText(R.id.h_temp, "${h.temp}°")
@@ -178,16 +218,21 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 }
                 // 多日
                 v.safeRemove(R.id.daily_container)
-                s.daily.take(4).forEach { d ->
+                val days = s.daily.ifEmpty {
+                    listOf("今天", "明天", "后天", "周四", "周五").map { WidgetData.DayItem(it, "", "晴", "--/--") }
+                }
+                days.take(4).forEach { d ->
                     val dv = RemoteViews(context.packageName, R.layout.widget_day_item)
-                    dv.safeText(R.id.d_day, "${d.day} ${d.date}")
+                    dv.safeText(R.id.d_day, if (d.date.isNotBlank()) "${d.day} ${d.date}" else d.day)
                     dv.safeImage(R.id.d_icon, weatherIcon(d.icon))
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
-                v.safeAnimBg(R.id.widget_root, s.text)
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, weatherBg(s.text))
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "LargeWidget update failed: ${e.message}")
             }
         }
     }
@@ -197,26 +242,33 @@ class RealtimeLargeWidget : AppWidgetProvider() {
 // ========== 多日天气(4x2) ==========
 class DailyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.snapshot(context)
+        val s = safeSnapshot(context)
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_daily)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeText(R.id.widget_text, s.text)
-                v.safeText(R.id.widget_aqi, "${s.aqiCategory} ${s.aqi}")
+                v.safeText(R.id.widget_aqi, if (s.aqi.isNotBlank()) "${s.aqiCategory} ${s.aqi}" else "")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 v.safeRemove(R.id.daily_container)
-                s.daily.take(5).forEach { d ->
+                // 关键修复：数据为空时显示占位，避免空白
+                val days = s.daily.ifEmpty {
+                    listOf("今天", "明天", "后天", "周四", "周五").map { WidgetData.DayItem(it, "", "晴", "--/--") }
+                }
+                days.take(5).forEach { d ->
                     val dv = RemoteViews(context.packageName, R.layout.widget_day_item)
-                    dv.safeText(R.id.d_day, "${d.day} ${d.date}")
+                    dv.safeText(R.id.d_day, if (d.date.isNotBlank()) "${d.day} ${d.date}" else d.day)
                     dv.safeImage(R.id.d_icon, weatherIcon(d.icon))
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
-                v.safeAnimBg(R.id.widget_root, s.text)
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, weatherBg(s.text))
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "DailyWidget update failed: ${e.message}")
             }
         }
     }
@@ -226,18 +278,21 @@ class DailyWidget : AppWidgetProvider() {
 // ========== 日出日落·中(3x2) ==========
 class SunriseMediumWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.snapshot(context)
+        val s = safeSnapshot(context)
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_sunrise_medium)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
-                v.safeAnimBg(R.id.widget_root, s.text)
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, weatherBg(s.text))
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "SunriseMedium update failed: ${e.message}")
             }
         }
     }
@@ -247,15 +302,18 @@ class SunriseMediumWidget : AppWidgetProvider() {
 // ========== 日出日落·小(2x2) ==========
 class SunriseSmallWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.snapshot(context)
+        val s = safeSnapshot(context)
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_sunrise_small)
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
-                v.safeAnimBg(R.id.widget_root, s.text)
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, weatherBg(s.text))
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "SunriseSmall update failed: ${e.message}")
             }
         }
     }
@@ -265,9 +323,10 @@ class SunriseSmallWidget : AppWidgetProvider() {
 // ========== 紫外线(2x2) ==========
 class UvWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val s = WidgetData.snapshot(context)
+        val s = safeSnapshot(context)
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_uv)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
@@ -275,88 +334,83 @@ class UvWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_uv, "${s.uvLevel} ${s.uv}")
                 val uvVal = s.uv.toIntOrNull() ?: 0
                 v.safeText(R.id.widget_uv_tip, when {
-                    uvVal >= 8 -> "尽量避免外出"
+                    uvVal >= 11 -> "避免外出"
+                    uvVal >= 8 -> "防晒必备"
                     uvVal >= 6 -> "注意防晒"
-                    uvVal >= 3 -> "涂抹防晒霜"
-                    else -> "紫外线较弱"
+                    uvVal >= 3 -> "适当防护"
+                    else -> "无需防护"
                 })
-                v.safeAnimBg(R.id.widget_root, s.text)
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, weatherBg(s.text))
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "UvWidget update failed: ${e.message}")
             }
         }
     }
     companion object { fun refreshAll(c: Context) = refreshBroadcast(c, UvWidget::class.java) }
 }
 
-// ========== 气象预警(3x2) ==========
+// ========== 实时气象预警(3x2) ==========
 class AlertWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val prefs = MoyunApp.prefs
-        val hasAlert = prefs.widgetAlertTitle.isNotBlank()
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_alert)
+                val hasAlert = prefs.widgetAlertTitle.isNotBlank()
                 if (hasAlert) {
-                    runCatching { v.setViewVisibility(R.id.alert_card, android.view.View.VISIBLE) }
-                    runCatching { v.setViewVisibility(R.id.widget_alert_empty, android.view.View.GONE) }
+                    v.safeVisible(R.id.alert_card, true)
+                    v.safeVisible(R.id.widget_alert_empty, false)
                     v.safeText(R.id.widget_alert_title, prefs.widgetAlertTitle)
                     v.safeText(R.id.widget_alert_content, prefs.widgetAlertContent)
                     v.safeText(R.id.widget_alert_level, prefs.widgetAlertLevel)
                     v.safeText(R.id.widget_alert_time, prefs.widgetAlertTime)
                     v.safeText(R.id.widget_alert_region, prefs.widgetAlertRegion)
                 } else {
-                    runCatching { v.setViewVisibility(R.id.alert_card, android.view.View.GONE) }
-                    runCatching { v.setViewVisibility(R.id.widget_alert_empty, android.view.View.VISIBLE) }
+                    v.safeVisible(R.id.alert_card, false)
+                    v.safeVisible(R.id.widget_alert_empty, true)
                 }
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, R.drawable.widget_bg_thunder)
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "AlertWidget update failed: ${e.message}")
             }
         }
     }
     companion object { fun refreshAll(c: Context) = refreshBroadcast(c, AlertWidget::class.java) }
 }
 
-// ========== 实时台风路径(3x3) ==========
+// ========== 实时台风路径(4x3) ==========
 class TyphoonWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val prefs = MoyunApp.prefs
-        val hasTyphoon = prefs.widgetTyphoonName.isNotBlank()
+        val pi = launchIntent(context)
         for (id in ids) {
-            runCatching {
+            try {
                 val v = RemoteViews(context.packageName, R.layout.widget_typhoon)
+                val hasTyphoon = prefs.widgetTyphoonName.isNotBlank()
                 if (hasTyphoon) {
-                    runCatching { v.setViewVisibility(R.id.widget_typhoon_status, android.view.View.VISIBLE) }
-                    runCatching { v.setViewVisibility(R.id.widget_typhoon_empty, android.view.View.GONE) }
+                    v.safeVisible(R.id.widget_typhoon_status, true)
+                    v.safeVisible(R.id.widget_typhoon_empty, false)
                     v.safeText(R.id.widget_typhoon_name, prefs.widgetTyphoonName)
                     v.safeText(R.id.widget_typhoon_dist, prefs.widgetTyphoonDist)
                     v.safeText(R.id.widget_typhoon_speed, prefs.widgetTyphoonSpeed)
                     v.safeText(R.id.widget_typhoon_power, prefs.widgetTyphoonPower)
                     v.safeText(R.id.widget_typhoon_pressure, prefs.widgetTyphoonPressure)
                 } else {
-                    runCatching { v.setViewVisibility(R.id.widget_typhoon_status, android.view.View.GONE) }
-                    runCatching { v.setViewVisibility(R.id.widget_typhoon_empty, android.view.View.VISIBLE) }
+                    v.safeVisible(R.id.widget_typhoon_status, false)
+                    v.safeVisible(R.id.widget_typhoon_empty, true)
                 }
-                v.safeClick(R.id.widget_root, launchIntent(context))
+                v.safeBg(R.id.widget_root, R.drawable.widget_bg_rain)
+                v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                Log.e("Widget", "TyphoonWidget update failed: ${e.message}")
             }
         }
     }
     companion object { fun refreshAll(c: Context) = refreshBroadcast(c, TyphoonWidget::class.java) }
-}
-
-/** 刷新所有小组件 */
-object WidgetRefresher {
-    fun refreshAll(context: Context) {
-        RealtimeTinyWidget.refreshAll(context)
-        RealtimeSmallWidget.refreshAll(context)
-        RealtimeMediumWidget.refreshAll(context)
-        RealtimeLargeWidget.refreshAll(context)
-        DailyWidget.refreshAll(context)
-        SunriseSmallWidget.refreshAll(context)
-        SunriseMediumWidget.refreshAll(context)
-        UvWidget.refreshAll(context)
-        AlertWidget.refreshAll(context)
-        TyphoonWidget.refreshAll(context)
-    }
 }
