@@ -8,6 +8,5 @@
     android:initialLayout="@layout/widget_weather"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard|searchbox"
-    android:previewImage="@drawable/widget_preview_weather"
     android:description="@string/widget_desc_weather"
     android:previewLayout="@layout/widget_weather" />
