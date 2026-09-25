@@ -41,6 +41,12 @@ class MainActivity : BaseActivity() {
         try {
             com.moyun.weather.dlam.data.WeatherSpeech.warmUp(this)
         } catch (_: Exception) {}
+        // 启动时后台预下载离线TTS模型（从公开TTS模型仓库）
+        try {
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                com.moyun.weather.dlam.tts.OfflineTtsManager.preloadModels(this@MainActivity)
+            }
+        } catch (_: Exception) {}
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 

@@ -23,8 +23,8 @@ object OfflineTtsManager {
     private const val SAMPLE_RATE = 22050
     private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_OUT_MONO
     private const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
-    // 模型文件下载地址（Gitee发行版）
-    private const val MODEL_BASE_URL = "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v1.5.4-tts-models/"
+    // 模型文件下载地址（公开TTS模型仓库）
+    private const val MODEL_BASE_URL = "https://gitee.com/Xie-2010/MoYun-TTS-Models/releases/download/oppo-tts-v1/"
 
     private val modelFiles = listOf(
         "decoder.dat", "encoder.dat", "tn.bin",
@@ -121,6 +121,51 @@ object OfflineTtsManager {
             destFile.exists() && destFile.length() > 0
         } catch (e: Exception) {
             Log.e(TAG, "下载模型异常: $fileName", e)
+            false
+        }
+    }
+
+    /**
+     * 启动时预下载TTS模型（后台静默下载，不初始化引擎）
+     * 仅在模型缺失时下载，已存在则跳过
+     */
+    suspend fun preloadModels(context: Context): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val modelDir = File(context.filesDir, MODEL_DIR)
+            if (!modelDir.exists()) modelDir.mkdirs()
+            var allExist = true
+            for (fileName in modelFiles) {
+                val destFile = File(modelDir, fileName)
+                if (!destFile.exists() || destFile.length() == 0L) {
+                    allExist = false
+                    break
+                }
+            }
+            if (allExist) {
+                Log.d(TAG, "TTS模型已存在，跳过预下载")
+                return@withContext true
+            }
+            Log.d(TAG, "开始预下载TTS模型...")
+            var success = true
+            for (fileName in modelFiles) {
+                val destFile = File(modelDir, fileName)
+                if (!destFile.exists() || destFile.length() == 0L) {
+                    // 先尝试从assets复制
+                    try {
+                        context.assets.open("$MODEL_DIR/$fileName").use { input ->
+                            FileOutputStream(destFile).use { output -> input.copyTo(output) }
+                        }
+                    } catch (_: Exception) {
+                        // assets中没有，从Gitee下载
+                        val ok = downloadModel(fileName, destFile)
+                        if (!ok) success = false
+                    }
+                }
+            }
+            Log.d(TAG, "TTS模型预下载${if (success) "完成" else "部分失败"}")
+            success
+        } catch (e: Exception) {
+            Log.e(TAG, "预下载TTS模型失败", e)
             false
         }
     }
