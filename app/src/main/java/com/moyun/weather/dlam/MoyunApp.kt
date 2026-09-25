@@ -8,6 +8,7 @@ import android.os.Build
 import com.blankj.utilcode.util.Utils
 import com.drake.net.NetConfig
 import com.moyun.weather.dlam.crash.LocalCrashSenderFactory
+import com.moyun.weather.dlam.data.CityListManager
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.util.ActivityLifecycleLogger
 import com.moyun.weather.dlam.util.AppLogger
@@ -31,6 +32,9 @@ class MoyunApp : Application() {
         // MMKV 高性能键值存储（必须先于偏好初始化）
         MMKV.initialize(this)
         prefs = PrefsManager(this)
+
+        // 本地城市列表初始化（内置省市县数据，支持在线更新）
+        CityListManager.init(this)
 
         // AndroidUtilCode 工具集初始化
         Utils.init(this)

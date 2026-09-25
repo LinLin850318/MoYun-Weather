@@ -126,6 +126,12 @@ object CityManager {
         val q = query.trim()
         if (q.isBlank()) return emptyList()
 
+        // 本地城市列表优先搜索（内置省市县数据，快速响应）
+        val localResults = CityListManager.searchLocal(q)
+        if (localResults.isNotEmpty() && source == "local") {
+            return localResults
+        }
+
         fun detectType(name: String, admin4: String = "", admin3: String = ""): CityType {
             return when {
                 name.contains("街道") || admin4.contains("街道") -> CityType.STREET
@@ -165,6 +171,11 @@ object CityManager {
                 return
             }
             coordMap[coordKey] = SavedCity(name = name, lat = lat, lng = lng, region = region, type = detected)
+        }
+
+        // 优先添加本地城市列表结果（内置省市县数据，坐标准确）
+        localResults.forEach { city ->
+            addCity(city.name, city.lat, city.lng, city.region, city.type)
         }
 
         val useCma = source == "auto" || source == "cma"
