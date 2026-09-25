@@ -23,6 +23,13 @@ object OfflineTtsManager {
     private const val SAMPLE_RATE = 22050
     private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_OUT_MONO
     private const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
+    // 模型文件下载地址（Gitee发行版）
+    private const val MODEL_BASE_URL = "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v1.5.4-tts-models/"
+
+    private val modelFiles = listOf(
+        "decoder.dat", "encoder.dat", "tn.bin",
+        "vits_symbols_cn.txt", "vocoder.dat", "zhCN.bin"
+    )
 
     private var engine: TtsOfflineEngine? = null
     private var isInitialized = false
@@ -31,27 +38,51 @@ object OfflineTtsManager {
 
     /**
      * 初始化离线TTS引擎
-     * 首次运行时将模型文件从assets复制到应用私有目录
+     * 首次运行时将模型文件从assets复制或从Gitee下载到应用私有目录
      */
     suspend fun init(context: Context): Boolean = withContext(Dispatchers.IO) {
         if (isInitialized) return@withContext true
 
         try {
-            // 复制模型文件到应用私有目录
             val modelDir = File(context.filesDir, MODEL_DIR)
             if (!modelDir.exists()) {
                 modelDir.mkdirs()
             }
-            val modelFiles = listOf(
-                "decoder.dat", "encoder.dat", "tn.bin",
-                "vits_symbols_cn.txt", "vocoder.dat", "zhCN.bin"
-            )
+
+            // 检查模型文件是否完整
+            var allExist = true
             for (fileName in modelFiles) {
                 val destFile = File(modelDir, fileName)
                 if (!destFile.exists() || destFile.length() == 0L) {
-                    context.assets.open("$MODEL_DIR/$fileName").use { input ->
-                        FileOutputStream(destFile).use { output ->
-                            input.copyTo(output)
+                    allExist = false
+                    break
+                }
+            }
+
+            if (!allExist) {
+                // 先尝试从assets复制小文件
+                for (fileName in modelFiles) {
+                    val destFile = File(modelDir, fileName)
+                    if (!destFile.exists() || destFile.length() == 0L) {
+                        try {
+                            context.assets.open("$MODEL_DIR/$fileName").use { input ->
+                                FileOutputStream(destFile).use { output ->
+                                    input.copyTo(output)
+                                }
+                            }
+                        } catch (_: Exception) {
+                            // assets中没有该文件，需要下载
+                        }
+                    }
+                }
+                // 仍缺失的文件从Gitee下载
+                for (fileName in modelFiles) {
+                    val destFile = File(modelDir, fileName)
+                    if (!destFile.exists() || destFile.length() == 0L) {
+                        val ok = downloadModel(fileName, destFile)
+                        if (!ok) {
+                            Log.e(TAG, "模型文件下载失败: $fileName")
+                            return@withContext false
                         }
                     }
                 }
@@ -66,6 +97,30 @@ object OfflineTtsManager {
         } catch (e: Exception) {
             Log.e(TAG, "离线TTS初始化失败", e)
             isInitialized = false
+            false
+        }
+    }
+
+    /** 从Gitee下载模型文件 */
+    private fun downloadModel(fileName: String, destFile: File): Boolean {
+        return try {
+            val url = MODEL_BASE_URL + fileName
+            val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 30000
+            connection.readTimeout = 60000
+            connection.connect()
+            if (connection.responseCode != 200) {
+                Log.e(TAG, "下载模型HTTP错误: ${connection.responseCode}, url=$url")
+                return false
+            }
+            connection.inputStream.use { input ->
+                FileOutputStream(destFile).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            destFile.exists() && destFile.length() > 0
+        } catch (e: Exception) {
+            Log.e(TAG, "下载模型异常: $fileName", e)
             false
         }
     }
