@@ -7,7 +7,6 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_realtime_medium"
     android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen|keyguard|searchbox"
+    android:widgetCategory="home_screen"
     android:description="@string/widget_desc_realtime_medium"
-    android:previewImage="@drawable/widget_preview_medium"
-    android:previewLayout="@layout/widget_realtime_medium" />
+    android:previewImage="@drawable/widget_preview_medium" />
