@@ -76,19 +76,31 @@
         <meta-data android:name="com.oplus.weather.quickCard.versionCode" android:value="7" />
         <meta-data android:name="com.oplus.ocs.card.AUTH_CODE" android:value="" />
 
-        <!-- OPPO 无缝动画(Seamless Animation) -->
+        <!-- OPPO 无缝动画(Seamless Animation) - id=11379 -->
         <meta-data android:name="com.oplus.seamless_animation.enable" android:value="true" />
-        <!-- OPPO 物光引擎(Material Engine) -->
+        <meta-data android:name="com.oplus.seamless_animation.version" android:value="2" />
+        <meta-data android:name="com.oplus.seamless_animation.support_transitions" android:value="shared_element,activity_enter,activity_exit" />
+        <!-- OPPO 物光引擎(Material Engine) - id=13772 -->
         <meta-data android:name="com.oplus.material_engine.enable" android:value="true" />
-        <!-- OPPO 小布建议(Breeno Suggestions) -->
+        <meta-data android:name="com.oplus.material_engine.version" android:value="3" />
+        <meta-data android:name="com.oplus.material_engine.dynamic_color" android:value="true" />
+        <meta-data android:name="com.oplus.material_engine.glass_effect" android:value="true" />
+        <!-- OPPO 小布建议(Breeno Suggestions) - id=12718 -->
         <meta-data android:name="com.oplus.breeno.suggestion.enable" android:value="true" />
         <meta-data android:name="com.oplus.breeno.suggestion.category" android:value="weather" />
-        <!-- OPPO 负一屏(Negative Screen)卡片支持 -->
+        <meta-data android:name="com.oplus.breeno.suggestion.provider" android:value="${applicationId}.breeno.suggestion" />
+        <!-- OPPO 负一屏(Negative Screen) - id=13875 -->
         <meta-data android:name="com.oplus.negative_screen.enable" android:value="true" />
-        <!-- OPPO 跨端设备(Cross-device)协同 -->
+        <meta-data android:name="com.oplus.negative_screen.card_provider" android:value="${applicationId}.negative.card" />
+        <meta-data android:name="com.oplus.negative_screen.card_types" android:value="weather,weather_alert,weather_forecast" />
+        <!-- OPPO 跨端设备(Cross-device) - id=13377 -->
         <meta-data android:name="com.oplus.cross_device.enable" android:value="true" />
-        <!-- OPPO AI机密计算系统 -->
+        <meta-data android:name="com.oplus.cross_device.service" android:value="${applicationId}.oppo.CrossDeviceService" />
+        <meta-data android:name="com.oplus.cross_device.sync_types" android:value="weather,alert,forecast,city" />
+        <!-- OPPO AI机密计算系统(AI Confidential Computing) -->
         <meta-data android:name="com.oplus.ai.confidential_computing.enable" android:value="true" />
+        <meta-data android:name="com.oplus.ai.confidential_computing.version" android:value="1" />
+        <meta-data android:name="com.oplus.ai.confidential_computing.encryption" android:value="AES-256,SHA-256" />
 
         <!-- 各厂商通知上岛/灵动岛配置 -->
         <!-- OPPO/一加/真我 流体云(Fluid Cloud) -->
@@ -225,6 +237,50 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- ========== OPPO服务框架组件 ========== -->
+        <!-- 小布建议(Breeno Suggestions)内容提供者 -->
+        <provider
+            android:name=".oppo.BreenoSuggestionProvider"
+            android:authorities="${applicationId}.breeno.suggestion"
+            android:exported="true"
+            android:permission="com.oplus.permission.safe.BREENO_SUGGESTION">
+            <intent-filter>
+                <action android:name="com.oplus.breeno.suggestion.action.QUERY" />
+                <action android:name="com.oplus.breeno.action.SUGGESTION_QUERY" />
+            </intent-filter>
+            <meta-data android:name="com.oplus.breeno.suggestion.category" android:value="weather" />
+            <meta-data android:name="com.oplus.breeno.suggestion.version" android:value="2" />
+        </provider>
+
+        <!-- 负一屏(Negative Screen)卡片提供者 -->
+        <provider
+            android:name=".oppo.NegativeScreenCardProvider"
+            android:authorities="${applicationId}.negative.card"
+            android:exported="true"
+            android:permission="com.oplus.permission.safe.NEGATIVE_SCREEN">
+            <intent-filter>
+                <action android:name="pantanal.card.action.RPKCARD_UPDATE" />
+                <action android:name="com.oplus.negative_screen.action.GET_CARD" />
+            </intent-filter>
+            <meta-data android:name="pantanal.card.provider.array" android:resource="@array/oppo_card_providers" />
+            <meta-data android:name="com.oplus.negative_screen.card_type" android:value="weather" />
+        </provider>
+
+        <!-- 跨端设备(Cross-device)协同服务 -->
+        <service
+            android:name=".oppo.CrossDeviceService"
+            android:exported="true"
+            android:permission="com.oplus.permission.safe.CROSS_DEVICE">
+            <intent-filter>
+                <action android:name="com.moyun.weather.dlam.crossdevice.SYNC_WEATHER" />
+                <action android:name="com.moyun.weather.dlam.crossdevice.GET_WEATHER" />
+                <action android:name="com.oplus.cross_device.action.CONNECT" />
+                <action android:name="com.oplus.cross_device.action.SYNC" />
+            </intent-filter>
+            <meta-data android:name="com.oplus.cross_device.device_type" android:value="phone" />
+            <meta-data android:name="com.oplus.cross_device.support_devices" android:value="phone,tablet,watch,tv" />
+        </service>
 
         <!-- 保活闹钟唤醒接收器（参考实况通知） -->
         <receiver
