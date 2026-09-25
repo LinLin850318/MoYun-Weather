@@ -1,108 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_sky_bg"
-    android:orientation="vertical"
-    android:padding="14dp">
+    android:id="@+id/widget_root">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="实时气象预警"
-        android:textColor="@android:color/white"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg_thunder" />
 
     <LinearLayout
         android:id="@+id/alert_card"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="#33FFFFFF"
+        android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="10dp">
+        android:padding="12dp"
+        android:visibility="visible">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/widget_alert_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:text="暴雨橙色预警"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:src="@drawable/ic_warning"
-                android:contentDescription="@null" />
-
-            <TextView
-                android:id="@+id/widget_alert_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="暴雨红色预警"
-                android:textColor="@android:color/white"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/widget_alert_level"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="橙色"
+            android:textColor="#FFCC80"
+            android:textSize="11sp"
+            android:layout_marginTop="2dp" />
 
         <TextView
             android:id="@+id/widget_alert_content"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="受强降雨云团影响，预计未来3小时降雨量持续增加"
-            android:textColor="#CCFFFFFF"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:text="预计未来6小时内将出现暴雨..."
+            android:textColor="#E0FFFFFF"
             android:textSize="11sp"
-            android:maxLines="2"
+            android:layout_marginTop="4dp"
+            android:maxLines="3"
             android:ellipsize="end" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/widget_alert_level"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="IV级/严重"
-                android:textColor="#99FFFFFF"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/widget_alert_time"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="发布时间"
-                android:textColor="#99FFFFFF"
-                android:textSize="10sp" />
+            android:orientation="horizontal"
+            android:layout_marginTop="4dp">
 
             <TextView
                 android:id="@+id/widget_alert_region"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:gravity="end"
-                android:text="影响地区"
+                android:text="吉林省"
+                android:textColor="#99FFFFFF"
+                android:textSize="10sp"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/widget_alert_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="14:00"
                 android:textColor="#99FFFFFF"
                 android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>
 
-    <TextView
+    <LinearLayout
         android:id="@+id/widget_alert_empty"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_height="match_parent"
         android:gravity="center"
-        android:text="当前无预警信息"
-        android:textColor="#99FFFFFF"
-        android:textSize="12sp"
-        android:visibility="gone" />
-</LinearLayout>
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="暂无预警"
+            android:textColor="#CCFFFFFF"
+            android:textSize="14sp" />
+    </LinearLayout>
+</FrameLayout>

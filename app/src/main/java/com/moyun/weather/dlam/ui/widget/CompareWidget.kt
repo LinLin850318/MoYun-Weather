@@ -37,7 +37,7 @@ class CompareWidget : AppWidgetProvider() {
             runCatching {
                 val v = RemoteViews(context.packageName, R.layout.widget_compare)
                 v.safeClick(R.id.widget_compare_root, pi)
-                v.safeBg(R.id.widget_compare_root)
+                v.safeBg(R.id.widget_bg)
 
                 val cities = runCatching { CityManager.cities() }.getOrNull() ?: emptyList()
                 if (cities.size < 2) {
@@ -64,7 +64,7 @@ class CompareWidget : AppWidgetProvider() {
                         }.getOrNull()
                         val v2 = RemoteViews(context.packageName, R.layout.widget_compare)
                         v2.safeClick(R.id.widget_compare_root, pi)
-                        v2.safeBg(R.id.widget_compare_root)
+                        v2.safeBg(R.id.widget_bg)
                         v2.safeText(R.id.cc_city1, cities[0].name)
                         v2.safeText(R.id.cc_city2, cities[1].name)
                         d1?.now?.let {
@@ -115,5 +115,5 @@ private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
 }
 
 private fun RemoteViews.safeBg(viewId: Int) {
-    runCatching { setInt(viewId, "setBackgroundResource", R.drawable.widget_sky_bg) }
+    runCatching { setImageViewResource(viewId, R.drawable.widget_bg_cloudy) }
 }

@@ -1,94 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_sky_bg"
-    android:orientation="vertical"
-    android:padding="14dp">
+    android:id="@+id/widget_root">
+
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg_sunny" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:gravity="center_vertical">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/widget_city"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="北京"
-                android:textColor="@android:color/white"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/widget_temp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="26°"
-                android:textColor="@android:color/white"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_text_range"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="晴  20°/28°"
-                android:textColor="#CCFFFFFF"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <LinearLayout
+        <TextView
+            android:id="@+id/widget_city"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="end"
-            android:orientation="vertical">
+            android:text="我的位置"
+            android:textColor="#CCFFFFFF"
+            android:textSize="11sp"
+            android:maxLines="1" />
 
-            <TextView
-                android:id="@+id/widget_uv_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="紫外线"
-                android:textColor="#CCFFFFFF"
-                android:textSize="11sp" />
+        <TextView
+            android:id="@+id/widget_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="--°"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/widget_uv"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="中等 6"
-                android:textColor="@android:color/white"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_text_range"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="晴"
+            android:textColor="#D9FFFFFF"
+            android:textSize="11sp" />
 
-            <TextView
-                android:id="@+id/widget_uv_tip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="注意防晒"
-                android:textColor="#CCFFFFFF"
-                android:textSize="11sp" />
-        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#22FFFFFF"
+            android:layout_marginVertical="6dp" />
+
+        <TextView
+            android:id="@+id/widget_uv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="很弱 0"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_uv_tip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="无需防护"
+            android:textColor="#CCFFFFFF"
+            android:textSize="11sp" />
     </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="8dp"
-        android:background="#33FFFFFF" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="紫外线指数随时间变化"
-        android:textColor="#99FFFFFF"
-        android:textSize="10sp" />
-</LinearLayout>
+</FrameLayout>

@@ -38,7 +38,7 @@ class WeatherWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text, prefs.widgetText.ifBlank { "天气" })
                 v.safeText(R.id.widget_range, prefs.widgetRange)
                 v.safeText(R.id.widget_aqi, if (prefs.widgetAqi.isBlank()) "" else "AQI ${prefs.widgetAqi}")
-                v.safeAnimBg(R.id.widget_root, prefs.widgetText)
+                v.safeAnimBg(R.id.widget_bg, prefs.widgetText)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             }
@@ -74,18 +74,18 @@ private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
     runCatching { setOnClickPendingIntent(viewId, pi) }
 }
 
-/** 根据天气类型返回动画背景 */
+/** 根据天气类型返回静态渐变背景 */
 private fun weatherAnimBg(text: String): Int = when {
-    text.contains("雷") -> R.drawable.widget_thunder_anim
-    text.contains("雪") -> R.drawable.widget_snow_anim
-    text.contains("雨") -> R.drawable.widget_rain_anim
-    text.contains("雾") || text.contains("霾") -> R.drawable.widget_cloudy_anim
-    text.contains("阴") -> R.drawable.widget_cloudy_anim
-    text.contains("多云") || text.contains("云") -> R.drawable.widget_cloudy_anim
-    else -> R.drawable.widget_sunny_anim
+    text.contains("雷") -> R.drawable.widget_bg_thunder
+    text.contains("雪") -> R.drawable.widget_bg_snow
+    text.contains("雨") -> R.drawable.widget_bg_rain
+    text.contains("雾") || text.contains("霾") -> R.drawable.widget_bg_cloudy
+    text.contains("阴") -> R.drawable.widget_bg_cloudy
+    text.contains("多云") || text.contains("云") -> R.drawable.widget_bg_cloudy
+    else -> R.drawable.widget_bg_sunny
 }
 
-/** 安全设置动画背景 */
+/** 安全设置天气渐变背景 */
 private fun RemoteViews.safeAnimBg(viewId: Int, text: String) {
-    runCatching { setInt(viewId, "setBackgroundResource", weatherAnimBg(text)) }
+    runCatching { setImageViewResource(viewId, weatherAnimBg(text)) }
 }
