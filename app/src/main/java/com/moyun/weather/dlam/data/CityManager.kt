@@ -132,15 +132,25 @@ object CityManager {
             return localResults
         }
 
-        fun detectType(name: String, admin4: String = "", admin3: String = ""): CityType {
+        fun detectType(name: String, admin4: String = "", admin3: String = "", region: String = ""): CityType {
+            // 合并所有可用于判断行政区划的文本
+            val all = "$name $admin4 $admin3 $region"
             return when {
-                name.contains("街道") || admin4.contains("街道") -> CityType.STREET
-                name.contains("镇") || name.contains("乡") || name.contains("村") || name.contains("屯")
-                        || admin4.contains("镇") || admin4.contains("乡") || admin4.contains("村") -> CityType.TOWNSHIP
-                name.contains("区") || name.contains("县") || admin3.contains("区") || admin3.contains("县") -> CityType.COUNTY
+                // 街道：名称或上级区域含"街道"
+                all.contains("街道") -> CityType.STREET
+                // 乡镇/村屯：名称或上级区域含"镇/乡/村/屯/嘎查"
+                all.contains("镇") || all.contains("乡") || all.contains("村")
+                        || all.contains("屯") || all.contains("嘎查") -> CityType.TOWNSHIP
+                // 区县：名称或上级区域含"区/县/旗/自治县/林区"
+                all.contains("区") || all.contains("县") || all.contains("旗")
+                        || all.contains("林区") -> CityType.COUNTY
+                // 城市：名称含"市"（含县级市，统一按城市处理）
                 name.contains("市") -> CityType.CITY
-                // 名称不含行政区划后缀且较短，可能是地标/POI
-                name.length <= 6 && !name.contains("省") && !name.contains("自治区") -> CityType.LANDMARK
+                // 省级：名称含"省/自治区/特别行政区"
+                name.contains("省") || name.contains("自治区") || name.contains("特别行政区") -> CityType.DEFAULT
+                // 名称较短且不含任何行政区划后缀 → 可能是地标/POI
+                // 但如果region中有明确的市/区/县信息，则按DEFAULT（城市级）处理，避免误判
+                name.length <= 6 && region.isBlank() && admin3.isBlank() -> CityType.LANDMARK
                 else -> CityType.DEFAULT
             }
         }
@@ -157,7 +167,7 @@ object CityManager {
         }
         fun addCity(name: String, lat: Double, lng: Double, region: String, type: CityType = CityType.DEFAULT) {
             if (name.isBlank() || lat.isNaN() || lng.isNaN()) return
-            val detected = if (type == CityType.DEFAULT) detectType(name, region) else type
+            val detected = if (type == CityType.DEFAULT) detectType(name, region = region) else type
             // 坐标精确到小数点后2位（约1km范围）作为去重key
             val coordKey = "${String.format("%.2f", lat)}|${String.format("%.2f", lng)}"
             val existing = coordMap[coordKey]
@@ -202,7 +212,7 @@ object CityManager {
                         val adm1 = o.optString("adm1", "")
                         val adm2 = o.optString("adm2", "")
                         val region = listOf(adm2, adm1).filter { it.isNotBlank() && it != name }.joinToString(" ")
-                        val qType = detectType(name, "", adm2)
+                        val qType = detectType(name, admin3 = adm2, region = region)
                         addCity(name, lat, lng, region, qType)
                     }
                 }
@@ -266,7 +276,7 @@ object CityManager {
                         admin1,
                         o.optString("country")
                     ).filter { it.isNotBlank() && it != name }.distinct().joinToString(" ")
-                    val omType = detectType(name, admin4, admin3)
+                    val omType = detectType(name, admin4, admin3, admin)
                     addCity(name, lat, lng, admin, omType)
                 }
             }
@@ -324,7 +334,7 @@ object CityManager {
                     "suburb", "neighbourhood", "quarter" -> CityType.COUNTY
                     "road", "street" -> CityType.STREET
                     "attraction", "museum", "park", "hotel", "restaurant", "shop", "school", "hospital", "station", "airport" -> CityType.LANDMARK
-                    else -> detectType(name, detail)
+                    else -> detectType(name, region = detail)
                 }
                 addCity(name, lat, lng, detail, nType)
             }
