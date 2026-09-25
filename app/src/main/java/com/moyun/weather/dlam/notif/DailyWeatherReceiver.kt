@@ -82,31 +82,35 @@ class DailyWeatherReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = MoyunApp.prefs
-        if (!prefs.dailyNotify) return
+        if (!prefs.dailyNotify) {
+            schedule(context)
+            return
+        }
 
-        // 异步获取天气并推送
+        // 使用 goAsync 保证异步操作完成前进程不被杀死
+        val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val data = WeatherRepository.load(context)
-                withContext(Dispatchers.Main) {
-                    val now = data.now
-                    val city = data.city.ifBlank { "当前位置" }
-                    val temp = now?.temp
-                    val weather = now?.text ?: ""
-                    val today = data.daily.firstOrNull()
-                    postDailyWeather(
-                        context, city,
-                        temp?.toString(), weather,
-                        today?.tempMax?.toString(),
-                        today?.tempMin?.toString()
-                    )
-                }
+                val now = data.now
+                val city = data.city.ifBlank { "当前位置" }
+                val temp = now?.temp
+                val weather = now?.text ?: ""
+                val today = data.daily.firstOrNull()
+                postDailyWeather(
+                    context, city,
+                    temp?.toString(), weather,
+                    today?.tempMax?.toString(),
+                    today?.tempMin?.toString()
+                )
             } catch (_: Exception) {
                 // 获取失败，使用缓存
                 val summary = prefs.lastSummary
                 if (summary.isNotBlank()) {
                     postDailyWeather(context, summary, null, null, null, null)
                 }
+            } finally {
+                pending.finish()
             }
         }
 
