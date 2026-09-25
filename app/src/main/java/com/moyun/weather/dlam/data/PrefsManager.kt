@@ -205,6 +205,12 @@ class PrefsManager(context: Context) {
     var useGLRenderer: Boolean
         get() = kv.decodeBool(KEY_USE_GL, true)
         set(v) { kv.encode(KEY_USE_GL, v) }
+    var keepAlive: Boolean
+        get() = kv.decodeBool(KEY_KEEP_ALIVE, true)
+        set(v) { kv.encode(KEY_KEEP_ALIVE, v) }
+    var dailyNotify: Boolean
+        get() = kv.decodeBool(KEY_DAILY_NOTIFY, false)
+        set(v) { kv.encode(KEY_DAILY_NOTIFY, v) }
 
     // ---- 桌面小组件快照（主界面刷新时写入）----
     var widgetCity: String
@@ -380,6 +386,8 @@ class PrefsManager(context: Context) {
         private const val KEY_BIG_FONT = "big_font"
         private const val KEY_DYNAMIC_BG = "dynamic_bg"
         private const val KEY_USE_GL = "use_gl_renderer"
+        private const val KEY_KEEP_ALIVE = "keep_alive"
+        private const val KEY_DAILY_NOTIFY = "daily_notify"
         private const val KEY_W_CITY = "widget_city"
         private const val KEY_W_TEMP = "widget_temp"
         private const val KEY_W_TEXT = "widget_text"
