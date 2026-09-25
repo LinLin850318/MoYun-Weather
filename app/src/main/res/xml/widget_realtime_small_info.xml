@@ -9,5 +9,4 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard|searchbox"
     android:description="@string/widget_desc_realtime_small"
-    android:previewImage="@drawable/widget_preview_realtime_small"
     android:previewLayout="@layout/widget_realtime_small" />
