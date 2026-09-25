@@ -9,4 +9,5 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_desc_realtime_large"
-    android:previewImage="@drawable/widget_preview_large" />
+    android:previewImage="@drawable/widget_preview_realtime_large"
+    android:previewLayout="@layout/widget_realtime_large" />

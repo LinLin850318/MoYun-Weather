@@ -237,8 +237,23 @@ object ThemeController {
         val d = GradientDrawable()
         d.shape = GradientDrawable.RECTANGLE
         d.cornerRadius = p.cardRadiusDp.dp()
-        d.setColor(p.cardColor)
+        // 将可能半透明的 cardColor 合成到不透明背景(bgBottom)上，得到不透明等效色
+        d.setColor(compositeOpaque(p.cardColor, p.bgBottom))
         return d
+    }
+
+    /** 源上合成：fg（可带alpha）合成到不透明 bg 上，返回完全不透明颜色 */
+    private fun compositeOpaque(fg: Int, bg: Int): Int {
+        val fa = Color.alpha(fg)
+        if (fa == 255) return fg
+        if (fa == 0) return 0xFF000000.toInt() or (bg and 0x00FFFFFF)
+        val fr = Color.red(fg); val fgN = Color.green(fg); val fb = Color.blue(fg)
+        val br = Color.red(bg); val bgN = Color.green(bg); val bb = Color.blue(bg)
+        val a = fa / 255f
+        val r = (fr * a + br * (1 - a)).toInt().coerceIn(0, 255)
+        val g = (fgN * a + bgN * (1 - a)).toInt().coerceIn(0, 255)
+        val b = (fb * a + bb * (1 - a)).toInt().coerceIn(0, 255)
+        return Color.rgb(r, g, b)
     }
 
     fun pill(p: Palette, color: Int = p.chipColor): GradientDrawable {
