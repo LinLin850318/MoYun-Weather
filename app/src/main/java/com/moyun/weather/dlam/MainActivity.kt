@@ -47,6 +47,13 @@ class MainActivity : BaseActivity() {
                 com.moyun.weather.dlam.tts.OfflineTtsManager.preloadModels(this@MainActivity)
             }
         } catch (_: Exception) {}
+
+        // 启动时后台检查城市列表在线更新
+        try {
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                com.moyun.weather.dlam.data.CityListManager.checkUpdate()
+            }
+        } catch (_: Exception) {}
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 
