@@ -167,15 +167,79 @@ object IslandNotificationHelper {
         }
     }
 
-    /** 发送天气预警通知（支持上岛） */
+    /** 发送天气预警通知（上岛+普通双通道推送） */
     fun sendAlert(context: Context, title: String, content: String, level: String = "蓝色", id: Int = 1001) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // 通道1：上岛通知（带各厂商Extras）
         nm.notify(id, buildAlertNotification(context, title, content, level))
+        // 通道2：普通通知（无上岛Extras，确保通知栏必显示）
+        val normalBuilder = NotificationCompat.Builder(context, CHANNEL_WEATHER_ALERT)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setColor(when (level) {
+                "红色" -> 0xFFE53935.toInt()
+                "橙色" -> 0xFFFB8C00.toInt()
+                "黄色" -> 0xFFFDD835.toInt()
+                else -> 0xFF1E88E5.toInt()
+            })
+            .setAutoCancel(true)
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE or NotificationCompat.DEFAULT_SOUND)
+        nm.notify(id + 10000, normalBuilder.build())
     }
 
-    /** 发送每日天气通知（支持上岛） */
+    /** 发送每日天气通知（上岛+普通双通道推送） */
     fun sendDaily(context: Context, city: String, weather: String, temp: String, tip: String, id: Int = 1002) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // 通道1：上岛通知
         nm.notify(id, buildDailyNotification(context, city, weather, temp, tip))
+        // 通道2：普通通知
+        val title = "$city · $weather $temp"
+        val normalBuilder = NotificationCompat.Builder(context, CHANNEL_WEATHER_DAILY)
+            .setSmallIcon(android.R.drawable.ic_menu_recent_history)
+            .setContentTitle(title)
+            .setContentText(tip)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setAutoCancel(true)
+        nm.notify(id + 10000, normalBuilder.build())
+    }
+
+    /** 发送地震预警通知（上岛+普通+悬浮窗三通道） */
+    fun sendEarthquake(context: Context, title: String, content: String, magnitude: String, location: String, id: Int = 2001) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // 通道1：上岛通知
+        val islandBuilder = NotificationCompat.Builder(context, CHANNEL_WEATHER_ALERT)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setColor(0xFFE53935.toInt())
+            .setAutoCancel(true)
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE or NotificationCompat.DEFAULT_SOUND)
+            .setFullScreenIntent(
+                android.app.PendingIntent.getActivity(context, 0,
+                    android.content.Intent(context, com.moyun.weather.dlam.MainActivity::class.java),
+                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                ), true
+            )
+        applyIslandExtras(islandBuilder, title, content, "earthquake")
+        nm.notify(id, islandBuilder.build())
+        // 通道2：普通通知
+        val normalBuilder = NotificationCompat.Builder(context, CHANNEL_WEATHER_ALERT)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setColor(0xFFE53935.toInt())
+            .setAutoCancel(true)
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE or NotificationCompat.DEFAULT_SOUND)
+        nm.notify(id + 10000, normalBuilder.build())
+        // 通道3：悬浮窗通知
+        EarthquakeFloatingWindow.show(context, title, content, magnitude, location)
     }
 }
