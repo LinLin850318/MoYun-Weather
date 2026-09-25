@@ -24,6 +24,7 @@ import com.moyun.weather.dlam.ui.features.FeaturesFragment
 import com.moyun.weather.dlam.ui.nav.FloatingNavBar
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
+import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
 import kotlinx.coroutines.launch
@@ -50,8 +51,8 @@ class MainActivity : BaseActivity() {
             )
         }
 
-        // 全局随天气动态背景（所有页面共享，切换Fragment不中断）
-        val globalBg = DynamicWeatherBackground(this).apply {
+        // 全局随天气动态背景（OpenGL ES渲染，所有页面共享，切换Fragment不中断）
+        val glBg = GLWeatherView(this).apply {
             id = R.id.globalDynamicBg
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -59,10 +60,21 @@ class MainActivity : BaseActivity() {
             )
             visibility = if (MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
         }
-        root.addView(globalBg)
-        WeatherBackgroundHolder.backgroundView = globalBg
-        WeatherBackgroundHolder.currentWeatherText?.let { globalBg.setWeather(it) }
-        if (MoyunApp.prefs.dynamicBg) globalBg.start()
+        root.addView(glBg)
+        WeatherBackgroundHolder.glView = glBg
+        WeatherBackgroundHolder.currentWeatherText?.let { glBg.setWeatherType(WeatherBackgroundHolder.currentWeatherType) }
+
+        // Canvas降级背景（GL不可用时使用）
+        val canvasBg = DynamicWeatherBackground(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+        }
+        root.addView(canvasBg)
+        WeatherBackgroundHolder.canvasView = canvasBg
+        WeatherBackgroundHolder.currentWeatherText?.let { canvasBg.setWeather(it) }
 
         val container = FrameLayout(this).apply {
             id = R.id.container
