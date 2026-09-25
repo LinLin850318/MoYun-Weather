@@ -82,38 +82,81 @@ object CityManager {
     }
 
     /**
-     * 城市名搜索（Open-Meteo geocoding，免 Key，中文）。
-     * 文档 https://open-meteo.com/en/docs/geocoding-api
+     * 城市名搜索：Open-Meteo geocoding（省市区县乡镇层级）+ Nominatim POI/街道搜索
+     * 支持详细显示到街道/附近地标/乡镇(区/县)
      */
     fun search(query: String): List<SavedCity> {
         val q = query.trim()
         if (q.isBlank()) return emptyList()
-        return try {
+        val out = ArrayList<SavedCity>()
+        val seen = HashSet<String>()
+
+        // 1. Open-Meteo 地理编码：支持 admin1~admin4 完整层级
+        try {
             val url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
-                URLEncoder.encode(q, "UTF-8") + "&count=20&language=zh&format=json"
+                URLEncoder.encode(q, "UTF-8") + "&count=15&language=zh&format=json"
             val body = Http.get(url)
-            val arr = org.json.JSONObject(body).optJSONArray("results") ?: return emptyList()
-            val out = ArrayList<SavedCity>()
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                val name = o.optString("name").ifBlank { continue }
-                val admin = listOf(
-                    o.optString("admin1"),
-                    o.optString("country")
-                ).filter { it.isNotBlank() && it != name }.distinct().joinToString(" ")
-                out.add(
-                    SavedCity(
-                        name = name,
-                        lat = o.getDouble("latitude"),
-                        lng = o.getDouble("longitude"),
-                        region = admin
-                    )
-                )
+            val arr = org.json.JSONObject(body).optJSONArray("results")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val name = o.optString("name").ifBlank { continue }
+                    val lat = o.optDouble("latitude", Double.NaN)
+                    val lng = o.optDouble("longitude", Double.NaN)
+                    if (lat.isNaN() || lng.isNaN()) continue
+                    // 完整层级：admin4(乡镇/街道) > admin3(区县) > admin2(市) > admin1(省) > country
+                    val admin = listOf(
+                        o.optString("admin4"),
+                        o.optString("admin3"),
+                        o.optString("admin2"),
+                        o.optString("admin1"),
+                        o.optString("country")
+                    ).filter { it.isNotBlank() && it != name }.distinct().joinToString(" ")
+                    val key = "$name|$admin|${String.format("%.2f", lat)}|${String.format("%.2f", lng)}"
+                    if (seen.add(key)) {
+                        out.add(SavedCity(name = name, lat = lat, lng = lng, region = admin))
+                    }
+                }
             }
-            out
         } catch (e: Exception) {
-            AppLogger.logErrorWithStack("CityManager", "城市搜索失败", e)
-            emptyList()
+            AppLogger.logErrorWithStack("CityManager", "Open-Meteo搜索失败", e)
+        }
+
+        // 2. Nominatim (OpenStreetMap) 搜索：支持街道/地标/乡镇等POI级详细地址
+        try {
+            val nUrl = "https://nominatim.openstreetmap.org/search?format=json&limit=10&accept-language=zh-CN&q=" +
+                URLEncoder.encode(q, "UTF-8")
+            val nBody = Http.get(nUrl, headers = mapOf("User-Agent" to "MoYunWeather/1.0"))
+            val nArr = org.json.JSONArray(nBody)
+            for (i in 0 until nArr.length()) {
+                val o = nArr.getJSONObject(i)
+                val lat = o.optString("lat", "").toDoubleOrNull() ?: continue
+                val lng = o.optString("lon", "").toDoubleOrNull() ?: continue
+                val displayName = o.optString("display_name", "")
+                // 提取名称和详细地址
+                val parts = displayName.split(",").map { it.trim() }
+                val name = parts.firstOrNull()?.ifBlank { continue } ?: continue
+                // 详细地址：去掉名称后的部分，保留省市区县街道
+                val detail = parts.drop(1).filter {
+                    it.isNotBlank() && it != name && it.length <= 20
+                }.take(4).joinToString(" ")
+                val key = "$name|$detail|${String.format("%.2f", lat)}|${String.format("%.2f", lng)}"
+                if (seen.add(key)) {
+                    out.add(SavedCity(name = name, lat = lat, lng = lng, region = detail))
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack("CityManager", "Nominatim搜索失败", e)
+        }
+
+        // 按名称与查询的匹配度排序：完全匹配 > 前缀匹配 > 包含匹配
+        return out.sortedByDescending { city ->
+            var score = 0
+            if (city.name == q) score += 100
+            else if (city.name.startsWith(q)) score += 50
+            else if (city.name.contains(q)) score += 20
+            if (city.region.contains(q)) score += 10
+            score
         }
     }
 }
