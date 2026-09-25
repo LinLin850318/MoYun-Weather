@@ -442,5 +442,16 @@
                 android:value="weather_live_update" />
         </service>
 
+        <!-- 前台保活服务：保证后台通知正常推送 -->
+        <service
+            android:name=".notif.WeatherKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- 每日7点天气推送接收器 -->
+        <receiver
+            android:name=".notif.DailyWeatherReceiver"
+            android:exported="false" />
+
     </application>
 </manifest>

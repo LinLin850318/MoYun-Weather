@@ -18,6 +18,12 @@ class BootReceiver : BroadcastReceiver() {
             // 忽略启动失败
         }
         val prefs = MoyunApp.prefs
+        // 开机启动保活服务
+        if (prefs.keepAlive) {
+            WeatherKeepAliveService.start(context)
+        }
+        // 开机重新调度每日7点天气推送
+        DailyWeatherReceiver.schedule(context)
         if (!prefs.featureFlags().notification) return
         val summary = prefs.lastSummary
         if (summary.isBlank()) return

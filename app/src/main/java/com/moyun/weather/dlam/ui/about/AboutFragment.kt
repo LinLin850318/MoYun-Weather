@@ -207,6 +207,26 @@ class AboutFragment : Fragment() {
             AppLogger.logUserAction("关于页", "打开Live Update通知提升设置")
             com.moyun.weather.dlam.notif.WeatherLiveUpdateService.openPromotionSettings(requireContext())
         })
+        svcCard.addView(UiKit.divider(p))
+        svcCard.addView(UiKit.actionRow(p, "后台保活",
+            if (prefs.keepAlive) "已开启（保证通知推送）" else "已关闭") {
+            AppLogger.logUserAction("关于页", "切换后台保活")
+            prefs.keepAlive = !prefs.keepAlive
+            if (prefs.keepAlive) {
+                com.moyun.weather.dlam.notif.WeatherKeepAliveService.start(requireContext())
+            } else {
+                com.moyun.weather.dlam.notif.WeatherKeepAliveService.stop(requireContext())
+            }
+            content.post { build(content) }
+        })
+        svcCard.addView(UiKit.divider(p))
+        svcCard.addView(UiKit.actionRow(p, "每日7点天气推送",
+            if (prefs.dailyNotify) "已开启（早安天气播报）" else "已关闭") {
+            AppLogger.logUserAction("关于页", "切换每日7点推送")
+            prefs.dailyNotify = !prefs.dailyNotify
+            com.moyun.weather.dlam.notif.DailyWeatherReceiver.schedule(requireContext())
+            content.post { build(content) }
+        })
         content.addView(svcCard)
 
         // ---- 更新日志：默认仅显示最新版，右上角“全部日志”查看完整 ----

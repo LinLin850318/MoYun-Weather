@@ -126,6 +126,12 @@ class MainActivity : BaseActivity() {
             insets
         }
 
+        // 启动前台保活服务 + 调度每日7点天气推送
+        if (MoyunApp.prefs.keepAlive) {
+            com.moyun.weather.dlam.notif.WeatherKeepAliveService.start(this)
+        }
+        com.moyun.weather.dlam.notif.DailyWeatherReceiver.schedule(this)
+
         viewModel = ViewModelProvider(this)[WeatherViewModel::class.java]
 
         citySig = currentCitySig()
