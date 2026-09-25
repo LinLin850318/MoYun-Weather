@@ -49,12 +49,26 @@ class WeatherKeepAliveService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
                 stopSelf()
                 return START_NOT_STICKY
             }
         }
-        startForeground(NID_KEEPALIVE, buildNotification())
+        // 确保startForeground一定被调用，避免RemoteServiceException
+        try {
+            startForeground(NID_KEEPALIVE, buildNotification())
+        } catch (e: Exception) {
+            // 通知构建失败时使用最简通知
+            try {
+                val fallback = NotificationCompat.Builder(this, MoyunApp.CHANNEL_WEATHER)
+                    .setSmallIcon(R.drawable.w_cloudy)
+                    .setContentTitle("墨云天气")
+                    .setContentText("天气服务运行中")
+                    .setOngoing(true)
+                    .build()
+                startForeground(NID_KEEPALIVE, fallback)
+            } catch (_: Exception) {}
+        }
         // 服务被杀死后自动重启
         return START_STICKY
     }
