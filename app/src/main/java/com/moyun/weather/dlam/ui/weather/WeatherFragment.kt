@@ -48,11 +48,11 @@ class WeatherFragment : Fragment() {
             // 使用全局背景（MainActivity中共享，切换页面不中断）
             WeatherBackgroundHolder.setBackgroundEnabled(true)
             WeatherBackgroundHolder.updateWeather(lastWeatherText)
-            WeatherBackgroundHolder.backgroundView?.start()
+            WeatherBackgroundHolder.start()
             refresh?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         } else {
             WeatherBackgroundHolder.setBackgroundEnabled(false)
-            WeatherBackgroundHolder.backgroundView?.stop()
+            WeatherBackgroundHolder.stop()
             refresh?.background = ThemeController.background(ThemeController.current())
         }
         // 隐藏Fragment内的独立背景（避免重复渲染）
