@@ -30,7 +30,13 @@ data class SavedCity(
             val nameWithType = when (type) {
                 CityType.STREET -> if (name.endsWith("街道")) name else "${name}街道"
                 CityType.LANDMARK -> "${name}(地标)"
-                CityType.TOWNSHIP -> if (name.endsWith("镇") || name.endsWith("乡")) name else "${name}乡镇"
+                CityType.TOWNSHIP -> when {
+                    name.endsWith("镇") -> name
+                    name.endsWith("乡") -> name
+                    name.endsWith("村") -> name
+                    name.endsWith("屯") -> name
+                    else -> "${name}乡镇"
+                }
                 CityType.COUNTY -> if (name.endsWith("区") || name.endsWith("县")) "$name($typeLabel)" else name
                 else -> name
             }
@@ -113,7 +119,8 @@ object CityManager {
     /**
      * 城市名搜索：多数据源聚合搜索
      * @param source 数据源：auto=自动聚合(默认), cma=中国天气网, qweather=和风, caiyun=彩云, openmeteo=Open-Meteo, nominatim=Nominatim
-     * 支持详细显示到街道/附近地标/乡镇(区/县)
+     * 支持详细显示到街道/附近地标/乡镇/村屯(区/县)
+     * 结果按类型分类：城市/区县(默认展开)、街道/乡镇/村屯(默认折叠)、地标/POI(默认折叠)
      */
     fun search(query: String, source: String = "auto"): List<SavedCity> {
         val q = query.trim()
@@ -122,7 +129,8 @@ object CityManager {
         fun detectType(name: String, admin4: String = "", admin3: String = ""): CityType {
             return when {
                 name.contains("街道") || admin4.contains("街道") -> CityType.STREET
-                name.contains("镇") || name.contains("乡") || admin4.contains("镇") || admin4.contains("乡") -> CityType.TOWNSHIP
+                name.contains("镇") || name.contains("乡") || name.contains("村") || name.contains("屯")
+                        || admin4.contains("镇") || admin4.contains("乡") || admin4.contains("村") -> CityType.TOWNSHIP
                 name.contains("区") || name.contains("县") || admin3.contains("区") || admin3.contains("县") -> CityType.COUNTY
                 name.contains("市") -> CityType.CITY
                 // 名称不含行政区划后缀且较短，可能是地标/POI
@@ -165,47 +173,11 @@ object CityManager {
         val useOpenMeteo = source == "auto" || source == "openmeteo"
         val useNominatim = source == "auto" || source == "nominatim"
 
-        // 1. 中国天气网(中国气象台)城市搜索 — 默认优先
-        if (useCma) try {
-            val url = "http://toy1.weather.com.cn/search?cityname=" +
-                URLEncoder.encode(q, "UTF-8")
-            val body = Http.get(url)
-            // 返回格式: JSON数组，每个元素含 ref(城市代码), pys(拼音), name(名称)
-            // 需要通过城市代码反查经纬度，这里先用名称匹配其他源补全坐标
-            val arr = org.json.JSONArray(body)
-            val cmaNames = ArrayList<String>()
-            for (i in 0 until arr.length()) {
-                val o = arr.optJSONObject(i) ?: continue
-                val name = o.optString("name").ifBlank { continue }
-                val ref = o.optString("ref", "")
-                // ref格式: 101010100~北京~beijing
-                val cityCode = ref.substringBefore("~").ifBlank { continue }
-                cmaNames.add(name)
-                // 中国天气网城市代码转经纬度（通过weather.com.cn的城市页面）
-                try {
-                    val detailUrl = "http://www.weather.com.cn/weather1d/$cityCode.shtml"
-                    val detailBody = Http.get(detailUrl)
-                    // 从页面中提取经纬度
-                    val latMatch = Regex("""var\s+latitude\s*=\s*["']?([\d.]+)""").find(detailBody)
-                    val lonMatch = Regex("""var\s+longitude\s*=\s*["']?([\d.]+)""").find(detailBody)
-                    val lat = latMatch?.groupValues?.get(1)?.toDoubleOrNull()
-                    val lng = lonMatch?.groupValues?.get(1)?.toDoubleOrNull()
-                    if (lat != null && lng != null) {
-                        addCity(name, lat, lng, "中国天气网", CityType.CITY)
-                    }
-                } catch (_: Exception) {}
-            }
-            // 如果中国天气网有结果但没拿到坐标，记录名称供后续源匹配
-            AppLogger.logUserAction("CityManager", "中国天气网搜索到${cmaNames.size}个结果")
-        } catch (e: Exception) {
-            AppLogger.logErrorWithStack("CityManager", "中国天气网搜索失败", e)
-        }
-
-        // 2. 和风天气(QWeather)城市搜索
+        // 1. 和风天气(QWeather)城市搜索 — 中文城市结果最准确，优先
         if (useQweather) try {
             val qKey = "b65d4b0b15214314a7ceb6eeb61f8db5"
             val url = "https://geoapi.qweather.com/v2/city/lookup?location=" +
-                URLEncoder.encode(q, "UTF-8") + "&key=$qKey&number=15&lang=zh"
+                URLEncoder.encode(q, "UTF-8") + "&key=$qKey&number=20&lang=zh"
             val body = Http.get(url)
             val obj = org.json.JSONObject(body)
             if (obj.optString("code") == "200") {
@@ -228,7 +200,70 @@ object CityManager {
             AppLogger.logErrorWithStack("CityManager", "和风天气搜索失败", e)
         }
 
-        // 3. 彩云天气(Caiyun)城市搜索
+        // 2. 中国天气网(中国气象台)城市搜索
+        if (useCma) try {
+            val url = "http://toy1.weather.com.cn/search?cityname=" +
+                URLEncoder.encode(q, "UTF-8")
+            val body = Http.get(url)
+            if (body.isNotBlank() && body != "()" && body != "[]") {
+                val arr = org.json.JSONArray(body)
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val name = o.optString("name").ifBlank { continue }
+                    val ref = o.optString("ref", "")
+                    val cityCode = ref.substringBefore("~").ifBlank { continue }
+                    try {
+                        val detailUrl = "http://www.weather.com.cn/weather1d/$cityCode.shtml"
+                        val detailBody = Http.get(detailUrl)
+                        val latMatch = Regex("""var\s+latitude\s*=\s*["']?([\d.]+)""").find(detailBody)
+                        val lonMatch = Regex("""var\s+longitude\s*=\s*["']?([\d.]+)""").find(detailBody)
+                        val lat = latMatch?.groupValues?.get(1)?.toDoubleOrNull()
+                        val lng = lonMatch?.groupValues?.get(1)?.toDoubleOrNull()
+                        if (lat != null && lng != null) {
+                            addCity(name, lat, lng, "中国天气网", CityType.CITY)
+                        }
+                    } catch (_: Exception) {}
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack("CityManager", "中国天气网搜索失败", e)
+        }
+
+        // 3. Open-Meteo 地理编码：过滤台湾地区结果，优先中国大陆
+        if (useOpenMeteo) try {
+            val url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
+                URLEncoder.encode(q, "UTF-8") + "&count=20&language=zh&format=json"
+            val body = Http.get(url)
+            val arr = org.json.JSONObject(body).optJSONArray("results")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val name = o.optString("name").ifBlank { continue }
+                    val lat = o.optDouble("latitude", Double.NaN)
+                    val lng = o.optDouble("longitude", Double.NaN)
+                    val admin1 = o.optString("admin1", "")
+                    val admin4 = o.optString("admin4")
+                    val admin3 = o.optString("admin3")
+                    // 过滤台湾地区结果（避免"吉林里"等台湾村庄排在吉林市前面）
+                    if (admin1.contains("臺北") || admin1.contains("台湾") || admin1.contains("臺灣")
+                        || admin1.contains("高雄") || admin1.contains("台中") || admin1.contains("臺中")) {
+                        continue
+                    }
+                    val admin = listOf(
+                        admin4, admin3,
+                        o.optString("admin2"),
+                        admin1,
+                        o.optString("country")
+                    ).filter { it.isNotBlank() && it != name }.distinct().joinToString(" ")
+                    val omType = detectType(name, admin4, admin3)
+                    addCity(name, lat, lng, admin, omType)
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.logErrorWithStack("CityManager", "Open-Meteo搜索失败", e)
+        }
+
+        // 4. 彩云天气(Caiyun)城市搜索
         if (useCaiyun) try {
             val url = "https://api.caiyunapp.com/v2/place?query=" +
                 URLEncoder.encode(q, "UTF-8") + "&token=YOUR_TOKEN&lang=zh_CN"
@@ -254,37 +289,9 @@ object CityManager {
             AppLogger.logErrorWithStack("CityManager", "彩云天气搜索失败", e)
         }
 
-        // 4. Open-Meteo 地理编码：支持 admin1~admin4 完整层级
-        if (useOpenMeteo) try {
-            val url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
-                URLEncoder.encode(q, "UTF-8") + "&count=15&language=zh&format=json"
-            val body = Http.get(url)
-            val arr = org.json.JSONObject(body).optJSONArray("results")
-            if (arr != null) {
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    val name = o.optString("name").ifBlank { continue }
-                    val lat = o.optDouble("latitude", Double.NaN)
-                    val lng = o.optDouble("longitude", Double.NaN)
-                    val admin4 = o.optString("admin4")
-                    val admin3 = o.optString("admin3")
-                    val admin = listOf(
-                        admin4, admin3,
-                        o.optString("admin2"),
-                        o.optString("admin1"),
-                        o.optString("country")
-                    ).filter { it.isNotBlank() && it != name }.distinct().joinToString(" ")
-                    val omType = detectType(name, admin4, admin3)
-                    addCity(name, lat, lng, admin, omType)
-                }
-            }
-        } catch (e: Exception) {
-            AppLogger.logErrorWithStack("CityManager", "Open-Meteo搜索失败", e)
-        }
-
-        // 5. Nominatim (OpenStreetMap) 搜索：支持街道/地标/乡镇等POI级详细地址
+        // 5. Nominatim (OpenStreetMap) 搜索：支持街道/地标/乡镇/村屯等POI级详细地址
         if (useNominatim) try {
-            val nUrl = "https://nominatim.openstreetmap.org/search?format=json&limit=10&accept-language=zh-CN&q=" +
+            val nUrl = "https://nominatim.openstreetmap.org/search?format=json&limit=15&accept-language=zh-CN&q=" +
                 URLEncoder.encode(q, "UTF-8")
             val nBody = Http.get(nUrl, headers = mapOf("User-Agent" to "MoYunWeather/1.0"))
             val nArr = org.json.JSONArray(nBody)
@@ -314,14 +321,23 @@ object CityManager {
             AppLogger.logErrorWithStack("CityManager", "Nominatim搜索失败", e)
         }
 
-        // 按名称与查询的匹配度排序：完全匹配 > 前缀匹配 > 包含匹配
-        return coordMap.values.sortedByDescending { city ->
-            var score = 0
-            if (city.name == q) score += 100
-            else if (city.name.startsWith(q)) score += 50
-            else if (city.name.contains(q)) score += 20
-            if (city.region.contains(q)) score += 10
+        // 排序：城市/区县优先，然后乡镇/村屯，然后街道，最后地标
+        // 同类型内按名称匹配度排序
+        return coordMap.values.sortedWith(compareByDescending<SavedCity> { city ->
+            val typeOrder = when (city.type) {
+                CityType.CITY -> 4
+                CityType.COUNTY -> 3
+                CityType.TOWNSHIP -> 2
+                CityType.STREET -> 1
+                CityType.LANDMARK -> 0
+                CityType.DEFAULT -> 1
+            }
+            var score = typeOrder * 100
+            if (city.name == q) score += 50
+            else if (city.name.startsWith(q)) score += 30
+            else if (city.name.contains(q)) score += 10
+            if (city.region.contains(q)) score += 5
             score
-        }
+        })
     }
 }

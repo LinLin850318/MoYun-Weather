@@ -212,18 +212,21 @@ object ThemeController {
         val glassBlur = MoyunApp.prefs.glassBlur.coerceIn(0, 60)
         val effectiveRadius = if (glassBlur > 0) radiusDp + glassBlur * 0.3f else radiusDp
         d.cornerRadius = effectiveRadius.dp()
+        // 用户自定义卡片透明度（0-100），覆盖默认cardColor的alpha
+        val userAlpha = (MoyunApp.prefs.cardAlpha.coerceIn(0, 100) * 2.55f).toInt().coerceIn(0, 255)
+        val baseColor = ColorUtils.setAlphaComponent(fillColor, userAlpha)
         // 液态玻璃：模糊度>0 时降低卡片不透明度，叠加白色高光
         val glassAlpha = MoyunApp.prefs.glassHighlight.coerceIn(0, 60) / 100f
         if (glassBlur > 0) {
-            val baseAlpha = Color.alpha(fillColor)
-            val reduceAlpha = (glassBlur / 60f * 0.4f * baseAlpha).toInt()
-            val glassColor = ColorUtils.setAlphaComponent(fillColor, (baseAlpha - reduceAlpha).coerceAtLeast(30))
+            val baseA = Color.alpha(baseColor)
+            val reduceAlpha = (glassBlur / 60f * 0.4f * baseA).toInt()
+            val glassColor = ColorUtils.setAlphaComponent(baseColor, (baseA - reduceAlpha).coerceAtLeast(20))
             d.setColor(glassColor)
             // 白色高光边框
             val highlightAlpha = (glassAlpha * 200).toInt().coerceIn(0, 200)
             d.setStroke(2f.dp().toInt(), ColorUtils.setAlphaComponent(Color.WHITE, highlightAlpha))
         } else {
-            d.setColor(fillColor)
+            d.setColor(baseColor)
             if (p.cardStrokeWidthPx > 0) d.setStroke(p.cardStrokeWidthPx, p.cardStroke)
         }
         return d

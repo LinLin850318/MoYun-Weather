@@ -95,6 +95,11 @@ class PrefsManager(context: Context) {
         get() = kv.decodeInt(KEY_GLASS_HIGHLIGHT, 22)
         set(v) { kv.encode(KEY_GLASS_HIGHLIGHT, v) }
 
+    /** 卡片背景透明度（0-100，百分比），0=完全透明，100=完全不透明 */
+    var cardAlpha: Int
+        get() = kv.decodeInt(KEY_CARD_ALPHA, 35)
+        set(v) { kv.encode(KEY_CARD_ALPHA, v.coerceIn(0, 100)) }
+
     // ---- 设备统计 ----
     var statsEnabled: Boolean
         get() = kv.decodeBool(KEY_STATS_ENABLED, true)
@@ -211,6 +216,14 @@ class PrefsManager(context: Context) {
     var dailyNotify: Boolean
         get() = kv.decodeBool(KEY_DAILY_NOTIFY, false)
         set(v) { kv.encode(KEY_DAILY_NOTIFY, v) }
+    /** 城市搜索数据源：auto=自动(多源聚合), cma=中国天气网, qweather=和风, caiyun=彩云, openmeteo=Open-Meteo, nominatim=Nominatim */
+    var citySearchSource: String
+        get() = kv.decodeString(KEY_CITY_SEARCH_SOURCE, "auto") ?: "auto"
+        set(v) { kv.encode(KEY_CITY_SEARCH_SOURCE, v) }
+    /** TTS模型源：auto=自动(系统优先+离线兜底), offline=仅离线, system=仅系统 */
+    var ttsModelSource: String
+        get() = kv.decodeString(KEY_TTS_MODEL_SOURCE, "auto") ?: "auto"
+        set(v) { kv.encode(KEY_TTS_MODEL_SOURCE, v) }
 
     // ---- 桌面小组件快照（主界面刷新时写入）----
     var widgetCity: String
@@ -358,11 +371,14 @@ class PrefsManager(context: Context) {
     private const val KEY_SHAPE_MODE = "lab_shape_mode"
     private const val KEY_GLASS_BLUR = "lab_glass_blur"
     private const val KEY_GLASS_HIGHLIGHT = "lab_glass_highlight"
+    private const val KEY_CARD_ALPHA = "card_alpha"
         private const val KEY_STATS_ENABLED = "stats_enabled"
         private const val KEY_STATS_ENDPOINT = "stats_endpoint"
         private const val KEY_INSTALL_ID = "install_id"
 
         private const val KEY_PROVIDER = "provider"
+        private const val KEY_CITY_SEARCH_SOURCE = "city_search_source"
+        private const val KEY_TTS_MODEL_SOURCE = "tts_model_source"
         private const val KEY_KEY = "api_key"
         private const val KEY_BASE = "api_base"
         private const val KEY_USER = "api_user"
