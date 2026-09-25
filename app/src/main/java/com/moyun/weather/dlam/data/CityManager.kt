@@ -13,10 +13,39 @@ data class SavedCity(
     val name: String,
     val lat: Double,
     val lng: Double,
-    val region: String = ""
+    val region: String = "",
+    val type: CityType = CityType.DEFAULT
 ) {
     fun geo(): GeoPoint = GeoPoint(lat = lat, lng = lng, city = name, district = region)
-    val display: String get() = if (region.isNotBlank() && region != name) "$name · $region" else name
+    val display: String
+        get() {
+            val typeLabel = when (type) {
+                CityType.STREET -> "街道"
+                CityType.LANDMARK -> "地标"
+                CityType.TOWNSHIP -> "乡镇"
+                CityType.COUNTY -> "区县"
+                CityType.CITY -> ""
+                CityType.DEFAULT -> ""
+            }
+            val nameWithType = when (type) {
+                CityType.STREET -> if (name.endsWith("街道")) name else "${name}街道"
+                CityType.LANDMARK -> "${name}(地标)"
+                CityType.TOWNSHIP -> if (name.endsWith("镇") || name.endsWith("乡")) name else "${name}乡镇"
+                CityType.COUNTY -> if (name.endsWith("区") || name.endsWith("县")) "$name($typeLabel)" else name
+                else -> name
+            }
+            return if (region.isNotBlank() && region != name) "$nameWithType · $region" else nameWithType
+        }
+}
+
+/** 城市搜索结果类型 */
+enum class CityType {
+    DEFAULT,    // 默认/未知
+    CITY,       // 城市
+    COUNTY,     // 区/县
+    TOWNSHIP,   // 乡镇
+    STREET,     // 街道
+    LANDMARK    // 地标/POI
 }
 
 /**
@@ -83,25 +112,61 @@ object CityManager {
 
     /**
      * 城市名搜索：多数据源聚合搜索
-     * 默认优先中国天气网(中国气象台)，其次和风天气、彩云天气、Open-Meteo、Nominatim
+     * @param source 数据源：auto=自动聚合(默认), cma=中国天气网, qweather=和风, caiyun=彩云, openmeteo=Open-Meteo, nominatim=Nominatim
      * 支持详细显示到街道/附近地标/乡镇(区/县)
      */
-    fun search(query: String): List<SavedCity> {
+    fun search(query: String, source: String = "auto"): List<SavedCity> {
         val q = query.trim()
         if (q.isBlank()) return emptyList()
-        val out = ArrayList<SavedCity>()
-        val seen = HashSet<String>()
 
-        fun addCity(name: String, lat: Double, lng: Double, region: String) {
-            if (name.isBlank() || lat.isNaN() || lng.isNaN()) return
-            val key = "$name|$region|${String.format("%.2f", lat)}|${String.format("%.2f", lng)}"
-            if (seen.add(key)) {
-                out.add(SavedCity(name = name, lat = lat, lng = lng, region = region))
+        fun detectType(name: String, admin4: String = "", admin3: String = ""): CityType {
+            return when {
+                name.contains("街道") || admin4.contains("街道") -> CityType.STREET
+                name.contains("镇") || name.contains("乡") || admin4.contains("镇") || admin4.contains("乡") -> CityType.TOWNSHIP
+                name.contains("区") || name.contains("县") || admin3.contains("区") || admin3.contains("县") -> CityType.COUNTY
+                name.contains("市") -> CityType.CITY
+                // 名称不含行政区划后缀且较短，可能是地标/POI
+                name.length <= 6 && !name.contains("省") && !name.contains("自治区") -> CityType.LANDMARK
+                else -> CityType.DEFAULT
             }
         }
 
+        // 按坐标去重：同一坐标只保留一条（类型最明确、region最详细的）
+        val coordMap = HashMap<String, SavedCity>()
+        fun typeScore(t: CityType): Int = when (t) {
+            CityType.STREET -> 5
+            CityType.LANDMARK -> 4
+            CityType.TOWNSHIP -> 3
+            CityType.COUNTY -> 2
+            CityType.CITY -> 1
+            CityType.DEFAULT -> 0
+        }
+        fun addCity(name: String, lat: Double, lng: Double, region: String, type: CityType = CityType.DEFAULT) {
+            if (name.isBlank() || lat.isNaN() || lng.isNaN()) return
+            val detected = if (type == CityType.DEFAULT) detectType(name, region) else type
+            // 坐标精确到小数点后2位（约1km范围）作为去重key
+            val coordKey = "${String.format("%.2f", lat)}|${String.format("%.2f", lng)}"
+            val existing = coordMap[coordKey]
+            if (existing != null) {
+                // 已存在同坐标结果：保留类型更明确（非DEFAULT）、region更详细的
+                val existingScore = typeScore(existing.type) + existing.region.length
+                val newScore = typeScore(detected) + region.length
+                if (newScore > existingScore) {
+                    coordMap[coordKey] = SavedCity(name = name, lat = lat, lng = lng, region = region, type = detected)
+                }
+                return
+            }
+            coordMap[coordKey] = SavedCity(name = name, lat = lat, lng = lng, region = region, type = detected)
+        }
+
+        val useCma = source == "auto" || source == "cma"
+        val useQweather = source == "auto" || source == "qweather"
+        val useCaiyun = source == "auto" || source == "caiyun"
+        val useOpenMeteo = source == "auto" || source == "openmeteo"
+        val useNominatim = source == "auto" || source == "nominatim"
+
         // 1. 中国天气网(中国气象台)城市搜索 — 默认优先
-        try {
+        if (useCma) try {
             val url = "http://toy1.weather.com.cn/search?cityname=" +
                 URLEncoder.encode(q, "UTF-8")
             val body = Http.get(url)
@@ -126,7 +191,7 @@ object CityManager {
                     val lat = latMatch?.groupValues?.get(1)?.toDoubleOrNull()
                     val lng = lonMatch?.groupValues?.get(1)?.toDoubleOrNull()
                     if (lat != null && lng != null) {
-                        addCity(name, lat, lng, "中国天气网")
+                        addCity(name, lat, lng, "中国天气网", CityType.CITY)
                     }
                 } catch (_: Exception) {}
             }
@@ -137,7 +202,7 @@ object CityManager {
         }
 
         // 2. 和风天气(QWeather)城市搜索
-        try {
+        if (useQweather) try {
             val qKey = "b65d4b0b15214314a7ceb6eeb61f8db5"
             val url = "https://geoapi.qweather.com/v2/city/lookup?location=" +
                 URLEncoder.encode(q, "UTF-8") + "&key=$qKey&number=15&lang=zh"
@@ -154,7 +219,8 @@ object CityManager {
                         val adm1 = o.optString("adm1", "")
                         val adm2 = o.optString("adm2", "")
                         val region = listOf(adm2, adm1).filter { it.isNotBlank() && it != name }.joinToString(" ")
-                        addCity(name, lat, lng, region)
+                        val qType = detectType(name, "", adm2)
+                        addCity(name, lat, lng, region, qType)
                     }
                 }
             }
@@ -163,7 +229,7 @@ object CityManager {
         }
 
         // 3. 彩云天气(Caiyun)城市搜索
-        try {
+        if (useCaiyun) try {
             val url = "https://api.caiyunapp.com/v2/place?query=" +
                 URLEncoder.encode(q, "UTF-8") + "&token=YOUR_TOKEN&lang=zh_CN"
             val body = Http.get(url)
@@ -179,7 +245,7 @@ object CityManager {
                             val lng = location.optDouble(0, Double.NaN)
                             val lat = location.optDouble(1, Double.NaN)
                             val addr = o.optString("address", "")
-                            addCity(name, lat, lng, addr)
+                            addCity(name, lat, lng, addr, CityType.LANDMARK)
                         }
                     }
                 }
@@ -189,7 +255,7 @@ object CityManager {
         }
 
         // 4. Open-Meteo 地理编码：支持 admin1~admin4 完整层级
-        try {
+        if (useOpenMeteo) try {
             val url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
                 URLEncoder.encode(q, "UTF-8") + "&count=15&language=zh&format=json"
             val body = Http.get(url)
@@ -200,14 +266,16 @@ object CityManager {
                     val name = o.optString("name").ifBlank { continue }
                     val lat = o.optDouble("latitude", Double.NaN)
                     val lng = o.optDouble("longitude", Double.NaN)
+                    val admin4 = o.optString("admin4")
+                    val admin3 = o.optString("admin3")
                     val admin = listOf(
-                        o.optString("admin4"),
-                        o.optString("admin3"),
+                        admin4, admin3,
                         o.optString("admin2"),
                         o.optString("admin1"),
                         o.optString("country")
                     ).filter { it.isNotBlank() && it != name }.distinct().joinToString(" ")
-                    addCity(name, lat, lng, admin)
+                    val omType = detectType(name, admin4, admin3)
+                    addCity(name, lat, lng, admin, omType)
                 }
             }
         } catch (e: Exception) {
@@ -215,7 +283,7 @@ object CityManager {
         }
 
         // 5. Nominatim (OpenStreetMap) 搜索：支持街道/地标/乡镇等POI级详细地址
-        try {
+        if (useNominatim) try {
             val nUrl = "https://nominatim.openstreetmap.org/search?format=json&limit=10&accept-language=zh-CN&q=" +
                 URLEncoder.encode(q, "UTF-8")
             val nBody = Http.get(nUrl, headers = mapOf("User-Agent" to "MoYunWeather/1.0"))
@@ -225,19 +293,29 @@ object CityManager {
                 val lat = o.optString("lat", "").toDoubleOrNull() ?: continue
                 val lng = o.optString("lon", "").toDoubleOrNull() ?: continue
                 val displayName = o.optString("display_name", "")
+                val osmType = o.optString("type", "")
                 val parts = displayName.split(",").map { it.trim() }
                 val name = parts.firstOrNull()?.ifBlank { continue } ?: continue
                 val detail = parts.drop(1).filter {
                     it.isNotBlank() && it != name && it.length <= 20
                 }.take(4).joinToString(" ")
-                addCity(name, lat, lng, detail)
+                // 根据Nominatim类型判断
+                val nType = when (osmType) {
+                    "city", "town" -> CityType.CITY
+                    "village", "hamlet" -> CityType.TOWNSHIP
+                    "suburb", "neighbourhood", "quarter" -> CityType.COUNTY
+                    "road", "street" -> CityType.STREET
+                    "attraction", "museum", "park", "hotel", "restaurant", "shop", "school", "hospital", "station", "airport" -> CityType.LANDMARK
+                    else -> detectType(name, detail)
+                }
+                addCity(name, lat, lng, detail, nType)
             }
         } catch (e: Exception) {
             AppLogger.logErrorWithStack("CityManager", "Nominatim搜索失败", e)
         }
 
         // 按名称与查询的匹配度排序：完全匹配 > 前缀匹配 > 包含匹配
-        return out.sortedByDescending { city ->
+        return coordMap.values.sortedByDescending { city ->
             var score = 0
             if (city.name == q) score += 100
             else if (city.name.startsWith(q)) score += 50

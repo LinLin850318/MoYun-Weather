@@ -93,6 +93,13 @@ object WeatherSpeech {
         }
 
         if (engineIndex >= availableEngines.size) {
+            val ttsSource = com.moyun.weather.dlam.MoyunApp.prefs.ttsModelSource
+            if (ttsSource == "system") {
+                AppLogger.warn("WeatherSpeech", "所有系统TTS引擎均初始化失败（仅系统模式，不使用离线兜底）")
+                ready = false
+                onReady()
+                return
+            }
             AppLogger.warn("WeatherSpeech", "所有系统TTS引擎均初始化失败，尝试离线TTS兜底")
             // 尝试初始化离线TTS引擎
             CoroutineScope(Dispatchers.IO).launch {
@@ -202,10 +209,33 @@ object WeatherSpeech {
     fun speak(context: Context, data: WeatherData) {
         val text = buildScript(data)
         val appCtx = context.applicationContext
+        val ttsSource = com.moyun.weather.dlam.MoyunApp.prefs.ttsModelSource
+
+        // 仅离线模式：直接使用离线TTS
+        if (ttsSource == "offline") {
+            CoroutineScope(Dispatchers.IO).launch {
+                OfflineTtsManager.speak(appCtx, text)
+            }
+            return
+        }
+
+        // 仅系统模式：只使用系统TTS，不使用离线兜底
+        if (ttsSource == "system") {
+            if (tts != null && ready) {
+                speakInternal(text)
+            } else {
+                pending = text
+                ensure(appCtx) {
+                    if (ready && tts != null) speakInternal(text)
+                }
+            }
+            return
+        }
+
+        // auto模式：系统TTS优先，离线TTS兜底
         if (tts != null && ready) {
             speakInternal(text)
         } else if (OfflineTtsManager.isAvailable()) {
-            // 系统TTS不可用但离线TTS可用，直接使用离线TTS
             CoroutineScope(Dispatchers.IO).launch {
                 OfflineTtsManager.speak(appCtx, text)
             }
