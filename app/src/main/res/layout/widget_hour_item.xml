@@ -3,22 +3,23 @@
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_weight="1"
-    android:gravity="center"
-    android:orientation="vertical">
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingHorizontal="2dp">
 
     <TextView
         android:id="@+id/h_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="现在"
-        android:textColor="#CCFFFFFF"
+        android:textColor="#B3FFFFFF"
         android:textSize="10sp" />
 
     <ImageView
         android:id="@+id/h_icon"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginVertical="3dp"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginTop="2dp"
         android:src="@drawable/w_clear"
         android:contentDescription="@null" />
 
@@ -26,8 +27,8 @@
         android:id="@+id/h_temp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
         android:text="26°"
-        android:textColor="@android:color/white"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:textColor="#FFFFFF"
+        android:textSize="11sp" />
 </LinearLayout>

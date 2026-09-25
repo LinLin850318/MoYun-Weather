@@ -1,105 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/widget_compare_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:background="@drawable/widget_bg"
-    android:padding="14dp">
+    android:id="@+id/widget_compare_root">
+
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg_cloudy" />
 
     <LinearLayout
         android:id="@+id/cc_col1"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:gravity="center_horizontal">
+        android:gravity="center"
+        android:padding="10dp">
 
         <TextView
             android:id="@+id/cc_city1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:textColor="#FFFFFF"
+            android:text="北京"
+            android:textColor="#CCFFFFFF"
             android:textSize="13sp"
-            android:textStyle="bold"
-            tools:ignore="HardcodedText" />
+            android:maxLines="1"
+            android:ellipsize="end" />
 
         <TextView
             android:id="@+id/cc_temp1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="--°"
             android:textColor="#FFFFFF"
-            android:textSize="30sp"
+            android:textSize="32sp"
             android:textStyle="bold"
-            tools:ignore="HardcodedText" />
+            android:layout_marginTop="4dp" />
 
         <TextView
             android:id="@+id/cc_text1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxLines="1"
+            android:text="晴"
             android:textColor="#D9FFFFFF"
             android:textSize="12sp"
-            tools:ignore="HardcodedText" />
+            android:layout_marginTop="2dp" />
     </LinearLayout>
 
-    <ImageView
+    <View
         android:id="@+id/cc_divider"
         android:layout_width="1dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="6dp"
-        android:layout_marginEnd="6dp"
-        android:background="#33FFFFFF"
-        android:contentDescription="@null" />
+        android:layout_gravity="center"
+        android:background="#33FFFFFF" />
 
     <LinearLayout
         android:id="@+id/cc_col2"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
+        android:layout_gravity="end"
         android:orientation="vertical"
-        android:gravity="center_horizontal">
+        android:gravity="center"
+        android:padding="10dp">
 
         <TextView
             android:id="@+id/cc_city2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:textColor="#FFFFFF"
+            android:text="上海"
+            android:textColor="#CCFFFFFF"
             android:textSize="13sp"
-            android:textStyle="bold"
-            tools:ignore="HardcodedText" />
+            android:maxLines="1"
+            android:ellipsize="end" />
 
         <TextView
             android:id="@+id/cc_temp2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="--°"
             android:textColor="#FFFFFF"
-            android:textSize="30sp"
+            android:textSize="32sp"
             android:textStyle="bold"
-            tools:ignore="HardcodedText" />
+            android:layout_marginTop="4dp" />
 
         <TextView
             android:id="@+id/cc_text2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxLines="1"
+            android:text="多云"
             android:textColor="#D9FFFFFF"
             android:textSize="12sp"
-            tools:ignore="HardcodedText" />
+            android:layout_marginTop="2dp" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/cc_hint"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="双城对比：请在城市管理添加两座城市"
-        android:textColor="#FFFFFF"
+        android:layout_gravity="center"
+        android:text="请添加至少2个城市"
+        android:textColor="#99FFFFFF"
         android:textSize="12sp"
-        android:visibility="gone"
-        tools:ignore="HardcodedText" />
-</LinearLayout>
+        android:visibility="gone" />
+</FrameLayout>
