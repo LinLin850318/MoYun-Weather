@@ -32,6 +32,22 @@ private fun weatherIcon(text: String): Int = when {
     else -> R.drawable.w_clear
 }
 
+/** 根据天气类型返回动画背景drawable */
+private fun weatherAnimBg(text: String): Int = when {
+    text.contains("雷") -> R.drawable.widget_thunder_anim
+    text.contains("雪") -> R.drawable.widget_snow_anim
+    text.contains("雨") -> R.drawable.widget_rain_anim
+    text.contains("雾") || text.contains("霾") -> R.drawable.widget_cloudy_anim
+    text.contains("阴") -> R.drawable.widget_cloudy_anim
+    text.contains("多云") || text.contains("云") -> R.drawable.widget_cloudy_anim
+    else -> R.drawable.widget_sunny_anim
+}
+
+/** 安全设置widget背景为动画drawable */
+private fun RemoteViews.safeAnimBg(viewId: Int, text: String) {
+    runCatching { setInt(viewId, "setBackgroundResource", weatherAnimBg(text)) }
+}
+
 private fun refreshBroadcast(context: Context, cls: Class<*>) {
     val mgr = AppWidgetManager.getInstance(context)
     val cn = ComponentName(context, cls)
@@ -82,6 +98,7 @@ class RealtimeTinyWidget : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_tiny)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
+                v.safeAnimBg(R.id.widget_root, s.text)
                 v.safeClick(R.id.widget_root, launchIntent(context))
                 manager.updateAppWidget(id, v)
             }
@@ -102,6 +119,7 @@ class RealtimeSmallWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text, s.text)
                 v.safeText(R.id.widget_range, s.range)
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
+                v.safeAnimBg(R.id.widget_root, s.text)
                 v.safeClick(R.id.widget_root, launchIntent(context))
                 manager.updateAppWidget(id, v)
             }
@@ -129,6 +147,7 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                     hv.safeImage(R.id.h_icon, weatherIcon(h.icon))
                     v.safeAdd(R.id.hourly_container, hv)
                 }
+                v.safeAnimBg(R.id.widget_root, s.text)
                 v.safeClick(R.id.widget_root, launchIntent(context))
                 manager.updateAppWidget(id, v)
             }
@@ -166,6 +185,7 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
+                v.safeAnimBg(R.id.widget_root, s.text)
                 v.safeClick(R.id.widget_root, launchIntent(context))
                 manager.updateAppWidget(id, v)
             }
@@ -194,6 +214,7 @@ class DailyWidget : AppWidgetProvider() {
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
+                v.safeAnimBg(R.id.widget_root, s.text)
                 v.safeClick(R.id.widget_root, launchIntent(context))
                 manager.updateAppWidget(id, v)
             }
@@ -214,6 +235,7 @@ class SunriseMediumWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
+                v.safeAnimBg(R.id.widget_root, s.text)
                 v.safeClick(R.id.widget_root, launchIntent(context))
                 manager.updateAppWidget(id, v)
             }
@@ -231,6 +253,7 @@ class SunriseSmallWidget : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_sunrise_small)
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
+                v.safeAnimBg(R.id.widget_root, s.text)
                 v.safeClick(R.id.widget_root, launchIntent(context))
                 manager.updateAppWidget(id, v)
             }
@@ -257,6 +280,7 @@ class UvWidget : AppWidgetProvider() {
                     uvVal >= 3 -> "涂抹防晒霜"
                     else -> "紫外线较弱"
                 })
+                v.safeAnimBg(R.id.widget_root, s.text)
                 v.safeClick(R.id.widget_root, launchIntent(context))
                 manager.updateAppWidget(id, v)
             }
