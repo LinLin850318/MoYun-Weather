@@ -135,7 +135,7 @@ object CityManager {
 
     /**
      * 城市名搜索：多数据源聚合搜索
-     * @param source 数据源：auto=自动聚合(默认), cma=中国天气网, qweather=和风, caiyun=彩云, openmeteo=Open-Meteo, nominatim=Nominatim
+     * @param source 数据源：auto=自动聚合(默认), cma=中国天气网, qweather=和风, caiyun=彩云, nominatim=Nominatim
      * 支持详细显示到街道/附近地标/乡镇/村屯(区/县)
      * 结果按类型分类：城市/区县(默认展开)、街道/乡镇/村屯(默认折叠)、地标/POI(默认折叠)
      */
@@ -152,7 +152,40 @@ object CityManager {
         fun detectType(name: String, admin4: String = "", admin3: String = "", region: String = ""): CityType {
             // 合并所有可用于判断行政区划的文本
             val all = "$name $admin4 $admin3 $region"
-            // POI/地标关键词：仅多字关键词，避免单字误判城市名（如唐山/珠海/黑河/青岛）
+            // 已知地级市列表（绝对不能被判为县级市）
+            val prefectureCities = setOf(
+                "吉林市", "四平市", "辽源市", "通化市", "白山市", "松原市", "白城市", "延边市",
+                "石家庄市", "唐山市", "秦皇岛市", "邯郸市", "邢台市", "保定市", "张家口市", "承德市", "沧州市", "廊坊市", "衡水市",
+                "太原市", "大同市", "阳泉市", "长治市", "晋城市", "朔州市", "晋中市", "运城市", "忻州市", "临汾市", "吕梁市",
+                "呼和浩特市", "包头市", "乌海市", "赤峰市", "通辽市", "鄂尔多斯市", "呼伦贝尔市", "巴彦淖尔市", "乌兰察布市",
+                "沈阳市", "大连市", "鞍山市", "抚顺市", "本溪市", "丹东市", "锦州市", "营口市", "阜新市", "辽阳市", "盘锦市", "铁岭市", "朝阳市", "葫芦岛市",
+                "长春市", "吉林市", "四平市", "辽源市", "通化市", "白山市", "松原市", "白城市",
+                "哈尔滨市", "齐齐哈尔市", "鸡西市", "鹤岗市", "双鸭山市", "大庆市", "伊春市", "佳木斯市", "七台河市", "牡丹江市", "黑河市", "绥化市",
+                "南京市", "无锡市", "徐州市", "常州市", "苏州市", "南通市", "连云港市", "淮安市", "盐城市", "扬州市", "镇江市", "泰州市", "宿迁市",
+                "杭州市", "宁波市", "温州市", "嘉兴市", "湖州市", "绍兴市", "金华市", "衢州市", "舟山市", "台州市", "丽水市",
+                "合肥市", "芜湖市", "蚌埠市", "淮南市", "马鞍山市", "淮北市", "铜陵市", "安庆市", "黄山市", "滁州市", "阜阳市", "宿州市", "六安市", "亳州市", "池州市", "宣城市",
+                "福州市", "厦门市", "莆田市", "三明市", "泉州市", "漳州市", "南平市", "龙岩市", "宁德市",
+                "南昌市", "景德镇市", "萍乡市", "九江市", "新余市", "鹰潭市", "赣州市", "吉安市", "宜春市", "抚州市", "上饶市",
+                "济南市", "青岛市", "淄博市", "枣庄市", "东营市", "烟台市", "潍坊市", "济宁市", "泰安市", "威海市", "日照市", "临沂市", "德州市", "聊城市", "滨州市", "菏泽市",
+                "郑州市", "开封市", "洛阳市", "平顶山市", "安阳市", "鹤壁市", "新乡市", "焦作市", "濮阳市", "许昌市", "漯河市", "三门峡市", "南阳市", "商丘市", "信阳市", "周口市", "驻马店市",
+                "武汉市", "黄石市", "十堰市", "宜昌市", "襄阳市", "鄂州市", "荆门市", "孝感市", "荆州市", "黄冈市", "咸宁市", "随州市",
+                "长沙市", "株洲市", "湘潭市", "衡阳市", "邵阳市", "岳阳市", "常德市", "张家界市", "益阳市", "郴州市", "永州市", "怀化市", "娄底市",
+                "广州市", "韶关市", "深圳市", "珠海市", "汕头市", "佛山市", "江门市", "湛江市", "茂名市", "肇庆市", "惠州市", "梅州市", "汕尾市", "河源市", "阳江市", "清远市", "东莞市", "中山市", "潮州市", "揭阳市", "云浮市",
+                "南宁市", "柳州市", "桂林市", "梧州市", "北海市", "防城港市", "钦州市", "贵港市", "玉林市", "百色市", "贺州市", "河池市", "来宾市", "崇左市",
+                "海口市", "三亚市", "三沙市", "儋州市",
+                "成都市", "自贡市", "攀枝花市", "泸州市", "德阳市", "绵阳市", "广元市", "遂宁市", "内江市", "乐山市", "南充市", "眉山市", "宜宾市", "广安市", "达州市", "雅安市", "巴中市", "资阳市",
+                "贵阳市", "六盘水市", "遵义市", "安顺市", "毕节市", "铜仁市",
+                "昆明市", "曲靖市", "玉溪市", "保山市", "昭通市", "丽江市", "普洱市", "临沧市",
+                "拉萨市", "日喀则市", "昌都市", "林芝市", "山南市", "那曲市",
+                "西安市", "铜川市", "宝鸡市", "咸阳市", "渭南市", "延安市", "汉中市", "榆林市", "安康市", "商洛市",
+                "兰州市", "嘉峪关市", "金昌市", "白银市", "天水市", "武威市", "张掖市", "平凉市", "酒泉市", "庆阳市", "定西市", "陇南市",
+                "西宁市", "海东市",
+                "银川市", "石嘴山市", "吴忠市", "固原市", "中卫市",
+                "乌鲁木齐市", "克拉玛依市", "吐鲁番市", "哈密市",
+                "台北市", "高雄市", "台中市", "台南市", "新北市", "桃园市",
+                "香港", "澳门"
+            )
+            // POI/地标关键词：仅多字关键词，避免单字误判城市名
             val poiKeywords = listOf(
                 // 医疗
                 "医院", "卫生院", "诊所", "疾控中心", "保健院", "妇幼保健院",
@@ -185,8 +218,11 @@ object CityManager {
                 "看守所", "拘留所", "监狱", "殡仪馆", "公墓", "垃圾处理厂", "污水处理厂"
             )
             val isPoi = poiKeywords.any { name.contains(it) }
+            // 地级市优先：已知地级市绝对不能被判为县级市
+            val isPrefectureCity = name in prefectureCities ||
+                    (name.endsWith("市") && name.length >= 3 && admin3.isBlank() && !region.contains("市辖区") && !region.contains("县"))
             // 县级市判断：名称以"市"结尾，且上级区域含"市/州/盟/地区"（说明是县级市而非地级市）
-            val isCountyLevelCity = name.endsWith("市") && name.length <= 4 &&
+            val isCountyLevelCity = !isPrefectureCity && name.endsWith("市") && name.length <= 4 &&
                     (all.contains("市") || all.contains("州") || all.contains("盟") || all.contains("地区"))
             return when {
                 // 国家：名称含"国"且为国家名
@@ -196,6 +232,8 @@ object CityManager {
                 name.contains("省") || name.contains("自治区") || name.contains("特别行政区")
                         || name in listOf("北京", "上海", "天津", "重庆", "北京市", "上海市", "天津市", "重庆市")
                         || name in listOf("内蒙古", "广西", "西藏", "宁夏", "新疆", "香港", "澳门") -> CityType.PROVINCE
+                // 地级市优先判断（在村屯/街道之前，避免"吉林市街道"误判）
+                isPrefectureCity -> CityType.CITY
                 // 村屯：名称以村/屯/嘎查结尾（最小行政单位，优先于乡镇判断）
                 name.endsWith("村") || name.endsWith("屯") || name.endsWith("嘎查") -> CityType.VILLAGE
                 // 街道：名称或上级区域含"街道"
@@ -254,7 +292,6 @@ object CityManager {
         val useCma = source == "auto" || source == "cma"
         val useQweather = source == "auto" || source == "qweather"
         val useCaiyun = source == "auto" || source == "caiyun"
-        val useOpenMeteo = source == "auto" || source == "openmeteo"
         val useNominatim = source == "auto" || source == "nominatim"
 
         // 1. 和风天气(QWeather)城市搜索 — 中文城市结果最准确，优先
@@ -313,41 +350,7 @@ object CityManager {
             AppLogger.logErrorWithStack("CityManager", "中国天气网搜索失败", e)
         }
 
-        // 3. Open-Meteo 地理编码：过滤台湾地区结果，优先中国大陆
-        if (useOpenMeteo) try {
-            val url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
-                URLEncoder.encode(q, "UTF-8") + "&count=20&language=zh&format=json"
-            val body = Http.get(url)
-            val arr = org.json.JSONObject(body).optJSONArray("results")
-            if (arr != null) {
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    val name = o.optString("name").ifBlank { continue }
-                    val lat = o.optDouble("latitude", Double.NaN)
-                    val lng = o.optDouble("longitude", Double.NaN)
-                    val admin1 = o.optString("admin1", "")
-                    val admin4 = o.optString("admin4")
-                    val admin3 = o.optString("admin3")
-                    // 过滤台湾地区结果（避免"吉林里"等台湾村庄排在吉林市前面）
-                    if (admin1.contains("臺北") || admin1.contains("台湾") || admin1.contains("臺灣")
-                        || admin1.contains("高雄") || admin1.contains("台中") || admin1.contains("臺中")) {
-                        continue
-                    }
-                    val admin = listOf(
-                        admin4, admin3,
-                        o.optString("admin2"),
-                        admin1,
-                        o.optString("country")
-                    ).filter { it.isNotBlank() && it != name }.distinct().joinToString(" ")
-                    val omType = detectType(name, admin4, admin3, admin)
-                    addCity(name, lat, lng, admin, omType)
-                }
-            }
-        } catch (e: Exception) {
-            AppLogger.logErrorWithStack("CityManager", "Open-Meteo搜索失败", e)
-        }
-
-        // 4. 彩云天气(Caiyun)城市搜索
+        // 3. 彩云天气(Caiyun)城市搜索
         if (useCaiyun) try {
             val url = "https://api.caiyunapp.com/v2/place?query=" +
                 URLEncoder.encode(q, "UTF-8") + "&token=YOUR_TOKEN&lang=zh_CN"

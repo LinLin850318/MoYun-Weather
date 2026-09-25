@@ -24,10 +24,32 @@ object WidgetData {
 
     fun snapshot(context: Context): Snapshot {
         val p = MoyunApp.prefs
+        // 温度多级兜底：widgetTemp → 从lastSummary解析 → "--"
+        val temp = when {
+            p.widgetTemp.isNotBlank() -> p.widgetTemp
+            p.lastSummary.isNotBlank() -> {
+                // lastSummary格式: "城市 温度℃ 天气"
+                val m = Regex("""(-?\d+)\s*℃""").find(p.lastSummary)
+                m?.groupValues?.get(1) ?: "--"
+            }
+            else -> "--"
+        }
+        // 城市兜底：widgetCity → lastSummary中的城市名 → "我的位置"
+        val city = when {
+            p.widgetCity.isNotBlank() -> p.widgetCity
+            p.lastSummary.isNotBlank() -> p.lastSummary.substringBefore(" ").ifBlank { "我的位置" }
+            else -> "我的位置"
+        }
+        // 天气文本兜底
+        val text = when {
+            p.widgetText.isNotBlank() -> p.widgetText
+            p.lastSummary.isNotBlank() -> p.lastSummary.substringAfter("℃ ").ifBlank { "晴" }
+            else -> "晴"
+        }
         return Snapshot(
-            city = p.widgetCity.ifBlank { "我的位置" },
-            temp = if (p.widgetTemp.isBlank()) "--" else p.widgetTemp,
-            text = p.widgetText.ifBlank { "晴" },
+            city = city,
+            temp = temp,
+            text = text,
             range = p.widgetRange,
             aqi = p.widgetAqi,
             aqiCategory = p.widgetAqiCategory,
