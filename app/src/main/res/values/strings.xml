@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">墨云天气</string>
     <string name="app_name_en">MoYun Weather</string>
+    <string name="keepalive_accessibility_desc">墨云天气无障碍保活服务：用于保持天气服务在后台运行，确保天气通知和预警正常推送，不会收集或上传任何个人信息。</string>
 
     <string name="tab_weather">天气</string>
     <string name="tab_details">详情</string>
@@ -66,4 +67,12 @@
     <string name="widget_desc_uv">紫外线指数：实时紫外线强度</string>
     <string name="widget_desc_alert">气象预警：实时气象灾害预警</string>
     <string name="widget_desc_typhoon">台风路径：实时台风路径追踪</string>
+    <!-- OPPO AppCard 服务卡片 -->
+    <string name="appcard_group_title">墨云天气</string>
+    <string name="appcard_name_small">实时天气·小</string>
+    <string name="appcard_name_middle">实时天气·中</string>
+    <string name="appcard_name_big">实时天气·大</string>
+    <string name="appcard_desc_small">小尺寸天气服务卡片：温度+天气</string>
+    <string name="appcard_desc_middle">中尺寸天气服务卡片：温度+天气+城市</string>
+    <string name="appcard_desc_big">大尺寸天气服务卡片：完整天气信息+预报</string>
 </resources>

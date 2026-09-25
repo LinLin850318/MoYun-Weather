@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="moyun_appcard_array">
+        <item>@xml/appcard_small</item>
+        <item>@xml/appcard_middle</item>
+        <item>@xml/appcard_big</item>
+    </array>
+</resources>
