@@ -185,27 +185,49 @@ class MainActivity : BaseActivity() {
     override fun onPause() {
         super.onPause()
         try { WeatherBackgroundHolder.stop() } catch (_: Exception) {}
+        // 清理长按加速
+        pressRunnable?.let { pressHandler.removeCallbacks(it) }
+        pressRunnable = null
+        if (isPressAccelerating) {
+            WeatherBackgroundHolder.setPressAccelerate(false)
+            isPressAccelerating = false
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         try {
+            pressRunnable?.let { pressHandler.removeCallbacks(it) }
+            pressRunnable = null
             WeatherBackgroundHolder.glView = null
             WeatherBackgroundHolder.canvasView = null
         } catch (_: Exception) {}
     }
 
-    /** 全局触摸拦截：任何页面按压都触发背景加速+震动 */
+    /** 全局触摸拦截：长按1秒后触发背景加速+震动 */
+    private val pressHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pressRunnable: Runnable? = null
+    private var isPressAccelerating = false
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         try {
             when (ev.action) {
                 android.view.MotionEvent.ACTION_DOWN -> {
-                    WeatherBackgroundHolder.setPressAccelerate(true)
-                    vibrateShort()
+                    pressRunnable = Runnable {
+                        isPressAccelerating = true
+                        WeatherBackgroundHolder.setPressAccelerate(true)
+                        vibrateShort()
+                    }
+                    pressHandler.postDelayed(pressRunnable!!, 1000)
                 }
                 android.view.MotionEvent.ACTION_UP,
                 android.view.MotionEvent.ACTION_CANCEL -> {
-                    WeatherBackgroundHolder.setPressAccelerate(false)
+                    pressRunnable?.let { pressHandler.removeCallbacks(it) }
+                    pressRunnable = null
+                    if (isPressAccelerating) {
+                        WeatherBackgroundHolder.setPressAccelerate(false)
+                        isPressAccelerating = false
+                    }
                 }
             }
         } catch (_: Exception) {}
