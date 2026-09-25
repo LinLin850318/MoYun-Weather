@@ -1,0 +1,82 @@
+{
+  "common": {
+    "frontend": "zhCN.bin",
+    "tn": "tn.bin",
+    "symbolTable": "vits_symbols_cn.txt",
+    "encoder": "encoder.dat",
+    "decoder": "decoder.dat",
+    "vocoder": "vocoder.dat"
+  },
+  "speakers": [
+    {
+      "speakerId": "0",
+      "modelId": 56,
+      "name": "Wenrou",
+      "language": "zh_CN",
+      "speed": 1.0,
+      "volume": 1.0,
+      "noise_w": 0.0,
+      "noise_d": 0.0
+    },
+    {
+      "speakerId": "1",
+      "modelId": 54,
+      "name": "Yuanqi",
+      "language": "zh_CN",
+      "speed": 1.0,
+      "volume": 1.0,
+      "noise_w": 0.0,
+      "noise_d": 0.0
+    },
+    {
+      "speakerId": "2",
+      "modelId": 55,
+      "name": "Cixing",
+      "language": "zh_CN",
+      "speed": 1.0,
+      "volume": 1.0,
+      "noise_w": 0.0,
+      "noise_d": 0.0
+    },
+    {
+      "speakerId": "3",
+      "modelId": 30,
+      "name": "DB-CN-M",
+      "language": "zh_CN",
+      "speed": 1.0,
+      "volume": 1.0,
+      "noise_w": 0.0,
+      "noise_d": 0.0
+    },
+    {
+      "speakerId": "4",
+      "modelId": 19,
+      "name": "Tom",
+      "language": "en_US",
+      "speed": 1.0,
+      "volume": 1.0,
+      "noise_w": 0.0,
+      "noise_d": 0.0
+    },
+    {
+      "speakerId": "5",
+      "modelId": 57,
+      "name": "MDT-BI018",
+      "language": "zh_CN",
+      "speed": 1.0,
+      "volume": 1.0,
+      "noise_w": 0.0,
+      "noise_d": 0.0
+    },
+    {
+      "speakerId": "6",
+      "modelId": 50,
+      "name": "Ysabel",
+      "language": "en_US",
+      "speed": 1.0,
+      "volume": 1.0,
+      "noise_w": 0.0,
+      "noise_d": 0.0
+    }
+  ]
+}
