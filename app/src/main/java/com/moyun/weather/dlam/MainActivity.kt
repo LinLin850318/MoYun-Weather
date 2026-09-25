@@ -112,10 +112,12 @@ class MainActivity : BaseActivity() {
         }
 
         // 启动前台保活服务 + 调度每日7点天气推送
-        if (MoyunApp.prefs.keepAlive) {
-            com.moyun.weather.dlam.notif.WeatherKeepAliveService.start(this)
-        }
-        com.moyun.weather.dlam.notif.DailyWeatherReceiver.schedule(this)
+        try {
+            if (MoyunApp.prefs.keepAlive) {
+                com.moyun.weather.dlam.notif.WeatherKeepAliveService.start(this)
+            }
+            com.moyun.weather.dlam.notif.DailyWeatherReceiver.schedule(this)
+        } catch (_: Exception) {}
 
         viewModel = ViewModelProvider(this)[WeatherViewModel::class.java]
 
@@ -169,16 +171,18 @@ class MainActivity : BaseActivity() {
 
     /** 全局触摸拦截：任何页面按压都触发背景加速+震动 */
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        when (ev.action) {
-            android.view.MotionEvent.ACTION_DOWN -> {
-                WeatherBackgroundHolder.setPressAccelerate(true)
-                vibrateShort()
+        try {
+            when (ev.action) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    WeatherBackgroundHolder.setPressAccelerate(true)
+                    vibrateShort()
+                }
+                android.view.MotionEvent.ACTION_UP,
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    WeatherBackgroundHolder.setPressAccelerate(false)
+                }
             }
-            android.view.MotionEvent.ACTION_UP,
-            android.view.MotionEvent.ACTION_CANCEL -> {
-                WeatherBackgroundHolder.setPressAccelerate(false)
-            }
-        }
+        } catch (_: Exception) {}
         return super.dispatchTouchEvent(ev)
     }
 

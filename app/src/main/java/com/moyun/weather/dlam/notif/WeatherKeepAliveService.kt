@@ -80,9 +80,6 @@ class WeatherKeepAliveService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        // 服务销毁时重启（保活）
-        if (MoyunApp.prefs.keepAlive) {
-            sendBroadcast(Intent("com.moyun.weather.dlam.RESTART_KEEPALIVE"))
-        }
+        // START_STICKY 会自动重启服务，无需额外广播
     }
 }
