@@ -103,21 +103,6 @@ class MainActivity : BaseActivity() {
         root.addView(navBar)
         setContentView(root)
 
-        // 全局按压加速：触摸屏幕时背景动画6倍速+震动
-        container.setOnTouchListener { _, event ->
-            when (event.action) {
-                android.view.MotionEvent.ACTION_DOWN -> {
-                    WeatherBackgroundHolder.setPressAccelerate(true)
-                    vibrateShort()
-                }
-                android.view.MotionEvent.ACTION_UP,
-                android.view.MotionEvent.ACTION_CANCEL -> {
-                    WeatherBackgroundHolder.setPressAccelerate(false)
-                }
-            }
-            false // 不消费事件，继续传递给子View
-        }
-
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             (navBar.layoutParams as FrameLayout.LayoutParams).apply {
@@ -180,6 +165,21 @@ class MainActivity : BaseActivity() {
             viewModel.refresh()
         }
         citySig = sig
+    }
+
+    /** 全局触摸拦截：任何页面按压都触发背景加速+震动 */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        when (ev.action) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                WeatherBackgroundHolder.setPressAccelerate(true)
+                vibrateShort()
+            }
+            android.view.MotionEvent.ACTION_UP,
+            android.view.MotionEvent.ACTION_CANCEL -> {
+                WeatherBackgroundHolder.setPressAccelerate(false)
+            }
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     fun restyle() {
