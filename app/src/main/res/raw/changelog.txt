@@ -1,751 +1,373 @@
-# 墨云天气更新日志
+# 墨云天气 更新日志
+
+## v1.8.0 (2026-09-26)
+- **【V1.8.0 全新升级】权威城市数据重建**：
+  - 内置全国 34 省 / 350 地市 / 2886 区县，共 3240 城，依据中国天气网/气象局公开数据
+  - 编码正确省-市-县层级、父级与经纬度坐标
+  - 修正错误行政区划（扶余归松原、公主岭归四平、延吉/延边不再重复）与“市级市”误显示
+  - 搜索默认优先本地权威数据，普通行政区划名不再被多在线源重复错乱
+- **OPPO 六大服务接线并全局生效**：
+  - 无缝动画（BaseActivity 全局共享元素转场）、物光引擎（按天气提取种子色驱动动态取色）
+  - 跨端设备服务（开机拉起）、AI机密计算（设备标识 SHA-256 哈希后上报）
+  - 小布建议 / 负一屏 ContentProvider 已注册
+- **通知上岛 + 普通双通道**：流体云/超级岛/灵动胶囊 + 普通通知，运行时申请 POST_NOTIFICATIONS
+  - 地震预警提示音多级兜底 + 振动 + 悬浮窗；演示试听改用 Ringtone（修复 SoundPool 加载 content URI 失败）
+- **Live Update 自启动**：BootReceiver 监听 BOOT_COMPLETED/LOCKED_BOOT/MY_PACKAGE_REPLACED/QUICKBOOT
+- **后台保活**：FGS 由 dataSync 改为 specialUse 长效类型，关于页含权限引导入口
+- **随天气动态背景**：覆盖全部天气与昼夜时段，OpenGLES/Canvas 可切换，开关一键即生效
+  - 长按 1 秒触发 6 倍加速 + 振动（全局 dispatchTouchEvent 拦截）
+- **TTS 本地兜底**：MoYun-TTS-Models 仓库公开，首启/更新后后台下载；播报枚举全部系统引擎
+- **单包全设备适配**：手机/平板/折叠屏 Flip/Fold 自动识别，宽屏内容居中限宽（ScreenUtils）
+- 修复实时天气大组件温度解析、卡片文字重叠、弹窗半透明透体等问题
+- **高保真小组件预览图**：参考小米天气 v18 卡片风格，全部重制为带真实内容的 PNG
+
+## v1.7.9 (2026-09-25)
+- **修复更新/日志弹窗透体重叠**：弹窗背景半透明导致背景页文字透体与changelog文字重叠
+  - 新增 ThemeController.dialogCard 不透明弹窗背景（忽略cardAlpha/glassBlur）
+  - 全部弹窗window和scroll背景改用dialogCard
+- **修复地图图源管理弹窗**：白底+radio按钮无文字（ContextThemeWrapper浅色上下文与主题文字色冲突）
+  - 去除ContextThemeWrapper，改用原始context
+  - radio/按钮/Key输入全部使用palette主题颜色
+  - 裸View分割线改TextView
+- **修复地震预警无提示音**：地震通知误用未设声音的上岛渠道
+  - 改用已配置 TYPE_ALARM 报警音+振动pattern的专用地震渠道
+- **新增雨势/天气变化上岛提醒**：WeatherChangeDetector
+  - 雨势开始、降雪、雷暴、转晴、气温骤变（≥8℃）流体云/上岛通知
+  - 60分钟冷却防打扰，首次记录不推送
+- **地震预警订阅页UI同步**：全部硬编码颜色改为ThemeController主题自适应
+- **修复组件预览纯色无内容**：恢复previewLayout（API31+显示真实布局），旧版渐变previewImage兜底
+- **优化**：关于页检查更新弹窗不再混入公告内容
+
+## v1.7.8 (2026-09-25)
+- **彻底修复4个widget载入失败**：根因是布局使用了RemoteViews白名单不允许的裸View类
+  - RemoteViews仅支持FrameLayout/LinearLayout/RelativeLayout/GridLayout + TextView/ImageView/Button等
+  - 裸android.view.View不在白名单，inflate时抛异常
+  - 修复：日出日落·小/中、紫外线、双城对比中的裸View全部替换为TextView（空文本+背景色）
+- **修复公告不显示**：最近4条公告JSON缺少target字段，Gson反序列化为null被过滤
+  - 补全所有公告target字段
+  - 过滤逻辑改为null安全（null target视为"all"）
+
+## v1.7.7 (2026-09-25)
+- 修复更新/公告弹窗白色描边：改为MaterialAlertDialogBuilder+ThemeController.card主题自适应样式
+- 修复地图图源管理硬编码白色背景和文字：改为主题自适应textColor/subTextColor/dividerColor
+- 修复数据源管理弹窗无主题背景：添加ThemeController.card窗口背景
+- 城市搜索UI保持1.7.3以前扁平列表样式（移除类型分组折叠）
+- 全部弹窗去除白色描边，文字颜色跟随主题
+
+## v1.7.6 (2026-09-25)
+- 修复全部12个widget载入失败：预览图简化为纯渐变shape，移除可能导致兼容性问题的previewLayout属性
+- 修复widget info XML闭合标签丢失问题（sed删除previewLayout时误删/>）
+- 通知改为上岛+普通双通道推送：sendAlert和sendDaily各发送两条通知（上岛通道+普通通道）
+- 地震通知添加悬浮窗：EarthquakeFloatingWindow，需SYSTEM_ALERT_WINDOW权限，30秒自动关闭
+- 城市搜索UI回退到1.7.3以前扁平列表样式（移除类型分组折叠）
+- OPPO负一屏卡片保持标准AppWidget+AppCard双通道配置
+
+## v1.7.5 (2026-09-25)
+- 修复日出日落·小widget载入失败：previewImage引用错误（widget_preview_sunrise -> widget_preview_sunrise_small）
+- 修复日出日落·中widget载入失败：previewImage引用错误（widget_preview_sunrise -> widget_preview_sunrise_medium）
+- 修复紫外线widget载入失败：确认所有引用正确
+- 修复双城天气对比widget载入失败：previewLayout引用不存在的widget_compare_preview.xml，已创建
+- 创建缺失的widget_preview_sunrise.xml通用预览图
+- 创建缺失的widget_compare_preview.xml预览布局（双城对比样式）
+- 全部12个widget info XML引用校验通过，无缺失资源
+
+## v1.7.4 (2026-09-25)
+- 重绘全部17个widget预览图为精确卡片样式（渐变背景+内容占位+圆角20dp）
+- 修复OPPO六服务不生效：移除不存在的自定义权限声明（SEAMLESS_ANIMATION等6个）
+- BreenoSuggestionProvider/NegativeScreenCardProvider移除permission限制，改为标准导出
+- CrossDeviceService导出无需特殊权限，添加category.DEFAULT
+- 城市数据标准化：356个省份名称统一为简称（吉林省->吉林、广东省->广东）
+- 城市去重：同一name+province只保留高级别条目（municipality>city>county>district）
+- 省份列表补全至34个（含台湾、香港、澳门）
+- cities.json版本升级至1.3.0
+
+## v1.7.3 (2026-09-25)
+- 修复实时天气卡片不显示温度：添加lastSummary温度解析兜底
+- 修复吉林市为市级而被错误认为县级：添加300+地级市白名单
+- 修复部分城市被错误安排在其他城市下级：优化detectType层级判断
+- 去除Open-Meteo城市搜索源：移除geocoding-api搜索调用
+- 修复搜索错乱：减少数据源避免结果冲突
+- widget数据多级兜底：city/text均从lastSummary解析
+
+## v1.7.2 (2026-09-25)
+- 接入OPPO小布建议(Breeno Suggestions): BreenoSuggestionProvider内容提供者，向小布助手提供天气建议
+- 接入OPPO负一屏(Negative Screen): NegativeScreenCardProvider卡片提供者，支持负一屏天气卡片
+- 接入OPPO无缝动画(Seamless Animation): SeamlessAnimationHelper，Activity转场共享元素动画
+- 接入OPPO跨端设备(Cross-device): CrossDeviceService，支持手机/平板/手表/电视天气数据同步
+- 接入OPPO物光引擎(Material Engine): MaterialEngineHelper，动态取色+材质渲染+光影效果
+- 接入OPPO AI机密计算系统: AIConfidentialComputingHelper，AES-256加密+SHA-256哈希
+- Manifest完整注册Provider/Service/intent-filter/meta-data
+- 参考OPPO开放平台文档: id=11379(无缝动画)/13772(物光引擎)/12718(小布建议)/13875(负一屏)/13377(跨端设备)
+
+## v1.7.1 (2026-09-25)
+- 全部12个widget布局重写为FrameLayout+背景ImageView+内容层结构
+- safeBg从setInt反射改为setImageViewResource，跨启动器可靠显示
+- 修复部分卡片显示不完全：内容层使用weight合理分配空间
+- 修复实时天气/紫外线/日出日落等卡片无法载入：背景不再遮挡内容
+- OPPO天气卡片格式复刻：圆角渐变背景+白色文字+紧凑布局
+- WeatherWidget和CompareWidget同步更新背景模式
+
+## v1.7.0 (2026-09-25)
+- 全面重写widget系统，10个widget严格try-catch包裹整个onUpdate
+- 修复部分小组件依旧提示载入失败：safeSnapshot()防止数据快照抛异常
+- 修复多日天气不显示：空数据时显示占位(今天/明天/后天/周四/周五)
+- 修复widget动画显示问题：静态天气渐变背景替代animation-list(RemoteViews不支持动画背景)
+- 新增6种天气背景: 晴/多云/阴/雨/雪/雷暴
+- 系统天气卡片样式: 圆角20dp+渐变背景+白色文字
+- 所有safe操作添加日志便于排查
+
+## v1.6.9 (2026-09-25)
+- 修复4个小组件载入失败：WeatherWidget/CompareWidget添加runCatching异常保护
+- 修复卡片预览显示问题
+- 城市搜索：纯城市名搜索不再显示地标结果，地标必须为城市名+地标名格式
+- 修复吉林省市同名问题：搜索吉林同时标注吉林省/吉林市
+- TV版包名改为 com.moyun.weather.dlam.tv
+- TV版集成OpenGL ES 2.0渲染器：点精灵粒子系统(雨/雪)、3D透视投影矩阵、太阳渲染
+- TV版添加Canvas回退视图，不支持GLES2.0自动切换
+- TV版长按加速动画+振动反馈
+
+## v1.6.8 (2026-09-25)
+- 小组件添加天气动画背景：雨天雨滴下落、雪天雪花飘落、多云云朵移动、晴天太阳光芒、雷暴闪电闪烁
+- 修复TV版显示为手机页面问题，创建TV专属主页面(TvMainActivity)
+- TV版支持leanback启动器、遥控器焦点导航、大字体适配
+- 添加leanback依赖和TV banner
+- 修复widget动画drawable颜色格式错误
+- TV版版本号1.6.8-TV(code 700)
+
+## v1.6.7 (2026-09-25)
+- 修复日出日落·小/中、紫外线、实时天气·大等小组件显示载入窗口小部件时出现问题
+- 修复所有widget的view ID不匹配问题(hour_time→h_time, day_date→d_day等)
+- 修复台风widget字段名不匹配(widgetTyphoonDistance→widgetTyphoonDist)
+- 修复组件添加页面所有widget显示APP图标而非卡片预览，为12个widget添加独立预览图
+- 扩展POI地标关键词：小区/政府/局/林场/水库/水电站/大桥/公司/工厂/矿等
+- 修复地标在城市/区县中无法识别问题（移除行政区划限制）
+- 乡镇/村屯搜索优化，青松乡等乡镇级别可搜索
+- 所有widget添加runCatching异常保护，避免单个异常导致全部载入失败
+
+## v1.6.6 (2026-09-25)
+- 修复乡镇/街道显示不全问题，按村屯<街道/地标<县(县级市)<市<省<国家排序
+- 县级市正确标注为(县级市)，不再误判为地级市
+- 新增5个城市搜索API：心知天气、OpenWeatherMap、高德地图、Tomorrow.io、Weatherbit
+- 添加各厂商通知上岛：OPPO流体云、小米超级岛、vivo原子通知、荣耀胶囊、华为灵动岛、三星通知岛
+- 天气预警和每日预报通知支持上岛显示
+- 手机/平板自动适配UI布局(sw600dp/sw720dp)
+- TV版发布(支持Android TV/Google TV)
+
+## v1.6.5 (2026-09-25)
+- 修复县(区)/省/市级显示为地标问题：收窄POI关键词(移除山/湖/河/海等单字)
+- 舒兰等县级市正确判定为城市，不再误判地标
+- 扩展本地城市列表至781个(新增184个县级市/县)
+- 集成全国各省县级市数据
+- 添加OPPO无缝动画/物光引擎/小布建议/负一屏/跨端设备/AI机密计算配置
+- 平板适配：sw600dp/sw720dp尺寸资源
+- 创建电视版本分支(tv)
+
+## v1.6.4 (2026-09-25)
+- 修复小组件预览显示蓝色胶囊问题
+- 移除所有widget的previewImage，让launcher使用真实previewLayout预览
+- widget布局已含默认示例数据(北京/26°/晴)，预览显示真实天气卡片
+- 完善OPPO AppCard配置：添加quickCard.versionCode和AUTH_CODE
+- 添加OPPO服务卡片相关权限(ASSISTANT/COMPONENT_SAFE)
+
+## v1.6.3 (2026-09-25)
+- 修复乡道/县级市/街道被误判为地标的问题
+- 改进城市类型检测逻辑：结合name+admin4+admin3+region综合判断
+- 只有名称和上级区域都不含行政区划后缀时才判为地标
+- 扩展本地城市列表：597个城市（新增172个县级市/县）
+- 集成河北/山西/内蒙古/辽宁/吉林/黑龙江/江苏/浙江县级市数据
+- 城市列表版本更新至v1.1.0
+
+## v1.6.2 (2026-09-25)
+- 修复OPPO服务卡片：新增AppCard ContentProvider，OPPO卡片中心可找到墨云天气
+- 支持小/中/大三种尺寸服务卡片（参考OPPO天气WeatherQuickCardWidgetProvider）
+- 服务卡片实时显示城市/温度/天气/AQI/预报数据
+- 修复widget显示问题，对齐OPPO官方天气卡片格式
+- 新增appcard_small/middle/big.xml卡片配置
+- 新增AppCard自定义属性定义
+
+## v1.6.1 (2026-09-25)
+- 内置OPPO天气城市列表服务（425个省市县数据）
+- 创建CityListManager：本地assets/cities.json + Gitee在线更新
+- 城市搜索优先使用本地列表（快速响应），在线搜索补充
+- 应用启动时后台自动检查城市列表更新
+- 城市列表包含：34省份、340+地级市、直辖市各区县
+- 含weather.com.cn城市代码和经纬度坐标
+- 热门城市列表支持快速选择
+
+## v1.6.0 (2026-09-25)
+- 修复服务卡片不显示问题（无服务卡片只有小组件）
+- 为所有12个widget重新添加带内容的previewImage预览图（渐变背景+城市名+温度+图标+描述占位）
+- 为每个widget receiver添加com.oplus.appcard.card_name配置
+- OPPO/ColorOS AppCard服务卡片现在可正常在服务卡片列表显示
+- vivo原子组件、荣耀服务卡片、小米万能小组件同步修复
+
+## v1.5.9 (2026-09-25)
+- 修复城市搜索找不到真正城市：和风天气优先，Open-Meteo过滤台湾结果
+- 搜索结果按类型分类：城市/区县(默认展开)、街道/乡镇/村屯(默认折叠)、地标/POI(默认折叠)
+- 添加村屯/城镇搜索支持（显示XX镇/XX村格式）
+- 所有卡片改为玻璃态圆角样式（半透明+大圆角+白色高光边框）
+- 添加卡片背景透明度调节功能（关于页面0-100%滑块）
+- ThemeController.card使用用户自定义cardAlpha覆盖默认透明度
+
+## v1.5.8 (2026-09-25)
+- 修复小组件在添加页面不显示预览的问题（需添加后才能查看）
+- 移除所有widget的空previewImage（蓝色渐变矩形），让launcher使用previewLayout显示真实预览
+- 所有widget布局默认数据改为真实示例（北京/26°/晴/20°/28°等）
+- 为双城对比小组件创建专用预览布局widget_compare_preview.xml
+- 修复无卡片只有查看的问题
+
+## v1.5.7 (2026-09-25)
+- 城市搜索按坐标去重，避免同一城市出现多条不同地区结果
+- 街道显示格式：XX街道；地标显示格式：XX(地标)；乡镇显示格式：XX乡镇
+- 增强类型检测：短名称无行政区划后缀自动识别为地标
+- 保活开启时自动申请电池优化白名单+通知权限
+- 关于页新增「保活权限设置」入口（电池优化/无障碍/通知/自启动）
+- TTS模型源设置实际生效：auto(系统优先+离线兜底)/system(仅系统)/offline(仅离线)
+- system模式不使用离线兜底，offline模式仅用离线TTS
+
+## v1.5.6 (2026-09-25)
+- 保活增强：采用后台运行+无障碍服务+实况通知APP保活方案
+- 新增KeepAliveTickReceiver：每5分钟闹钟唤醒检查并重启被杀服务
+- 新增ScreenOnRecoveryReceiver：亮屏/解锁时自动恢复保活服务
+- 公告默认只提示最新内容，旧版公告自动标记已读不再提示
+- 关于页面添加「公告内容」入口，点击可查看全部历史公告
+- WeatherKeepAliveService启动时调度保活闹钟，停止时取消
+
+## v1.5.5 (2026-09-25)
+- 创建公开TTS模型仓库 MoYun-TTS-Models
+- TTS模型启动时后台自动从Gitee公开仓库预下载
+- 默认调用系统TTS，离线TTS仅作系统TTS失败时的兜底
+- 城市搜索接入多数据源：中国天气网(默认优先)、和风天气、彩云天气、Open-Meteo、Nominatim
+- 城市搜索结果去重并按名称匹配度排序
+- 修复城市搜索结果不详细问题
+
+## v1.5.4 (2026-09-25)
+- 内置OPPO离线TTS引擎(TTSAccessibilityEngine v16.0.15)作为本地兜底源
+- 系统TTS全部失败时自动使用离线TTS
+- 内置7个原生库(libMNN/libofflineTts等，8MB)
+- 内置6个模型文件(15MB)，支持中文/英文多音色
+- 创建TtsOfflineEngine JNI接口类
+- 创建OfflineTtsManager管理模型解压/初始化/播放
+- 首次运行自动将模型从assets解压到应用私有目录
+
+## v1.5.3 (2026-09-25)
+- 长按1秒后才触发天气加速及震动（Handler延迟，提前松手取消）
+- 修复Gitee直链404问题（配置中下载链接指向已删除的v1.4.1）
+- 修复APP闪退问题（Handler生命周期管理）
+- onPause/onDestroy清理长按Handler，防止内存泄漏
+
+## v1.5.2 (2026-09-25)
+- 修复启动时闪退问题
+- GLWeatherView初始化失败时自动降级Canvas渲染
+- 添加GLES 3.0运行时检测，不支持时自动降级
+- WeatherKeepAliveService的startForeground添加try-catch+兜底通知
+- TTS预热添加try-catch保护
+- MainActivity添加onPause/onResume/onDestroy管理GL生命周期
+- 全局启动流程加固，防止极端情况闪退
+
+## v1.5.1 (2026-09-25)
+- 修复WeatherKeepAliveService.onDestroy发送无人接收广播的问题
+- 修复DailyWeatherReceiver使用未管理CoroutineScope导致进程被杀
+- 改用goAsync()保证异步操作完成前进程不被杀死
+- MainActivity服务启动/调度添加try-catch保护
+- dispatchTouchEvent添加try-catch防止Activity销毁时异常
+- 移除无用重启广播，依赖START_STICKY自动重启
+
+## v1.5.0 (2026-09-25)
+- 修复任何页面长按无加速及震动效果：改用dispatchTouchEvent全局拦截触摸
+- 城市搜索支持详细到街道/乡镇/区县/附近地标
+- Open-Meteo使用admin1-4完整层级显示
+- 新增Nominatim(OpenStreetMap) POI/街道搜索
+- 搜索结果去重+按匹配度排序
+
+## v1.4.9 (2026-09-25)
+- 新增WeatherKeepAliveService前台保活服务，保证通知正常推送
+- 新增DailyWeatherReceiver，每天7点推送今日天气（早安播报）
+- AlarmManager setExactAndAllowWhileIdle精确唤醒，支持Doze模式
+- 开机自动重启保活服务并重新调度每日推送
+- 关于页面添加后台保活开关和每日7点推送开关
+- PrefsManager新增keepAlive/dailyNotify配置
+- 通知带铃声+振动，高优先级
+
+## v1.4.8 (2026-09-25)
+- 修复城市管理/预警/地震详情/双城对比页面底部白色空白
+- 全球雷达图源菜单重写：明显X关闭按钮+底部关闭/保存按钮
+- 修复按压不加速震动：MainActivity层面分发触摸事件到背景
+- 关于页面个性化设置添加渲染引擎切换(OpenGL ES/Canvas)
+- PrefsManager新增useGLRenderer配置
+
+## v1.4.7 (2026-09-25)
+- 新增OpenGL ES 3.0 GPU加速天气渲染器
+- 点精灵(Point Sprite)粒子系统，参考OPPO天气GLSL着色器
+- 3D透视投影矩阵+视图矩阵+景深雾化效果
+- 雨/雪/沙尘/大风粒子GPU加速动画（深度感知大小）
+- 3D体积云点精灵渲染（旋转+噪声扰动+高光阴影）
+- 天空渐变GLSL着色器（支持天气过渡混合）
+- 按压加速6倍速+震动反馈（GL和Canvas双版本）
+- WeatherBackgroundHolder支持GL/Canvas双模式自动切换
+- Manifest声明OpenGL ES 3.0特性
+- 更新公告内容
+
+## v1.4.6 (2026-09-25)
+- 随天气动态背景应用至全局（所有页面共享，切换Fragment不中断）
+- 新增WeatherBackgroundHolder全局背景管理器
+- MainActivity添加全局DynamicWeatherBackground层
+- About/Details/Features页面背景透明化，透出动态天气背景
+- OPPO主题更新：更透明玻璃卡片+28dp大圆角+深色天空底色
+- 雨天动画增强：更细更真实雨滴+模糊效果+双层雨滴
+- 新增雨天地面湿润反光效果（渐变+水波纹）
+- 天气数据更新时同步全局背景
+
+## v1.4.5 (2026-09-25)
+- 更新/公告弹窗改为玻璃样式（半透明浅蓝+大圆角+白色文字）
+- 去除弹窗左上角图标
+- 云层重写为OPPO立体体积云（三层渲染：底部暗部+主云体+顶部高光）
+- 新增大风天气动画（40条风条纹快速移动）
+- 新增沙尘天气动画（150个黄褐色沙尘粒子）
+- 天气类型扩展为10种（+大风、沙尘）
+- 60种天气×时间段独特渐变背景
+
+## v1.4.4 (2026-09-25)
+- 晴天：太阳光芒（12道旋转光束）+ 飞鸟扇翅膀动画
+- 雨天：雨滴落地飞溅涟漪效果
+- 雷暴：锯齿闪电（随机路径+发光阴影）+ 全屏闪光
+- 雪天：底部波浪形积雪（渐变+波动）
+- 雾天：5层流动雾层（不同密度+垂直漂移）
+- 霾天：60个黄褐色尘埃粒子飘动
+- 所有动画支持长按6倍速加速+振动反馈
+
+## v1.4.3 (2026-09-25)
+- 动态背景新增6个时间段（黎明/早晨/正午/下午/黄昏/夜间）
+- 8种天气 × 6个时间段 = 48种独特渐变天空背景
+- 太阳位置和颜色随时间段动态变化（黎明低左橙红→正午高中亮白→黄昏低右橙红）
+- 去除天气页信息栏冗余的"语音播报"chip按钮（已移至右上角OPPO玻璃按钮）
+- 优化动态背景长按加速与振动反馈
+
+## v1.4.2 (2026-09-25)
+- 动态背景新增OPPO天气风格长按加速（6倍速）+ 振动反馈
+- 天气页右上角按钮改为OPPO圆形玻璃样式（语音播报 + 城市管理）
+- 城市名下方添加定位/数据源副标题
+- 应用启动自动检测公告和更新（分离弹窗提示，延迟1.5秒避免首屏竞争）
+- 公告已读状态持久化，已读公告不再重复弹出
+- 新增三点菜单图标 ic_more
+- UiKit 新增 glassCircleButton 圆形玻璃按钮助手
+
+## v1.4.1 (2026-09-25)
+- 修复不同主题UI下天气/关于/功能/详情四页面背景及UI效果不统一问题
+- 功能页：硬编码蓝色渐变背景→主题自适应背景，白色文字→主题文字色，cardWhite→主题卡片
+- 关于页：头部卡片渐变→主题bgTop/bgBottom，ImageBadge→主题bigIconBg/bigIconTint
+- 天气页：动态背景开启时强制白色文字（深色背景上深色文字不可读），删除冗余applyBackground死代码
+- 详情页：已使用主题自适应，无需修改
+
+## v1.4.0 (2026-09-24)
+- 全新动态天气背景：1:1复刻OPPO天气全息渲染风格
+- 全部天气图标替换为OPPO天气风格矢量图标（26种）
+- 云朵渲染升级为径向渐变体积云
+- 月亮位置调整至左上方，双层光晕+月海细节
+- 星星120颗，大星星带十字光芒
 
 ## v1.3.9
-
-> 2026-09-24
-
-### 修复
-
 - 修复随天气动态背景开关无效问题
 - 修复Gitee直链下载不随更新同步问题
-- 下载渠道标注备用下载源
-- 修复地震预警订阅系统无入口问题
-
-### 说明
-
-- versionCode=41，MoYun 证书签名
-
-## v1.3.8
-
-> 2026-09-24
-
-### 新增
-
-- 墨迹天气风格地震预警订阅系统：
-  - 启用地震预警开关
-  - 悬浮窗权限管理（地震来临时弹窗预警）
-  - 预警演示（倒计时动画：黄色预警卡→橙色到达卡）
-  - 预警网覆盖范围说明
-  - 实时定位预警 + 关注城市预警
-  - 自定义预警烈度（白天/夜晚分别设置，烈度2.0-5.0四档）
-  - 警报音播放
-- 墨迹天气风格通知系统：
-  - 每日天气简报（早晨推送今日概览+穿衣建议）
-  - 降雨/降雪提醒（分钟级降水+小时预报）
-  - 地震预警通知（倒计时+全屏意图+警报音振动）
-  - 气温变化提醒（温差≥5°时推送添减衣建议）
-- 新增 EarthquakeSubscribeActivity、EarthquakeDemoDialog
-- 新增 SYSTEM_ALERT_WINDOW 悬浮窗权限
-
-### 说明
-
-- versionCode=40，MoYun 证书签名
-
-## v1.3.7
-
-> 2026-09-24
-
-### 新增
-
-- 接入彩云天气综合天气预报接口（v2.6）：
-  - 已有 CaiyunProvider 实现实况/小时/逐日/预警/分钟降水
-  - 支持 alert=true 预警数据、dailysteps/hourlysteps 配置
-- 接入彩云天气雷达图可视化图层（v1）：
-  - 新增 CaiyunRadarRepository：实况雷达 + 预报雷达 + 合并时间序列
-  - 新增 CaiyunRadarActivity：雷达图动画播放器
-  - 支持单站雷达/雷达拼图切换
-  - 支持实况+预报/仅实况/仅预报三种模式
-  - 自动播放 + 手动拖动进度条
-  - 图片边界 [southLat, westLng, northLat, eastLng] 可用于地图叠加
-  - 文档：https://docs.caiyunapp.com/weather-api/v1/6-radar.html
-- 接入彩云天气模式预报数据（v3 NWC）：
-  - 新增 CaiyunNwcRepository：中国区域模式预报数据
-  - 范围15-55°N，70-150°E，2KM分辨率，72h逐小时
-  - 支持11个变量：能见度/气压/温度/露点/湿度/风向/风速/降水/CAPE/云量
-  - 文档：https://docs.caiyunapp.com/weather-api/v3/meteorology/nwc.html
-- 功能页添加"彩云雷达图"入口
-
-### 说明
-
-- versionCode=39，MoYun 证书签名
-- 雷达图和NWC API需彩云企业套餐Token
-
-## v1.3.6
-
-> 2026-09-24
-
-### 新增
-
-- 全厂商服务卡片组件支持（12个厂商）：
-  - OPPO/ColorOS：appcard服务卡片（已有，增强）
-  - 一加/OxygenOS：基于OPPO appcard框架
-  - 真我 realme UI：基于OPPO appcard框架
-  - vivo/OriginOS：原子组件（com.vivo.atomwidget）
-  - iQOO：基于vivo原子组件框架
-  - 荣耀/MagicOS：服务卡片（com.hihonor.servicewidget）
-  - 小米/澎湃OS：万能小组件（com.miui.widget）
-  - 红米：基于小米万能小组件框架
-  - 联想/ZUI：小组件分类（com.zui.widget）
-  - 华为/EMUI：服务卡片（com.huawei.widget）
-  - 三星/One UI：小组件（com.samsung.widget）
-  - 索尼：标准Android AppWidget
-  - 谷歌/Pixel：标准Android AppWidget + Live Update
-- 每个widget receiver添加8项厂商元数据：
-  - com.oplus.appcard.card_id（OPPO/一加/真我）
-  - com.miui.widget.category（小米/红米）
-  - com.vivo.widget.category + com.vivo.atomwidget.category（vivo/iQOO）
-  - com.hihonor.widget.category（荣耀）
-  - com.huawei.widget.category（华为）
-  - com.samsung.widget.category（三星）
-  - com.zui.widget.category（联想）
-- 全厂商通知权限：添加OPPO/vivo/小米/荣耀/华为/三星/谷歌推送接收权限
-- 安卓Live Update实时通知服务增强：
-  - 添加12个厂商的Live Update通知元数据（extras）
-  - 支持各厂商实时活动/实时通知通道
-  - 通知携带厂商特定type和enable标记
-- WidgetUpdateService增强：
-  - 发送全厂商服务卡片更新广播（6个厂商通道）
-  - 每个厂商独立try-catch，非对应设备自动忽略
-
-### 说明
-
-- versionCode=38，MoYun 证书签名
-
-## v1.3.5
-
-> 2026-09-24
-
-### 新增
-
-- 全部12个小组件添加为服务组件格式：
-  - OPPO/ColorOS 服务卡片（AppCard）支持：添加 `android.appcard.action.APPCARD_UPDATE` intent-filter、`com.oplus.appcard.card_id` 元数据、`android.card.provider.array` 配置数组
-  - 小米/澎湃OS 万能小组件支持：添加 `com.miui.widget.category` 分类元数据
-  - vivo/OriginOS 原子组件支持：添加 `com.vivo.widget.category` 分类元数据
-  - 全部widget receiver 改为 `android:exported="true"`，支持系统服务组件框架调用
-  - 每个widget添加 `previewImage` 预览图和 `description` 描述
-  - widgetCategory 扩展为 `home_screen|keyguard|search`，支持更多入口
-- 新增 WidgetUpdateService 后台更新服务：
-  - 统一管理12个小组件的实时数据更新
-  - 支持OPPO服务卡片实时更新广播
-  - 30分钟定时自动刷新
-  - 开机自启动（BootReceiver集成）
-  - 天气数据刷新后自动触发全部widget更新
-
-### 优化
-
-- WeatherFragment 中12个单独的widget刷新调用合并为 WidgetUpdateService.refresh() 统一调用
-
-### 说明
-
-- versionCode=37，MoYun 证书签名
-- 参考文档：OPPO流体云卡片 https://open.oppomobile.com/documentation/page/info?id=12965
-
-## v1.3.4
-
-> 2026-09-24
-
-### 修复
-
-- 修复随天气动态背景不显示问题：
-  - 根因：原实现仅为静态颜色渐变，无真正的动态天气元素
-  - 解包分析 OPPO 天气 APP（天气.apk），参考其全息渲染架构
-  - 全新 DynamicWeatherBackground 自定义 View，集成至应用底层（FrameLayout 底层）
-  - Canvas 实现完整动态天气效果：
-    - 渐变天空（黎明/白天/黄昏/夜间，8种天气类型各有配色）
-    - 太阳（带光晕辐射渐变）/ 月亮（带月晕+月牙阴影）
-    - 闪烁星星（80颗，夜间自动显示，正弦波闪烁）
-    - 多层飘动云朵（不同速度/大小/透明度，3种云型）
-    - 雨滴粒子（100-150粒，带漂移和速度变化）
-    - 雪花粒子（120粒，带正弦波飘动）
-    - 闪电效果（雷暴天随机闪烁）
-    - 雾霾朦胧层（多层正弦波移动雾带）
-  - 支持天气类型：晴/多云/阴/雨/雪/雷暴/雾/霾
-  - 自动识别白天/夜间（6:00-18:00为白天）
-  - 关于页开关即时生效，关闭后回退主题背景
-  - onPause 停止动画省电，onResume 恢复
-
-### 说明
-
-- versionCode=36，MoYun 证书签名
-
-## v1.3.3
-
-> 2026-09-24
-
-### 功能增强
-
-- 集成墨迹天气风格地震预警功能，与现有预警系统深度整合：
-  - 新增 EarthquakeRepository 增强地震数据仓库：
-    - 中国地震台网（CENC）+ 美国地质调查局（USGS）双数据源
-    - 震中烈度估算（基于震级+震源深度）
-    - 震中距计算（Haversine 公式）
-    - 局部影响烈度估算（基于震级+深度+距离）
-    - 地震等级描述（微震/弱震/有感/中强/强震/大震/巨大）
-  - 新增 EarthquakeDetailActivity 地震详情页（墨迹天气风格）：
-    - 震级大字体展示（按震级着色：≥7红/≥6橙/≥5黄/≥4绿）
-    - 地震等级描述 + 最大烈度
-    - 震中位置/发震时刻/震源深度/经纬度
-    - 查看震中地图（跳转地图应用）
-    - 影响范围估算（有感半径+破坏程度）
-    - 近期地震列表（自动加载10条）
-    - 地震避难指南（室内/室外/公共场所/驾车/震后/应急物品）
-  - 预警列表页地震条目自动跳转到地震详情页
-  - AlertRepository 地震数据升级为双数据源+烈度估算
-  - 地震预警与气象预警统一在「紧急天气预警」页面展示
-
-### 说明
-
-- versionCode=35，MoYun 证书签名
-- AI 模型本地兜底源已配置 Gitee 仓库（MoYun-AI-Models-v2）
-
-## v1.3.2
-
-> 2026-09-24
-
-### 修复
-
-- 修复随天气动态背景不生效问题：
-  - 增强天气配色：晴天明亮天蓝、多云亮蓝、阴雨深灰、雪天浅蓝白、雷暴深紫，每种天气有独特渐变
-  - 新增背景呼吸动画：4秒循环缓慢明暗变化，实现真正的"动态"效果
-  - onPause 时停止动画避免耗电，onResume 时重启
-  - 切换开关后返回天气页即时生效
-
-### 功能重构
-
-- 删除本地 AI 助手对话框，改为内置 AI 天气服务（参考墨迹天气）：
-  - 首页新增「AI 天气助手」卡片，无需对话框
-  - 内置服务生成：今日天气概述、穿衣建议、出行建议、运动建议、雨伞提醒、空气质量提示、综合小贴士
-  - 基于真实天气数据（温度/天气/湿度/风力/AQI）智能生成，离线可用
-  - 功能页入口改为「AI 天气助手（已内置）」点击跳转首页查看
-
-### 新增功能（对比墨迹天气补充）
-
-- 新增「生活服务」板块，补充墨迹天气常见功能：
-  - 🚗 限行尾号：全国 36 个主要城市限行规则（北京/天津/上海/广州/深圳/杭州/成都/重庆等）
-  - 🎣 钓鱼指数：根据天气/温度/风力/湿度评估适宜度
-  - 🌸 过敏指数：根据天气/湿度评估花粉过敏风险
-  - 👕 晾晒指数：根据天气/湿度/风力评估晾晒适宜度
-  - 🌊 潮汐提示：沿海城市自动显示潮汐提示
-- 所有补充指数本地计算，无需额外 API
-
-### 说明
-
-- versionCode=34，MoYun 证书签名
-
-## v1.3.1
-
-> 2026-09-24
-
-### UI 优化
-
-- 功能页开关关闭状态去掉灰色边框，改用自定义 Switch drawable（蓝色椭圆+白色圆形滑块）
-- 功能页卡片样式改为图2玻璃态：半透明蓝色（0x33FFFFFF）+ 细边框 + 大圆角（24dp）
-- 功能页背景改为蓝色渐变（#1E88E5→#42A5F5），文字改为白色系
-- 紧急预警页分类标签（全部/气象/地质山洪/海洋海事/地震）改为横向滚动，修复被截断问题
-
-### 修复
-
-- 修复随天气动态背景无法即时关闭问题：切换后返回天气页立即生效，无需重启应用
-  - WeatherFragment 新增 onResume() 重新应用背景，保存 lastWeatherText 供重绘使用
-
-### 功能集成
-
-- 气象灾害风险预警（地质灾害/渍涝/中小河流洪水/山洪）已集成至预警信息系统
-  - AlertRepository 分类扩展：新增渍涝、中小河流、渍水、内涝等关键词归入地质山洪分类
-  - NMC 省级联合预警已覆盖地质/山洪灾害，按当前预警获取方式统一拉取
-  - 删除功能页「气象灾害风险预警」独立入口，统一在紧急预警页查看
-- 中央气象台（NMC）服务深度集成（非仅 WebView 链接）：
-  - 新增 NmcRepository：从 nmc.cn 官方接口拉取天气公报、每日天气提示、重要天气提示、中期天气
-  - 新增 NmcDashboardActivity 原生仪表盘：公报/提示/实况原生卡片展示
-  - 全国主要城市实况：从 NMC REST 接口获取 12 个主要省份温度/天气/风向/风力/湿度
-  - 地图可视化栏目（降水量/气温/大风/强对流/全球/环境/交通/森林火险/数值预报）保留官方 WebView
-  - 功能页入口改为「中央气象台」深度集成仪表盘
-
-### 说明
-
-- versionCode=33，MoYun 证书签名
-
-## v1.3.0
-
-> 2026-09-24
-
-### 修复
-
-- 修复 Android Live Update 实时更新通知通道无法使用问题：
-  - 根因：缺少 `POST_PROMOTED_NOTIFICATIONS` 权限和 `FOREGROUND_SERVICE_SPECIAL_USE` 前台服务，系统设置中不显示 Live Update 通道
-  - 新增 `POST_PROMOTED_NOTIFICATIONS`、`FOREGROUND_SERVICE_SPECIAL_USE`、`ACCESS_NOTIFICATION_POLICY` 权限
-  - 新增 `WeatherLiveUpdateService` 前台服务（foregroundServiceType=specialUse，subtype=weather_live_update）
-  - 持续通知走前台服务维持，适配系统 Live Update / 通知提升通道
-  - 关于页新增「Live Update 实时通知」入口，直达系统通知提升设置页
-  - 参考实况通知/LiveLyric/LLPower 实现方式，对齐 OPPO/小米官方接入规范
-
-### 说明
-
-- versionCode=32，MoYun 证书签名
-
-## v1.2.9
-
-> 2026-09-24
-
-### 新增
-
-- 新增10种桌面小组件（参考OPPO/小米天气）：
-  - 实时天气·胶囊（2x1）、实时天气·小（2x2）、实时天气·中（4x2，含逐小时）、实时天气·大（4x3，含逐小时+多日）
-  - 多日天气（4x2，含5天预报）
-  - 日出日落·中（4x2）、日出日落·小（2x2）
-  - 紫外线（4x2，含指数+防晒提示）
-  - 实时气象预警（4x2，预警卡片+等级/时间/地区）
-  - 实时台风路径（4x2，台风名/距离/移速/风力/气压）
-- 首页添加随天气动态背景（默认开启）：晴=蓝天渐变、多云=浅蓝、阴=灰蓝、雨=深蓝灰、雪=浅蓝白、雾/霾=灰、雷暴=深蓝紫；关于页可切换回主题背景
-- 小组件数据快照扩展：逐小时、多日、日出日落、紫外线、预警、台风数据
-
-### 优化
-
-- 小组件统一蓝色渐变天空背景+白色文字风格，对齐OPPO/小米天气视觉
-- 所有小组件点击直达主界面
-
-### 说明
-
-- versionCode=31，MoYun 证书签名
-
-## v1.2.8
-
-> 2026-09-24
-
-### 新增
-
-- 原生集成气象灾害风险预警页面（DisasterAlertActivity）：地质灾害气象风险预警、渍涝风险气象预警、中小河流洪水气象风险预警、山洪灾害气象预警，顶部彩色标签栏切换，中央气象台官方数据
-- 接入 Android Live Update 实时更新通知通道（CHANNEL_LIVE_UPDATE）：支持高频次更新的持续通知，IMPORTANCE_HIGH + 振动 + 锁屏可见，WeatherNotifier.postLiveUpdate() 可发送实时天气数据与灾害预警动态
-- 功能页新增「气象灾害风险预警」入口
-
-### 优化
-
-- 功能页开关 UI 全面重构为图3样式：白色圆角卡片（20dp 圆角 + 阴影）、大号黑色粗体标题（17sp）、灰色副标题（13.5sp）、大号蓝色椭圆开关（#007AFF + 白色滑块）
-- 功能页操作行同步改为白色卡片样式，配右侧箭头指示
-- 分隔线改为浅灰色（#F0F0F2），间距增大
-
-### 说明
-
-- versionCode=30，MoYun 证书签名
-
-## v1.2.7
-
-> 2026-09-23
-
-### 修复
-
-- 修复首次启动引导页「选择天气服务」页面文字重影重叠问题：根因是 stepContent 为 FrameLayout，ScrollView 与「地图图源设置」TextView 直接叠加导致文字穿透；改为垂直 LinearLayout 包裹（ScrollView 占满剩余空间，图源入口固定底部）
-- 修复引导页「完成」按钮蓝色背景上文字颜色过暗不可读：改为白色文字
-- 修复引导页底部「自定义 Host」等内容被遮挡截断：ScrollView 正确滚动后内容完整可见
-
-### 说明
-
-- versionCode=29，MoYun 证书签名
-
-## v1.2.6
-
-> 2026-09-23
-
-### 新增
-
-- 集成 ColorOS 天气（com.coloros.weather2 v17.7.4）和 vivo 天气（com.vivo.weather v9.3.3）的天气动画：
-  - ColorOS 动画：雨、暴雨、雪（Lottie dotLottie 格式）
-  - vivo 动画：晴/多云/阴（白天/夜间）、雾、霾、沙尘、台风（Lottie + 图片资源）
-- 关于页 → 个性化设置新增「天气动画样式」切换：静态图标 / ColorOS 天气动画 / vivo 天气动画
-- 天气主页大图标位置支持 Lottie 动画播放，无对应动画时自动回退静态图标
-
-### 说明
-
-- versionCode=28，MoYun 证书签名
-
-## v1.2.5
-
-> 2026-09-23
-
-### 新增
-
-- 集成中央气象台（NMC）气象资讯页面：18个栏目快速切换（天气公报、每日天气提示、气象灾害预警、重要天气提示、降水量/气温/大风/强对流预报、中期天气、全球预报、环境气象、山洪/地质灾害预警、交通气象、森林火险、天气实况、数值预报等），数据来源国家气象中心官网
-- 地图新增 Windy 图源：Windy 卫星云图（全球·免Key）、Windy 雷达降水（全球·免Key），图源管理中可切换
-- 解包分析 Windy（com.windyty.android v51.1.2）和 vivo天气（com.vivo.weather v9.3.3），集成其卫星云图/雷达瓦片数据源
-
-### 修复
-
-- 修复语言播报无效问题：根因是 Android 11+ 包可见性限制，manifest 缺少 `<queries>` 声明导致无法查询系统 TTS 引擎；已添加 TTS service queries 声明，并优化初始化逻辑（优先尝试系统默认引擎，失败后枚举引擎逐个尝试）
-
-### 说明
-
-- versionCode=27，MoYun 证书签名
-
-## v1.2.4
-
-> 2026-09-23
-
-### 修复
-
-- 修复本地AI模型推理失败 `ORT_RUNTIME_EXCEPTION: Missing Input past_key_values`：模型导出时带KV缓存输入（input_ids/attention_mask/position_ids/past_key_values.*），原代码仅喂input_ids；现已自动检测所有模型输入并补全attention_mask、position_ids和空past_key_values张量
-- 修复 `ORT_INVALID_PROTOBUF` 反复出现：模型文件损坏时自动删除无效文件并重置session，下次自动重新下载
-
-### 说明
-
-- versionCode=26，MoYun 证书签名
-
-## v1.2.3
-
-> 2026-09-23
-
-### 修复
-
-- 修复更新日志弹窗在ColorOS主题下白字白底不可见问题：弹窗窗口背景设为主题卡片色，确保所有主题下文字可读
-
-### 说明
-
-- versionCode=25，MoYun 证书签名
-
-## v1.2.2
-
-> 2026-09-23
-
-### 新增
-
-- 集成8个新本地小模型（ONNX），本地模型共10个：
-  - Llama2.c Stories 15M/42M/110M（英文故事生成，极速推理）
-  - DistilGPT-2（GPT-2蒸馏版，英文文本生成）
-  - Llama-68M（小型Llama，英文）
-  - TamilLlama Tiny 30M（超小型，泰米尔/英文）
-  - CodeGen-350M-Mono（代码生成，Python/Java等）
-  - LaMini-GPT-124M（指令微调，英文问答/摘要/翻译）
-- 全部模型ONNX文件存放于Gitee MoYun-AI-Models仓库（5MB分卷），应用按需下载
-
-### 修复
-
-- 修复本地模型任何输入都回复"模型未生成内容"问题：
-  - 根因：硬编码 EOS_TOKEN_ID=2，部分模型首个生成token恰好为ID 2时立即中断
-  - 修复：EOS token按模型自动检测（从config.json/tokenizer.json/模型名推断），至少生成3个token后才响应EOS，过早EOS自动跳过继续生成
-
-### 说明
-
-- versionCode=24，MoYun 证书签名
-
-## v1.2.1
-
-> 2026-09-23
-
-### 修复
-
-- 修复 AndroidLiquidGlass 液态玻璃无法应用全局问题：液态玻璃设置（模糊强度/高光透明度）现在全局生效，应用于所有卡片、导航栏和标签按钮——模糊度>0 时自动降低背景不透明度、增大圆角、叠加白色高光边框
-- 全部 56 个 AI 模型配置统一存放于 Gitee MoYun-AI-Models/models.json，应用从 Gitee 动态加载，APK 内置仅 3 个离线兜底模型
-
-### 说明
-
-- versionCode=23，MoYun 证书签名
-
-## v1.2.0
-
-> 2026-09-23
-
-### 变更
-
-- AI 模型清单完全迁移至 Gitee 仓库 MoYun-AI-Models/models.json（56个模型），APK 内置仅保留 GPT-2/Qwen 本地模型 + 自定义作为离线兜底
-- 应用启动时自动从 Gitee 拉取最新模型清单，失败回退内置列表；AI 对话页新增「刷新」按钮可手动拉取
-- 后续新增/修改模型只需更新 Gitee models.json，无需更新 APK
-
-### 说明
-
-- versionCode=22，MoYun 证书签名
-
-## v1.1.9
-
-> 2026-09-22
-
-### 修复
-
-- 修复运行日志页面在部分主题下文字和按钮看不清问题：日志条目颜色全部改为主题感知（时间戳/DEBUG用subTextColor，INFO用textColor，WARN/ERROR用高对比度亮橙/亮红），日志条目添加主题卡片背景和间距
-- 清空/导出按钮、过滤chips均使用主题accentColor/subTextColor，确保全主题可读
-
-### 说明
-
-- versionCode=21，MoYun 证书签名
-
-## v1.1.8
-
-> 2026-09-22
-
-### 修复
-
-- 修复 AI 模型从 Gitee 下载 403：模型分卷从 50MB 重切为 5MB（GPT-2 54卷/Qwen 92卷），适配 Gitee 匿名 raw 下载限制（>~7MB 需登录）
-- 修复 GPT-2 英文模型 Protobuf parsing failed：添加 ONNX 文件头校验（首字节 0x08/0x0a），无效文件（如之前下载的 HTML 错误页）自动删除重新下载
-- 修复 Qwen 模型无法下载：分卷数从 10 更新为 92
-- 修复下载时 raw.giteeusercontent.com DNS 解析失败：添加 3 次自动重试（指数退避），403/404 不重试
-- TTS 语音播报：枚举系统所有已安装 TTS 引擎逐个尝试，无引擎时优雅降级提示
-- 修复关于页更新日志拉取 NetworkOnMainThreadException：移至 Dispatchers.IO
-
-### 新增
-
-- AI 模型清单迁移至 Gitee 仓库 MoYun-AI-Models/models.json（56个模型），应用启动时从 Gitee 动态拉取，失败回退内置列表；后续新增模型无需更新 APK
-- AI 模型列表扩展至 50+：新增 openPangu 2.0、ERNIE 4.5、Hunyuan-A13B、Ling 系列 MoE、Kimi K2/K2.Code、MiniMax M3/M2.7、Baichuan2/3、Yi 全系、InternLM/InternVL、ChatGLM/GLM-4/5 全系、DeepSeek 全系、Qwen2.5/Qwen3 全系等云端大模型
-- 云端模型支持 OpenAI 兼容 API 调用，用户可配置 API 地址和 Key
-- 模型选择器按分类分组展示，标注本地/云端类型
-
-### 说明
-
-- versionCode=20，MoYun 证书签名
-
-## v1.1.7
-
-> 2026-09-22
-
-### 修复
-
-- 修复 Shapes 连续曲率形状无法使用：新增 shapeMode 偏好（传统圆角/连续曲率切换），全 App Compose 层应用 RoundedRectangle 连续曲率，组件实验室可一键切换并持久化
-- 修复 AndroidLiquidGlass 液态玻璃无法保存：实验室模糊强度与高光透明度现在写入偏好并在下次进入时恢复，不再每次重置
-- 修复 AI 下载提示下载失败：模型源切换为 HuggingFace Xenova ONNX 导出（可直接下载），新增 tokenizer.json 分词器支持，下载失败时显示 HTTP 状态码与详细错误，添加 User-Agent，不完整文件自动删除避免误判
-
-### 说明
-
-- versionCode=17，MoYun 证书签名
-
-## v1.1.6
-
-> 2026-09-22
-
-### 新增
-
-- 本地轻量 AI 助手：集成 ONNX Runtime，模型从魔搭 ModelScope 按需下载（Qwen2.5-0.5B / GPT-2 / 自定义），设备端本地推理，全程离线、不上传数据；支持流式输出、多轮对话、top-k 采样
-- 修复 AndroidLiquidGlass 液态玻璃与底拦透明度冲突：玻璃激活时底拦启用真实背景模糊（API 31+）、透明度协调、低透明时关闭投影黑斑
-
-### 说明
-
-- AI 模型首次使用需下载（约 350~500MB），下载后完全离线运行
-- versionCode=16，MoYun 证书签名
-
-## v1.1.5
-
-> 2026-09-21
-
-### 新增
-
-- 天气预警接入中央 / 省 / 市 / 县(区)四级气象台：聚合中央气象台官方多页预警，按发布台站自动分级标注，覆盖省级地质/山洪联合预警与市、县(区)预警信号，按级别与时间排序
-- 个性化设置新增「底拦UI配色」：可独立选择跟随全局 / 深色玻璃 / 浅色玻璃 / 主题色实心，底拦不再随全局主题改变
-- 新增 ColorOS 17 参考主题（取自 ColorOS 天气 v17.7.4 真实色值 #0066FF，白色磨砂卡片、24dp 大圆角）
-- 下载渠道新增中国移动云盘
-
-### 修复
-
-- 修复系统暗色模式下硬编码/默认字体颜色不可读：基础主题固定不跟随系统暗色翻转，统一由应用自有调色板驱动
-- 修复大字模式无效且切换闪退：改为在 Activity attachBaseContext 层按 fontScale 构建资源，全页面整体放大，移除运行时 updateConfiguration 与在已销毁视图上重建
-- 修复语音播报无效：TTS 改为预热初始化、中文语言多级回退、初始化期间缓存待播文案、失败自动重建，首次点击即可播报
-
-### 说明
-
-- versionCode=15，MoYun 证书签名
-
-## v1.1.4
-
-> 2026-09-20
-
-### 新增
-
-- 台风路径图：中央气象台台风网官方数据，绘制实测路径 + BABJ 预报路径，按等级着色，点击查看风速/气压/时间（免 Key，功能页进入）
-- 双城天气对比专用桌面小组件（4x2），自动拉取收藏前两座城市
-- 紧急预警：默认仅提示定位城市与收藏城市，可一键切换全国；分类标签（气象 / 地质山洪 / 海洋海事 / 地震）；一键实时同步；预警发布 12 小时后自动失效清除
-- 地图新增 OpenWeatherMap 积雪 / 云量 / 风场 / 温度、Tomorrow.io 温度等 Key 图层；图层面板可最小化到屏幕边缘不遮挡地图
-- 和风天气内置开发者 Key，选择和风即可直接使用（数据接口）
-- 设备统计（匿名）：采集品牌 / 型号 / 系统 / App 版本与随机安装 ID，可在配置后上报，默认关闭外发，服务端可对接 QQ 机器人（详见更新仓库 stats 目录）
-
-### 修复
-
-- 修复大字模式仅首页局部生效：改为应用级字号缩放，全 App 生效
-- 修复地图图源管理在 BiliPil 原生等主题下文字与背景同色不可读：弹窗固定浅色表面
-- 修复组件实验室“只展示不可用”：MaterialKolor 种子色、Shapes 圆角、LiquidGlass 模糊/透明度均可调节并一键应用到全 App，可重置
-
-### 说明
-
-- 温度/积雪/云量/风场等专题图需对应厂商 Key（在图源管理填写）；台风、雷达、云图、预警均免 Key
-- versionCode=14，MoYun 证书签名
-
-## v1.1.3
-
-> 2026-09-20
-
-### 新增 · 多图源天气地图
-
-- 底图可切换：OpenStreetMap、高德地图（国内偏移优化）、Carto 深色
-- 雷达 / 云图叠加层：
-  - RainViewer 全球雷达降水（免 Key，回播 + 临近预报动画）
-  - RainViewer 全球卫星云图红外合成（免 Key，含风云/向日葵/GOES 等拼图，按发布方间歇更新）
-  - NOAA NEXRAD 雷达（美国本土，免 Key，WMS）
-  - OpenWeatherMap 全球降水、Tomorrow.io 降水强度、Xweather/Aeris 雷达（填入对应 Key 自动解锁）
-- 新增「地图图源管理」：首次引导第 3 步、关于页、功能页、地图右下角均可进入，可自填各厂商 API Key
-
-### 新增 · 官方预警与地震
-
-- 接入中央气象台 / 国家预警发布（www.nmc.cn 官方接口）：气象预警信号 + 省级地质灾害、山洪灾害联合预警，可点「查看官方原文」
-- 接入中国地震台网中心正式目录（地震速报，含震级 / 震源深度 / 经纬度 / 烈度）
-- 预警列表按官方预警、地震速报排序；秒级 ICL 实时地震预警因需商用授权仍保留接入位
-
-### 说明
-
-- 未内置：风云/向日葵/EUMETSAT 专用卫星、Meteomatics、meteoblue Maps、心知、彩云地图、高德天气瓦片、海洋/海事预报等——均无公开免鉴权瓦片或需企业资质，未以空壳冒充
-- versionCode=13，MoYun 证书签名
-
-## v1.1.1
-
-> 2026-09-20
-
-### 新增
-
-- 多城市管理：功能页与主界面头部「🏙 城市」进入，支持城市名搜索（Open-Meteo 中文地理编码，免 Key）、收藏、切换、删除；选中城市即时生效
-- 双城天气对比：选择两座城市并排对比天气、气温、体感、今日高低温、风向风力、湿度、气压、能见度与 AQI
-- 全球雷达降水图：Leaflet + OpenStreetMap + RainViewer 雷达回播与临近预报动画，自动定位到当前/选中城市，免 Key
-- 数据源新增 Open-Meteo（免费免 Key，全球实况/逐小时/逐日/空气质量/日出日落），未配置数据源时默认使用，开箱即用
-
-### 优化
-
-- 数据源管理弹窗补充 Open-Meteo 选项说明
-- 切换城市返回主界面自动刷新；桌面小组件跟随当前选中城市
-
-### 说明
-
-- 雷达底图 © OpenStreetMap、雷达拼图 © RainViewer；城市搜索与对比数据 © Open-Meteo
-- 更多需 Key 的厂商（和风/彩云/OpenWeatherMap/Tomorrow 等）可在「数据源管理」填写 Key 或使用自定义网关
-
-## v1.1.0
-
-> 2026-09-19
-
-### 新增
-
-- 天气语音播报：主界面信息区新增「🔊 语音播报」，使用系统 TTS 朗读城市、实时气温、天气、风力、湿度、今日温度区间、空气质量与降水/预警，无需联网与额外权限（参考大字版天气）
-- 桌面图标补齐全密度 legacy 位图（mdpi~xxxhdpi 方形与圆形），与自适应图标完全一致，修复部分定制启动器桌面图标与应用内图标不一致
-
-### 修复
-
-- 修复桌面小组件布局在部分启动器上的兼容隐患
-- 版本号升至 v1.1.0（versionCode = 11）
-
-## v1.0.9
-
-> 2026-09-19
-
-### 新增
-
-- 桌面天气小组件：4x2 桌面组件，显示城市/温度/天气/温度区间/空气质量，点击组件打开主界面；主界面每次刷新自动同步最新数据
-- 大字模式：参考准雨天气大字版，在「关于 → 个性化设置」一键开启，主界面城市、温度、天气等关键文字整体放大，适合长辈与远距离查看
-
-### 优化
-
-- 更新日志板块默认仅显示最新版，右上角「全部日志」查看完整历史
-- 更新日志默认从 Gitee MoYun-UpdateService 拉取，失败自动回退内置
-- 版本号升至 v1.0.9（versionCode = 10）
-
-## v1.0.8
-
-> 2026-09-19
-
-### 新增
-
-- 逆向对齐 ColorOS 天气预警通知真实实现（PushChannelManager/WarnReminder）：渠道 IMPORTANCE_HIGH + 锁屏 PUBLIC + 振动；setCategory("msg")、标题="城市 预警标题"、24h 自动移除、BigTextStyle
-- 叠加预警等级着色与全屏意图
-
-### 修复
-
-- 诚实标注：ColorOS 流体云由系统在高优先级 heads-up 时自动呈现；其发给 com.coloros.remoteguardservice 的私有广播需系统签名，第三方无法发送，不移植
-
-### 优化
-
-- 版本号升至 v1.0.8（versionCode = 9）
-
-## v1.0.7
-
-> 2026-09-19
-
-### 新增
-
-- 紧急天气预警：预警列表页 + 详情页（关于页「紧急预警」入口），展示等级/标题/时间/详情
-- 上岛高重要性通知：专属渠道 moyun_alert_island，横幅 heads-up + 锁屏 + 全屏意图跳详情
-- 厂商通知适配：识别小米/OPPO(ColorOS)/vivo/华为荣耀/三星，引导跳转系统通知高级设置；无公开胶囊 API 的厂商用官方高优先级通知兜底
-- 预警数据源扩展：国家/省市气象局预警已接入；ICL 地震预警、中国地震台网完成模型与通道预留
-- 借鉴 ColorOS 天气：预警等级蓝/黄/橙/红渐变卡片 + 列表入场动画
-
-### 修复
-
-- 修复「组件实验室」无效：MaterialTheme 未指定 colorScheme 致内容不渲染，改用 MaterialKolor 显式配色
-
-### 优化
-
-- 版本升至 v1.0.7（versionCode=8），新增可持久化「上岛」开关
-
-## v1.0.5
-
-### 新增
-
-- 接入统一更新检测服务（MoYun-UpdateService），关于页可一键检查新版本
-- 公告系统：重要通知可在关于页查看
-- 网盘下载链接统一管理（蓝葵云 / 夸克 / 迅雷）
-
-### 优化
-
-- 桌面图标与实际图标完全一致（自适应图标 + legacy 补齐 + monochrome）
-- 更新日志完整记录，AppShore 等第三方应用可识别获取
-
-### 修复
-
-- 修复桌面图标在某些启动器上显示旧图标的问题
-
-## v1.0.4
-
-### 新增
-
-- 集成 12 个开源库（ACRA / XXPermissions / AndroidUtilCode / LitePal / MMKV / Net / OkHttp / Shapes / AndroidLiquidGlass / MaterialKolor / Material Components / AndroidX Compose）
-- 创建 Compose 组件实验室（Shapes 连续曲率形状 / Liquid Glass 液态玻璃 / MaterialKolor 动态取色）
-- ACRA 崩溃报告本地收集，写入文件并同步应用日志
-- LitePal 离线天气数据缓存，无网络时自动恢复
-- Net 协程网络框架替代手动 OkHttp 调用
-
-### 优化
-
-- 偏好存储从 SharedPreferences 迁移至 MMKV（高性能 mmap）
-- 权限申请切换至 XXPermissions 框架
-- 网络层统一使用 Net 框架配置的 OkHttp 客户端
-
-## v1.0.3
-
-### 新增
-
-- 集成 xinLiu Notebook 日志记录功能
-- 活动生命周期跟踪
-- 网络请求日志
-- 权限授予日志
-- 崩溃日志
-
-### 修复
-
-- 修复关于页面布局重叠问题
-- 修复功能页面 MaterialSwitch 闪退问题
-
-## v1.0.2
-
-### 新增
-
-- 悬浮底拦透明度可调节
-- 三套 UI 主题切换（OPPO 天气 / 实况通知 / BiliPai 原生）
-
-### 修复
-
-- 修复授予权限后闪退问题
-
-## v1.0.1
-
-### 修复
-
-- 修复首次申请权限后无法继续下一步的问题
-
-## v1.0.0
-
-### 首个正式版本
-
-- 多数据源天气客户端（彩云 / 和风 / 墨迹 / 中国气象局 / 自定义）
-- 悬浮底拦导航
-- 天气实况、详情、功能开关、关于页面
-- 定位与通知权限引导
-- 天气服务 API 配置
+- 非Gitee下载链接标注为备用下载源
+- 添加地震预警订阅系统入口

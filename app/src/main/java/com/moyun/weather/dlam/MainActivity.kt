@@ -1,5 +1,6 @@
 package com.moyun.weather.dlam
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -7,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -67,6 +69,10 @@ class MainActivity : BaseActivity() {
                 com.moyun.weather.dlam.data.CityListManager.checkUpdate()
             }
         } catch (_: Exception) {}
+
+        // Android 13+ 运行时请求通知权限（不请求则所有通知静默失败）
+        ensureNotificationPermission()
+
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 
@@ -130,11 +136,21 @@ class MainActivity : BaseActivity() {
             val dark = resolveIsDarkTheme()
             // 与项目现有 material-kolor 动态取色保持一致（ComposeLabActivity 同款写法）。
             // isDark 跟随项目自己的主题判定，不各自读系统状态（坑 10）。
+            // 物光引擎种子色（按天气提取）优先，否则用主题强调色
+            val engineSeed = com.moyun.weather.dlam.oppo.MaterialEngineHelper.liveSeed
+            val seed = if (engineSeed != 0) engineSeed else p.accentColor
             val scheme = rememberDynamicColorScheme(
-                seedColor = androidx.compose.ui.graphics.Color(p.accentColor),
+                seedColor = androidx.compose.ui.graphics.Color(seed),
                 isDark = dark
             )
-            MaterialTheme(colorScheme = scheme) {
+            // 组件实验室：卡片圆角在 Compose 全局生效（连续曲率在显式调用 composeShape 处生效）
+            val labRadius = with(MoyunApp.prefs) { if (shapeRadius > 0) shapeRadius else 18 }
+            val labShape = androidx.compose.foundation.shape.RoundedCornerShape(labRadius.dp)
+            val appShapes = androidx.compose.material3.Shapes(
+                small = labShape, medium = labShape, large = labShape,
+                extraSmall = labShape, extraLarge = labShape
+            )
+            MaterialTheme(colorScheme = scheme, shapes = appShapes) {
                 LiquidGlassHost(
                     contentView = container,
                     isDarkTheme = dark,
@@ -150,6 +166,9 @@ class MainActivity : BaseActivity() {
                 com.moyun.weather.dlam.notif.WeatherKeepAliveService.start(this)
             }
             com.moyun.weather.dlam.notif.DailyWeatherReceiver.schedule(this)
+            // 跨端设备协同服务（手机/平板/手表/电视天气同步）
+            startService(Intent(this,
+                com.moyun.weather.dlam.oppo.CrossDeviceService::class.java))
         } catch (_: Exception) {}
 
         viewModel = ViewModelProvider(this)[WeatherViewModel::class.java]
@@ -169,6 +188,13 @@ class MainActivity : BaseActivity() {
             viewModel.state.collect { state ->
                 if (state is WeatherViewModel.UiState.Success) {
                     val flags = MoyunApp.prefs.featureFlags()
+                    // 物光引擎：按当前天气提取种子色并驱动动态取色
+                    try {
+                        state.data.now?.text?.let {
+                            com.moyun.weather.dlam.oppo.MaterialEngineHelper
+                                .applyTheme(this@MainActivity, it)
+                        }
+                    } catch (_: Exception) {}
                     if (flags.notification) {
                         WeatherNotifier.postWeather(this@MainActivity, state.data)
                         if (flags.alert && state.data.alerts.isNotEmpty()) {
@@ -186,6 +212,17 @@ class MainActivity : BaseActivity() {
         (v * resources.displayMetrics.density).toInt()
 
     private var citySig = ""
+
+    /** 请求通知权限（Android 13+）。被拒绝后每次启动仍会尝试，直到用户选择"不再询问"。 */
+    private fun ensureNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+            == android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        try {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+        } catch (_: Exception) {}
+    }
 
     private fun currentCitySig(): String {
         val c = com.moyun.weather.dlam.data.CityManager

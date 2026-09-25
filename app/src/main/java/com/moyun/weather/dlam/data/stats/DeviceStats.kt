@@ -36,7 +36,11 @@ object DeviceStats {
                 put("versionName", BuildConfig.VERSION_NAME)
                 put("versionCode", BuildConfig.VERSION_CODE)
                 put("channel", "official")
-                put("installId", prefs.installId)
+                // AI 机密计算：对安装 ID 做 SHA-256 后再上报，避免明文关联
+                put("installId",
+                    com.moyun.weather.dlam.oppo.AIConfidentialComputingHelper
+                        .hashData(prefs.installId).take(32)
+                        .ifBlank { prefs.installId })
                 put("brand", android.os.Build.BRAND)
                 put("manufacturer", android.os.Build.MANUFACTURER)
                 put("model", android.os.Build.MODEL)

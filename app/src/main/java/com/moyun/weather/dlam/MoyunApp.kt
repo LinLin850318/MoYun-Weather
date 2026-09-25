@@ -133,13 +133,23 @@ class MoyunApp : Application() {
                 lightColor = 0xFFFF0000.toInt()
                 setBypassDnd(true)
                 setShowBadge(true)
-                setSound(
-                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
-                    android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
+                // 声音 URI 多级兜底：系统警报 → 通知 → 铃声，杜绝无声音
+                val soundUri = android.media.RingtoneManager.getActualDefaultRingtoneUri(
+                    this@MoyunApp, android.media.RingtoneManager.TYPE_ALARM
+                ) ?: android.media.RingtoneManager.getActualDefaultRingtoneUri(
+                    this@MoyunApp, android.media.RingtoneManager.TYPE_NOTIFICATION
+                ) ?: android.media.RingtoneManager.getActualDefaultRingtoneUri(
+                    this@MoyunApp, android.media.RingtoneManager.TYPE_RINGTONE
                 )
+                if (soundUri != null) {
+                    setSound(
+                        soundUri,
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                }
             }
             nm.createNotificationChannel(earthquake)
 

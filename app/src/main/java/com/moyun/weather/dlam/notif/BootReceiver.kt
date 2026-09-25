@@ -10,7 +10,14 @@ import com.moyun.weather.dlam.R
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val action = intent.action
+        // 支持标准开机、厂商快速开机、直接启动(锁屏前)、应用更新后重启
+        val valid = action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_LOCKED_BOOT_COMPLETED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            action == "android.intent.action.QUICKBOOT_POWERON" ||
+            action == "com.htc.intent.action.QUICKBOOT_POWERON"
+        if (!valid) return
         // 启动小组件后台更新服务（服务组件格式）
         try {
             context.startService(Intent(context, com.moyun.weather.dlam.ui.widget.WidgetUpdateService::class.java))

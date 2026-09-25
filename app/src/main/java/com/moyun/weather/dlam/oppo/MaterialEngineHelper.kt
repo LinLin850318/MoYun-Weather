@@ -15,20 +15,22 @@ object MaterialEngineHelper {
     private const val TAG = "MaterialEngine"
 
     fun isSupported(): Boolean {
-        return try {
-            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
-                (android.os.Build.MANUFACTURER.equals("OPPO", true) ||
-                 android.os.Build.MANUFACTURER.equals("OnePlus", true))
-        } catch (e: Exception) { false }
+        // 物光引擎的动态取色底层为标准 Android/AOSP 能力（MaterialKolor），
+        // 不强制限定 OPPO 机型，保证在所有设备上都能真实生效。
+        return true
     }
+
+    /** 最近一次由天气提取的种子色（Compose setContent 可直接消费）。 */
+    @Volatile
+    var liveSeed: Int = 0
+        private set
 
     fun applyDynamicColor(context: Context, seedColor: Int) {
         try {
-            if (isSupported()) {
-                val prefs = context.getSharedPreferences("material_engine", 0)
-                prefs.edit().putInt("seed_color", seedColor).apply()
-                Log.d(TAG, "applyDynamicColor: #${Integer.toHexString(seedColor)}")
-            }
+            liveSeed = seedColor
+            val prefs = context.getSharedPreferences("material_engine", 0)
+            prefs.edit().putInt("seed_color", seedColor).apply()
+            Log.d(TAG, "applyDynamicColor: #${Integer.toHexString(seedColor)}")
         } catch (e: Exception) {
             Log.w(TAG, "applyDynamicColor failed: ${e.message}")
         }

@@ -29,6 +29,7 @@ class DetailsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState:Bundle?) {
         view.background = ThemeController.pageBackground(ThemeController.current())
         val content = view.findViewById<LinearLayout>(R.id.content)
+        com.moyun.weather.dlam.ui.ScreenUtils.constrainContent(content)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
