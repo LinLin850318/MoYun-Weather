@@ -9,4 +9,5 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard|searchbox"
     android:description="@string/widget_desc_typhoon"
+    android:previewImage="@drawable/widget_preview_typhoon"
     android:previewLayout="@layout/widget_typhoon" />
