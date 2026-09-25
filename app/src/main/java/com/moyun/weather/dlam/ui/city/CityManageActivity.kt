@@ -63,7 +63,11 @@ class CityManageActivity : BaseActivity() {
         savedBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(savedBox)
 
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            addView(root)
+        })
+        window.setBackgroundDrawable(ThemeController.background(p))
         renderSaved()
     }
 

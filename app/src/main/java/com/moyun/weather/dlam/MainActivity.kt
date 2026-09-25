@@ -52,13 +52,14 @@ class MainActivity : BaseActivity() {
         }
 
         // 全局随天气动态背景（OpenGL ES渲染，所有页面共享，切换Fragment不中断）
+        val useGL = MoyunApp.prefs.useGLRenderer
         val glBg = GLWeatherView(this).apply {
             id = R.id.globalDynamicBg
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            visibility = if (MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
+            visibility = if (MoyunApp.prefs.dynamicBg && useGL) android.view.View.VISIBLE else android.view.View.GONE
         }
         root.addView(glBg)
         WeatherBackgroundHolder.glView = glBg
@@ -70,11 +71,12 @@ class MainActivity : BaseActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            visibility = android.view.View.GONE
+            visibility = if (MoyunApp.prefs.dynamicBg && !useGL) android.view.View.VISIBLE else android.view.View.GONE
         }
         root.addView(canvasBg)
         WeatherBackgroundHolder.canvasView = canvasBg
         WeatherBackgroundHolder.currentWeatherText?.let { canvasBg.setWeather(it) }
+        if (MoyunApp.prefs.dynamicBg && !useGL) canvasBg.start()
 
         val container = FrameLayout(this).apply {
             id = R.id.container
@@ -100,6 +102,21 @@ class MainActivity : BaseActivity() {
         }
         root.addView(navBar)
         setContentView(root)
+
+        // 全局按压加速：触摸屏幕时背景动画6倍速+震动
+        container.setOnTouchListener { _, event ->
+            when (event.action) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    WeatherBackgroundHolder.setPressAccelerate(true)
+                    vibrateShort()
+                }
+                android.view.MotionEvent.ACTION_UP,
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    WeatherBackgroundHolder.setPressAccelerate(false)
+                }
+            }
+            false // 不消费事件，继续传递给子View
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -167,6 +184,24 @@ class MainActivity : BaseActivity() {
 
     fun updateNavAlpha(alphaPercent: Int) {
         navBar.applyStyle(ThemeController.current(), alphaPercent)
+    }
+
+    private fun vibrateShort() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                val vm = getSystemService(VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
+                vm.defaultVibrator.vibrate(android.os.VibrationEffect.createOneShot(15, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                val v = getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    v.vibrate(android.os.VibrationEffect.createOneShot(15, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                } else {
+                    @Suppress("DEPRECATION")
+                    v.vibrate(15)
+                }
+            }
+        } catch (_: Exception) {}
     }
 
     // ---- 启动公告与更新检测 ----

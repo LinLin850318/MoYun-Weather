@@ -114,8 +114,12 @@ class AlertDetailActivity : BaseActivity() {
         islandCard.addView(openBtn)
         root.addView(islandCard)
 
-        val scroll = ScrollView(this).apply { addView(root) }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            addView(root)
+        }
         setContentView(scroll)
+        window.setBackgroundDrawable(ThemeController.background(p))
     }
 
     private fun infoLine(label: String, value: String): View {

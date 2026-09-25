@@ -113,7 +113,11 @@ class AlertListActivity : BaseActivity() {
         listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(listContainer)
 
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            addView(root)
+        })
+        window.setBackgroundDrawable(ThemeController.background(p))
         refreshChips(chipRow, cats)
         loadData()
     }
