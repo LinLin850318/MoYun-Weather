@@ -88,18 +88,20 @@ class CityManageActivity : BaseActivity() {
                 return@launch
             }
 
-            // 按类型分组
-            val cities = list.filter { it.type == CityType.CITY || it.type == CityType.DEFAULT }
-            val counties = list.filter { it.type == CityType.COUNTY }
+            // 按类型分组并排序：村屯(1) < 街道/地标(2) < 县/县级市(3) < 市级(4) < 省级(5) < 国家(6)
+            // 行政区划(国家/省/市/区县)默认展开，街道/地标/乡镇/村屯默认折叠
+            val adminDivisions = list.filter { it.type == CityType.COUNTRY || it.type == CityType.PROVINCE || it.type == CityType.CITY || it.type == CityType.COUNTY || it.type == CityType.DEFAULT }
+                .sortedByDescending { typeScore(it.type) }
+            val streetsLandmarks = list.filter { it.type == CityType.STREET || it.type == CityType.LANDMARK }
+                .sortedByDescending { typeScore(it.type) }
             val townships = list.filter { it.type == CityType.TOWNSHIP }
-            val streets = list.filter { it.type == CityType.STREET }
-            val landmarks = list.filter { it.type == CityType.LANDMARK }
+            val villages = list.filter { it.type == CityType.VILLAGE }
 
-            // 城市/区县：默认展开
-            if (cities.isNotEmpty() || counties.isNotEmpty()) {
+            // 国家 / 省 / 市 / 区县(县级市)：默认展开，最多显示20条
+            if (adminDivisions.isNotEmpty()) {
                 val card = UiKit.card(p)
-                card.addView(UiKit.tv("城市 / 区县", 13f, p.subTextColor))
-                (cities + counties).take(10).forEach { c ->
+                card.addView(UiKit.tv("国家 / 省 / 市 / 区县", 13f, p.subTextColor))
+                adminDivisions.take(20).forEach { c ->
                     card.addView(UiKit.divider(p))
                     card.addView(cityRow(c.display, "＋ 添加") {
                         CityManager.add(c)
@@ -107,12 +109,16 @@ class CityManageActivity : BaseActivity() {
                         doSearch(query)
                     })
                 }
+                if (adminDivisions.size > 20) {
+                    card.addView(UiKit.divider(p))
+                    card.addView(UiKit.tv("... 还有 ${adminDivisions.size - 20} 条，请缩小搜索范围", 12f, p.subTextColor))
+                }
                 resultBox.addView(card)
             }
 
-            // 街道/乡镇/村屯：默认折叠
-            if (townships.isNotEmpty() || streets.isNotEmpty()) {
-                val sectionTitle = "街道 / 乡镇 / 村屯 (${townships.size + streets.size})"
+            // 街道 / 地标：默认折叠
+            if (streetsLandmarks.isNotEmpty()) {
+                val sectionTitle = "街道 / 地标 (${streetsLandmarks.size})"
                 val collapsed = booleanArrayOf(true)
                 val toggleRow = LinearLayout(this@CityManageActivity).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -125,7 +131,7 @@ class CityManageActivity : BaseActivity() {
                 toggleRow.addView(arrow)
                 toggleRow.addView(UiKit.tv(sectionTitle, 13f, p.subTextColor, bold = true))
                 val contentCard = UiKit.card(p)
-                (townships + streets).take(15).forEach { c ->
+                streetsLandmarks.take(30).forEach { c ->
                     contentCard.addView(UiKit.divider(p))
                     contentCard.addView(cityRow(c.display, "＋ 添加") {
                         CityManager.add(c)
@@ -143,9 +149,9 @@ class CityManageActivity : BaseActivity() {
                 resultBox.addView(contentCard)
             }
 
-            // 地标/POI：默认折叠
-            if (landmarks.isNotEmpty()) {
-                val sectionTitle = "地标 / POI (${landmarks.size})"
+            // 乡镇：默认折叠
+            if (townships.isNotEmpty()) {
+                val sectionTitle = "乡镇 (${townships.size})"
                 val collapsed = booleanArrayOf(true)
                 val toggleRow = LinearLayout(this@CityManageActivity).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -158,7 +164,40 @@ class CityManageActivity : BaseActivity() {
                 toggleRow.addView(arrow)
                 toggleRow.addView(UiKit.tv(sectionTitle, 13f, p.subTextColor, bold = true))
                 val contentCard = UiKit.card(p)
-                landmarks.take(15).forEach { c ->
+                townships.take(30).forEach { c ->
+                    contentCard.addView(UiKit.divider(p))
+                    contentCard.addView(cityRow(c.display, "＋ 添加") {
+                        CityManager.add(c)
+                        renderSaved()
+                        doSearch(query)
+                    })
+                }
+                contentCard.visibility = View.GONE
+                toggleRow.setOnClickListener {
+                    collapsed[0] = !collapsed[0]
+                    contentCard.visibility = if (collapsed[0]) View.GONE else View.VISIBLE
+                    arrow.text = if (collapsed[0]) "▶" else "▼"
+                }
+                resultBox.addView(toggleRow)
+                resultBox.addView(contentCard)
+            }
+
+            // 村屯：默认折叠
+            if (villages.isNotEmpty()) {
+                val sectionTitle = "村屯 (${villages.size})"
+                val collapsed = booleanArrayOf(true)
+                val toggleRow = LinearLayout(this@CityManageActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    isClickable = true
+                    setPadding(UiKit.dp(4f), UiKit.dp(8f), UiKit.dp(4f), UiKit.dp(4f))
+                }
+                val arrow = UiKit.tv("▶", 12f, p.subTextColor).apply {
+                    setPadding(0, 0, UiKit.dp(6f), 0)
+                }
+                toggleRow.addView(arrow)
+                toggleRow.addView(UiKit.tv(sectionTitle, 13f, p.subTextColor, bold = true))
+                val contentCard = UiKit.card(p)
+                villages.take(30).forEach { c ->
                     contentCard.addView(UiKit.divider(p))
                     contentCard.addView(cityRow(c.display, "＋ 添加") {
                         CityManager.add(c)
@@ -235,5 +274,18 @@ class CityManageActivity : BaseActivity() {
     private fun setResultAndFinish() {
         setResult(RESULT_OK)
         finish()
+    }
+
+    /** 城市类型排序权重：村屯(1) < 乡镇(2) < 街道/地标(3) < 区县(4) < 市(5) < 省(6) < 国家(7) */
+    private fun typeScore(t: CityType): Int = when (t) {
+        CityType.COUNTRY -> 7
+        CityType.PROVINCE -> 6
+        CityType.CITY -> 5
+        CityType.COUNTY -> 4
+        CityType.STREET -> 3
+        CityType.LANDMARK -> 3
+        CityType.TOWNSHIP -> 2
+        CityType.VILLAGE -> 1
+        CityType.DEFAULT -> 0
     }
 }
