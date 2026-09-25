@@ -6,7 +6,11 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import com.moyun.weather.dlam.data.model.WeatherData
+import com.moyun.weather.dlam.tts.OfflineTtsManager
 import com.moyun.weather.dlam.util.AppLogger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
@@ -89,9 +93,24 @@ object WeatherSpeech {
         }
 
         if (engineIndex >= availableEngines.size) {
-            AppLogger.warn("WeatherSpeech", "所有 TTS 引擎均初始化失败，语音播报不可用")
-            ready = false
-            onReady()
+            AppLogger.warn("WeatherSpeech", "所有系统TTS引擎均初始化失败，尝试离线TTS兜底")
+            // 尝试初始化离线TTS引擎
+            CoroutineScope(Dispatchers.IO).launch {
+                val ok = OfflineTtsManager.init(appCtx)
+                if (ok) {
+                    AppLogger.logUserAction("WeatherSpeech", "离线TTS引擎初始化成功，作为兜底源")
+                    ready = true
+                    val text = pending
+                    if (text != null) {
+                        pending = null
+                        OfflineTtsManager.speak(appCtx, text)
+                    }
+                } else {
+                    AppLogger.warn("WeatherSpeech", "离线TTS也初始化失败，语音播报不可用")
+                    ready = false
+                }
+                onReady()
+            }
             return
         }
 
@@ -185,10 +204,20 @@ object WeatherSpeech {
         val appCtx = context.applicationContext
         if (tts != null && ready) {
             speakInternal(text)
+        } else if (OfflineTtsManager.isAvailable()) {
+            // 系统TTS不可用但离线TTS可用，直接使用离线TTS
+            CoroutineScope(Dispatchers.IO).launch {
+                OfflineTtsManager.speak(appCtx, text)
+            }
         } else {
             pending = text
             ensure(appCtx) {
-                if (ready) speakInternal(text)
+                if (ready) {
+                    if (tts != null) speakInternal(text)
+                    else CoroutineScope(Dispatchers.IO).launch {
+                        OfflineTtsManager.speak(appCtx, text)
+                    }
+                }
             }
         }
     }
