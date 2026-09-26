@@ -151,26 +151,37 @@ object MapSourceDialog {
             setPadding(0, UiKit.dp(8f), 0, UiKit.dp(8f))
         })
 
-        // 底部按钮栏：保存 + 关闭
+        // 底部按钮栏：保存 + 关闭（使用 TextView + 显式 GradientDrawable，
+        // 避免 Material 主题下 Button 被自动替换为 MaterialButton 出现白块/白字）
         val btnBar = LinearLayout(dc).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
             setPadding(0, UiKit.dp(8f), 0, 0)
         }
-        val cancelBtn = android.widget.Button(dc).apply {
+        val cancelBtn = TextView(dc).apply {
             text = "关闭"
             textSize = 14f
             setTextColor(palette.subTextColor)
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setPadding(UiKit.dp(16f), UiKit.dp(10f), UiKit.dp(16f), UiKit.dp(10f))
             setOnClickListener { dialog.dismiss() }
         }
-        val saveBtn = android.widget.Button(dc).apply {
+        // 根据 accent 亮度自动选择文字颜色，杜绝白字白底
+        val accent = palette.accentColor
+        val lum = (0.299f * android.graphics.Color.red(accent) +
+                0.587f * android.graphics.Color.green(accent) +
+                0.114f * android.graphics.Color.blue(accent)) / 255f
+        val saveTextColor = if (lum > 0.6f) 0xFF1F1F1F.toInt() else 0xFFFFFFFF.toInt()
+        val saveBg = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = UiKit.dp(10f).toFloat()
+            setColor(accent)
+        }
+        val saveBtn = TextView(dc).apply {
             text = "保存"
             textSize = 14f
-            setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundColor(palette.accentColor)
-            setPadding(UiKit.dp(20f), UiKit.dp(10f), UiKit.dp(20f), UiKit.dp(10f))
+            setTextColor(saveTextColor)
+            background = saveBg
+            setPadding(UiKit.dp(22f), UiKit.dp(10f), UiKit.dp(22f), UiKit.dp(10f))
             setOnClickListener {
                 baseBtns.firstOrNull { it.isChecked }?.let { prefs.mapBase = it.tag as String }
                 for (i in 0 until ovGroup.childCount) {
@@ -189,14 +200,16 @@ object MapSourceDialog {
         btnBar.addView(saveBtn)
         root.addView(btnBar)
 
-        val scroll = ScrollView(dc).apply { addView(root) }
+        val scroll = ScrollView(dc).apply { addView(root); setBackgroundColor(android.graphics.Color.TRANSPARENT) }
         dialog.setContentView(scroll)
         dialog.window?.setLayout(
             (context.resources.displayMetrics.widthPixels * 0.92f).toInt(),
             (context.resources.displayMetrics.heightPixels * 0.85f).toInt()
         )
         dialog.show()
-        dialog.window?.setBackgroundDrawable(ThemeController.dialogCard(palette))
+        // 根背景透明，磨砂模糊由窗口提供
+        root.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, palette)
     }
 
     private fun keyField(context: Context, hint: String, value: String): Pair<LinearLayout, EditText> {

@@ -25,12 +25,12 @@ class AlertListActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         ThemeController.applySystemBars(this, p)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ThemeController.background(p)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setPadding(UiKit.dp(16f), UiKit.dp(28f), UiKit.dp(16f), UiKit.dp(20f))
         }
 
@@ -113,11 +113,11 @@ class AlertListActivity : BaseActivity() {
         listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(listContainer)
 
-        setContentView(ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             addView(root)
-        })
-        window.setBackgroundDrawable(ThemeController.background(p))
+        }
+        setContentView(com.moyun.weather.dlam.ui.theme.PageShell.wrap(this, scroll))
         refreshChips(chipRow, cats)
         loadData()
     }
