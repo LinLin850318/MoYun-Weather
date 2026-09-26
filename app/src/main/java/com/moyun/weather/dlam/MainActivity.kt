@@ -2,6 +2,7 @@ package com.moyun.weather.dlam
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -174,14 +175,24 @@ class MainActivity : BaseActivity() {
         viewModel = ViewModelProvider(this)[WeatherViewModel::class.java]
 
         citySig = currentCitySig()
-        switchTo(0)
         if (savedInstanceState == null) {
+            switchTo(0)
             viewModel.refresh()
             // 启动时自动检测公告和更新（延迟1.5秒，避免与首屏加载竞争）
             lifecycleScope.launch {
                 kotlinx.coroutines.delay(1500)
                 checkStartupUpdates()
             }
+        } else {
+            // 进程被系统杀死后恢复：FragmentManager 会自动恢复 tab 容器内的 fragment。
+            // 此处若再手动 switchTo(0) 添加同 tag fragment，会与恢复的实例冲突，
+            // 在 onStart 恢复阶段抛 "No view found for id container" 崩溃。
+            // 仅同步底栏选中态到已恢复的可见 fragment。
+            val restoredTab = supportFragmentManager.fragments
+                .firstOrNull { !it.isHidden }
+                ?.tag?.removePrefix("tab")?.toIntOrNull()
+                ?: 0
+            glassTabRequest = restoredTab
         }
 
         lifecycleScope.launch {
@@ -448,6 +459,9 @@ class MainActivity : BaseActivity() {
 
     private fun switchTo(index: Int) {
         val fm = supportFragmentManager
+        // 容器未挂载到视图树时直接返回，避免 Fragment 恢复阶段 "No view found for id container" 崩溃
+        // （container 被 Compose AndroidView 复用，首次 attach 存在时序窗口）
+        if (findViewById<View>(R.id.container) == null) return
         val tx = fm.beginTransaction()
         // 隐藏 FragmentManager 中的全部 Fragment（含 Activity 重建后系统恢复的实例），
         // 只隐藏本地 map 会导致重建后多个页面同时可见、内容重叠
