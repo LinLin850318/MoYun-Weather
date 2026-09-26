@@ -89,18 +89,19 @@ object GlassTokens {
         get() = isRuntimeShaderSupported()
 
     /**
-     * API >= 31 时的玻璃面板表面不透明度。
+     * 玻璃面板表面不透明度。
      *
-     * 深色下略高（0.5）以便在纯黑/深色背景上仍有层次，浅色下 0.4。
-     * 详见 06-常见坑与验证.md 坑 10。
+     * API >= 31：深色下默认 0.5（纯黑/深色背景上仍有层次），浅色下默认 0.4；
+     * 传入 [navAlpha]（0..100，来自「悬浮底拦透明度」滑块）时以用户设置为主，
+     * 下限 0.12 保证底栏/顶栏文字始终有可读底（55e76321 修复：透明度滑块在液态玻璃模式下实际生效）。
+     * API < 31 必须回退 [FALLBACK_OPAQUE_ALPHA]——blur/lens 静默失效，只能靠实心底色保证可读性，
+     * **任何透明度参数都不得覆盖该回退**（否则就是「半透明但不模糊」的糊状效果，见 06-常见坑与验证.md B1）。
      */
-    fun glassSurfaceAlpha(isDark: Boolean): Float =
-        if (isGlassBlurAvailable) {
-            if (isDark) 0.5f else 0.4f
-        } else {
-            /** **API < 31 的近乎不透明回退**：blur/lens 静默失效，只能靠实心底色保证可读性。 */
-            FALLBACK_OPAQUE_ALPHA
-        }
+    fun glassSurfaceAlpha(isDark: Boolean, navAlpha: Int = -1): Float {
+        if (!isGlassBlurAvailable) return FALLBACK_OPAQUE_ALPHA
+        val base = if (isDark) 0.5f else 0.4f
+        return if (navAlpha in 0..100) (navAlpha / 100f).coerceAtLeast(0.12f) else base
+    }
 
     /**
      * **API < 31 的近乎不透明回退阈值。**

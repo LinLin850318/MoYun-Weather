@@ -708,9 +708,32 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     private fun drawSky(canvas: Canvas, w: Float, h: Float) {
-        val colors = skyColorsFor(weatherType, timeOfDay)
+        val base = skyColorsFor(weatherType, timeOfDay)
+        val colors = applyBgStyle(base)
         skyPaint.shader = LinearGradient(0f, 0f, 0f, h, colors, null, Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, w, h, skyPaint)
+    }
+
+    /**
+     * 按所选背景风格对天空色做风格化处理：
+     *  - OPPO：提升饱和与明度，色彩更通透鲜艳（参考 OPPO 天气全息渐变）
+     *  - 小米：轻微降饱和、提亮，色调更柔和写实（参考小米天气）
+     */
+    private fun applyBgStyle(colors: IntArray): IntArray {
+        return when (com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle) {
+            "oppo" -> colors.map { adjustColor(it, satMul = 1.22f, brightMul = 1.08f) }.toIntArray()
+            "miui" -> colors.map { adjustColor(it, satMul = 0.88f, brightMul = 1.05f) }.toIntArray()
+            else -> colors
+        }
+    }
+
+    private fun adjustColor(c: Int, satMul: Float, brightMul: Float): Int {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(c, hsv)
+        hsv[1] = (hsv[1] * satMul).coerceIn(0f, 1f)
+        hsv[2] = (hsv[2] * brightMul).coerceIn(0f, 1f)
+        return (android.graphics.Color.alpha(c) shl 24) or
+            (android.graphics.Color.HSVToColor(hsv) and 0x00FFFFFF)
     }
 
     /** 8种天气 × 6个时间段 = 48种独特天空渐变 */

@@ -2,8 +2,10 @@ package com.moyun.weather.dlam.ui.glass
 
 import android.content.Context
 import android.graphics.Color as AndroidColor
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,8 +24,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.liquid.backdrop.backdrops.layerBackdrop
 import com.moyun.weather.dlam.liquid.backdrop.backdrops.rememberLayerBackdrop
 
@@ -55,6 +59,12 @@ import com.moyun.weather.dlam.liquid.backdrop.backdrops.rememberLayerBackdrop
  *
  * @param contentView 宿主创建并持有 id 的 View 容器；同一实例会被 `AndroidView` 复用，
  *                    **不要在这里重新 new**，否则 Fragment 会挂到错误的父容器上。
+ * @param backgroundViews 全局动态天气背景 View（GLWeatherView / DynamicWeatherBackground）。
+ *                        55e76321 修复：这些 View 原挂在 `setContentView(root)` 的 root 上，
+ *                        会被 `setContent` 替换掉导致动态背景消失；现在改为放进**被录制层内部**
+ *                        （container 之下），既恢复动态背景显示，又让 layerBackdrop 能真正采样到背景像素。
+ * @param navAlpha 悬浮底栏透明度（0..100，-1=跟随主题默认）。玻璃面板不透明度实时跟随此值。
+ * @param navUiMode 底栏 UI 配色模式（PrefsManager.NAV_UI_*），液态玻璃模式下同样生效。
  * @param tabRequest 外部请求切换的 tab（如功能页 AI 助手跳回天气页），-1 表示不请求。
  */
 @Composable
@@ -64,6 +74,9 @@ fun LiquidGlassHost(
     onTabSelected: (Int) -> Unit,
     tabRequest: Int = -1,
     initialIndex: Int = 0,
+    backgroundViews: List<View> = emptyList(),
+    navAlpha: Int = -1,
+    navUiMode: String = PrefsManager.NAV_UI_THEME,
     modifier: Modifier = Modifier
 ) {
     var selectedIndex by remember { mutableIntStateOf(initialIndex) }
@@ -75,6 +88,13 @@ fun LiquidGlassHost(
 
     // 【必须实时读取，不能缓存成常量】手势/三键导航切换、横屏、分屏都会改变导航栏高度。
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    // 55e76321 修复：无动态背景 View 时（dynamicBg 关闭）用主题背景兜底，
+    // 避免录制层全透明导致窗口背景直接透出（白/黑刺眼）。
+    val hasBackground = backgroundViews.isNotEmpty()
+    val fallbackBg = androidx.compose.ui.graphics.Color(
+        com.moyun.weather.dlam.ui.theme.ThemeController.current().bgTop
+    )
 
     // 顶栏 112dp / 底栏 inset + 92dp 的内容预留。
     val contentPadding = PaddingValues(
@@ -92,13 +112,17 @@ fun LiquidGlassHost(
         Box(
             Modifier
                 .fillMaxSize()
+                .then(if (hasBackground) Modifier else Modifier.background(fallbackBg))
                 .layerBackdrop(backdrop)
-            // 【刻意不加 .background(...)】
-            // 本项目的动态天气背景（GLWeatherView / DynamicWeatherBackground）绘制在
-            // root 的更底层，必须透过 container 显出来。若在这里铺一层不透明色，
-            // 动态背景会被完全盖住——这是本工程与 ShizukuNext 最大的差异
-            // （NextScaffold.kt:108 有 background，因为那边不需要透出下层 View 背景）。
         ) {
+            // 55e76321 修复：全局动态天气背景（GLWeatherView / DynamicWeatherBackground）
+            // 放进录制层最底部，与页面内容一起被 layerBackdrop 采样。
+            backgroundViews.forEach { bgView ->
+                AndroidView(
+                    factory = { bgView },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
             AndroidView(
                 // 关键：复用宿主传入的同一个 View 实例，保证 FragmentManager 的
                 // container id 与 Fragment 的宿主容器始终是同一个对象。
@@ -115,8 +139,20 @@ fun LiquidGlassHost(
             title = LiquidGlassNavItems.titles.getOrElse(selectedIndex) { "" },
             backdrop = backdrop,
             isDarkTheme = isDarkTheme,
+            navAlpha = navAlpha,
             modifier = Modifier.align(Alignment.TopCenter)
         )
+
+        // 55e76321 修复：底栏 UI 配色模式（navUiMode）在液态玻璃模式下同样生效，
+        // 不再是无入口的失效设置。跟随全局主题使用 surfaceContainer + 透明度滑块；
+        // 独立深/浅玻璃与主题色实心按固定配色渲染。
+        val glassAlpha = GlassTokens.glassSurfaceAlpha(isDarkTheme, navAlpha)
+        val containerColor = when (navUiMode) {
+            PrefsManager.NAV_UI_DARK -> Color(0xCC14161A).copy(alpha = glassAlpha.coerceAtLeast(0.72f))
+            PrefsManager.NAV_UI_LIGHT -> Color(0xCCF4F6FA).copy(alpha = glassAlpha.coerceAtLeast(0.72f))
+            PrefsManager.NAV_UI_ACCENT -> MaterialTheme.colorScheme.primary.copy(alpha = glassAlpha.coerceAtLeast(0.85f))
+            else -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = glassAlpha)
+        }
 
         Box(
             Modifier
@@ -133,9 +169,7 @@ fun LiquidGlassHost(
                 },
                 backdrop = backdrop,
                 // API < 31 时这里是 0.96f 近不透明回退（见 GlassTokens 说明）。
-                containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
-                    alpha = GlassTokens.glassSurfaceAlpha(isDarkTheme)
-                ),
+                containerColor = containerColor,
                 accentColor = MaterialTheme.colorScheme.primary,
                 isLightTheme = !isDarkTheme
             )

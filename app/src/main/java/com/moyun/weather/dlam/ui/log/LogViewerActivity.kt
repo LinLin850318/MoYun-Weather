@@ -98,12 +98,12 @@ class LogViewerActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         window.statusBarColor = Color.TRANSPARENT
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ThemeController.background(p)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setPadding(0, UiKit.dp(44f), 0, 0)
         }
 
@@ -182,7 +182,7 @@ class LogViewerActivity : BaseActivity() {
             LinearLayout.LayoutParams.WRAP_CONTENT))
         empty.setPadding(0, UiKit.dp(60f), 0, UiKit.dp(60f))
 
-        setContentView(root)
+        setContentView(com.moyun.weather.dlam.ui.theme.PageShell.wrap(this, root))
         refreshChips(chipRow)
         adapter.reload()
     }

@@ -8,6 +8,9 @@ import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
 import com.moyun.weather.dlam.MoyunApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * 保活闹钟唤醒接收器
@@ -66,17 +69,25 @@ class KeepAliveTickReceiver : BroadcastReceiver() {
             cancel(context)
             return
         }
-        try {
-            // 检查前台服务是否存活，不存活则重启
-            if (!WeatherKeepAliveService.isRunning) {
-                Log.d(TAG, "前台服务未运行，尝试重启")
-                WeatherKeepAliveService.start(context)
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                // 检查前台服务是否存活，不存活则重启
+                if (!WeatherKeepAliveService.isRunning) {
+                    Log.d(TAG, "前台服务未运行，尝试重启")
+                    WeatherKeepAliveService.start(context)
+                }
+                // 补触发每日7点天气推送（防止闹钟被厂商清理漏发）
+                try { DailyWeatherReceiver.checkAndSendIfDue(context) } catch (_: Exception) {}
+                // 地震预警后台监控（上岛+普通+悬浮窗）
+                try { EarthquakeMonitor.checkOnce(context) } catch (_: Exception) {}
+                // 重新调度下一次闹钟
+                schedule(context)
+            } catch (e: Exception) {
+                Log.e(TAG, "保活闹钟处理失败", e)
+            } finally {
+                pending.finish()
             }
-            // 检查无障碍服务是否运行（无法直接检测，通过前台服务间接保证）
-            // 重新调度下一次闹钟
-            schedule(context)
-        } catch (e: Exception) {
-            Log.e(TAG, "保活闹钟处理失败", e)
         }
     }
 }

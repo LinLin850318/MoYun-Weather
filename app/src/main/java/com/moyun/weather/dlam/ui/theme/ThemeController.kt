@@ -164,6 +164,23 @@ object ThemeController {
         return p
     }
 
+    /**
+     * 二级页面统一调色板：开启随天气动态背景时，背景为深色/彩色，
+     * 强制白色文字与半透明白色卡片，确保在动态背景上可读；否则返回 [current]。
+     */
+    fun pagePalette(): Palette {
+        val base = current()
+        if (!MoyunApp.prefs.dynamicBg) return base
+        return base.copy(
+            textColor = 0xFFFFFFFF.toInt(),
+            subTextColor = 0xCCFFFFFF.toInt(),
+            accentColor = 0xFFFFFFFF.toInt(),
+            dividerColor = 0x33FFFFFF,
+            chipColor = 0x26FFFFFF,
+            cardColor = 0x26FFFFFF
+        )
+    }
+
 
     /**
      * 底拦 UI 独立配色：navUiMode=theme 时跟随全局；其余返回固定配色的 Palette 副本，
@@ -239,6 +256,21 @@ object ThemeController {
         d.cornerRadius = p.cardRadiusDp.dp()
         // 将可能半透明的 cardColor 合成到不透明背景(bgBottom)上，得到不透明等效色
         d.setColor(compositeOpaque(p.cardColor, p.bgBottom))
+        return d
+    }
+
+    /**
+     * 磨砂玻璃弹窗背景：半透明玻璃色，配合窗口背景模糊（FrostedGlass.apply）使用。
+     * @param alpha 玻璃不透明度 0..255，默认 214（84%），隐约透出被模糊的背景。
+     */
+    fun frostedDialogCard(p: Palette, alpha: Int = 214): GradientDrawable {
+        val d = GradientDrawable()
+        d.shape = GradientDrawable.RECTANGLE
+        d.cornerRadius = p.cardRadiusDp.dp()
+        val solid = compositeOpaque(p.cardColor, p.bgBottom)
+        d.setColor(ColorUtils.setAlphaComponent(solid, alpha.coerceIn(40, 255)))
+        // 顶部细高光，强化玻璃质感
+        d.setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 40))
         return d
     }
 

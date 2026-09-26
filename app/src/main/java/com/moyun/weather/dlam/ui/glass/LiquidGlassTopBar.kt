@@ -56,11 +56,12 @@ fun LiquidGlassTopBar(
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
     isDarkTheme: Boolean = false,
+    navAlpha: Int = -1,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
-    val glassSurfaceAlpha = GlassTokens.glassSurfaceAlpha(isDarkTheme)
+    val glassSurfaceAlpha = GlassTokens.glassSurfaceAlpha(isDarkTheme, navAlpha)
 
     Box(
         modifier

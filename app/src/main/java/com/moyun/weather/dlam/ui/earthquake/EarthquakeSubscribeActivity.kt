@@ -52,11 +52,11 @@ class EarthquakeSubscribeActivity : BaseActivity() {
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val palette = ThemeController.current()
+        val palette = ThemeController.pagePalette()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ThemeController.background(palette)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
 
         // 顶部标题栏
@@ -176,7 +176,7 @@ class EarthquakeSubscribeActivity : BaseActivity() {
         })
 
         root.addView(scrollContent)
-        setContentView(root)
+        setContentView(com.moyun.weather.dlam.ui.theme.PageShell.wrap(this, root))
     }
 
     private fun createDivider(): View = View(this).apply {

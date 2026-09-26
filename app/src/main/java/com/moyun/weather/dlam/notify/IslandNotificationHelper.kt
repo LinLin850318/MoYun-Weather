@@ -17,6 +17,7 @@ object IslandNotificationHelper {
     const val CHANNEL_WEATHER_ALERT = "weather_alert"
     const val CHANNEL_WEATHER_DAILY = "weather_daily"
     const val CHANNEL_WEATHER_LIVE = "weather_live"
+    const val CHANNEL_EARTHQUAKE = "moyun_earthquake_v3"
 
     private var initialized = false
 
@@ -51,6 +52,34 @@ object IslandNotificationHelper {
                 description = "实时天气实况通知"
             }
             nm.createNotificationChannel(liveChannel)
+
+            // 地震预警专用通道（最高优先级：警报音 + 振动 + 绕过勿扰 + 锁屏公开）
+            val eqChannel = NotificationChannel(
+                CHANNEL_EARTHQUAKE, "地震预警", NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "地震预警，最高优先级，含警报音、振动与全屏提醒"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 600, 300, 600, 300, 900)
+                enableLights(true)
+                lightColor = 0xFFFF0000.toInt()
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                // 显式使用系统警报音，避免默认通知音在勿扰/静音下不响
+                runCatching {
+                    val alarmUri = android.media.RingtoneManager.getDefaultUri(
+                        android.media.RingtoneManager.TYPE_ALARM
+                    )
+                    if (alarmUri != null) setSound(
+                        alarmUri,
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                }
+                // 绕过勿扰，确保紧急地震预警在静音/勿扰下仍可提醒
+                runCatching { setBypassDnd(true) }
+            }
+            nm.createNotificationChannel(eqChannel)
         }
         initialized = true
     }
@@ -210,8 +239,8 @@ object IslandNotificationHelper {
     /** 发送地震预警通知（上岛+普通+悬浮窗三通道） */
     fun sendEarthquake(context: Context, title: String, content: String, magnitude: String, location: String, id: Int = 2001) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        // 通道1：上岛通知
-        val islandBuilder = NotificationCompat.Builder(context, CHANNEL_WEATHER_ALERT)
+        // 通道1：上岛通知（地震专用通道）
+        val islandBuilder = NotificationCompat.Builder(context, CHANNEL_EARTHQUAKE)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(title)
             .setContentText(content)
@@ -228,8 +257,8 @@ object IslandNotificationHelper {
             )
         applyIslandExtras(islandBuilder, title, content, "earthquake")
         nm.notify(id, islandBuilder.build())
-        // 通道2：普通通知
-        val normalBuilder = NotificationCompat.Builder(context, CHANNEL_WEATHER_ALERT)
+        // 通道2：普通通知（地震专用通道，确保通知栏必显示）
+        val normalBuilder = NotificationCompat.Builder(context, CHANNEL_EARTHQUAKE)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(title)
             .setContentText(content)

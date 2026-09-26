@@ -364,7 +364,7 @@ class MainActivity : BaseActivity() {
     ) {
         val ctx = this
         val p = ThemeController.current()
-        val scroll = ScrollView(ctx).apply { background = ThemeController.dialogCard(p) }
+        val scroll = ScrollView(ctx).apply { setBackgroundColor(android.graphics.Color.TRANSPARENT) }
         val container = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(UiKitDp(18f), UiKitDp(14f), UiKitDp(18f), UiKitDp(14f))
@@ -394,14 +394,14 @@ class MainActivity : BaseActivity() {
             .setCancelable(false)
             .create()
         dialog.show()
-        dialog.window?.setBackgroundDrawable(ThemeController.dialogCard(p))
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
     }
 
     /** 更新弹窗：主题自适应卡片样式，无白边 */
     private fun showUpdateDialog(config: UpdateChecker.UpdateConfig) {
         val ctx = this
         val p = ThemeController.current()
-        val scroll = ScrollView(ctx).apply { background = ThemeController.dialogCard(p) }
+        val scroll = ScrollView(ctx).apply { setBackgroundColor(android.graphics.Color.TRANSPARENT) }
         val tv = TextView(ctx).apply {
             text = config.changelog.ifBlank { config.describe }
             setTextColor(p.textColor)
@@ -423,7 +423,7 @@ class MainActivity : BaseActivity() {
         }
         val dialog = builder.setCancelable(!config.force).create()
         dialog.show()
-        dialog.window?.setBackgroundDrawable(ThemeController.dialogCard(p))
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
     }
 
     private val tabNames = arrayOf("天气", "详情", "功能", "关于")

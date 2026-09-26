@@ -81,7 +81,7 @@ class AboutFragment : Fragment() {
     private fun showFullChangelog() {
         val p = ThemeController.current()
         val scroll = android.widget.ScrollView(requireContext()).apply {
-            background = ThemeController.dialogCard(p)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
         val tv = UiKit.tv(fullChangelog(), 13f, p.textColor).apply {
             setPadding(UiKit.dp(18f), UiKit.dp(14f), UiKit.dp(18f), UiKit.dp(14f))
@@ -94,14 +94,14 @@ class AboutFragment : Fragment() {
             .create()
         dialog.show()
         // 弹窗窗口背景设为主题卡片色，避免 ColorOS 等白字主题下白字白底
-        dialog.window?.setBackgroundDrawable(ThemeController.dialogCard(p))
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
     }
 
     /** "全部公告"弹窗：显示所有历史公告 */
     private fun showAllAnnouncements() {
         val p = ThemeController.current()
         val scroll = android.widget.ScrollView(requireContext()).apply {
-            background = ThemeController.dialogCard(p)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
         val container = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
@@ -128,7 +128,7 @@ class AboutFragment : Fragment() {
             .setPositiveButton("关闭", null)
             .create()
         dialog.show()
-        dialog.window?.setBackgroundDrawable(ThemeController.dialogCard(p))
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
     }
 
     /** 开启保活时自动申请所需权限 */
@@ -259,7 +259,7 @@ class AboutFragment : Fragment() {
             .setPositiveButton("关闭", null)
             .create().apply {
                 show()
-                window?.setBackgroundDrawable(ThemeController.dialogCard(p))
+                com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(window, p)
             }
     }
 
@@ -284,7 +284,7 @@ class AboutFragment : Fragment() {
             .setPositiveButton("关闭", null)
             .create().apply {
                 show()
-                window?.setBackgroundDrawable(ThemeController.dialogCard(p))
+                com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(window, p)
             }
     }
 
@@ -364,6 +364,9 @@ class AboutFragment : Fragment() {
             activity?.recreate()
         })
         persCard.addView(UiKit.divider(p))
+        persCard.addView(UiKit.actionRow(p, "背景风格", bgStyleName()) {
+            showBgStyleDialog()
+        })
         persCard.addView(UiKit.actionRow(p, "渲染引擎",
             if (prefs.useGLRenderer) "OpenGL ES（GPU加速）" else "Canvas（兼容模式）") {
             AppLogger.logUserAction("关于页", "切换渲染引擎")
@@ -813,6 +816,33 @@ class AboutFragment : Fragment() {
         PrefsManager.NAV_UI_LIGHT -> "浅色玻璃（独立）"
         PrefsManager.NAV_UI_ACCENT -> "主题色实心（独立）"
         else -> "跟随全局主题"
+    }
+
+    private fun bgStyleName(): String = when (MoyunApp.prefs.dynamicBgStyle) {
+        "oppo" -> "OPPO 天气风格"
+        "miui" -> "小米天气风格"
+        else -> "经典风格"
+    }
+
+    private fun showBgStyleDialog() {
+        val names = arrayOf(
+            "经典风格（现有）",
+            "OPPO 天气风格（鲜艳通透）",
+            "小米天气风格（柔和写实）"
+        )
+        val keys = arrayOf("default", "oppo", "miui")
+        val checked = keys.indexOf(MoyunApp.prefs.dynamicBgStyle).coerceAtLeast(0)
+        val p = ThemeController.pagePalette()
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("背景风格")
+            .setSingleChoiceItems(names, checked) { d, which ->
+                MoyunApp.prefs.dynamicBgStyle = keys[which]
+                d.dismiss()
+                activity?.recreate()
+            }
+            .setPositiveButton("关闭", null)
+            .create()
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.show(dialog, p)
     }
 
     private fun animStyleName(): String = when (WeatherAnimManager.currentStyle()) {

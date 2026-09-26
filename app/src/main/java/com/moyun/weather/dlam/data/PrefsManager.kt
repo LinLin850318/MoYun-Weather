@@ -124,10 +124,15 @@ class PrefsManager(context: Context) {
         get() = kv.decodeInt(KEY_NAV_ALPHA, 55)
         set(v) { kv.encode(KEY_NAV_ALPHA, v.coerceIn(0, 100)) }
 
-    /** 底栏 UI 样式：pill 浮动胶囊(图标在上) / compact 紧凑横条(图标左标签右) / icon 极简(仅图标) */
+    /** 底栏 UI 样式：glass 液态玻璃(动态模糊) / pill 浮动胶囊 / compact 紧凑横条 / icon 极简图标 */
     var navStyle: String
-        get() = kv.decodeString(KEY_NAV_STYLE, NAV_STYLE_PILL) ?: NAV_STYLE_PILL
+        get() = kv.decodeString(KEY_NAV_STYLE, NAV_STYLE_GLASS) ?: NAV_STYLE_GLASS
         set(v) { kv.encode(KEY_NAV_STYLE, v) }
+
+    /** 是否启用液态玻璃动态模糊底栏/顶栏（由 navStyle 派生，单一数据源避免状态不一致） */
+    var glassNav: Boolean
+        get() = navStyle == NAV_STYLE_GLASS
+        set(v) { navStyle = if (v) NAV_STYLE_GLASS else NAV_STYLE_PILL }
 
     /** 底拦 UI 配色：独立于全局主题（theme 跟随全局 / dark 深色玻璃 / light 浅色玻璃 / accent 主题色实心） */
     var navUiMode: String
@@ -138,6 +143,11 @@ class PrefsManager(context: Context) {
     var weatherAnimStyle: String
         get() = kv.decodeString(KEY_WEATHER_ANIM_STYLE, "static") ?: "static"
         set(v) { kv.encode(KEY_WEATHER_ANIM_STYLE, v) }
+
+    /** 随天气动态背景风格：default=经典 / oppo=OPPO天气风格 / miui=小米天气风格 */
+    var dynamicBgStyle: String
+        get() = kv.decodeString("dynamic_bg_style", "default") ?: "default"
+        set(v) { kv.encode("dynamic_bg_style", v) }
 
     /** 本地 AI 模型 id */
     var aiModelId: String
@@ -200,6 +210,11 @@ class PrefsManager(context: Context) {
         get() = kv.decodeInt(KEY_EARTHQUAKE_NIGHT_INTENSITY, 3)
         set(v) { kv.encode(KEY_EARTHQUAKE_NIGHT_INTENSITY, v) }
 
+    /** 已处理地震的最新时间基线（epoch 毫秒，0=尚未初始化，首次只建基线不报警） */
+    var eqBaselineTime: Long
+        get() = kv.decodeLong(KEY_EQ_BASELINE, 0L)
+        set(v) { kv.encode(KEY_EQ_BASELINE, v) }
+
     /** 大字模式（参考准雨天气大字版）：主界面文字整体放大 */
     var bigFont: Boolean
         get() = kv.decodeBool(KEY_BIG_FONT, false)
@@ -224,6 +239,10 @@ class PrefsManager(context: Context) {
     var ttsModelSource: String
         get() = kv.decodeString(KEY_TTS_MODEL_SOURCE, "auto") ?: "auto"
         set(v) { kv.encode(KEY_TTS_MODEL_SOURCE, v) }
+    /** 每日7点推送：最后成功推送的日期 yyyy-MM-dd，用于保活心跳补触发去重 */
+    var lastDailyPushDate: String
+        get() = kv.decodeString("last_daily_push_date", "") ?: ""
+        set(v) { kv.encode("last_daily_push_date", v) }
 
     /** 天气变化检测：上一次天气分类 */
     var lastWeatherCat: String
@@ -335,6 +354,7 @@ class PrefsManager(context: Context) {
         const val THEME_NOTIF = "notif"
         const val THEME_BILIPAI = "bilipai"
 
+        const val NAV_STYLE_GLASS = "glass"
         const val NAV_STYLE_PILL = "pill"
         const val NAV_STYLE_COMPACT = "compact"
         const val NAV_STYLE_ICON = "icon"
@@ -443,6 +463,7 @@ class PrefsManager(context: Context) {
         private const val KEY_EARTHQUAKE_ENABLED = "earthquake_enabled"
         private const val KEY_EARTHQUAKE_DAY_INTENSITY = "earthquake_day_intensity"
         private const val KEY_EARTHQUAKE_NIGHT_INTENSITY = "earthquake_night_intensity"
+        private const val KEY_EQ_BASELINE = "eq_baseline_time"
 
         /** 功能页开关的 key 与默认值 */
         val FEATURE_KEYS = listOf(
