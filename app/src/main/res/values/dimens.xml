@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="weather_temp_size">56sp</dimen>
+    <dimen name="weather_city_size">20sp</dimen>
+    <dimen name="card_corner_radius">18dp</dimen>
+    <dimen name="content_padding">16dp</dimen>
+</resources>
