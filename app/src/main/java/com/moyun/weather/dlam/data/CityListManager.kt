@@ -18,7 +18,7 @@ object CityListManager {
 
     private const val KEY_CITY_LIST = "local_city_list"
     private const val KEY_CITY_VERSION = "local_city_version"
-    private const val UPDATE_URL = "https://gitee.com/Xie-2010/MoYun-Weather/raw/master/app/src/main/assets/cities.json"
+    private const val UPDATE_URL = "https://gitee.com/Xie-2010/MoYun-UpdateService/raw/master/data/cities.json"
 
     private val kv: MMKV by lazy { MMKV.mmkvWithID("moyun_city_list") }
     private val gson = Gson()
