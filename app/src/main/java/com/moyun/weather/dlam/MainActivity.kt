@@ -226,6 +226,10 @@ class MainActivity : BaseActivity() {
                 ?.tag?.removePrefix("tab")?.toIntOrNull()
                 ?: 0
             glassTabRequest = restoredTab
+            // 修复：进程恢复后 WeatherViewModel 重建为初始 Loading，
+            // 若不刷新则天气主页/详情一直停留在"正在加载"或空白。
+            // 这里主动触发一次数据加载（幂等，成功前保持 Loading 并渲染）。
+            viewModel.refresh()
         }
 
         lifecycleScope.launch {
