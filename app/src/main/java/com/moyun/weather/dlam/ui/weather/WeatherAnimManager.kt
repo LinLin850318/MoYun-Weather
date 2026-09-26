@@ -5,14 +5,17 @@ import com.moyun.weather.dlam.MoyunApp
 
 /**
  * 天气动画管理器。
- * 集成自 ColorOS 天气（com.coloros.weather2）和 vivo 天气（com.vivo.weather）的 Lottie 动画。
- * 在「关于 → 个性化设置」中可切换动画样式：静态图标 / ColorOS 动画 / vivo 动画。
+ * 集成自 ColorOS 天气（com.coloros.weather2）、vivo 天气（com.vivo.weather）、
+ * OPPO 天气（天气-18.0.0.27-R）和小米天气的动画资产。
+ * 在「关于 → 个性化设置」中可切换动画样式：静态图标 / ColorOS 动画 / vivo 动画 / OPPO 动画 / 小米动画。
  */
 object WeatherAnimManager {
 
     const val STYLE_STATIC = "static"
     const val STYLE_COLOROS = "coloros"
     const val STYLE_VIVO = "vivo"
+    const val STYLE_OPPO = "oppo"
+    const val STYLE_XIAOMI = "xiaomi"
 
     fun currentStyle(): String = MoyunApp.prefs.weatherAnimStyle
 
@@ -31,9 +34,18 @@ object WeatherAnimManager {
         return when (style) {
             STYLE_COLOROS -> colorosAnimFor(t)
             STYLE_VIVO -> vivoAnimFor(t, isDay)
+            // OPPO / 小米动画资产需解包对应天气 APK 后提取填充
+            STYLE_OPPO -> oppoAnimFor(t, isDay)
+            STYLE_XIAOMI -> xiaomiAnimFor(t, isDay)
             else -> null
         }
     }
+
+    /** OPPO 天气动画（1:1 复刻，待解包 assets 后填充路径） */
+    private fun oppoAnimFor(text: String, isDay: Boolean): String? = null
+
+    /** 小米天气动画（1:1 复刻，待解包 assets 后填充路径） */
+    private fun xiaomiAnimFor(text: String, isDay: Boolean): String? = null
 
     /** ColorOS 天气动画（雨/雪/暴雨） */
     private fun colorosAnimFor(text: String): String? {

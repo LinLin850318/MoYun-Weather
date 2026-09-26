@@ -92,6 +92,17 @@ object DataSourceDialog {
             orientation = VERTICAL
             val pad = UiKit.dp(20f)
             setPadding(pad, pad, pad, 0)
+            // 磨砂弹窗适配：输入框去掉 Material 浅色 box，改用主题文字色 + 下划线强调色
+            val tp = com.moyun.weather.dlam.ui.theme.ThemeController.current()
+            listOf(keyEdit, baseEdit, userEdit, nameEdit, cityEdit).forEach { et ->
+                et.setTextColor(tp.textColor)
+                et.setHintTextColor(tp.subTextColor)
+            }
+            listOf(keyLayout, baseLayout, userLayout, nameLayout, cityLayout).forEach { tl ->
+                tl.boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_NONE
+                tl.boxStrokeColor = tp.accentColor
+                tl.hintTextColor = androidx.core.content.ContextCompat.getColorStateList(context, android.R.color.transparent)
+            }
 
             metas.forEach { m ->
                 val rb = RadioButton(context).apply {
@@ -214,7 +225,7 @@ object DataSourceDialog {
             }
             .apply {
                 show()
-                window?.setBackgroundDrawable(com.moyun.weather.dlam.ui.theme.ThemeController.dialogCard(com.moyun.weather.dlam.ui.theme.ThemeController.current()))
+                com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(window, com.moyun.weather.dlam.ui.theme.ThemeController.current())
             }
     }
 }

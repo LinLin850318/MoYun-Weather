@@ -77,6 +77,13 @@ class AboutFragment : Fragment() {
         return lines.subList(start, end).joinToString("\n").trim()
     }
 
+    /** 统一磨砂玻璃弹窗：背景模糊 + 单选按钮主题色 + 文字主题色 */
+    private fun glassify(dialog: androidx.appcompat.app.AlertDialog?) {
+        if (dialog == null) return
+        val p = ThemeController.current()
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
+    }
+
     /** “全部日志”弹窗：完整滚动日志 */
     private fun showFullChangelog() {
         val p = ThemeController.current()
@@ -213,7 +220,10 @@ class AboutFragment : Fragment() {
                 }
             }
             .setPositiveButton("关闭", null)
-            .show()
+            .create().apply {
+                show()
+                glassify(this)
+            }
     }
 
     /** 城市搜索数据源名称 */
@@ -339,6 +349,13 @@ class AboutFragment : Fragment() {
         persCard.addView(UiKit.divider(p))
         persCard.addView(UiKit.actionRow(p, "底拦UI配色", navUiName()) {
             showNavUiDialog()
+        })
+        persCard.addView(UiKit.divider(p))
+        persCard.addView(UiKit.actionRow(p, "液态玻璃效果",
+            if (prefs.liquidGlassEnabled) "已开启（动态模糊顶栏+底栏）" else "已关闭（传统底栏）") {
+            AppLogger.logUserAction("关于页", "切换液态玻璃效果")
+            prefs.liquidGlassEnabled = !prefs.liquidGlassEnabled
+            activity?.recreate()
         })
         persCard.addView(UiKit.divider(p))
         persCard.addView(UiKit.actionRow(p, "天气动画样式", animStyleName()) {
@@ -848,15 +865,19 @@ class AboutFragment : Fragment() {
     private fun animStyleName(): String = when (WeatherAnimManager.currentStyle()) {
         WeatherAnimManager.STYLE_COLOROS -> "ColorOS 天气动画"
         WeatherAnimManager.STYLE_VIVO -> "vivo 天气动画"
+        WeatherAnimManager.STYLE_OPPO -> "OPPO 天气动画"
+        WeatherAnimManager.STYLE_XIAOMI -> "小米天气动画"
         else -> "静态图标"
     }
 
     private fun showAnimStyleDialog() {
-        val names = arrayOf("静态图标", "ColorOS 天气动画（雨/雪/暴雨）", "vivo 天气动画（晴/夜间/雾/霾/沙尘/台风）")
+        val names = arrayOf("静态图标", "ColorOS 天气动画（雨/雪/暴雨）", "vivo 天气动画（晴/夜间/雾/霾/沙尘/台风）", "OPPO 天气动画", "小米天气动画")
         val keys = arrayOf(
             WeatherAnimManager.STYLE_STATIC,
             WeatherAnimManager.STYLE_COLOROS,
-            WeatherAnimManager.STYLE_VIVO
+            WeatherAnimManager.STYLE_VIVO,
+            WeatherAnimManager.STYLE_OPPO,
+            WeatherAnimManager.STYLE_XIAOMI
         )
         val checked = keys.indexOf(WeatherAnimManager.currentStyle()).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
@@ -867,7 +888,10 @@ class AboutFragment : Fragment() {
                 (activity as? MainActivity)?.recreate()
             }
             .setNegativeButton("取消", null)
-            .show()
+            .create().apply {
+                show()
+                glassify(this)
+            }
     }
 
     private fun showNavUiDialog() {
@@ -885,7 +909,10 @@ class AboutFragment : Fragment() {
                 (activity as? MainActivity)?.restyle()
             }
             .setNegativeButton("取消", null)
-            .show()
+            .create().apply {
+                show()
+                glassify(this)
+            }
     }
 
     private fun navStyleName(): String = when (MoyunApp.prefs.navStyle) {
@@ -910,7 +937,10 @@ class AboutFragment : Fragment() {
                 (activity as? MainActivity)?.restyle()
             }
             .setNegativeButton("取消", null)
-            .show()
+            .create().apply {
+                show()
+                glassify(this)
+            }
     }
 
     private fun currentProviderName(): String =
@@ -931,7 +961,10 @@ class AboutFragment : Fragment() {
                 (activity as? MainActivity)?.restyle()
             }
             .setNegativeButton("取消", null)
-            .show()
+            .create().apply {
+                show()
+                glassify(this)
+            }
     }
 
     private fun showAlphaDialog() {
@@ -964,7 +997,10 @@ class AboutFragment : Fragment() {
             .setTitle("悬浮底拦透明度")
             .setView(box)
             .setPositiveButton("完成", null)
-            .show()
+            .create().apply {
+                show()
+                glassify(this)
+            }
     }
 
     /** Android 13+ 请求通知权限（上岛推送前提） */
@@ -985,7 +1021,10 @@ class AboutFragment : Fragment() {
             .setTitle("检查更新")
             .setMessage("正在检查更新，请稍候...")
             .setCancelable(false)
-            .show()
+            .create().apply {
+                show()
+                glassify(this)
+            }
 
         lifecycleScope.launch {
             val result = UpdateChecker.check()
@@ -1001,7 +1040,10 @@ class AboutFragment : Fragment() {
                             "请稍后重试，或在「下载渠道」中手动获取最新版本。"
                     )
                     .setPositiveButton("确定", null)
-                    .show()
+                    .create().apply {
+                        show()
+                        glassify(this)
+                    }
                 return@launch
             }
 
@@ -1037,7 +1079,10 @@ class AboutFragment : Fragment() {
                         }
                     }
                     .setNegativeButton("稍后", null)
-                    .show()
+                    .create().apply {
+                        show()
+                        glassify(this)
+                    }
             } else {
                 // 已是最新
                 val sb = StringBuilder()
@@ -1052,7 +1097,10 @@ class AboutFragment : Fragment() {
                     .setTitle("检查更新")
                     .setMessage(sb.toString())
                     .setPositiveButton("确定", null)
-                    .show()
+                    .create().apply {
+                        show()
+                        glassify(this)
+                    }
             }
         }
     }
@@ -1080,6 +1128,9 @@ class AboutFragment : Fragment() {
                     "BiliPai UI 风格灵感源自 github.com/jay3-yy/BiliPai"
             )
             .setPositiveButton("确定", null)
-            .show()
+            .create().apply {
+                show()
+                glassify(this)
+            }
     }
 }
