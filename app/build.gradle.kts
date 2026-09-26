@@ -22,13 +22,15 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 86
-        versionName = "1.9.1"
+        versionName = "1.8.4"
         vectorDrawables { useSupportLibrary = true }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
+            // 关闭 R8：proguard 已 keep 全部应用代码，R8 无裁剪收益却在 4GB 沙箱下
+            // 内存抖动导致构建停滞/OOM，关闭后构建稳定且包体积接近。
+            isMinifyEnabled = false
             isShrinkResources = false
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
