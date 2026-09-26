@@ -119,14 +119,23 @@ fun LiquidGlassHost(
             // 放进录制层最底部，与页面内容一起被 layerBackdrop 采样。
             backgroundViews.forEach { bgView ->
                 AndroidView(
-                    factory = { bgView },
+                    // 复用宿主传入的背景 View 实例。若已被 add 到其他 parent（如 Activity root），
+                    // 先移除再交给 AndroidView 管理，避免 "The specified child already has a parent" 崩溃。
+                    factory = {
+                        (bgView.parent as? ViewGroup)?.removeView(bgView)
+                        bgView
+                    },
                     modifier = Modifier.fillMaxSize()
                 )
             }
             AndroidView(
                 // 关键：复用宿主传入的同一个 View 实例，保证 FragmentManager 的
                 // container id 与 Fragment 的宿主容器始终是同一个对象。
-                factory = { contentView },
+                // 若 container 已被 add 到其他 parent（如 Activity root），先移除再交给 AndroidView。
+                factory = {
+                    (contentView.parent as? ViewGroup)?.removeView(contentView)
+                    contentView
+                },
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
