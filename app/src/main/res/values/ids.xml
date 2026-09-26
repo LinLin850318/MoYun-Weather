@@ -4,4 +4,6 @@
     <item name="switch_widget" type="id" />
     <item name="value_text" type="id" />
     <item name="globalDynamicBg" type="id" />
+    <item name="container" type="id" />
+    <item name="legacyNavBar" type="id" />
 </resources>

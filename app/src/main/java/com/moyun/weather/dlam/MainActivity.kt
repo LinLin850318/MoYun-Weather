@@ -3,13 +3,20 @@ package com.moyun.weather.dlam
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +36,7 @@ import com.moyun.weather.dlam.ui.details.DetailsFragment
 import com.moyun.weather.dlam.ui.features.FeaturesFragment
 import com.moyun.weather.dlam.ui.glass.LiquidGlassHost
 import com.moyun.weather.dlam.ui.glass.createGlassContentHost
+import com.moyun.weather.dlam.ui.nav.FloatingNavBar
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
 import com.moyun.weather.dlam.ui.weather.GLWeatherView
@@ -77,15 +85,6 @@ class MainActivity : BaseActivity() {
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 
-        val root = FrameLayout(this).apply {
-            // 动态背景开启时根背景透明，让全局DynamicWeatherBackground显示
-            background = if (MoyunApp.prefs.dynamicBg) android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT) else ThemeController.background(p)
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
-
         // 全局随天气动态背景：优先OpenGL ES，初始化失败自动降级Canvas
         val useGL = MoyunApp.prefs.useGLRenderer && MoyunApp.prefs.dynamicBg && GLWeatherView.isSupported(this)
         var glBg: GLWeatherView? = null
@@ -93,13 +92,12 @@ class MainActivity : BaseActivity() {
             try {
                 glBg = GLWeatherView(this).apply {
                     id = R.id.globalDynamicBg
-                    layoutParams = FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
                     )
                     visibility = android.view.View.VISIBLE
                 }
-                root.addView(glBg)
                 WeatherBackgroundHolder.glView = glBg
                 WeatherBackgroundHolder.currentWeatherText?.let { glBg.setWeatherType(WeatherBackgroundHolder.currentWeatherType) }
             } catch (e: Exception) {
@@ -112,13 +110,12 @@ class MainActivity : BaseActivity() {
 
         // Canvas背景（GL不可用或用户选择Canvas时使用）
         val canvasBg = DynamicWeatherBackground(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
             )
             visibility = if (glBg == null && MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
         }
-        root.addView(canvasBg)
         WeatherBackgroundHolder.canvasView = canvasBg
         WeatherBackgroundHolder.currentWeatherText?.let { canvasBg.setWeather(it) }
         if (glBg == null && MoyunApp.prefs.dynamicBg) canvasBg.start()
@@ -126,13 +123,33 @@ class MainActivity : BaseActivity() {
         val container = createGlassContentHost(this).apply {
             id = R.id.container
         }
-        root.addView(container)
-        setContentView(root)
+
+        // 液态玻璃总开关：开启走 LiquidGlassHost（Compose 顶栏+底栏），
+        // 关闭回退传统 View 底栏（FloatingNavBar，恢复 navStyle/navUiMode/navAlpha 生效）。
+        val liquidEnabled = MoyunApp.prefs.liquidGlassEnabled
+        val legacyNavBar = FloatingNavBar(this).apply {
+            id = R.id.legacyNavBar
+            onTabSelected = { switchTo(it) }
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            )
+        }
+        legacyNavBar.applyStyle(p, MoyunApp.prefs.navAlpha)
+        if (!liquidEnabled) {
+            // 传统模式：内容底部让出底栏高度（底栏约 68dp + 导航栏 inset 余量），避免被底栏遮挡
+            container.setPadding(0, 0, 0, UiKitDp(76f))
+        }
 
         // ---- 液态玻璃顶栏 + 底栏 ----
         // 把 View 体系的 container 通过 AndroidView 嵌进 Compose 绘制子树，
         // 这样 layerBackdrop 才能真正录到页面像素；玻璃组件写在录制层之外，
         // 是它的兄弟节点，绝不包含 container（否则玻璃会采样到自己 → 纯色块，坑 1）。
+        //
+        // 【重要】动态背景（GL/Canvas）也必须放进 Compose 树复用：
+        // setContent 内部会 setContentView(ComposeView)，若背景还挂在旧的 root
+        // FrameLayout 上会被整体移出视图树 → 动态背景永久不可见。
         setContent {
             val dark = resolveIsDarkTheme()
             // 与项目现有 material-kolor 动态取色保持一致（ComposeLabActivity 同款写法）。
@@ -151,13 +168,29 @@ class MainActivity : BaseActivity() {
                 small = labShape, medium = labShape, large = labShape,
                 extraSmall = labShape, extraLarge = labShape
             )
-            MaterialTheme(colorScheme = scheme, shapes = appShapes) {
-                LiquidGlassHost(
-                    contentView = container,
-                    isDarkTheme = dark,
-                    onTabSelected = { switchTo(it) },
-                    tabRequest = glassTabRequest
-                )
+            Box(Modifier.fillMaxSize()) {
+                // 动态背景层（复用 Activity 创建的 View 实例，保持与 WeatherBackgroundHolder 一致）
+                if (glBg != null) {
+                    AndroidView(factory = { glBg!! }, modifier = Modifier.fillMaxSize())
+                }
+                AndroidView(factory = { canvasBg }, modifier = Modifier.fillMaxSize())
+                if (liquidEnabled) {
+                    MaterialTheme(colorScheme = scheme, shapes = appShapes) {
+                        LiquidGlassHost(
+                            contentView = container,
+                            isDarkTheme = dark,
+                            onTabSelected = { switchTo(it) },
+                            tabRequest = glassTabRequest
+                        )
+                    }
+                } else {
+                    // 传统模式：container 全屏内容 + 底部 View 底栏
+                    AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
+                    AndroidView(
+                        factory = { legacyNavBar },
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    )
+                }
             }
         }
 

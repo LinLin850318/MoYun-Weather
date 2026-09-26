@@ -12,7 +12,7 @@ android {
         create("release") {
             storeFile = file("../MOYUN.jks")
             storePassword = "DLAM For 2026"
-            keyAlias = "MoYun By DLAM"
+            keyAlias = "moyun by dlam"  // 实际别名（keytool 验证为全小写）
             keyPassword = "DLAM For 2026"
         }
     }
@@ -22,7 +22,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 84
-        versionName = "1.8.2"
+        versionName = "1.9.0"
         vectorDrawables { useSupportLibrary = true }
     }
 

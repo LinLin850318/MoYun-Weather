@@ -179,9 +179,13 @@ object MapSourceDialog {
         val saveBtn = TextView(dc).apply {
             text = "保存"
             textSize = 14f
-            setTextColor(saveTextColor)
-            background = saveBg
-            setPadding(UiKit.dp(22f), UiKit.dp(10f), UiKit.dp(22f), UiKit.dp(10f))
+            // 修复：OPPO/ColorOS 主题 accentColor 为白色，白底白字会显示成「右下角白块」
+            setTextColor(
+                if (androidx.core.graphics.ColorUtils.calculateLuminance(palette.accentColor) > 0.5f)
+                    0xFF1E2327.toInt() else 0xFFFFFFFF.toInt()
+            )
+            setBackgroundColor(palette.accentColor)
+            setPadding(UiKit.dp(20f), UiKit.dp(10f), UiKit.dp(20f), UiKit.dp(10f))
             setOnClickListener {
                 baseBtns.firstOrNull { it.isChecked }?.let { prefs.mapBase = it.tag as String }
                 for (i in 0 until ovGroup.childCount) {

@@ -95,6 +95,11 @@ class PrefsManager(context: Context) {
         get() = kv.decodeInt(KEY_GLASS_HIGHLIGHT, 22)
         set(v) { kv.encode(KEY_GLASS_HIGHLIGHT, v) }
 
+    /** 液态玻璃总开关：true=液态玻璃顶栏+底栏（LiquidGlassHost），false=传统 View 底栏（FloatingNavBar） */
+    var liquidGlassEnabled: Boolean
+        get() = kv.decodeBool(KEY_LIQUID_GLASS_ENABLED, true)
+        set(v) { kv.encode(KEY_LIQUID_GLASS_ENABLED, v) }
+
     /** 卡片背景透明度（0-100，百分比），0=完全透明，100=完全不透明 */
     var cardAlpha: Int
         get() = kv.decodeInt(KEY_CARD_ALPHA, 35)
@@ -394,6 +399,7 @@ class PrefsManager(context: Context) {
         const val MAP_KEY_XWEATHER_ID = "xweather_id"
         const val MAP_KEY_XWEATHER_SECRET = "xweather_secret"
 
+        private const val KEY_LIQUID_GLASS_ENABLED = "liquid_glass_enabled"
         private const val KEY_MAP_BASE = "map_base"
         private const val KEY_MAP_OVERLAY = "map_overlay"
         private const val KEY_WARN_REGION_ONLY = "warn_region_only"
