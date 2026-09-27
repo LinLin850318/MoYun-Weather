@@ -82,6 +82,18 @@ class AboutFragment : Fragment() {
         if (dialog == null) return
         val p = ThemeController.current()
         com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
+        // 修复弹窗字体看不清：玻璃背景若为深色，Material 默认深色文字会"深字+深底"不可读。
+        // 统一递归把弹窗内所有 TextView 按主题色着色（跟随全局主题，而非硬编码颜色）。
+        try {
+            fun color(view: android.view.View) {
+                when (view) {
+                    is android.widget.TextView -> view.setTextColor(p.textColor)
+                    is android.view.ViewGroup ->
+                        for (i in 0 until view.childCount) color(view.getChildAt(i))
+                }
+            }
+            dialog.window?.decorView?.let { color(it) }
+        } catch (_: Exception) {}
     }
 
     /** “全部日志”弹窗：完整滚动日志 */
