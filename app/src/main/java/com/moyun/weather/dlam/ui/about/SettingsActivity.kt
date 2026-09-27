@@ -1,8 +1,12 @@
 package com.moyun.weather.dlam.ui.about
 
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -11,6 +15,8 @@ import com.moyun.weather.dlam.MainActivity
 import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.ui.weather.WeatherAnimManager
+import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
+import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.source.DataSourceDialog
@@ -31,11 +37,14 @@ class SettingsActivity : BaseActivity() {
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(p.bgTop)
-        }
+        // 二级页面同样显示随天气动态背景（复用 Canvas 渲染，轻量无 GL 资源竞争）。
+        val root = FrameLayout(this).apply { setBackgroundColor(p.bgTop) }
         setContentView(root)
+
+        weatherBg = DynamicWeatherBackground(this)
+        root.addView(weatherBg, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        weatherBg?.setWeather(WeatherBackgroundHolder.currentWeatherText)
 
         val sv = ScrollView(this).apply { isVerticalScrollBarEnabled = true }
         val content = LinearLayout(this).apply {
@@ -54,6 +63,18 @@ class SettingsActivity : BaseActivity() {
         } else {
             content.addView(buildPersonalization(p))
         }
+    }
+
+    private var weatherBg: DynamicWeatherBackground? = null
+
+    override fun onResume() {
+        super.onResume()
+        weatherBg?.start()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        weatherBg?.stop()
     }
 
     private fun titleBar(p: Palette): LinearLayout {
@@ -147,6 +168,26 @@ class SettingsActivity : BaseActivity() {
         card.addView(UiKit.divider(p))
         card.addView(UiKit.actionRow(p, "地图图源管理", "底图 / 雷达 / 卫星云图 / Key") {
             MapSourceDialog.show(this@SettingsActivity)
+        })
+        card.addView(UiKit.divider(p))
+        card.addView(UiKit.actionRow(p, "权限管理", "定位 / 存储 / 相机 / 通知权限") {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null)))
+            }
+        })
+        card.addView(UiKit.divider(p))
+        card.addView(UiKit.actionRow(p, "通知设置", "天气预警 / 实况通知 / 桌面角标") {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }
+        })
+        card.addView(UiKit.divider(p))
+        card.addView(UiKit.actionRow(p, "后台保活", "忽略电池优化 / 自启动 / 常驻后台") {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
         })
         return card
     }

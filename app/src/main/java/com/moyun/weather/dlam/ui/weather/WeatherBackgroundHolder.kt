@@ -55,19 +55,6 @@ object WeatherBackgroundHolder {
         canvasView?.visibility = if (!useGLES && bgEnabled) View.VISIBLE else View.GONE
     }
 
-    private fun parseWeatherType(text: String?): DynamicWeatherBackground.WeatherType {
-        return when {
-            text == null -> DynamicWeatherBackground.WeatherType.SUNNY
-            text.contains("雷") -> DynamicWeatherBackground.WeatherType.THUNDER
-            text.contains("雪") -> DynamicWeatherBackground.WeatherType.SNOW
-            text.contains("雨") -> DynamicWeatherBackground.WeatherType.RAIN
-            text.contains("雾") -> DynamicWeatherBackground.WeatherType.FOG
-            text.contains("霾") -> DynamicWeatherBackground.WeatherType.HAZE
-            text.contains("沙") || text.contains("尘") -> DynamicWeatherBackground.WeatherType.SAND
-            text.contains("大风") || text.contains("风") -> DynamicWeatherBackground.WeatherType.WIND
-            text.contains("阴") -> DynamicWeatherBackground.WeatherType.OVERCAST
-            text.contains("多云") || text.contains("云") -> DynamicWeatherBackground.WeatherType.CLOUDY
-            else -> DynamicWeatherBackground.WeatherType.SUNNY
-        }
-    }
+    private fun parseWeatherType(text: String?): DynamicWeatherBackground.WeatherType =
+        DynamicWeatherBackground.parseWeatherType(text)
 }

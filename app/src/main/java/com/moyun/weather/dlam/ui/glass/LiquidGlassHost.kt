@@ -205,7 +205,10 @@ fun LiquidGlassHost(
                     // API < 31 时这里是 0.96f 近不透明回退（见 GlassTokens 说明）。
                     containerColor = containerColor,
                     accentColor = MaterialTheme.colorScheme.primary,
-                    isLightTheme = !isDarkTheme
+                    isLightTheme = !isDarkTheme,
+                    // 修复：底栏模糊强度同样接入「液态玻璃模糊强度 glassBlur(0-60)」设置，
+                    // 与顶栏保持一致，底栏模糊可调。
+                    blurRadius = ((MoyunApp.prefs.glassBlur * 16f) / 60f).dp.coerceAtLeast(0.dp)
                 )
             }
         } else if (legacyNavBar != null) {

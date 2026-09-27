@@ -42,8 +42,34 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    enum class WeatherType { SUNNY, CLOUDY, OVERCAST, RAIN, SNOW, THUNDER, FOG, HAZE, WIND, SAND }
+    enum class WeatherType { SUNNY, CLOUDY, OVERCAST, RAIN, SNOW, THUNDER, FOG, HAZE, WIND, SAND, HAIL, SLEET, SMOKE }
     enum class TimeOfDay { DAWN, MORNING, NOON, AFTERNOON, DUSK, NIGHT }
+
+    /**
+     * 全中文天气词 → 动画类型映射。
+     * 覆盖中国气象标准全部常见天气现象（含雨量/雪量分级、雷阵雨伴有冰雹、雨夹雪、
+     * 冻雨、沙尘暴/浮尘扬沙/强沙尘暴、霾、烟等）。判定顺序：先特判后通用。
+     */
+    companion object {
+        fun parseWeatherType(text: String?): WeatherType {
+            if (text == null) return WeatherType.SUNNY
+            return when {
+                text.contains("冰雹") -> WeatherType.HAIL
+                text.contains("雨夹雪") || text.contains("冻雨") -> WeatherType.SLEET
+                text.contains("烟") -> WeatherType.SMOKE
+                text.contains("雷") -> WeatherType.THUNDER
+                text.contains("雪") -> WeatherType.SNOW
+                text.contains("雨") -> WeatherType.RAIN
+                text.contains("雾") -> WeatherType.FOG
+                text.contains("霾") -> WeatherType.HAZE
+                text.contains("沙") || text.contains("尘") || text.contains("扬沙") -> WeatherType.SAND
+                text.contains("大风") || text.contains("风") -> WeatherType.WIND
+                text.contains("阴") -> WeatherType.OVERCAST
+                text.contains("多云") || text.contains("云") -> WeatherType.CLOUDY
+                else -> WeatherType.SUNNY
+            }
+        }
+    }
 
     private var weatherType = WeatherType.SUNNY
     private var isNight = false
@@ -106,6 +132,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private val rainPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val hailPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val flashPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rayPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val splashPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -183,19 +210,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     fun setWeather(weatherText: String?) {
-        val newType = when {
-            weatherText == null -> WeatherType.SUNNY
-            weatherText.contains("雷") -> WeatherType.THUNDER
-            weatherText.contains("雪") -> WeatherType.SNOW
-            weatherText.contains("雨") -> WeatherType.RAIN
-            weatherText.contains("雾") -> WeatherType.FOG
-            weatherText.contains("霾") -> WeatherType.HAZE
-            weatherText.contains("沙") || weatherText.contains("尘") -> WeatherType.SAND
-            weatherText.contains("大风") || weatherText.contains("风") -> WeatherType.WIND
-            weatherText.contains("阴") -> WeatherType.OVERCAST
-            weatherText.contains("多云") || weatherText.contains("云") -> WeatherType.CLOUDY
-            else -> WeatherType.SUNNY
-        }
+        val newType = parseWeatherType(weatherText)
         if (newType != weatherType) {
             weatherType = newType
             initParticles()
@@ -291,6 +306,9 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             WeatherType.FOG, WeatherType.HAZE -> 6
             WeatherType.WIND -> 7
             WeatherType.SAND -> 5
+            WeatherType.HAIL, WeatherType.SLEET -> 10
+            WeatherType.SMOKE -> 7
+            else -> 6
         }
         repeat(cloudCount) { i ->
             clouds.add(Cloud(
@@ -565,6 +583,19 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         // 13. 沙尘粒子
         if (weatherType == WeatherType.SAND) drawSandParticles(canvas)
 
+        // 13.1 冰雹（Canvas 兜底：用雨滴 + 半透明白点叠加）
+        if (weatherType == WeatherType.HAIL) {
+            drawRain(canvas)
+            drawHailChips(canvas, w, h)
+        }
+        // 13.2 雨夹雪（Canvas 兜底：雨 + 雪叠加）
+        if (weatherType == WeatherType.SLEET) {
+            drawRain(canvas)
+            drawSnow(canvas)
+        }
+        // 13.3 烟（Canvas 兜底：灰白弥漫层）
+        if (weatherType == WeatherType.SMOKE) drawFogLayers(canvas, w, h)
+
         // 14. 雾霾覆盖层
         if (weatherType == WeatherType.FOG || weatherType == WeatherType.HAZE || weatherType == WeatherType.SAND) {
             drawFog(canvas, w, h)
@@ -835,6 +866,24 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             TimeOfDay.DUSK -> intArrayOf(0xFF5D4037.toInt(), 0xFF6D4C41.toInt(), 0xFF795548.toInt(), 0xFF8D6E63.toInt(), 0xFFA1887F.toInt())
             TimeOfDay.NIGHT -> intArrayOf(0xFF1a1410.toInt(), 0xFF261e18.toInt(), 0xFF322820.toInt())
         }
+        // 冰雹 / 雨夹雪：接近雷雨 / 雨雪的灰蓝天空
+        WeatherType.HAIL, WeatherType.SLEET -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF2a3a5c.toInt(), 0xFF3a4a6c.toInt(), 0xFF4a5a7c.toInt(), 0xFF6a7a9c.toInt(), 0xFF8a9abc.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF1a2a4c.toInt(), 0xFF2a3a5c.toInt(), 0xFF3a4a6c.toInt(), 0xFF4a5a7c.toInt(), 0xFF6a7a9c.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF142444.toInt(), 0xFF1e2e50.toInt(), 0xFF2a3a5c.toInt(), 0xFF3a4a6c.toInt(), 0xFF4a5a7c.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF18284a.toInt(), 0xFF223254.toInt(), 0xFF2e3e60.toInt(), 0xFF3e4e70.toInt(), 0xFF5e6e90.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF0c1428.toInt(), 0xFF16222e.toInt(), 0xFF1e2c40.toInt(), 0xFF2a3a54.toInt(), 0xFF3e4e68.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF050810.toInt(), 0xFF0c101c.toInt(), 0xFF141a2a.toInt())
+        }
+        // 烟：灰白弥漫天空
+        WeatherType.SMOKE -> when (time) {
+            TimeOfDay.DAWN -> intArrayOf(0xFF3c4048.toInt(), 0xFF4c5058.toInt(), 0xFF5c6068.toInt(), 0xFF7c8088.toInt())
+            TimeOfDay.MORNING -> intArrayOf(0xFF33373d.toInt(), 0xFF43474d.toInt(), 0xFF53575d.toInt(), 0xFF73777d.toInt())
+            TimeOfDay.NOON -> intArrayOf(0xFF2b2f35.toInt(), 0xFF3b3f45.toInt(), 0xFF4b4f55.toInt(), 0xFF6b6f75.toInt())
+            TimeOfDay.AFTERNOON -> intArrayOf(0xFF33373d.toInt(), 0xFF43474d.toInt(), 0xFF53575d.toInt(), 0xFF73777d.toInt())
+            TimeOfDay.DUSK -> intArrayOf(0xFF26292e.toInt(), 0xFF34373c.toInt(), 0xFF42454a.toInt(), 0xFF5e6166.toInt())
+            TimeOfDay.NIGHT -> intArrayOf(0xFF0c0e12.toInt(), 0xFF16181e.toInt(), 0xFF20222a.toInt())
+        }
     }
 
     private fun drawStars(canvas: Canvas) {
@@ -1058,6 +1107,22 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         snowPaint.color = Color.argb(220, 255, 255, 255)
         snowFlakes.forEach { s ->
             canvas.drawCircle(s.x, s.y, s.size, snowPaint)
+        }
+    }
+
+    /** 冰雹粒子（Canvas 兜底）：半透明冰核 + 亮边小圆，快速下落 */
+    private fun drawHailChips(canvas: Canvas, w: Float, h: Float) {
+        val n = 26
+        val t = animTime
+        for (i in 0 until n) {
+            val speed = 9f + (i % 7) * 1.5f
+            val y = ((i * 37.7f + t * speed) % (h + 80f)) - 40f
+            val x = ((i * 53.9f) % (w + 40f)) - 20f + sin(t * 2f + i) * 6f
+            val size = 4f + (i % 5) * 1.4f
+            hailPaint.color = Color.argb(190, 235, 245, 255)
+            canvas.drawCircle(x, y, size, hailPaint)
+            hailPaint.color = Color.argb(90, 255, 255, 255)
+            canvas.drawCircle(x, y, size * 0.5f, hailPaint)
         }
     }
 
