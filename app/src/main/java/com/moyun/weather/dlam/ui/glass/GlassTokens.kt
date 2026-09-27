@@ -34,8 +34,10 @@ import com.moyun.weather.dlam.liquid.backdrop.isRuntimeShaderSupported
  */
 object GlassTokens {
 
-    /** 顶栏玻璃高度（dp）。内容区 top padding 与本值**硬绑定**，改这里必须同步 `CONTENT_TOP_PADDING`。 */
-    val TOP_BAR_HEIGHT: Dp = 112.dp
+    /** 顶栏玻璃高度（dp）。修复：112dp 会延伸到天气主体上方造成模糊遮挡，
+     * 收窄到约状态栏高度+少量余量，使模糊只覆盖"红线以上"（状态栏区域）。
+     * 内容区 top padding 由 LiquidGlassHost 独立用 topInset 计算，不受此值影响。 */
+    val TOP_BAR_HEIGHT: Dp = 48.dp
 
     /** 底栏 `LiquidBottomTabs` 外框高度（dp）。注意内部还有 4dp padding，可见胶囊是 56dp。 */
     val TAB_BAR_OUTER_HEIGHT: Dp = 64.dp

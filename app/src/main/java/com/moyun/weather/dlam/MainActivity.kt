@@ -59,6 +59,9 @@ class MainActivity : BaseActivity() {
      */
     private var glassTabRequest by mutableIntStateOf(-1)
 
+    /** 页面容器（Compose AndroidView 复用，不能依赖 findViewById，因可能被移出视图树） */
+    private var contentContainer: View? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 预热系统 TTS，避免首次点「语音播报」无反应
@@ -123,6 +126,7 @@ class MainActivity : BaseActivity() {
         val container = createGlassContentHost(this).apply {
             id = R.id.container
         }
+        contentContainer = container
 
         // 解耦：液态玻璃总开关只控制【顶栏】玻璃；【底栏】玻璃由底栏样式 navStyle==glass 独立控制。
         // 二者任一开启即走 LiquidGlassHost（玻璃渲染/录制），否则回退传统 View 底栏。
@@ -219,6 +223,21 @@ class MainActivity : BaseActivity() {
         if (savedInstanceState == null) {
             switchTo(0)
             viewModel.refresh()
+            // 修复：首次启动时城市/定位可能尚未就绪，refresh 可能加载为空，
+            // 导致"需要切到其他页再切回才显示天气"。这里延迟重试直至加载成功。
+            lifecycleScope.launch {
+                var attempts = 0
+                while (attempts < 5) {
+                    kotlinx.coroutines.delay(2000)
+                    attempts++
+                    val st = viewModel.state.value
+                    if (st is WeatherViewModel.UiState.Success) break
+                    if (st is WeatherViewModel.UiState.Error) {
+                        // 错误态也重试，网络/城市恢复后自动成功
+                    }
+                    viewModel.refresh()
+                }
+            }
             // 启动时自动检测公告和更新（延迟1.5秒，避免与首屏加载竞争）
             lifecycleScope.launch {
                 kotlinx.coroutines.delay(1500)
@@ -504,14 +523,23 @@ class MainActivity : BaseActivity() {
 
     private fun switchTo(index: Int) {
         val fm = supportFragmentManager
-        // 容器未挂载到视图树时直接返回，避免 Fragment 恢复阶段 "No view found for id container" 崩溃
-        // （container 被 Compose AndroidView 复用，首次 attach 存在时序窗口）
-        if (findViewById<View>(R.id.container) == null) return
+        // 修复：容器被 Compose AndroidView 复用，可能短暂不在视图树中。
+        // 此时直接 return 会导致该页面「打不开/无法切换」。改为：未挂载时 post 重试，
+        // 直到容器 attach 成功再执行切换。
+        val container = contentContainer ?: findViewById<View>(R.id.container)
+        if (container == null || !container.isAttachedToWindow) {
+            container?.post { switchTo(index) }
+            return
+        }
         val tx = fm.beginTransaction()
         // 隐藏 FragmentManager 中的全部 Fragment（含 Activity 重建后系统恢复的实例），
         // 只隐藏本地 map 会导致重建后多个页面同时可见、内容重叠
         fm.fragments.forEach { tx.hide(it) }
         var frag = fragments[index] ?: fm.findFragmentByTag("tab$index")
+        // 若缓存的 fragment 已被系统移除/销毁，则重建，避免 show 已 detached 实例导致页面打不开
+        if (frag != null && (frag.isRemoving || frag.isDetached)) {
+            frag = null
+        }
         if (frag == null) {
             frag = when (index) {
                 0 -> WeatherFragment()
