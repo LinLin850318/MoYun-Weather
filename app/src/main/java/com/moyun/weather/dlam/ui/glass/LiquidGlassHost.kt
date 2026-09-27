@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -66,6 +67,11 @@ import com.moyun.weather.dlam.liquid.backdrop.backdrops.rememberLayerBackdrop
  * @param navAlpha 悬浮底栏透明度（0..100，-1=跟随主题默认）。玻璃面板不透明度实时跟随此值。
  * @param navUiMode 底栏 UI 配色模式（PrefsManager.NAV_UI_*），液态玻璃模式下同样生效。
  * @param tabRequest 外部请求切换的 tab（如功能页 AI 助手跳回天气页），-1 表示不请求。
+ * @param showGlassTopBar 顶栏玻璃：由「液态玻璃总开关」控制（liquidGlassEnabled）。
+ *                        关闭时顶部不渲染玻璃浮层（页面内容透出、标题由各页面自行显示）。
+ * @param showGlassBottomBar 底栏玻璃：由「底栏样式 navStyle==glass」独立控制，
+ *                           与液态玻璃总开关**解耦**。关闭时底栏回退到传统 View 底栏 [legacyNavBar]。
+ * @param legacyNavBar 传统 View 底栏（FloatingNavBar），底栏非玻璃时复用该实例渲染。
  */
 @Composable
 fun LiquidGlassHost(
@@ -77,6 +83,9 @@ fun LiquidGlassHost(
     backgroundViews: List<View> = emptyList(),
     navAlpha: Int = -1,
     navUiMode: String = PrefsManager.NAV_UI_THEME,
+    showGlassTopBar: Boolean = true,
+    showGlassBottomBar: Boolean = true,
+    legacyNavBar: View? = null,
     modifier: Modifier = Modifier
 ) {
     var selectedIndex by remember { mutableIntStateOf(initialIndex) }
@@ -96,12 +105,18 @@ fun LiquidGlassHost(
         com.moyun.weather.dlam.ui.theme.ThemeController.current().bgTop
     )
 
-    // 顶栏 112dp / 底栏 inset + 92dp 的内容预留。
+    // 顶栏「仅保留模糊、不做固定顶拦」：顶部内容从状态栏下方直接开始，
+    // 顶栏玻璃是透明的渐变光晕（不 pad 内容、不遮挡），标题由各页面自行显示。
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val topPad = topInset + 8.dp
+    val bottomPad = if (showGlassBottomBar)
+        bottomInset + GlassTokens.CONTENT_BOTTOM_PADDING_BASE
+        else bottomInset + 76.dp
     val contentPadding = PaddingValues(
         start = 16.dp,
         end = 16.dp,
-        top = GlassTokens.CONTENT_TOP_PADDING,
-        bottom = bottomInset + GlassTokens.CONTENT_BOTTOM_PADDING_BASE
+        top = topPad,
+        bottom = bottomPad
     )
 
     val backdrop = rememberLayerBackdrop()
@@ -144,13 +159,16 @@ fun LiquidGlassHost(
 
         // ---------- 以下全部在录制层之外：玻璃是兄弟节点 ----------
 
-        LiquidGlassTopBar(
-            title = LiquidGlassNavItems.titles.getOrElse(selectedIndex) { "" },
-            backdrop = backdrop,
-            isDarkTheme = isDarkTheme,
-            navAlpha = navAlpha,
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
+        if (showGlassTopBar) {
+            LiquidGlassTopBar(
+                // 不做固定顶栏：不显示全局标题，避免与页面自身标题重复占位。
+                title = "",
+                backdrop = backdrop,
+                isDarkTheme = isDarkTheme,
+                navAlpha = navAlpha,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
 
         // 55e76321 修复：底栏 UI 配色模式（navUiMode）在液态玻璃模式下同样生效，
         // 不再是无入口的失效设置。跟随全局主题使用 surfaceContainer + 透明度滑块；
@@ -163,24 +181,38 @@ fun LiquidGlassHost(
             else -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = glassAlpha)
         }
 
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = bottomInset + GlassTokens.BOTTOM_GAP)
-        ) {
-            LiquidGlassBottomBar(
-                selectedIndex = selectedIndex,
-                onTabSelected = {
-                    selectedIndex = it
-                    onTabSelectedState.value(it)
+        if (showGlassBottomBar) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = bottomInset + GlassTokens.BOTTOM_GAP)
+            ) {
+                LiquidGlassBottomBar(
+                    selectedIndex = selectedIndex,
+                    onTabSelected = {
+                        selectedIndex = it
+                        onTabSelectedState.value(it)
+                    },
+                    backdrop = backdrop,
+                    // API < 31 时这里是 0.96f 近不透明回退（见 GlassTokens 说明）。
+                    containerColor = containerColor,
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    isLightTheme = !isDarkTheme
+                )
+            }
+        } else if (legacyNavBar != null) {
+            // 底栏非玻璃：回退到传统 View 底栏（FloatingNavBar，按 navStyle 渲染 pill/compact/icon）。
+            // 复用 MainActivity 创建的同一实例，避免重建状态丢失。
+            AndroidView(
+                factory = {
+                    (legacyNavBar.parent as? ViewGroup)?.removeView(legacyNavBar)
+                    legacyNavBar
                 },
-                backdrop = backdrop,
-                // API < 31 时这里是 0.96f 近不透明回退（见 GlassTokens 说明）。
-                containerColor = containerColor,
-                accentColor = MaterialTheme.colorScheme.primary,
-                isLightTheme = !isDarkTheme
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
             )
         }
     }

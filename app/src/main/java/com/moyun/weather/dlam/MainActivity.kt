@@ -124,9 +124,11 @@ class MainActivity : BaseActivity() {
             id = R.id.container
         }
 
-        // 液态玻璃总开关：开启走 LiquidGlassHost（Compose 顶栏+底栏），
-        // 关闭回退传统 View 底栏（FloatingNavBar，恢复 navStyle/navUiMode/navAlpha 生效）。
+        // 解耦：液态玻璃总开关只控制【顶栏】玻璃；【底栏】玻璃由底栏样式 navStyle==glass 独立控制。
+        // 二者任一开启即走 LiquidGlassHost（玻璃渲染/录制），否则回退传统 View 底栏。
         val liquidEnabled = MoyunApp.prefs.liquidGlassEnabled
+        val glassNav = MoyunApp.prefs.navStyle == com.moyun.weather.dlam.data.PrefsManager.NAV_STYLE_GLASS
+        val useGlassHost = liquidEnabled || glassNav
         val legacyNavBar = FloatingNavBar(this).apply {
             id = R.id.legacyNavBar
             onTabSelected = { switchTo(it) }
@@ -137,7 +139,7 @@ class MainActivity : BaseActivity() {
             )
         }
         legacyNavBar.applyStyle(p, MoyunApp.prefs.navAlpha)
-        if (!liquidEnabled) {
+        if (!useGlassHost) {
             // 传统模式：内容底部让出底栏高度（底栏约 68dp + 导航栏 inset 余量），避免被底栏遮挡
             container.setPadding(0, 0, 0, UiKitDp(76f))
         }
@@ -174,13 +176,16 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { glBg!! }, modifier = Modifier.fillMaxSize())
                 }
                 AndroidView(factory = { canvasBg }, modifier = Modifier.fillMaxSize())
-                if (liquidEnabled) {
+                if (useGlassHost) {
                     MaterialTheme(colorScheme = scheme, shapes = appShapes) {
                         LiquidGlassHost(
                             contentView = container,
                             isDarkTheme = dark,
                             onTabSelected = { switchTo(it) },
-                            tabRequest = glassTabRequest
+                            tabRequest = glassTabRequest,
+                            showGlassTopBar = liquidEnabled,
+                            showGlassBottomBar = glassNav,
+                            legacyNavBar = legacyNavBar
                         )
                     }
                 } else {

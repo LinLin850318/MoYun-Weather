@@ -89,6 +89,9 @@ class AboutFragment : Fragment() {
         val p = ThemeController.current()
         val scroll = android.widget.ScrollView(requireContext()).apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            // 去除右侧滚动条
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
         }
         val tv = UiKit.tv(fullChangelog(), 13f, p.textColor).apply {
             setPadding(UiKit.dp(18f), UiKit.dp(14f), UiKit.dp(18f), UiKit.dp(14f))
@@ -109,6 +112,9 @@ class AboutFragment : Fragment() {
         val p = ThemeController.current()
         val scroll = android.widget.ScrollView(requireContext()).apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            // 去除右侧滚动条
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
         }
         val container = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
