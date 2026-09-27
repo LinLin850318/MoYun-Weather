@@ -48,6 +48,23 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private var weatherType = WeatherType.SUNNY
     private var isNight = false
     private var timeOfDay = TimeOfDay.NOON
+
+    // 修复：未加载到天气数据（城市未就绪/网络慢）时，也默认按当前时间渲染背景
+    // （清晨/正午/黄昏/夜晚色调随时间变化），而不是固定正午晴天。
+    // 天气加载成功后 setWeather() 会按天气类型 + 时间重新设置。
+    init {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        isNight = hour < 6 || hour >= 19
+        timeOfDay = when (hour) {
+            in 5..6 -> TimeOfDay.DAWN
+            in 7..9 -> TimeOfDay.MORNING
+            in 10..13 -> TimeOfDay.NOON
+            in 14..16 -> TimeOfDay.AFTERNOON
+            in 17..18 -> TimeOfDay.DUSK
+            else -> TimeOfDay.NIGHT
+        }
+    }
+
     private var animTime = 0f
     private var isRunning = false
 
