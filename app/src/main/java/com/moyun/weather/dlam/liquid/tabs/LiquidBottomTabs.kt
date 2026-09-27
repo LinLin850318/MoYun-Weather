@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
@@ -71,6 +72,7 @@ fun LiquidBottomTabs(
     containerColor: Color = Color.Transparent,
     accentColor: Color = Color.Unspecified,
     isLightTheme: Boolean = !isSystemInDarkTheme(),
+    blurRadius: Dp = 8.dp,
     content: @Composable RowScope.() -> Unit
 ) {
     require(tabsCount > 0)
@@ -174,7 +176,7 @@ fun LiquidBottomTabs(
                     shape = { RoundedCornerShape(50) },
                     effects = {
                         vibrancy()
-                        blur(8f.dp.toPx())
+                        blur(blurRadius.toPx())
                         lens(24f.dp.toPx(), 24f.dp.toPx())
                     },
                     onDrawSurface = { drawRect(containerColor) }
@@ -204,7 +206,7 @@ fun LiquidBottomTabs(
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
                             vibrancy()
-                            blur(8f.dp.toPx())
+                            blur(blurRadius.toPx())
                             lens(
                                 24f.dp.toPx() * progress,
                                 24f.dp.toPx() * progress

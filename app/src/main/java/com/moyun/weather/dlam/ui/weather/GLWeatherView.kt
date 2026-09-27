@@ -240,10 +240,29 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     if (dist > 0.5) discard;
                     alpha *= smoothstep(0.5, 0.2, dist);
                     color = vec3(0.75, 0.59, 0.31);
-                } else {
+                } else if (type < 3.5) {
                     // 风条纹
                     if (abs(uv.y) > 0.1) discard;
                     alpha *= smoothstep(0.5, 0.0, abs(uv.x));
+                } else if (type < 4.5) {
+                    // 冰雹：透明冰核 + 亮边圆
+                    if (dist > 0.5) discard;
+                    float core = smoothstep(0.35, 0.05, dist);
+                    float rim = smoothstep(0.5, 0.35, dist);
+                    color = vec3(0.92, 0.96, 1.0);
+                    alpha *= (core * 0.8 + rim * 0.5);
+                } else if (type < 5.5) {
+                    // 雨夹雪：细亮滴
+                    if (abs(uv.x) > 0.25) discard;
+                    float y = uv.y * 2.0;
+                    alpha *= smoothstep(1.0, 0.0, abs(y));
+                    color = vec3(0.95, 0.97, 1.0);
+                } else {
+                    // 雾 / 烟：大面积柔和漂浮
+                    if (dist > 0.5) discard;
+                    float inner = smoothstep(0.5, 0.05, dist);
+                    alpha *= inner;
+                    color = mix(color, vec3(0.9, 0.92, 0.96), 0.6);
                 }
 
                 // 景深雾化
@@ -505,6 +524,10 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
             DynamicWeatherBackground.WeatherType.SAND -> 250
             DynamicWeatherBackground.WeatherType.WIND -> 100
             DynamicWeatherBackground.WeatherType.HAZE -> 80
+            DynamicWeatherBackground.WeatherType.HAIL -> 140
+            DynamicWeatherBackground.WeatherType.SLEET -> 220
+            DynamicWeatherBackground.WeatherType.SMOKE -> 120
+            DynamicWeatherBackground.WeatherType.FOG -> 90
             else -> 0
         }
         particleCount = count.coerceAtMost(maxParticles)
@@ -516,12 +539,18 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
             particleData[base + 3] = when (type) {                   // vx
                 DynamicWeatherBackground.WeatherType.SAND -> 3f + Random.nextFloat() * 5f
                 DynamicWeatherBackground.WeatherType.WIND -> 5f + Random.nextFloat() * 8f
+                DynamicWeatherBackground.WeatherType.SMOKE -> 0.8f + Random.nextFloat() * 2f
+                DynamicWeatherBackground.WeatherType.FOG -> 0.4f + Random.nextFloat() * 1.2f
                 else -> -0.5f + Random.nextFloat()
             }
             particleData[base + 4] = when (type) {                   // vy (negative = falling)
                 DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> -(8f + Random.nextFloat() * 6f)
                 DynamicWeatherBackground.WeatherType.SNOW -> -(1f + Random.nextFloat() * 2f)
                 DynamicWeatherBackground.WeatherType.SAND -> -(0.5f + Random.nextFloat())
+                DynamicWeatherBackground.WeatherType.HAIL -> -(9f + Random.nextFloat() * 4f)
+                DynamicWeatherBackground.WeatherType.SLEET -> -(4f + Random.nextFloat() * 3f)
+                DynamicWeatherBackground.WeatherType.SMOKE -> -(0.15f + Random.nextFloat() * 0.3f)
+                DynamicWeatherBackground.WeatherType.FOG -> -(0.05f + Random.nextFloat() * 0.1f)
                 else -> 0f
             }
             particleData[base + 5] = when (type) {                   // size
@@ -529,14 +558,25 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 DynamicWeatherBackground.WeatherType.SNOW -> 15f + Random.nextFloat() * 25f
                 DynamicWeatherBackground.WeatherType.SAND -> 10f + Random.nextFloat() * 20f
                 DynamicWeatherBackground.WeatherType.WIND -> 20f + Random.nextFloat() * 30f
+                DynamicWeatherBackground.WeatherType.HAIL -> 22f + Random.nextFloat() * 30f
+                DynamicWeatherBackground.WeatherType.SLEET -> 10f + Random.nextFloat() * 14f
+                DynamicWeatherBackground.WeatherType.SMOKE -> 60f + Random.nextFloat() * 80f
+                DynamicWeatherBackground.WeatherType.FOG -> 90f + Random.nextFloat() * 120f
                 else -> 8f
             }
-            particleData[base + 6] = 0.3f + Random.nextFloat() * 0.5f // alpha
-            particleData[base + 7] = when (type) {                    // type: 0=rain,1=snow,2=sand,3=wind
+            particleData[base + 6] = when (type) {
+                DynamicWeatherBackground.WeatherType.SMOKE, DynamicWeatherBackground.WeatherType.FOG ->
+                    0.06f + Random.nextFloat() * 0.12f   // 烟雾/雾低透明度
+                else -> 0.3f + Random.nextFloat() * 0.5f // alpha
+            }
+            particleData[base + 7] = when (type) {                    // type: 0=rain,1=snow,2=sand,3=wind,4=hail,5=sleet,6=smoke/fog
                 DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 0f
                 DynamicWeatherBackground.WeatherType.SNOW -> 1f
                 DynamicWeatherBackground.WeatherType.SAND, DynamicWeatherBackground.WeatherType.HAZE -> 2f
                 DynamicWeatherBackground.WeatherType.WIND -> 3f
+                DynamicWeatherBackground.WeatherType.HAIL -> 4f
+                DynamicWeatherBackground.WeatherType.SLEET -> 5f
+                DynamicWeatherBackground.WeatherType.SMOKE, DynamicWeatherBackground.WeatherType.FOG -> 6f
                 else -> 0f
             }
         }
@@ -608,6 +648,12 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 floatArrayOf(0.25f, 0.35f, 0.5f, 0.45f, 0.55f, 0.65f)
             DynamicWeatherBackground.WeatherType.SAND ->
                 floatArrayOf(0.45f, 0.35f, 0.2f, 0.6f, 0.5f, 0.35f)
+            DynamicWeatherBackground.WeatherType.HAIL ->
+                floatArrayOf(0.12f, 0.18f, 0.28f, 0.3f, 0.38f, 0.5f)
+            DynamicWeatherBackground.WeatherType.SLEET ->
+                floatArrayOf(0.18f, 0.24f, 0.34f, 0.4f, 0.48f, 0.6f)
+            DynamicWeatherBackground.WeatherType.SMOKE ->
+                floatArrayOf(0.3f, 0.32f, 0.34f, 0.5f, 0.52f, 0.55f)
             DynamicWeatherBackground.WeatherType.WIND ->
                 floatArrayOf(0.2f, 0.25f, 0.3f, 0.35f, 0.4f, 0.45f)
             else -> floatArrayOf(0.2f, 0.3f, 0.5f, 0.4f, 0.6f, 0.8f)
@@ -622,6 +668,12 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 floatArrayOf(1f, 1f, 1f)
             DynamicWeatherBackground.WeatherType.SAND ->
                 floatArrayOf(0.75f, 0.59f, 0.31f)
+            DynamicWeatherBackground.WeatherType.HAIL ->
+                floatArrayOf(0.85f, 0.92f, 1f)
+            DynamicWeatherBackground.WeatherType.SLEET ->
+                floatArrayOf(0.9f, 0.94f, 1f)
+            DynamicWeatherBackground.WeatherType.SMOKE, DynamicWeatherBackground.WeatherType.FOG ->
+                floatArrayOf(0.88f, 0.9f, 0.94f)
             DynamicWeatherBackground.WeatherType.WIND ->
                 floatArrayOf(0.85f, 0.9f, 0.95f)
             else -> floatArrayOf(0.8f, 0.85f, 0.9f)

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.liquid.backdrop.Backdrop
@@ -67,7 +68,8 @@ fun LiquidGlassBottomBar(
     modifier: Modifier = Modifier,
     containerColor: Color = Color.Transparent,
     accentColor: Color = Color.Unspecified,
-    isLightTheme: Boolean = true
+    isLightTheme: Boolean = true,
+    blurRadius: Dp = 8.dp
 ) {
     Row(
         modifier
@@ -88,6 +90,8 @@ fun LiquidGlassBottomBar(
             // 【必须显式传】默认值 `!isSystemInDarkTheme()` 与项目自己的主题判定不一致，
             // 会导致应用内切换日夜模式后玻璃取色不跟着变（坑 10）。
             isLightTheme = isLightTheme,
+            // 修复：底栏模糊强度接入「液态玻璃模糊强度 glassBlur(0-60)」设置，模糊可调。
+            blurRadius = blurRadius,
             modifier = Modifier.weight(1f)
         ) {
             LiquidGlassNavItems.labels.forEachIndexed { index, label ->
