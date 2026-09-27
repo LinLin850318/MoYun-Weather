@@ -88,7 +88,9 @@ class FloatingNavBar @JvmOverloads constructor(
         val effective = ThemeController.navBarPalette(palette, MoyunApp.prefs.navUiMode)
         this.palette = effective
 
-        val glassActive = MoyunApp.prefs.glassAlpha in 0..100
+        // 只有「液态玻璃」底栏样式才走玻璃模糊；传统三样式（浮动胶囊/紧凑横条/极简图标）
+        // 直接应用底栏透明度滑块，避免 glassAlpha 默认值劫持导致透明度无法调节。
+        val glassActive = MoyunApp.prefs.navStyle == PrefsManager.NAV_STYLE_GLASS
         // 液态玻璃与底拦透明度协调：玻璃激活时底拦也走磨砂模糊，
         // 并以底拦透明度滑块为主控，避免两个透明度叠加导致滑块失效。
         val resolvedAlpha = if (glassActive) {

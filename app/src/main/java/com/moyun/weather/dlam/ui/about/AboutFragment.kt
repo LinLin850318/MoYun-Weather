@@ -361,8 +361,9 @@ class AboutFragment : Fragment() {
         val svcCard = UiKit.card(p)
         svcCard.addView(badgeTitle(p, R.drawable.ic_bd_cloud, "数据与服务"))
         svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "数据与服务（数据源 / 地图图源 / 权限 / 通知 / 保活）", "点击进入二级设置页") {
-            startActivity(Intent(requireContext(), SettingsActivity::class.java))
+        svcCard.addView(UiKit.actionRow(p, "数据与服务（数据源 / 地图图源 / 权限 / 通知 / 保活）", "点击进入数据服务页") {
+            startActivity(Intent(requireContext(), SettingsActivity::class.java)
+                .putExtra("section", "data"))
         })
         content.addView(svcCard)
 

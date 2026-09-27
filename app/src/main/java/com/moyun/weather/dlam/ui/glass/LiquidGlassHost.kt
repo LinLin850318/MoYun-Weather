@@ -114,8 +114,10 @@ fun LiquidGlassHost(
         bottomInset + GlassTokens.CONTENT_BOTTOM_PADDING_BASE
         else bottomInset + 76.dp
     val contentPadding = PaddingValues(
-        start = 16.dp,
-        end = 16.dp,
+        // 修复：开启液态玻璃后内容区左右各 16dp 缩进导致宽度变小，
+        // 改为与未开启液态玻璃时一致（页面内容自身保留各自 padding）。
+        start = 0.dp,
+        end = 0.dp,
         top = topPad,
         bottom = bottomPad
     )
