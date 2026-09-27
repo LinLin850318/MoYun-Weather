@@ -78,6 +78,10 @@ class WeatherFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // 修复冷启动天气页不加载：首次/每次可见且尚无成功数据时主动加载。
+                // （避免依赖 MainActivity 里 refresh 的时序，防止首屏一直停在 Loading/空白，
+                //   需切换到其他页面返回后才加载的问题。）
+                if (viewModel().latest == null) viewModel().refresh()
                 viewModel().state.collect { state ->
                     refresh.isRefreshing = state is WeatherViewModel.UiState.Loading
                     content.removeAllViews()
