@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.moyun.weather.dlam.liquid.backdrop.Backdrop
 import com.moyun.weather.dlam.liquid.backdrop.drawBackdrop
@@ -57,6 +58,7 @@ fun LiquidGlassTopBar(
     modifier: Modifier = Modifier,
     isDarkTheme: Boolean = false,
     navAlpha: Int = -1,
+    blurRadius: Dp = GlassTokens.BLUR_RADIUS,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -84,7 +86,7 @@ fun LiquidGlassTopBar(
                     effects = {
                         vibrancy()
                         // API < 31 时 blur() 在 Blur.kt:14 静默 return，这里不会报错。
-                        blur(GlassTokens.BLUR_RADIUS.toPx())
+                        blur(blurRadius.toPx())
                     },
                     onDrawBackdrop = { drawBackdrop ->
                         // 淡出的是模糊后的像素本身，而不只是那层色。

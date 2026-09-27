@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.liquid.backdrop.backdrops.layerBackdrop
 import com.moyun.weather.dlam.liquid.backdrop.backdrops.rememberLayerBackdrop
@@ -166,6 +167,9 @@ fun LiquidGlassHost(
                 backdrop = backdrop,
                 isDarkTheme = isDarkTheme,
                 navAlpha = navAlpha,
+                // 修复：顶栏模糊强度接入「液态玻璃模糊强度 glassBlur(0-60)」设置，模糊可调。
+                // 映射到 0~16dp 模糊半径；默认 glassBlur(0) 时用原生 8dp。
+                blurRadius = ((MoyunApp.prefs.glassBlur * 16f) / 60f).dp.coerceAtLeast(0.dp),
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
