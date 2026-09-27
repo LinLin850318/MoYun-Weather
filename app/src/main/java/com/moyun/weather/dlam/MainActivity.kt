@@ -100,6 +100,11 @@ class MainActivity : BaseActivity() {
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
                     visibility = android.view.View.VISIBLE
+                    // 夜间长按星空触发流星雨（仿 OPPO 天气）；白天不响应
+                    setOnLongClickListener {
+                        triggerMeteorShowerIfNight()
+                        true
+                    }
                 }
                 WeatherBackgroundHolder.glView = glBg
                 WeatherBackgroundHolder.currentWeatherText?.let { glBg.setWeatherType(WeatherBackgroundHolder.currentWeatherType) }

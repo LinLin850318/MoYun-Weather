@@ -67,6 +67,9 @@ class GLWeatherView @JvmOverloads constructor(
         renderer.timeOfDay = time
     }
 
+    /** 夜间长按星空：仅在夜间（含黄昏）触发流星雨，白天不响应 */
+    fun triggerMeteorShowerIfNight() = renderer.triggerMeteorShowerIfNight()
+
     override fun onPause() {
         super.onPause()
         renderer.running = false
@@ -404,6 +407,13 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val night = timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT ||
             timeOfDay == DynamicWeatherBackground.TimeOfDay.DUSK
         celestialLayer?.draw(currentWeatherType, night, animTime)
+    }
+
+    /** 仅夜间触发流星雨（长按星空） */
+    fun triggerMeteorShowerIfNight() {
+        val night = timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT ||
+            timeOfDay == DynamicWeatherBackground.TimeOfDay.DUSK
+        if (night) celestialLayer?.triggerMeteorShower()
     }
 
     private fun drawSky() {

@@ -1,0 +1,72 @@
+package com.moyun.weather.dlam.ui.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.widget.RemoteViews
+import com.moyun.weather.dlam.MainActivity
+import com.moyun.weather.dlam.R
+import com.moyun.weather.dlam.util.AppLogger
+
+/**
+ * OPPO 风格实时天气卡片小组件（高仿 OPPO 天气桌面卡片）：
+ * 蓝白渐变圆角背景，城市 + 天气描述 + 大温度 + 天气图标，
+ * 底部逐小时温度行 + 分页指示点。点击进入应用。
+ */
+class OppoCardWidget : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+        for (id in ids) updateOne(context, mgr, id)
+    }
+
+    companion object {
+        fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
+            try {
+                val s = WidgetData.snapshot(context)
+                val views = RemoteViews(context.packageName, R.layout.widget_oppo_card)
+                views.setTextViewText(R.id.oppo_city, s.city)
+                views.setTextViewText(R.id.oppo_temp, s.temp)
+                views.setTextViewText(R.id.oppo_text, s.text)
+                views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
+
+                // 逐小时行：最多 6 项；无数据时用占位，避免空白
+                val hours = if (s.hourly.isNotEmpty()) s.hourly
+                else List(6) { WidgetData.HourItem(if (it == 0) "现在" else "--", "--", s.text) }
+                hours.take(6).forEach { h ->
+                    val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
+                    hv.setTextViewText(R.id.h_time, h.time)
+                    hv.setTextViewText(R.id.h_temp, h.temp + "°")
+                    hv.setImageViewResource(R.id.h_icon, weatherIcon(h.icon))
+                    views.addView(R.id.oppo_hourly, hv)
+                }
+
+                // 点击整卡进入应用
+                val pi = PendingIntent.getActivity(
+                    context, 0, Intent(context, MainActivity::class.java),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+                views.setOnClickPendingIntent(R.id.oppo_root, pi)
+
+                mgr.updateAppWidget(id, views)
+                AppLogger.logUserAction("Widget", "OppoCardWidget updated ${s.city} ${s.temp}°")
+            } catch (e: Exception) {
+                AppLogger.logErrorWithStack("Widget", "OppoCardWidget update failed", e)
+            }
+        }
+
+        /** 与 NewWidgets.weatherIcon 一致的天气文本 → 图标映射 */
+        private fun weatherIcon(text: String): Int = when {
+            text.contains("冰雹") -> R.drawable.w_thunder
+            text.contains("雷") -> R.drawable.w_thunder
+            text.contains("雪") -> R.drawable.w_snow
+            text.contains("雨") -> R.drawable.w_rain
+            text.contains("雾") || text.contains("霾") || text.contains("烟") -> R.drawable.w_fog
+            text.contains("沙") || text.contains("尘") -> R.drawable.w_fog
+            text.contains("阴") -> R.drawable.w_overcast
+            text.contains("多云") || text.contains("云") -> R.drawable.w_cloudy
+            else -> R.drawable.w_clear
+        }
+    }
+}

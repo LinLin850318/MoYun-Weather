@@ -4,6 +4,7 @@ package com.moyun.weather.dlam.liquid.tabs
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -80,7 +82,17 @@ fun LiquidBottomTabs(
     val tabsBackdrop = rememberLayerBackdrop()
 
     BoxWithConstraints(
-        modifier,
+        modifier.pointerInput(tabsCount) {
+            // 修复：底栏纯点击（非拖动）切换。原实现只在拖动结束 onDragStopped 里按
+            // 当前动画值推算 index，纯点击其它 tab 时动画值未变 → 无法切换（某按钮无反应）。
+            // 这里在全宽父容器上按点击 x 坐标直接定位目标 tab，与拖动互不冲突
+            // （tap 不超过 touch slop，drag 手势不会抢占）。
+            detectTapGestures { offset ->
+                val tw = (size.width - 8f.dp.toPx()) / tabsCount
+                val target = (offset.x / tw).toInt().coerceIn(0, tabsCount - 1)
+                if (target != selectedTabIndex()) onSelected.value(target)
+            }
+        },
         contentAlignment = Alignment.CenterStart
     ) {
         val density = LocalDensity.current

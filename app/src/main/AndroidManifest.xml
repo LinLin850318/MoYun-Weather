@@ -334,6 +334,14 @@
             <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
 
+        <!-- OPPO风格实时天气卡片 -->
+        <receiver android:name=".ui.widget.OppoCardWidget" android:exported="true" android:label="OPPO风格天气卡片">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/oppo_card_info" />
+        </receiver>
+
         <!-- 双城天气对比小组件 -->
         <receiver android:name=".ui.widget.CompareWidget" android:exported="true" android:label="双城天气对比小组件">
             <intent-filter>
