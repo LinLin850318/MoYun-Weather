@@ -48,8 +48,12 @@ class SettingsActivity : BaseActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         content.addView(titleBar(p))
-        content.addView(buildPersonalization(p))
-        content.addView(buildDataService(p))
+        val section = intent?.getStringExtra("section") ?: "personal"
+        if (section == "data") {
+            content.addView(buildDataService(p))
+        } else {
+            content.addView(buildPersonalization(p))
+        }
     }
 
     private fun titleBar(p: Palette): LinearLayout {
