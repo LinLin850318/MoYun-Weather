@@ -140,6 +140,11 @@
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
         <activity
+            android:name=".ui.about.SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
             android:name=".ui.lab.ComposeLabActivity"
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />

@@ -352,156 +352,17 @@ class AboutFragment : Fragment() {
         val persCard = UiKit.card(p)
         persCard.addView(badgeTitle(p, R.drawable.ic_bd_palette, "个性化设置"))
         persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "界面主题", themeName()) {
-            AppLogger.logUserAction("关于页", "切换界面主题")
-            showThemeDialog()
+        persCard.addView(UiKit.actionRow(p, "个性化设置（主题 / 底栏 / 液态玻璃 / 动画 / 背景 / 透明度）", "点击进入二级设置页") {
+            startActivity(Intent(requireContext(), SettingsActivity::class.java))
         })
-        persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "悬浮底拦透明度", "${prefs.navAlpha}%") {
-            showAlphaDialog()
-        })
-        persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "底栏样式", navStyleName()) {
-            showNavStyleDialog()
-        })
-        persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "底拦UI配色", navUiName()) {
-            showNavUiDialog()
-        })
-        persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "液态玻璃效果",
-            if (prefs.liquidGlassEnabled) "已开启（动态模糊顶栏+底栏）" else "已关闭（传统底栏）") {
-            AppLogger.logUserAction("关于页", "切换液态玻璃效果")
-            prefs.liquidGlassEnabled = !prefs.liquidGlassEnabled
-            activity?.recreate()
-        })
-        persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "天气动画样式", animStyleName()) {
-            showAnimStyleDialog()
-        })
-        persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "大字模式",
-            if (prefs.bigFont) "已开启" else "已关闭") {
-            AppLogger.logUserAction("关于页", "切换大字模式")
-            prefs.bigFont = !prefs.bigFont
-            // 基类 BaseActivity.attachBaseContext 会按 fontScale 重建资源，
-            // recreate 后所有页面整体放大；不再在已销毁视图上 post build（避免闪退）
-            activity?.recreate()
-        })
-        persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "随天气动态背景",
-            if (prefs.dynamicBg) "已开启（默认）" else "已关闭（主题背景）") {
-            AppLogger.logUserAction("关于页", "切换动态背景")
-            prefs.dynamicBg = !prefs.dynamicBg
-            // 立即应用：同步背景视图可见性 + 窗口背景，再自动重建（无需手动关闭重开）
-            com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
-                .setBackgroundEnabled(prefs.dynamicBg)
-            activity?.recreate()
-        })
-        persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "背景风格", bgStyleName()) {
-            showBgStyleDialog()
-        })
-        persCard.addView(UiKit.actionRow(p, "渲染引擎",
-            if (prefs.useGLRenderer) "OpenGL ES（GPU加速）" else "Canvas（兼容模式）") {
-            AppLogger.logUserAction("关于页", "切换渲染引擎")
-            prefs.useGLRenderer = !prefs.useGLRenderer
-            WeatherBackgroundHolder.setRenderer(prefs.useGLRenderer)
-            activity?.recreate()
-        })
-        persCard.addView(UiKit.divider(p))
-        // 卡片背景透明度调节
-        val alphaRow = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(UiKit.dp(2f), UiKit.dp(8f), UiKit.dp(2f), UiKit.dp(4f))
-        }
-        val alphaLabel = UiKit.tv("卡片背景透明度：${prefs.cardAlpha}%", 14f, p.textColor)
-        alphaRow.addView(alphaLabel)
-        val alphaSeek = android.widget.SeekBar(requireContext()).apply {
-            max = 100
-            progress = prefs.cardAlpha
-            setPadding(0, UiKit.dp(4f), 0, 0)
-            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: android.widget.SeekBar?, v: Int, fromUser: Boolean) {
-                    prefs.cardAlpha = v
-                    alphaLabel.text = "卡片背景透明度：${v}%"
-                }
-                override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
-                override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {
-                    content.post { build(content) }
-                }
-            })
-        }
-        alphaRow.addView(alphaSeek)
-        persCard.addView(alphaRow)
         content.addView(persCard)
 
         // ---- 数据与服务 ----
         val svcCard = UiKit.card(p)
         svcCard.addView(badgeTitle(p, R.drawable.ic_bd_cloud, "数据与服务"))
         svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "数据源管理", currentProviderName()) {
-            AppLogger.logUserAction("关于页", "打开数据源管理")
-            DataSourceDialog.show(requireContext()) {
-                (activity as? MainActivity)?.refreshWeather()
-                content.post { build(content) }
-            }
-        })
-        svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "地图图源管理", "底图 / 雷达 / 卫星云图 / Key") {
-            AppLogger.logUserAction("关于页", "打开地图图源管理")
-            MapSourceDialog.show(requireContext())
-        })
-        svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "城市搜索数据源", citySearchSourceName()) {
-            AppLogger.logUserAction("关于页", "切换城市搜索数据源")
-            showCitySearchSourceDialog()
-        })
-        svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "TTS模型源", ttsModelSourceName()) {
-            AppLogger.logUserAction("关于页", "切换TTS模型源")
-            showTtsModelSourceDialog()
-        })
-        svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "权限管理", "定位、通知权限") {
-            AppLogger.logUserAction("关于页", "打开系统权限设置")
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", requireContext().packageName, null)
-            }
-            startActivity(intent)
-        })
-        svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "Live Update 实时通知",
-            "开启通知提升后可使用实时活动/灵动岛样式通知") {
-            AppLogger.logUserAction("关于页", "打开Live Update通知提升设置")
-            com.moyun.weather.dlam.notif.WeatherLiveUpdateService.openPromotionSettings(requireContext())
-        })
-        svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "后台保活",
-            if (prefs.keepAlive) "已开启（保证通知推送）" else "已关闭") {
-            AppLogger.logUserAction("关于页", "切换后台保活")
-            prefs.keepAlive = !prefs.keepAlive
-            if (prefs.keepAlive) {
-                com.moyun.weather.dlam.notif.WeatherKeepAliveService.start(requireContext())
-                // 开启保活时申请所需权限
-                requestKeepAlivePermissions()
-            } else {
-                com.moyun.weather.dlam.notif.WeatherKeepAliveService.stop(requireContext())
-            }
-            content.post { build(content) }
-        })
-        svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "保活权限设置", "电池优化/无障碍/通知权限") {
-            AppLogger.logUserAction("关于页", "打开保活权限设置")
-            showKeepAlivePermissionDialog()
-        })
-        svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "每日7点天气推送",
-            if (prefs.dailyNotify) "已开启（早安天气播报）" else "已关闭") {
-            AppLogger.logUserAction("关于页", "切换每日7点推送")
-            prefs.dailyNotify = !prefs.dailyNotify
-            com.moyun.weather.dlam.notif.DailyWeatherReceiver.schedule(requireContext())
-            content.post { build(content) }
+        svcCard.addView(UiKit.actionRow(p, "数据与服务（数据源 / 地图图源 / 权限 / 通知 / 保活）", "点击进入二级设置页") {
+            startActivity(Intent(requireContext(), SettingsActivity::class.java))
         })
         content.addView(svcCard)
 
