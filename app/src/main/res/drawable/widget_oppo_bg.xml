@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OPPO 风格实时天气卡片背景：顶部亮蓝 → 底部浅蓝白的大圆角渐变 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#FF3E97E8"
+        android:centerColor="#FF74BBF4"
+        android:endColor="#FFD9EDFC" />
+    <corners android:radius="30dp" />
+</shape>

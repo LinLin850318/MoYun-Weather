@@ -68,6 +68,7 @@ class WidgetUpdateService : Service() {
                 // 逐个触发每个widget的onUpdate
                 val widgetClasses = listOf(
                     WeatherWidget::class.java,
+                    OppoCardWidget::class.java,
                     CompareWidget::class.java,
                     RealtimeTinyWidget::class.java,
                     RealtimeSmallWidget::class.java,

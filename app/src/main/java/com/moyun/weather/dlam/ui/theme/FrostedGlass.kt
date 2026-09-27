@@ -3,8 +3,12 @@ package com.moyun.weather.dlam.ui.theme
 import android.app.Dialog
 import android.content.Context
 import android.os.Build
+import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.widget.Button
+import android.widget.TextView
 import com.moyun.weather.dlam.ui.UiKit
 
 /**
@@ -60,5 +64,27 @@ object FrostedGlass {
     fun show(dialog: Dialog, p: Palette) {
         dialog.show()
         apply(dialog.window, p)
+        tintDialog(dialog, p)
+        // 列表项（单选/多选）可能在首帧布局后才完成填充，post 再着一次，覆盖延迟项
+        dialog.window?.decorView?.post { tintDialog(dialog, p) }
+    }
+
+    /**
+     * 修复弹窗文字看不清：弹窗背景跟随项目固定 Palette，而 Material 弹窗文字默认跟随
+     * 系统 night mode；当项目 Palette 明暗与系统不一致时（如深色主题+白天，或浅色主题+夜晚），
+     * 会出现文字与背景同色。这里递归把弹窗内文字显式着色为 Palette 颜色：
+     *  - 普通文字（标题/正文/单选项 CheckedTextView）→ p.textColor
+     *  - 按钮（取消/确定）→ p.accentColor
+     */
+    fun tintDialog(dialog: Dialog, p: Palette) {
+        val root = dialog.window?.findViewById<ViewGroup>(android.R.id.content) ?: return
+        fun walk(v: View) {
+            when (v) {
+                is Button -> v.setTextColor(p.accentColor)
+                is TextView -> v.setTextColor(p.textColor)
+                is ViewGroup -> for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+        }
+        walk(root)
     }
 }
