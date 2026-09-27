@@ -125,6 +125,8 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var programSky = 0
     private var programParticle = 0
     private var programCloud = 0
+    // 天空天体层（太阳/月亮/星星/闪电），自包含
+    private var celestialLayer: CelestialLayer? = null
 
     // 矩阵
     private val projectionMatrix = FloatArray(16)
@@ -327,6 +329,9 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
         programParticle = createProgram(PARTICLE_VERTEX, PARTICLE_FRAGMENT)
         programCloud = createProgram(CLOUD_VERTEX, CLOUD_FRAGMENT)
 
+        // 天空天体层（太阳/月亮/星星/闪电）
+        celestialLayer = CelestialLayer().also { it.init() }
+
         // 初始化粒子缓冲
         particleBuffer = ByteBuffer.allocateDirect(particleData.size * 4)
             .order(ByteOrder.nativeOrder()).asFloatBuffer()
@@ -346,6 +351,7 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 视图矩阵：相机在(0,0,8)，看向原点
         MatrixHelper.setLookAtM(viewMatrix, 0, 0f, 0f, 8f, 0f, 0f, 0f, 0f, 1f, 0f)
         MatrixHelper.multiplyMM(projViewMatrix, 0, projectionMatrix, 0, viewMatrix, 0)
+        celestialLayer?.onSizeChanged(width, height)
     }
 
     override fun onDrawFrame(gl: GL10?) {
@@ -374,6 +380,11 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
         drawSky()
         drawClouds()
         drawParticles()
+
+        // 天空天体层：太阳/月亮/星星/闪电
+        val night = timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT ||
+            timeOfDay == DynamicWeatherBackground.TimeOfDay.DUSK
+        celestialLayer?.draw(currentWeatherType, night, animTime)
     }
 
     private fun drawSky() {
