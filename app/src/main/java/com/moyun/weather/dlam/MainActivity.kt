@@ -171,11 +171,6 @@ class MainActivity : BaseActivity() {
                 extraSmall = labShape, extraLarge = labShape
             )
             Box(Modifier.fillMaxSize()) {
-                // 动态背景层（复用 Activity 创建的 View 实例，保持与 WeatherBackgroundHolder 一致）
-                if (glBg != null) {
-                    AndroidView(factory = { glBg!! }, modifier = Modifier.fillMaxSize())
-                }
-                AndroidView(factory = { canvasBg }, modifier = Modifier.fillMaxSize())
                 if (useGlassHost) {
                     MaterialTheme(colorScheme = scheme, shapes = appShapes) {
                         LiquidGlassHost(
@@ -185,11 +180,19 @@ class MainActivity : BaseActivity() {
                             tabRequest = glassTabRequest,
                             showGlassTopBar = liquidEnabled,
                             showGlassBottomBar = glassNav,
-                            legacyNavBar = legacyNavBar
+                            legacyNavBar = legacyNavBar,
+                            // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
+                            // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
+                            // 同时背景对用户可见（图3 雾蒙效果）。
+                            backgroundViews = listOfNotNull(glBg, canvasBg)
                         )
                     }
                 } else {
-                    // 传统模式：container 全屏内容 + 底部 View 底栏
+                    // 传统模式：动态背景 + container 全屏内容 + 底部 View 底栏
+                    if (glBg != null) {
+                        AndroidView(factory = { glBg!! }, modifier = Modifier.fillMaxSize())
+                    }
+                    AndroidView(factory = { canvasBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     AndroidView(
                         factory = { legacyNavBar },
