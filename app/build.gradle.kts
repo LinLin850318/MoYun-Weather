@@ -58,6 +58,13 @@ android {
         }
     }
     packaging {
+        // 【16KB 页大小支持】Android 15+ 起系统可能以 16KB 页大小运行，
+        // 此时 .so 必须按 16KB 对齐，否则加载 native 库会失败（onnxruntime / mmkv 等）。
+        // AGP 8.5.1+ 只有在 useLegacyPackaging = false（不压缩、不解压）时才会做 16KB 对齐；
+        // 这里显式写死，避免以后有人改回 legacy 打包把 16KB 支持弄丢。
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             excludes += "/META-INF/{AL20.0,LGPL2.1}"
         }

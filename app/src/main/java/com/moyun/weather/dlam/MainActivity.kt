@@ -541,19 +541,37 @@ class MainActivity : BaseActivity() {
      * 应用内切到深色主题时玻璃仍按浅色取色，指示器会在深色底上变成一块灰斑。
      */
     private fun resolveIsDarkTheme(): Boolean {
+        // 【优先按「真实背景」判断】动态天气背景（GL / Canvas）是全局绘制在页面最底层的，
+        // 它的明暗由「天气类型 + 时段」决定，与主题调色板无关。
+        // 旧实现只看 ThemeController.bgTop：在「浅色主题 + 夜间/阴雨天空」这类组合下
+        // 会把深色天空误判成浅色，于是底栏取浅色玻璃 → 在深色天空上是一块突兀的浅灰板
+        // （用户反馈「底栏颜色不对」）。
+        if (MoyunApp.prefs.dynamicBg) {
+            WeatherBackgroundHolder.currentSkyTopColor()?.let { sky ->
+                return androidx.core.graphics.ColorUtils.calculateLuminance(sky) < 0.5
+            }
+        }
         val bg = ThemeController.current().bgTop
         val luminance = androidx.core.graphics.ColorUtils.calculateLuminance(bg)
         return luminance < 0.5
     }
 
-    private fun switchTo(index: Int) {
+    private fun switchTo(index: Int, attempt: Int = 0) {
         val fm = supportFragmentManager
         // 修复：容器被 Compose AndroidView 复用，可能短暂不在视图树中。
-        // 此时直接 return 会导致该页面「打不开/无法切换」。改为：未挂载时 post 重试，
-        // 直到容器 attach 成功再执行切换。
+        // 此时直接执行事务会失败（页面打不开），但**更不能静默丢弃**：
+        // 底栏点击时 Compose 已经把指示器乐观地移到了新位置，如果这里 return 掉，
+        // 就会出现「指示器移了、页面没换」的错位（用户反馈「点击不会切换」）。
+        // 因此改成有上限的延迟重试，容器一挂载就立刻补上切换；超时仍失败时再回退指示器。
         val container = contentContainer ?: findViewById<View>(R.id.container)
         if (container == null || !container.isAttachedToWindow) {
-            container?.post { switchTo(index) }
+            if (attempt < 20) {
+                android.os.Handler(android.os.Looper.getMainLooper())
+                    .postDelayed({ switchTo(index, attempt + 1) }, 50L)
+            } else {
+                // 彻底失败：把指示器拉回真实页面，避免长期错位。
+                glassTabRequest = currentTab
+            }
             return
         }
         val tx = fm.beginTransaction()

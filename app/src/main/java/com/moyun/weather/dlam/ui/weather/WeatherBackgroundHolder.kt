@@ -55,6 +55,15 @@ object WeatherBackgroundHolder {
         canvasView?.visibility = if (!useGLES && bgEnabled) View.VISIBLE else View.GONE
     }
 
+    /**
+     * 当前动态背景的「天空顶部色」，供液态玻璃工具条按真实背景明暗取色。
+     *
+     * Canvas 渲染器的天气/时段状态始终跟随 [updateWeather] 更新（即使当前用 GL 渲染，
+     * 也照样 post 了 setWeather），因此这里读它是可靠的。
+     * 没有背景 View 时返回 null，调用方回退到主题调色板判断。
+     */
+    fun currentSkyTopColor(): Int? = canvasView?.skyTopColorNow()
+
     private fun parseWeatherType(text: String?): DynamicWeatherBackground.WeatherType =
         DynamicWeatherBackground.parseWeatherType(text)
 }

@@ -9,6 +9,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -71,6 +73,25 @@ fun LiquidGlassBottomBar(
     isLightTheme: Boolean = true,
     blurRadius: Dp = 8.dp
 ) {
+    // 【根因修复：点击底栏后指示器不移动】
+    // selectedTabIndex 的类型是 `() -> Int`，引擎内部用
+    // `snapshotFlow { selectedTabIndex() }` 去观察它。
+    // 如果直接传 `{ selectedIndex }`，这个 lambda 会把**当前 Int 值捕获进去**：
+    // selectedIndex 变化时虽然会重组出新的 lambda，但引擎的
+    // `LaunchedEffect(dampedDragAnimation)` 并不随之重启（key 没变），
+    // 于是 snapshotFlow 一直在调用**旧 lambda**，永远读到初始值 →
+    // animateToValue 永不触发 → 指示器卡死不动。
+    // 正确做法：用 rememberUpdatedState 持有最新值，再 remember 出一个**稳定**的
+    // lambda 去读它。这样 lambda 实例不变（effect 不重启），读到的值却是实时的。
+    val selectedState = rememberUpdatedState(selectedIndex)
+    val selectedProvider = remember { { selectedState.value } }
+
+    // 底栏图标/文字颜色必须显式跟着背景明暗走：
+    // 之前完全依赖 MaterialTheme 的 LocalContentColor（浅色主题=近黑），
+    // 而玻璃底色是按「真实背景」取的深色 → 未选中项就成了深色底上的黑字，看不清。
+    // 选中项给满不透明度，未选中项压到 0.72 以保持层次。
+    val contentColor = if (isLightTheme) Color(0xFF16181D) else Color(0xFFF2F4F8)
+
     Row(
         modifier
             // 横屏 / 平板上不要把胶囊拉成一条超长条。
@@ -80,8 +101,8 @@ fun LiquidGlassBottomBar(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         LiquidBottomTabs(
-            // 用 lambda 读当前选中项，切换时不需要重建整个 Tabs。
-            selectedTabIndex = { selectedIndex },
+            // 稳定 lambda + 实时取值，详见上方「根因修复」注释。
+            selectedTabIndex = selectedProvider,
             onTabSelected = onTabSelected,
             backdrop = backdrop,
             tabsCount = LiquidGlassNavItems.count,
@@ -95,19 +116,25 @@ fun LiquidGlassBottomBar(
             modifier = Modifier.weight(1f)
         ) {
             LiquidGlassNavItems.labels.forEachIndexed { index, label ->
+                val selected = selectedIndex == index
+                // 选中项满不透明度，未选中项略降以保留层次；颜色本身已按背景明暗取过，
+                // 不再依赖 MaterialTheme 的 LocalContentColor（那会在深色玻璃上变成黑字）。
+                val itemColor = contentColor.copy(alpha = if (selected) 1f else 0.72f)
                 LiquidBottomTab(
                     onClick = { onTabSelected(index) },
-                    selected = selectedIndex == index
+                    selected = selected
                 ) {
                     Icon(
                         painter = painterResource(LiquidGlassNavItems.icons[index]),
                         // 图标 contentDescription 传 null：下面的文字已经提供了无障碍标签。
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(24.dp),
+                        tint = itemColor
                     )
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
+                        color = itemColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
