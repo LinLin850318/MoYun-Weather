@@ -10,8 +10,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -153,6 +157,18 @@ class MainActivity : BaseActivity() {
             container.setPadding(0, 0, 0, UiKitDp(76f))
         }
 
+        // 底栏透明度的 Compose 镜像 + 统一刷新：滑块变化 → NavBarRefresh → 更新 state
+        // （玻璃底栏实时重组）并重应用传统 View 底栏，无需重启。
+        var navAlphaState by mutableIntStateOf(MoyunApp.prefs.navAlpha)
+        val navRefreshAction: () -> Unit = {
+            navAlphaState = MoyunApp.prefs.navAlpha
+            legacyNavBar.applyStyle(
+                com.moyun.weather.dlam.ui.theme.ThemeController.current(),
+                MoyunApp.prefs.navAlpha
+            )
+        }
+        com.moyun.weather.dlam.ui.nav.NavBarRefresh.register(navRefreshAction)
+
         // ---- 液态玻璃顶栏 + 底栏 ----
         // 把 View 体系的 container 通过 AndroidView 嵌进 Compose 绘制子树，
         // 这样 layerBackdrop 才能真正录到页面像素；玻璃组件写在录制层之外，
@@ -189,6 +205,9 @@ class MainActivity : BaseActivity() {
                             tabRequest = glassTabRequest,
                             showGlassTopBar = liquidEnabled,
                             showGlassBottomBar = glassNav,
+                            // 接入透明度滑块（Compose 镜像 state，拖动实时生效）
+                            navAlpha = navAlphaState,
+                            navUiMode = MoyunApp.prefs.navUiMode,
                             legacyNavBar = legacyNavBar,
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
@@ -205,7 +224,10 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     AndroidView(
                         factory = { legacyNavBar },
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .then(legacyNavPadding())
                     )
                 }
             }
@@ -378,10 +400,8 @@ class MainActivity : BaseActivity() {
     fun refreshWeather() = viewModel.refresh()
 
     fun updateNavAlpha(alphaPercent: Int) {
-        // 底栏已改为 Compose 液态玻璃：透明度由 Compose 侧从
-        // `MoyunApp.prefs` / `GlassTokens` 读取，不再对 View 直接 setAlpha。
-        // 这里保留入口以兼容既有调用方（AboutFragment 的滑块），
-        // Compose 侧通过 recreate() 重新读取偏好即可生效。
+        // 走统一刷新通道：更新 Compose 镜像 state（玻璃底栏实时重组）并重应用传统 View 底栏。
+        com.moyun.weather.dlam.ui.nav.NavBarRefresh.notifyChange()
     }
 
     private fun vibrateShort() {
@@ -566,5 +586,22 @@ class MainActivity : BaseActivity() {
             )
         }
         currentTab = index
+    }
+}
+
+/**
+ * 传统 View 底栏（非玻璃 host）的悬浮边距：让「浮动胶囊 / 极简图标」真正浮起
+ * （左右、底部留白，圆角不被屏幕裁切）；紧凑横条通栏、仅让出导航栏 inset。
+ */
+@androidx.compose.runtime.Composable
+private fun legacyNavPadding(): Modifier {
+    val bi = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return when (MoyunApp.prefs.navStyle) {
+        com.moyun.weather.dlam.data.PrefsManager.NAV_STYLE_COMPACT ->
+            Modifier.padding(bottom = bi)
+        com.moyun.weather.dlam.data.PrefsManager.NAV_STYLE_ICON ->
+            Modifier.padding(horizontal = 20.dp).padding(bottom = bi + 14.dp)
+        else ->
+            Modifier.padding(horizontal = 16.dp).padding(bottom = bi + 14.dp)
     }
 }

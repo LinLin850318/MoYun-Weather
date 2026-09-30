@@ -312,19 +312,22 @@ object ThemeController {
         d.cornerRadius = 28f.dp()
         val rgb = p.navColor and 0x00FFFFFF
         var alpha = (alphaPercent.coerceIn(0, 100) * 2.55f).toInt().coerceIn(0, 255)
-        // 液态玻璃：模糊度>0 时降低导航栏不透明度
+        // 仅「液态玻璃」底栏样式才让 glassBlur 参与并保留可读最低底；
+        // 传统三样式（浮动胶囊/紧凑横条/极简图标）完全由透明度滑块控制，允许真正调到 0
+        // （修复 glassBlur 默认 26 时 coerceAtLeast(30) 导致滑块到 0 仍有淡底、看似无效）。
+        val isGlassStyle = MoyunApp.prefs.navStyle == PrefsManager.NAV_STYLE_GLASS
         val glassBlur = MoyunApp.prefs.glassBlur.coerceIn(0, 60)
-        if (glassBlur > 0) {
+        if (glassBlur > 0 && isGlassStyle) {
             alpha = (alpha * (1f - glassBlur / 60f * 0.5f)).toInt().coerceAtLeast(30)
         }
         d.setColor((alpha shl 24) or rgb)
-        // 液态玻璃：白色高光边框
+        // 液态玻璃：白色高光边框（同样仅玻璃样式）
         val glassAlpha = MoyunApp.prefs.glassHighlight.coerceIn(0, 60) / 100f
-        if (glassBlur > 0) {
+        if (glassBlur > 0 && isGlassStyle) {
             val highlightAlpha = (glassAlpha * 180).toInt().coerceIn(0, 180)
             d.setStroke(2f.dp().toInt(), ColorUtils.setAlphaComponent(Color.WHITE, highlightAlpha))
         } else {
-            d.setStroke(1, p.dividerColor)
+            d.setStroke(1, ColorUtils.setAlphaComponent(p.dividerColor, alpha))
         }
         return d
     }

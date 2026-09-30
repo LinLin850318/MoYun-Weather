@@ -81,18 +81,11 @@ fun LiquidBottomTabs(
     val onSelected = rememberUpdatedState(onTabSelected)
     val tabsBackdrop = rememberLayerBackdrop()
 
+    // 点击切换由每个 LiquidBottomTab 自身的 clickable 承担（weight 1f + fillMaxHeight，
+    // 4 个 tab 完整覆盖底栏，无空隙），无需在外层再叠加 tap 层（叠加反而与 clickable
+    // 竞争手势、可能造成某按钮无反应）。
     BoxWithConstraints(
-        modifier.pointerInput(tabsCount) {
-            // 修复：底栏纯点击（非拖动）切换。原实现只在拖动结束 onDragStopped 里按
-            // 当前动画值推算 index，纯点击其它 tab 时动画值未变 → 无法切换（某按钮无反应）。
-            // 这里在全宽父容器上按点击 x 坐标直接定位目标 tab，与拖动互不冲突
-            // （tap 不超过 touch slop，drag 手势不会抢占）。
-            detectTapGestures { offset ->
-                val tw = (size.width - 8f.dp.toPx()) / tabsCount
-                val target = (offset.x / tw).toInt().coerceIn(0, tabsCount - 1)
-                if (target != selectedTabIndex()) onSelected.value(target)
-            }
-        },
+        modifier,
         contentAlignment = Alignment.CenterStart
     ) {
         val density = LocalDensity.current
@@ -151,16 +144,17 @@ fun LiquidBottomTabs(
                 }
             )
         }
-        LaunchedEffect(selectedTabIndex) {
+        // 可靠的「选中项 → 药丸位置」同步（修复点击 tab 药丸不移动 / 切主题后或首个页面
+        // 某按钮无反应）：
+        //  原实现用两个间接 LaunchedEffect，且动画 effect 用 drop(1) 丢弃首值——当
+        //  dampedDragAnimation 因首帧尺寸/切换主题重建时，当前值被丢、之后 currentIndex
+        //  不再变化，animateToValue 永不调用 → 药丸卡死。
+        //  现合并为单个 effect，key 跟随 dampedDragAnimation：它一重建就立即（不丢值）
+        //  同步到当前选中项；之后 selectedTabIndex 变化直接 animateToValue。
+        LaunchedEffect(dampedDragAnimation) {
             snapshotFlow { selectedTabIndex() }
                 .collectLatest { index ->
                     currentIndex = index
-                }
-        }
-        LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { currentIndex }
-                .drop(1)
-                .collectLatest { index ->
                     dampedDragAnimation.animateToValue(index.toFloat())
                 }
         }
