@@ -256,49 +256,61 @@ object EarthquakeDemoDialog {
             if (ringtone?.isPlaying == true) return
             // 停止旧实例
             ringtone?.stop()
-            // 取系统真实默认警报音（content URI，Ringtone 可正确解析）
+            toneGen?.release(); toneGen = null
+
+            // 试听前确保闹钟流非静音（闹钟音量为 0 会导致完全无声）；
+            // 仅在为 0 时临时调至最大，停止试听时不强制恢复（用户可自行调回），保证“点了必有声”。
+            val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as
+                android.media.AudioManager
+            val maxAlarm = am.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM)
+            if (am.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0 && maxAlarm > 0) {
+                runCatching {
+                    am.setStreamVolume(android.media.AudioManager.STREAM_ALARM, maxAlarm, 0)
+                }
+            }
+
+            // 优先：系统真实警报/通知 URI
             val uri = android.media.RingtoneManager.getActualDefaultRingtoneUri(
                 context, android.media.RingtoneManager.TYPE_ALARM
             ) ?: android.media.RingtoneManager.getActualDefaultRingtoneUri(
                 context, android.media.RingtoneManager.TYPE_NOTIFICATION
+            ) ?: android.media.RingtoneManager.getDefaultUri(
+                android.media.RingtoneManager.TYPE_ALARM
             )
-            val rt = if (uri != null) {
-                android.media.RingtoneManager.getRingtone(context, uri)
-            } else null
-            if (rt == null) {
-                // 最后兜底：用 MediaPlayer 直接播放默认警报
-                val fallbackUri = android.media.RingtoneManager.getDefaultUri(
-                    android.media.RingtoneManager.TYPE_ALARM
-                )
-                val mp = android.media.MediaPlayer()
-                mp.setDataSource(context, fallbackUri)
-                mp.setAudioAttributes(
-                    AudioAttributes.Builder()
+            var played = false
+            if (uri != null) {
+                runCatching {
+                    val rt = android.media.RingtoneManager.getRingtone(context, uri)
+                    rt.audioAttributes = AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
-                )
-                mp.isLooping = true
-                mp.prepare(); mp.start()
-                mediaPlayer = mp
-                return
+                    ringtone = rt
+                    rt.play()
+                    played = true
+                }
             }
-            rt.audioAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            ringtone = rt
-            rt.play()
+            // 兜底：ToneGenerator 程序化警报音，不依赖任何 URI/文件
+            if (!played) {
+                val tg = android.media.ToneGenerator(
+                    android.media.AudioManager.STREAM_ALARM, 100
+                )
+                tg.startTone(android.media.ToneGenerator.TONE_CDMA_ABBR_ALERT, 5000)
+                toneGen = tg
+            }
         } catch (e: Exception) {
             AppLogger.logErrorWithStack("EarthquakeDemo", "播放警报音失败", e)
         }
     }
 
     private var mediaPlayer: android.media.MediaPlayer? = null
+    private var toneGen: android.media.ToneGenerator? = null
 
     private fun stopAlarmSound() {
         try { ringtone?.stop() } catch (_: Exception) {}
         ringtone = null
+        try { toneGen?.release() } catch (_: Exception) {}
+        toneGen = null
         try {
             mediaPlayer?.let { if (it.isPlaying) it.stop(); it.release() }
         } catch (_: Exception) {}

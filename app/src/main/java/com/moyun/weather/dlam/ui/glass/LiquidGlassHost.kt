@@ -99,6 +99,21 @@ fun LiquidGlassHost(
     // 【必须实时读取，不能缓存成常量】手势/三键导航切换、横屏、分屏都会改变导航栏高度。
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    // 修复「浮动胶囊不浮动」：传统 View 底栏（pill/compact/icon）原本 align BottomCenter 通栏
+    // 贴边，圆角被屏幕边缘裁切。按样式给悬浮边距（参考 Shizuku NEXT / BottomAppBar）：
+    //  - pill 浮动胶囊：左右 16dp、底部 inset+14dp
+    //  - icon 极简图标：左右 20dp、底部 inset+14dp
+    //  - compact 紧凑横条：通栏，仅让出导航栏 inset
+    val legacyNavModifier = when (MoyunApp.prefs.navStyle) {
+        PrefsManager.NAV_STYLE_COMPACT -> Modifier.padding(bottom = bottomInset)
+        PrefsManager.NAV_STYLE_ICON -> Modifier
+            .padding(horizontal = 20.dp)
+            .padding(bottom = bottomInset + 14.dp)
+        else -> Modifier
+            .padding(horizontal = 16.dp)
+            .padding(bottom = bottomInset + 14.dp)
+    }
+
     // 55e76321 修复：无动态背景 View 时（dynamicBg 关闭）用主题背景兜底，
     // 避免录制层全透明导致窗口背景直接透出（白/黑刺眼）。
     val hasBackground = backgroundViews.isNotEmpty()
@@ -222,6 +237,7 @@ fun LiquidGlassHost(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .then(legacyNavModifier)
             )
         }
     }

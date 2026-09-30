@@ -314,7 +314,7 @@
         <meta-data android:name="com.samsung.widget.provider" android:value="true" />
 
         <!-- 经典天气小组件 -->
-        <receiver android:name=".ui.widget.WeatherWidget" android:exported="true" android:label="墨云天气小组件">
+        <receiver android:name=".ui.widget.WeatherWidget" android:exported="true" android:label="实况天气">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appcard.action.APPCARD_UPDATE" />
@@ -334,8 +334,8 @@
             <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
 
-        <!-- OPPO风格实时天气卡片 -->
-        <receiver android:name=".ui.widget.OppoCardWidget" android:exported="true" android:label="OPPO风格天气卡片">
+        <!-- 灵动天气卡（OPPO风格实时天气卡片） -->
+        <receiver android:name=".ui.widget.OppoCardWidget" android:exported="true" android:label="灵动天气卡">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

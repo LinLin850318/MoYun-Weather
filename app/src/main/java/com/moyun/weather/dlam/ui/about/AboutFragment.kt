@@ -352,7 +352,7 @@ class AboutFragment : Fragment() {
         val persCard = UiKit.card(p)
         persCard.addView(badgeTitle(p, R.drawable.ic_bd_palette, "个性化设置"))
         persCard.addView(UiKit.divider(p))
-        persCard.addView(UiKit.actionRow(p, "个性化设置（主题 / 底栏 / 液态玻璃 / 动画 / 背景 / 透明度）", "点击进入二级设置页") {
+        persCard.addView(UiKit.actionRow(p, "个性化设置", "主题 · 底栏 · 动画 · 背景 · 透明度") {
             startActivity(Intent(requireContext(), SettingsActivity::class.java))
         })
         content.addView(persCard)
@@ -361,7 +361,7 @@ class AboutFragment : Fragment() {
         val svcCard = UiKit.card(p)
         svcCard.addView(badgeTitle(p, R.drawable.ic_bd_cloud, "数据与服务"))
         svcCard.addView(UiKit.divider(p))
-        svcCard.addView(UiKit.actionRow(p, "数据与服务（数据源 / 地图图源 / 权限 / 通知 / 保活）", "点击进入数据服务页") {
+        svcCard.addView(UiKit.actionRow(p, "数据与服务", "数据源 · 地图图源 · 权限 · 通知 · 保活") {
             startActivity(Intent(requireContext(), SettingsActivity::class.java)
                 .putExtra("section", "data"))
         })

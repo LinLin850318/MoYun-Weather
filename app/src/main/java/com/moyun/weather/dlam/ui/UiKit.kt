@@ -159,12 +159,12 @@ object UiKit {
             layoutParams = LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        // 图2玻璃态样式：白色粗体标题 + 半透明白色副标题
-        texts.addView(tv(title, 17f, 0xFFFFFFFF.toInt()).apply {
+        // 标题/副标题跟随当前 palette（避免硬编码白色在浅色背景下看不清）
+        texts.addView(tv(title, 17f, p.textColor).apply {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         if (!subtitle.isNullOrBlank()) {
-            texts.addView(tv(subtitle, 13.5f, 0xCCFFFFFF.toInt()).apply {
+            texts.addView(tv(subtitle, 13.5f, p.subTextColor).apply {
                 setPadding(0, dp(4f), 0, 0)
             })
         }

@@ -162,14 +162,46 @@ class SettingsActivity : BaseActivity() {
             setPadding(0, 0, 0, UiKit.dp(4f))
         })
         card.addView(UiKit.divider(p))
+        // 1. 数据源管理
         card.addView(UiKit.actionRow(p, "数据源管理", currentProviderName()) {
             DataSourceDialog.show(this@SettingsActivity) { }
         })
         card.addView(UiKit.divider(p))
+        // 2. 地图图源管理
         card.addView(UiKit.actionRow(p, "地图图源管理", "底图 / 雷达 / 卫星云图 / Key") {
             MapSourceDialog.show(this@SettingsActivity)
         })
         card.addView(UiKit.divider(p))
+        // 3. 城市搜索数据源
+        card.addView(UiKit.actionRow(p, "城市搜索数据源", citySearchName()) {
+            pickSource(
+                "城市搜索数据源",
+                listOf(
+                    "auto" to "自动（多源聚合）",
+                    "qweather" to "和风天气",
+                    "cma" to "中国天气网",
+                    "caiyun" to "彩云天气",
+                    "openmeteo" to "Open-Meteo",
+                    "nominatim" to "Nominatim"
+                ),
+                MoyunApp.prefs.citySearchSource
+            ) { MoyunApp.prefs.citySearchSource = it; recreate() }
+        })
+        card.addView(UiKit.divider(p))
+        // 4. TTS 模型源
+        card.addView(UiKit.actionRow(p, "TTS模型源", ttsSourceName()) {
+            pickSource(
+                "TTS模型源",
+                listOf(
+                    "auto" to "自动（系统优先+离线兜底）",
+                    "system" to "仅系统 TTS",
+                    "offline" to "仅离线语音"
+                ),
+                MoyunApp.prefs.ttsModelSource
+            ) { MoyunApp.prefs.ttsModelSource = it; recreate() }
+        })
+        card.addView(UiKit.divider(p))
+        // 5. 权限管理
         card.addView(UiKit.actionRow(p, "权限管理", "定位 / 存储 / 相机 / 通知权限") {
             runCatching {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -177,20 +209,97 @@ class SettingsActivity : BaseActivity() {
             }
         })
         card.addView(UiKit.divider(p))
-        card.addView(UiKit.actionRow(p, "通知设置", "天气预警 / 实况通知 / 桌面角标") {
-            runCatching {
-                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        // 6. Live Update 实时通知（实时活动 / 灵动岛样式开关）
+        card.addView(UiKit.switchRow(
+            p, "Live Update 实时通知",
+            "开启后可使用实时活动 / 灵动岛样式通知",
+            MoyunApp.prefs.islandEnabled
+        ) { enabled ->
+            MoyunApp.prefs.islandEnabled = enabled
+        })
+        card.addView(UiKit.divider(p))
+        // 7. 后台保活（开关，真正启停保活服务）
+        card.addView(UiKit.switchRow(
+            p, "后台保活",
+            "常驻前台服务，保证通知推送",
+            MoyunApp.prefs.keepAlive
+        ) { enabled ->
+            MoyunApp.prefs.keepAlive = enabled
+            if (enabled) {
+                runCatching {
+                    com.moyun.weather.dlam.notif.WeatherKeepAliveService.start(this@SettingsActivity)
+                }
+            } else {
+                runCatching {
+                    stopService(Intent(this@SettingsActivity,
+                        com.moyun.weather.dlam.notif.WeatherKeepAliveService::class.java))
+                }
             }
         })
         card.addView(UiKit.divider(p))
-        card.addView(UiKit.actionRow(p, "后台保活", "忽略电池优化 / 自启动 / 常驻后台") {
+        // 8. 保活权限设置
+        card.addView(UiKit.actionRow(p, "保活权限设置", "电池优化 / 无障碍 / 通知权限") {
             runCatching {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             }
         })
+        card.addView(UiKit.divider(p))
+        // 9. 每日 7 点天气推送（开关，真正调度/取消闹钟）
+        card.addView(UiKit.switchRow(
+            p, "每日7点天气推送",
+            "每天 7:00 推送当日天气",
+            MoyunApp.prefs.dailyNotify
+        ) { enabled ->
+            MoyunApp.prefs.dailyNotify = enabled
+            if (enabled) {
+                runCatching {
+                    com.moyun.weather.dlam.notif.DailyWeatherReceiver
+                        .schedule(this@SettingsActivity)
+                }
+            } else {
+                runCatching {
+                    com.moyun.weather.dlam.notif.DailyWeatherReceiver
+                        .cancel(this@SettingsActivity)
+                }
+            }
+        })
         return card
     }
+
+    private fun citySearchName(): String = when (MoyunApp.prefs.citySearchSource) {
+        "qweather" -> "和风天气"
+        "cma" -> "中国天气网"
+        "caiyun" -> "彩云天气"
+        "openmeteo" -> "Open-Meteo"
+        "nominatim" -> "Nominatim"
+        else -> "自动（多源聚合）"
+    }
+
+    private fun ttsSourceName(): String = when (MoyunApp.prefs.ttsModelSource) {
+        "system" -> "仅系统 TTS"
+        "offline" -> "仅离线语音"
+        else -> "自动（系统优先+离线兜底）"
+    }
+
+    /** 单选项弹窗（key→显示名），选中后回调 key。 */
+    private fun pickSource(
+        title: String,
+        options: List<Pair<String, String>>,
+        current: String,
+        onPick: (String) -> Unit
+    ) {
+        val labels = options.map { it.second }.toTypedArray()
+        val checked = options.indexOfFirst { it.first == current }.coerceAtLeast(0)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(labels, checked) { d, which ->
+                onPick(options[which].first)
+                d.dismiss()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
 
     /** 主题/底栏/液态等需要重建主界面 */
     private fun restart() {
@@ -269,6 +378,8 @@ class SettingsActivity : BaseActivity() {
                 override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                     value.text = "$progress%"
                     MoyunApp.prefs.navAlpha = progress
+                    // 实时刷新底栏（返回 MainActivity 即已生效）
+                    com.moyun.weather.dlam.ui.nav.NavBarRefresh.notifyChange()
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}

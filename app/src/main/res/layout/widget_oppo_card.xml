@@ -71,10 +71,15 @@
                 android:textSize="22sp"
                 android:layout_marginTop="6dp" />
 
-            <View
+            <!-- spacer：RemoteViews 不支持裸 View，用空 TextView 替代 -->
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_weight="1"
+                android:text=""
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false" />
 
             <ImageView
                 android:id="@+id/oppo_icon"
@@ -84,10 +89,15 @@
                 android:contentDescription="@null" />
         </LinearLayout>
 
-        <View
+        <!-- 垂直 spacer：空 TextView -->
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:text=""
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:includeFontPadding="false" />
 
         <!-- 逐小时温度行 -->
         <LinearLayout
@@ -97,7 +107,7 @@
             android:orientation="horizontal"
             android:gravity="center_vertical" />
 
-        <!-- 分页指示点 -->
+        <!-- 分页指示点：空 TextView 承载圆点 drawable -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -105,21 +115,33 @@
             android:gravity="center"
             android:layout_marginTop="8dp">
 
-            <View
+            <TextView
                 android:layout_width="7dp"
                 android:layout_height="7dp"
+                android:text=""
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
                 android:background="@drawable/page_dot_active" />
 
-            <View
+            <TextView
                 android:layout_width="7dp"
                 android:layout_height="7dp"
                 android:layout_marginStart="5dp"
+                android:text=""
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
                 android:background="@drawable/page_dot_inactive" />
 
-            <View
+            <TextView
                 android:layout_width="7dp"
                 android:layout_height="7dp"
                 android:layout_marginStart="5dp"
+                android:text=""
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
                 android:background="@drawable/page_dot_inactive" />
         </LinearLayout>
     </LinearLayout>

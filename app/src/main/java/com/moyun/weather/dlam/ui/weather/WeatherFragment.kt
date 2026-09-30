@@ -76,6 +76,31 @@ class WeatherFragment : Fragment() {
             viewModel().refresh()
         }
 
+        // 左右滑动（fling）切换城市：在「定位 + 已保存城市」序列上移动。
+        // GestureDetector 只识别水平 fling，onTouch 返回 false 不影响 NestedScrollView 垂直滚动。
+        val scrollView = refresh.getChildAt(0) as? androidx.core.widget.NestedScrollView
+        val flingDetector = android.view.GestureDetector(requireContext(),
+            object : android.view.GestureDetector.SimpleOnGestureListener() {
+                override fun onFling(
+                    e1: android.view.MotionEvent?, e2: android.view.MotionEvent,
+                    velocityX: Float, velocityY: Float
+                ): Boolean {
+                    if (e1 == null) return false
+                    val dx = e2.x - e1.x
+                    if (kotlin.math.abs(dx) > UiKit.dp(70f) &&
+                        kotlin.math.abs(velocityX) > kotlin.math.abs(velocityY) * 1.2f
+                    ) {
+                        moveCity(if (dx < 0) 1 else -1)
+                        return true
+                    }
+                    return false
+                }
+            })
+        scrollView?.setOnTouchListener { _, ev ->
+            flingDetector.onTouchEvent(ev)
+            false
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // 修复冷启动天气页不加载：首次/每次可见且尚无成功数据时主动加载。
@@ -110,6 +135,91 @@ class WeatherFragment : Fragment() {
 
     private fun viewModel(): WeatherViewModel =
         ViewModelProvider(requireActivity())[WeatherViewModel::class.java]
+
+    /** 可切换位置序列：第 0 个 = 跟随定位(-1)，其后为已保存城市下标。 */
+    private fun citySequence(): List<Int> =
+        listOf(-1) + com.moyun.weather.dlam.data.CityManager.cities().indices.toList()
+
+    private fun currentCityPosition(): Int {
+        val seq = citySequence()
+        val idx = seq.indexOf(com.moyun.weather.dlam.data.CityManager.selectedIndex())
+        return if (idx < 0) 0 else idx
+    }
+
+    /** 附近地标查询坐标：选中城市优先，否则设备定位缓存。 */
+    private fun currentCoord(): Pair<Double, Double>? {
+        com.moyun.weather.dlam.data.CityManager.selected()?.let {
+            return it.lat to it.lng
+        }
+        val prefs = MoyunApp.prefs
+        if (prefs.lastLat != 0f || prefs.lastLng != 0f)
+            return prefs.lastLat.toDouble() to prefs.lastLng.toDouble()
+        return null
+    }
+
+    /** 左右滑动切换：delta +1=下一个位置，-1=上一个位置。 */
+    private fun moveCity(delta: Int) {
+        val seq = citySequence()
+        if (seq.size <= 1) return
+        val np = (currentCityPosition() + delta).coerceIn(0, seq.lastIndex)
+        com.moyun.weather.dlam.data.CityManager.setSelected(seq[np])
+        viewModel().refresh()
+    }
+
+    /**
+     * 城市切换 BottomSheet：列出「当前定位 + 已保存城市」供快速切换；
+     * 添加/搜索城市在 CityManageActivity（搜索与切换分离）。
+     */
+    private fun showCitySwitchSheet() {
+        val ctx = requireContext()
+        val p = ThemeController.current()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(20f))
+        }
+        root.addView(UiKit.tv("切换城市", 18f, p.textColor, bold = true).apply {
+            setPadding(0, 0, 0, UiKit.dp(10f))
+        })
+        val cm = com.moyun.weather.dlam.data.CityManager
+        val sel = cm.selectedIndex()
+        root.addView(sheetCityRow("📍 当前定位", sel == -1) {
+            cm.setSelected(-1); dialog.dismiss(); viewModel().refresh()
+        })
+        cm.cities().forEachIndexed { i, c ->
+            root.addView(sheetCityRow(c.display, sel == i) {
+                cm.setSelected(i); dialog.dismiss(); viewModel().refresh()
+            })
+        }
+        root.addView(UiKit.tv("添加 / 管理城市", 14f, p.accentColor, bold = true).apply {
+            setPadding(UiKit.dp(14f), UiKit.dp(16f), UiKit.dp(14f), UiKit.dp(6f))
+            setOnClickListener {
+                dialog.dismiss()
+                startActivity(android.content.Intent(ctx,
+                    com.moyun.weather.dlam.ui.city.CityManageActivity::class.java))
+            }
+        })
+        dialog.setContentView(root)
+        dialog.show()
+    }
+
+    private fun sheetCityRow(label: String, selected: Boolean, onClick: () -> Unit): View {
+        val p = ThemeController.current()
+        val bg = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = UiKit.dp(12f).toFloat()
+            setColor(if (selected) p.chipColor else 0x00000000)
+        }
+        return LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(UiKit.dp(14f), UiKit.dp(12f), UiKit.dp(14f), UiKit.dp(12f))
+            isClickable = true
+            background = bg
+            setOnClickListener { onClick() }
+            addView(UiKit.tv(if (selected) "● $label" else "○ $label", 15f,
+                if (selected) p.accentColor else p.textColor, bold = selected))
+        }
+    }
 
     private fun buildError(message: String): View {
         val baseP = ThemeController.current()
@@ -168,19 +278,47 @@ class WeatherFragment : Fragment() {
             12f * fs, p.subTextColor
         ).apply { setPadding(0, UiKit.dp(2f), 0, 0) })
         cityRow.addView(cityTexts)
+        // 点击城市名 → 城市切换列表（在已保存城市间切换，与搜索添加分离）
+        cityTexts.isClickable = true
+        cityTexts.setOnClickListener { showCitySwitchSheet() }
         // OPPO风格圆形玻璃按钮：语音播报
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_volume, 42f) {
             com.moyun.weather.dlam.data.WeatherSpeech.speak(requireContext(), data)
         })
-        // OPPO风格圆形玻璃按钮：城市管理/更多
+        // 城市列表/切换（原加号/更多入口）：弹出城市切换面板
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_more, 42f) {
-            startActivity(android.content.Intent(requireContext(), com.moyun.weather.dlam.ui.city.CityManageActivity::class.java))
+            showCitySwitchSheet()
         })
         content.addView(cityRow)
         content.addView(UiKit.tv(
             "${data.providerName} · 更新于 ${WeatherUtils.nowTime()}",
             12f * fs, p.subTextColor
         ).apply { setPadding(0, UiKit.dp(6f), 0, UiKit.dp(14f)) })
+
+        // ---- 附近地标 / 道路（异步加载，失败静默）----
+        val nearbyBox = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        content.addView(nearbyBox)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val coord = currentCoord() ?: return@launch
+            val list = com.moyun.weather.dlam.location.NearbyPoiProvider
+                .fetch(coord.first, coord.second)
+            if (list.isNotEmpty() && isAdded) {
+                nearbyBox.removeAllViews()
+                nearbyBox.addView(UiKit.tv("附近地标 · 道路", 15f, p.textColor, bold = true).apply {
+                    setPadding(0, UiKit.dp(2f), 0, UiKit.dp(8f))
+                })
+                list.forEach { item ->
+                    val distText = if (item.distanceMeters > 0) "  ·  ${item.distanceMeters}m" else ""
+                    nearbyBox.addView(UiKit.tv(
+                        "${item.kindLabel}　${item.name}$distText",
+                        13f, p.subTextColor
+                    ).apply { setPadding(0, 0, 0, UiKit.dp(5f)) })
+                }
+                nearbyBox.setPadding(0, 0, 0, UiKit.dp(10f))
+            }
+        }
 
         val n = data.now
         // ---- 大温度块 ----
