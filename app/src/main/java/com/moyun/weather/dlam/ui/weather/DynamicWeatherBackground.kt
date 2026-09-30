@@ -784,6 +784,16 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             (android.graphics.Color.HSVToColor(hsv) and 0x00FFFFFF)
     }
 
+    /**
+     * 当前天气 + 当前时段下的「天空顶部色」（渐变第一个色标）。
+     *
+     * 供液态玻璃工具条判断**真实背景**的明暗：动态天气背景是全局绘制在页面最底层的，
+     * 它的明暗与主题调色板无关。过去玻璃取色只看 `ThemeController.bgTop`，
+     * 在「浅色主题 + 夜间天空」这类组合下会把深色天空误判成浅色，
+     * 于是底栏取浅色玻璃，在深色天空上变成一块突兀的浅灰板（用户反馈「底栏颜色不对」）。
+     */
+    fun skyTopColorNow(): Int = skyColorsFor(weatherType, timeOfDay).first()
+
     /** 8种天气 × 6个时间段 = 48种独特天空渐变 */
     private fun skyColorsFor(type: WeatherType, time: TimeOfDay): IntArray = when (type) {
         WeatherType.SUNNY -> when (time) {

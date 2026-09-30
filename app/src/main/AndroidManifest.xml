@@ -576,7 +576,7 @@
         <!-- OPPO/ColorOS AppCard 服务卡片 ContentProvider（使应用出现在OPPO卡片中心） -->
         <provider
             android:name=".ui.widget.WeatherAppCardProvider"
-            android:authorities="com.moyun.weather.dlam.appcard.provider"
+            android:authorities="${applicationId}.appcard.provider"
             android:exported="true"
             android:enabled="true"
             android:permission="com.oplus.permission.safe.ASSISTANT">

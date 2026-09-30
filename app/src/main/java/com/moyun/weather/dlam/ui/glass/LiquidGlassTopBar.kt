@@ -59,6 +59,12 @@ fun LiquidGlassTopBar(
     isDarkTheme: Boolean = false,
     navAlpha: Int = -1,
     blurRadius: Dp = GlassTokens.BLUR_RADIUS,
+    /**
+     * 顶栏总高度。**必须显式传入 `状态栏高度 + TOP_BAR_HEIGHT`**：
+     * 玻璃顶栏是从屏幕最顶端（y=0，状态栏底下）开始盖的整块模糊，
+     * 只给 TOP_BAR_HEIGHT 的话整块都会被状态栏挡住，等于没做（用户反馈「层进式模糊顶栏没做」）。
+     */
+    height: Dp = GlassTokens.TOP_BAR_HEIGHT,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -68,7 +74,7 @@ fun LiquidGlassTopBar(
     Box(
         modifier
             .fillMaxWidth()
-            .height(GlassTokens.TOP_BAR_HEIGHT)
+            .height(height)
     ) {
         // 【铁律 2】保持玻璃面板是**一整个连续 layer**。
         // 拆成多个分别采样的块会产生可见接缝，并让 56/84dp 处的模糊发生跳变。

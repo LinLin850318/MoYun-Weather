@@ -187,6 +187,9 @@ fun LiquidGlassHost(
                 // 修复：顶栏模糊强度接入「液态玻璃模糊强度 glassBlur(0-60)」设置，模糊可调。
                 // 映射到 0~16dp 模糊半径；默认 glassBlur(0) 时用原生 8dp。
                 blurRadius = ((MoyunApp.prefs.glassBlur * 16f) / 60f).dp.coerceAtLeast(0.dp),
+                // 【关键】总高度 = 状态栏 inset + 标题区，整块模糊从 y=0（状态栏底下）开始盖。
+                // 只给 TOP_BAR_HEIGHT 会被状态栏整块挡住 → 视觉上等于"顶栏没做"。
+                height = topInset + GlassTokens.TOP_BAR_HEIGHT,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }

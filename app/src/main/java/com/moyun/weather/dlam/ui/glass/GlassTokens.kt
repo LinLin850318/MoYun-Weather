@@ -34,10 +34,17 @@ import com.moyun.weather.dlam.liquid.backdrop.isRuntimeShaderSupported
  */
 object GlassTokens {
 
-    /** 顶栏玻璃高度（dp）。修复：112dp 会延伸到天气主体上方造成模糊遮挡，
-     * 收窄到约状态栏高度+少量余量，使模糊只覆盖"红线以上"（状态栏区域）。
-     * 内容区 top padding 由 LiquidGlassHost 独立用 topInset 计算，不受此值影响。 */
-    val TOP_BAR_HEIGHT: Dp = 48.dp
+    /**
+     * 顶栏玻璃在**状态栏之下**的标题区高度（dp）。
+     *
+     * 实际渲染高度 = 状态栏 inset + 本值（由 `LiquidGlassHost` 计算后传给
+     * `LiquidGlassTopBar(height = ...)`），这样整块模糊从 y=0 开始，
+     * 覆盖住状态栏 + 标题区，形成「层进式」的顶栏模糊。
+     *
+     * 历史：曾取 112dp（延伸到天气主体、遮挡内容）；后改成 48dp 但**没有加状态栏 inset**，
+     * 整块被状态栏挡住、视觉上等于不存在（用户反馈「同款层进式模糊顶栏没做」）。
+     */
+    val TOP_BAR_HEIGHT: Dp = 56.dp
 
     /** 底栏 `LiquidBottomTabs` 外框高度（dp）。注意内部还有 4dp padding，可见胶囊是 56dp。 */
     val TAB_BAR_OUTER_HEIGHT: Dp = 64.dp
@@ -101,8 +108,15 @@ object GlassTokens {
      */
     fun glassSurfaceAlpha(isDark: Boolean, navAlpha: Int = -1): Float {
         if (!isGlassBlurAvailable) return FALLBACK_OPAQUE_ALPHA
-        val base = if (isDark) 0.5f else 0.4f
-        return if (navAlpha in 0..100) (navAlpha / 100f).coerceAtLeast(0.12f) else base
+        // 【修复「底栏后面有遮罩遮挡页面」】
+        // 真模糊可用时，底栏/顶栏的观感应**几乎全部来自 backdrop 的模糊采样**，
+        // 底色只该是薄薄一层提亮或压暗。旧实现直接把用户滑块当不透明度用
+        // （默认 55% → 0.55），叠上深色 surfaceContainer 后就是一块实心深色板，
+        // 把页面内容整个盖住 —— 看起来就是"底栏后面有一层遮罩"。
+        // 现把滑块映射到一个「薄玻璃」区间：0.06 ~ 0.30（默认 55 → 0.19），
+        // 滑块依然有效，但任何取值都不会再压成实心板。
+        val base = if (isDark) 0.18f else 0.16f
+        return if (navAlpha in 0..100) 0.06f + (navAlpha / 100f) * 0.24f else base
     }
 
     /**

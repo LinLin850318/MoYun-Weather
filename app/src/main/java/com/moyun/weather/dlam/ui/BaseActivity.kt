@@ -2,6 +2,7 @@ package com.moyun.weather.dlam.ui
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.moyun.weather.dlam.MoyunApp
 
@@ -26,6 +27,13 @@ open class BaseActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // 【修复「系统状态栏不透明」】
+        // targetSdk 35+ 时 `Window.setStatusBarColor()` 已被废弃且不再生效，
+        // ThemeController 里那句 statusBarColor = TRANSPARENT 会被系统忽略，
+        // 状态栏于是按系统默认画成不透明底色。
+        // 必须用 enableEdgeToEdge() 才能真正拿到「状态栏/导航栏透明 + 内容延伸到系统栏下方」，
+        // 各页面与玻璃工具条再各自用 WindowInsets 让位。
+        enableEdgeToEdge()
         // 启用 OPPO 无缝动画（底层为 AOSP 共享元素/内容转场，全机型可用）
         try {
             com.moyun.weather.dlam.oppo.SeamlessAnimationHelper.enableSeamlessTransition(this)
