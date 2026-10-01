@@ -14,6 +14,11 @@ android {
             storePassword = "DLAM For 2026"
             keyAlias = "moyun by dlam"  // 实际别名（keytool 验证为全小写）
             keyPassword = "DLAM For 2026"
+            // 与已发布 v1.9.5 产物保持一致：仅 V2 + V3（minSdk>=24 无需 V1；V4 非必需）。
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = true
+            enableV4Signing = false
         }
     }
 
@@ -26,12 +31,18 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // R8 混淆开关：-PmoyunMinify=true 启用代码混淆+裁剪；默认关闭（稳定/易调试）。
+    // 用法：./gradlew assembleRelease -PmoyunMinify=true
+    val moyunMinify = (project.findProperty("moyunMinify") as? String)
+        ?.toBooleanStrictOrNull() ?: false
+
     buildTypes {
         release {
-            // 关闭 R8：proguard 已 keep 全部应用代码，R8 无裁剪收益却在 4GB 沙箱下
-            // 内存抖动导致构建停滞/OOM，关闭后构建稳定且包体积接近。
-            isMinifyEnabled = false
+            // R8 代码混淆与裁剪；资源不收缩（应用以 assets 为主，且避免动态引用资源被误删）。
+            isMinifyEnabled = moyunMinify
             isShrinkResources = false
+            // 直接由 AGP 用 MOYUN.jks 签名（V2+V3），使 assembleRelease 一步产出可安装签名包，
+            // 修复原脚本缺陷：签名配置未挂到 release 导致产物未签名、需仓库外 apksigner 补救。
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

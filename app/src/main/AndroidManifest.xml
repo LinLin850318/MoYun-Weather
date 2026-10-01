@@ -58,6 +58,7 @@
 
     <application
         android:name=".MoyunApp"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -644,6 +645,13 @@
         <receiver
             android:name=".notif.DailyWeatherReceiver"
             android:exported="false" />
+
+        <!-- 篡改拦截页：签名校检失败时由 MoyunApp 拉起 -->
+        <activity
+            android:name=".ui.TamperActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar"
+            android:excludeFromRecents="true" />
 
     </application>
 </manifest>

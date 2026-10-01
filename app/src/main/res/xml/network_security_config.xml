@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 默认：允许明文流量（部分天气数据源仍使用 http），不做全局证书固定 -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- 证书绑定（Certificate Pinning）：仅对自有更新/下发通道 gitee.com 固定
+         主 pin = 中间证书(TrustAsia DV TLS RSA CA 2024)，备份 pin = 当前叶证书(*.gitee.com)
+         说明：第三方天气源（和风/彩云/墨迹/Open-Meteo 等）及用户自定义 BaseUrl 不做固定，
+         因其证书会定期轮换、且自定义域名无法预知，固定会导致服务不可用（已知反模式）。
+         过期时间之后自动回退到系统 CA 校验，避免证书轮换引发更新通道硬故障。 -->
+    <domain-config>
+        <domain includeSubdomains="true">gitee.com</domain>
+        <pin-set expiration="2027-10-01">
+            <pin digest="SHA-256">X4AGLwdqSLcL//rYNWWFtfT1CnCt94N7jSHB6cabFBU=</pin>
+            <pin digest="SHA-256">HY/J7mB1nM9MXNCTm0ZcAF/QkS8r0nuhHdxJ7DVQve4=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>
