@@ -522,9 +522,27 @@ class MainActivity : BaseActivity() {
             .setTitle("发现新版本 v${config.versionName}")
             .setView(scroll)
             .setPositiveButton("立即更新") { _, _ ->
-                val giteeUrl = UpdateChecker.giteeDirectUrl(config.versionName)
-                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(giteeUrl)))
+                // v1.9.14 修复：更新弹窗链接无法下载。
+                // 旧实现用 giteeDirectUrl(versionName) 动态拼接直链，但拼接出的文件名
+                // 与 Gitee 实际附件名（MoYun-Weather-v{版本}-signedRelease.apk）不符，
+                // 打开后 404。现与「关于页-检查更新」一致：优先用服务端配置的真实
+                // downloadLinks[0]（含提取码自动复制），仅在配置缺失时回退直链兜底。
+                val link = config.downloadLinks.firstOrNull { it.url.isNotBlank() }
+                val url = link?.url ?: UpdateChecker.giteeDirectUrl(config.versionName)
+                link?.password?.let { pwd ->
+                    runCatching {
+                        val cb = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as android.content.ClipboardManager
+                        cb.setPrimaryClip(android.content.ClipData.newPlainText("提取码", pwd))
+                        android.widget.Toast.makeText(ctx, "提取码 $pwd 已复制", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+                try {
+                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(url)))
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(ctx, "未找到可打开的浏览器，请到「关于-下载渠道」获取", android.widget.Toast.LENGTH_SHORT).show()
+                }
             }
         if (!config.force) {
             builder.setNegativeButton("稍后", null)

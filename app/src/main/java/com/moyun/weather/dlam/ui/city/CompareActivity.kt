@@ -27,7 +27,17 @@ import kotlinx.coroutines.withContext
 /** 双城天气对比：并排展示两座城市的实况、今日高低温、风、湿度、空气质量（Open-Meteo 免 Key）。 */
 class CompareActivity : BaseActivity() {
 
-    private val p get() = ThemeController.current()
+    private val baseP get() = ThemeController.current()
+
+    // v1.9.14：与主页面 WeatherFragment.render() 同款逻辑 —— 动态背景开启时强制白色系文字，
+    // 修复浅色主题+夜间天空组合下二级页文字/卡片与主页面观感割裂的问题。
+    private val p get() = if (com.moyun.weather.dlam.MoyunApp.prefs.dynamicBg) baseP.copy(
+        textColor = 0xFFFFFFFF.toInt(),
+        subTextColor = 0xCCFFFFFF.toInt(),
+        accentColor = 0xFFFFFFFF.toInt(),
+        dividerColor = 0x33FFFFFF,
+        chipColor = 0x26FFFFFF
+    ) else baseP
     private var idxA = 0
     private var idxB = 1
     private lateinit var slotA: TextView
@@ -108,6 +118,12 @@ class CompareActivity : BaseActivity() {
     override fun onPause() {
         super.onPause()
         SubPageWeatherBackground.pause(bgView)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // v1.9.14：从全局背景同步注册表反注册，避免持有已销毁页面的 View
+        SubPageWeatherBackground.detach(bgView)
     }
 
     private fun pick(isA: Boolean) {

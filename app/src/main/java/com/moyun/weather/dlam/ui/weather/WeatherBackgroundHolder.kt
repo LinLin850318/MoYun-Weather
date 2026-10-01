@@ -17,22 +17,53 @@ object WeatherBackgroundHolder {
     var bgEnabled: Boolean = true
     var useGL: Boolean = true // 默认使用OpenGL ES渲染
 
+    // v1.9.14：二级页（城市管理/双城对比等）自建的背景视图注册表。
+    // 修复二级页背景与主页面不一致：主界面天气刷新/时段切换/降水分级变化时，
+    // 二级页自建的背景 View 此前只在 attach 时拿到一次快照，之后不再跟随，
+    // 页面停留期间会出现「主页天空已变、二级页还是旧状态」的不同步。
+    private val subGlViews = mutableListOf<GLWeatherView>()
+    private val subCanvasViews = mutableListOf<DynamicWeatherBackground>()
+
+    /** 二级页挂载背景后调用：注册后所有天气/时段/强度更新都会同步到该视图。 */
+    fun registerSubBackground(gl: GLWeatherView?, canvas: DynamicWeatherBackground?) {
+        gl?.let { if (!subGlViews.contains(it)) subGlViews.add(it) }
+        canvas?.let { if (!subCanvasViews.contains(it)) subCanvasViews.add(it) }
+    }
+
+    /** 二级页销毁时调用，避免泄漏已销毁页面的 View。 */
+    fun unregisterSubBackground(gl: GLWeatherView?, canvas: DynamicWeatherBackground?) {
+        gl?.let { subGlViews.remove(it) }
+        canvas?.let { subCanvasViews.remove(it) }
+    }
+
     fun updateWeather(weatherText: String?) {
         currentWeatherText = weatherText
         val type = parseWeatherType(weatherText)
         currentWeatherType = type
+        val intensity = deriveIntensity(weatherText)
         // 更新GL渲染器
         glView?.post { glView?.setWeatherType(type) }
         // 更新Canvas渲染器
         canvasView?.post { canvasView?.setWeather(weatherText) }
         // v1.9.13：降水分级（小雨/中雨/大雨暴雨）驱动 GL 粒子密度与速度
-        glView?.post { glView?.setWeatherIntensity(deriveIntensity(weatherText)) }
+        glView?.post { glView?.setWeatherIntensity(intensity) }
+        // v1.9.14：同步到所有二级页背景
+        synchronized(subGlViews) {
+            subGlViews.toList().forEach { sv -> sv.post {
+                runCatching { sv.setWeatherType(type); sv.setWeatherIntensity(intensity) }
+            } }
+        }
+        synchronized(subCanvasViews) {
+            subCanvasViews.toList().forEach { sv -> sv.post {
+                runCatching { sv.setWeather(weatherText) }
+            } }
+        }
         // v1.9.12：同步当前时段，确保夜间天空/月亮/星星生效
         setTimeOfDay(deriveTimeOfDay())
     }
 
     /** 依据天气文本推导降水强度系数（GL 粒子分级用）。 */
-    private fun deriveIntensity(text: String?): Float {
+    fun deriveIntensity(text: String?): Float {
         val t = text ?: return 1f
         return when {
             t.contains("暴雨") || t.contains("大暴雨") || t.contains("特大暴雨") -> 1.35f
@@ -51,6 +82,12 @@ object WeatherBackgroundHolder {
         currentTimeOfDay = time
         glView?.post { glView?.setTimeOfDay(time) }
         canvasView?.post { canvasView?.setTimeOfDay(time) }
+        synchronized(subGlViews) {
+            subGlViews.toList().forEach { sv -> sv.post { runCatching { sv.setTimeOfDay(time) } } }
+        }
+        synchronized(subCanvasViews) {
+            subCanvasViews.toList().forEach { sv -> sv.post { runCatching { sv.setTimeOfDay(time) } } }
+        }
     }
 
     /** 依据本机时钟推导当前时段。 */

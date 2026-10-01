@@ -24,14 +24,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 城市管理页，支持两种入口模式（互不混淆）：
+ * 城市管理页，支持两种入口模式（v1.9.14 进一步拉开两页差异，修复「指向同一UI页面」）：
  *
- * - [MODE_SELECT] 城市选择（默认）：**只列出已收藏城市 + 跟随定位**，点按即切换并返回。
- *   顶部不再出现搜索框，只有「前往添加城市」入口 —— 与添加城市页明显区分。
- * - [MODE_ADD] 添加城市：搜索框 + 搜索结果列表 + 我的城市（可删除）。
+ * - [MODE_SELECT] 城市选择（默认）：**纯切换页** —— 只列出已收藏城市 + 跟随定位，
+ *   点按即切换并返回；行内可删除。底部提供「添加城市」入口跳转 [MODE_ADD]。
+ * - [MODE_ADD] 添加城市：**纯搜索页** —— 搜索框（自动聚焦）+ 搜索结果列表 +
+ *   「完成」。不再重复渲染「我的城市」切换列表（此前两页都列城市、点按行为也一样，
+ *   用户感知为同一个页面）；已收藏的结果显示「✓ 已添加」。
  *
  * 通过 Intent extra [EXTRA_MODE] 传入；缺省为 [MODE_SELECT]。
- * 页面背景可选随天气动态背景（与主界面同源效果），由 [SubPageWeatherBackground] 挂载。
+ * 页面背景随天气动态渲染（与主界面同源同状态），由 [SubPageWeatherBackground] 挂载，
+ * 并注册进 [com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder] 全局同步。
  */
 class CityManageActivity : BaseActivity() {
 
@@ -40,7 +43,19 @@ class CityManageActivity : BaseActivity() {
     private lateinit var root: LinearLayout
     private var bgView: View? = null
     private var mode: String = MODE_SELECT
-    private val p get() = ThemeController.current()
+
+    private val baseP get() = ThemeController.current()
+
+    // v1.9.14：与主页面 WeatherFragment.render() 同款逻辑 —— 动态背景开启时，
+    // 天空就是页面真实底色，强制白色系文字/强调色/分割线，保证与主页面观感一致。
+    // 修复浅色主题 + 夜间/阴雨天空组合下，二级页出现深色文字、浅色卡片的割裂感。
+    private val p get() = if (com.moyun.weather.dlam.MoyunApp.prefs.dynamicBg) baseP.copy(
+        textColor = 0xFFFFFFFF.toInt(),
+        subTextColor = 0xCCFFFFFF.toInt(),
+        accentColor = 0xFFFFFFFF.toInt(),
+        dividerColor = 0x33FFFFFF,
+        chipColor = 0x26FFFFFF
+    ) else baseP
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,14 +70,14 @@ class CityManageActivity : BaseActivity() {
         root.addView(UiKit.tv(if (isAdd) "添加城市" else "选择城市", 22f, p.textColor, bold = true))
         root.addView(
             UiKit.tv(
-                if (isAdd) "搜索并添加城市到收藏列表；可在此管理我的城市"
+                if (isAdd) "搜索并收藏城市；城市切换请用「选择城市」页或主界面天气页"
                 else "点按城市即可切换当前城市；如需新增城市请点下方「添加城市」",
                 12f, p.subTextColor
             ).apply { setPadding(0, UiKit.dp(3f), 0, UiKit.dp(12f)) }
         )
 
         if (isAdd) {
-            // 搜索框（仅添加模式）
+            // ── 添加模式：纯搜索页（不再渲染「我的城市」切换列表，与选择页明确区分）──
             val searchRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             }
@@ -85,28 +100,40 @@ class CityManageActivity : BaseActivity() {
 
             resultBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             root.addView(resultBox)
+
+            // 首次进入的引导卡片（搜索后移除）
+            resultBox.addView(UiKit.card(p).apply {
+                addView(UiKit.tv("输入城市名搜索，点「＋ 添加」收藏", 13f, p.subTextColor))
+                addView(UiKit.divider(p))
+                addView(UiKit.tv("收藏后可在「选择城市」页或主界面左右滑动切换", 13f, p.subTextColor))
+            })
+
+            // 操作区：完成
+            root.addView(UiKit.sectionTitle("操作", p))
+            val actCard = UiKit.card(p)
+            actCard.addView(UiKit.actionRow(p, "完成", "收藏完成，返回上一页") {
+                setResult(RESULT_OK); finish()
+            })
+            root.addView(actCard)
+
+            // 搜索框自动聚焦并弹出输入法
+            edit.requestFocus()
+            edit.post {
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                imm?.showSoftInput(edit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
         } else {
-            // 选择模式：无搜索框，突出切换；只保留下方「添加城市」入口
+            // ── 选择模式：纯切换页 ──
             resultBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        }
+            root.addView(UiKit.sectionTitle("我的城市", p))
+            savedBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            root.addView(savedBox)
 
-        root.addView(UiKit.sectionTitle("我的城市", p))
-        savedBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(savedBox)
-
-        // 操作区（只建一次；选择模式为「添加城市」，添加模式为「完成」）
-        if (!isAdd) {
+            // 操作区：添加城市入口
             root.addView(UiKit.sectionTitle("操作", p))
             val actCard = UiKit.card(p)
             actCard.addView(UiKit.actionRow(p, "添加城市", "搜索并添加新的收藏城市") {
                 startActivity(addIntent(this))
-            })
-            root.addView(actCard)
-        } else {
-            root.addView(UiKit.sectionTitle("操作", p))
-            val actCard = UiKit.card(p)
-            actCard.addView(UiKit.actionRow(p, "完成", "返回选择城市") {
-                setResult(RESULT_OK); finish()
             })
             root.addView(actCard)
         }
@@ -132,10 +159,10 @@ class CityManageActivity : BaseActivity() {
         setContentView(frame)
         window.setBackgroundDrawable(ThemeController.pageBackground(p))
 
-        // 随天气动态背景（与主界面同源效果）
+        // 随天气动态背景（与主界面同源效果；挂载后注册进全局同步）
         bgView = SubPageWeatherBackground.attach(this, frame)
 
-        renderSaved()
+        if (!isAdd) renderSaved()
     }
 
     override fun onResume() {
@@ -149,6 +176,20 @@ class CityManageActivity : BaseActivity() {
         super.onPause()
         SubPageWeatherBackground.pause(bgView)
     }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // v1.9.14：从全局背景同步注册表反注册，避免持有已销毁页面的 View
+        SubPageWeatherBackground.detach(bgView)
+    }
+
+    /** 结果行当前是否已收藏（名称一致且坐标基本重合）。 */
+    private fun isAlreadySaved(c: SavedCity): Boolean =
+        CityManager.cities().any {
+            it.name == c.name &&
+                kotlin.math.abs(it.lat - c.lat) < 5e-4 &&
+                kotlin.math.abs(it.lng - c.lng) < 5e-4
+        }
 
     private fun doSearch(query: String) {
         resultBox.removeAllViews()
@@ -171,9 +212,10 @@ class CityManageActivity : BaseActivity() {
             val card = UiKit.card(p)
             sorted.take(50).forEach { c ->
                 card.addView(UiKit.divider(p))
-                card.addView(cityRow(c.display, "＋ 添加") {
+                val added = isAlreadySaved(c)
+                card.addView(cityRow(c.display, if (added) "✓ 已添加" else "＋ 添加") {
+                    if (added) return@cityRow
                     CityManager.add(c)
-                    renderSaved()
                     doSearch(query)
                 })
             }
@@ -266,7 +308,7 @@ class CityManageActivity : BaseActivity() {
         fun selectIntent(ctx: Context): Intent =
             Intent(ctx, CityManageActivity::class.java).putExtra(EXTRA_MODE, MODE_SELECT)
 
-        /** 打开添加城市页（搜索 + 管理） */
+        /** 打开添加城市页（搜索 + 收藏） */
         fun addIntent(ctx: Context): Intent =
             Intent(ctx, CityManageActivity::class.java).putExtra(EXTRA_MODE, MODE_ADD)
     }

@@ -75,8 +75,10 @@ object UpdateChecker {
     // Gitee 直链随版本号动态生成，避免硬编码旧版本链接
 
     fun giteeDirectUrl(versionName: String = BuildConfig.VERSION_NAME): String =
-        // 附件统一命名 MoYunWeather-v{版本号}-release.apk；随版本动态拼接。
-        "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v$versionName/MoYunWeather-v$versionName-release.apk"
+        // 附件统一命名 MoYun-Weather-v{版本号}-signedRelease.apk；随版本动态拼接。
+        // v1.9.14 修复：旧实现拼成 MoYunWeather-v{版本}-release.apk（与真实附件名不符，
+        // 指向不存在的文件 → 更新弹窗「立即更新」打开后无法下载）。
+        "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v$versionName/MoYun-Weather-v$versionName-signedRelease.apk"
 
     val LOCAL_DOWNLOAD_LINKS: List<DownloadLink>
         get() = listOf(

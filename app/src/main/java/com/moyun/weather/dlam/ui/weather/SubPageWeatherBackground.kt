@@ -69,6 +69,8 @@ object SubPageWeatherBackground {
                 runCatching {
                     glView.setWeatherType(DynamicWeatherBackground.parseWeatherType(weatherText))
                     glView.setTimeOfDay(WeatherBackgroundHolder.deriveTimeOfDay())
+                    // v1.9.14：与主页面同级的降水分级（小雨→暴雨粒子密度/速度一致）
+                    glView.setWeatherIntensity(WeatherBackgroundHolder.deriveIntensity(weatherText))
                 }
                 holder.addView(glView)
             } else {
@@ -85,10 +87,29 @@ object SubPageWeatherBackground {
                 holder.addView(canvas)
             }
 
+            // v1.9.14：注册进全局同步 —— 主页面天气刷新/时段变化实时传播到本页背景，
+            // 保证二级页天空与主页面始终一致（修复「添加城市页背景与主页面不一致」）。
+            WeatherBackgroundHolder.registerSubBackground(glView, if (glView == null) holder.getChildAt(0) as? DynamicWeatherBackground else null)
+            // 记录注册对，detach 时反注册防泄漏
+            holder.tag = glView to (if (glView == null) holder.getChildAt(0) as? DynamicWeatherBackground else null)
+
             root.addView(holder, 0)
             holder
         } catch (_: Throwable) {
             null
+        }
+    }
+
+    /**
+     * 页面 onDestroy 时调用：从全局同步注册表中反注册背景视图，避免泄漏。
+     * 传入 [attach] 返回的 holder View。
+     */
+    fun detach(bg: View?) {
+        if (bg == null) return
+        runCatching {
+            val pair = bg.tag as? Pair<GLWeatherView?, DynamicWeatherBackground?> ?: return
+            WeatherBackgroundHolder.unregisterSubBackground(pair.first, pair.second)
+            bg.tag = null
         }
     }
 
