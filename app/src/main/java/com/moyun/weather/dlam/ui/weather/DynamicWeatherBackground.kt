@@ -125,6 +125,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private data class Cloud(var x: Float, var y: Float, var scale: Float, var speed: Float, var alpha: Int, var type: Int)
 
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var atmosPaint: Paint? = null
     private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val moonPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -215,14 +216,28 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             weatherType = newType
             initParticles()
         }
+        setTimeOfDay(deriveTimeOfDay())
+    }
+
+    /**
+     * 显式设置时段（v1.9.12）。供全局 [WeatherBackgroundHolder] 统一驱动，
+     * 保证 Canvas 与 GL 两条渲染路径的昼夜配色完全一致。
+     */
+    fun setTimeOfDay(time: TimeOfDay) {
+        timeOfDay = time
+        isNight = time == TimeOfDay.NIGHT || time == TimeOfDay.DUSK
+        postInvalidateOnAnimation()
+    }
+
+    /** 按本机时钟推导时段。 */
+    fun deriveTimeOfDay(): TimeOfDay {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        isNight = hour < 6 || hour >= 19
-        timeOfDay = when (hour) {
+        return when (hour) {
             in 5..6 -> TimeOfDay.DAWN
-            in 7..9 -> TimeOfDay.MORNING
-            in 10..13 -> TimeOfDay.NOON
+            in 7..10 -> TimeOfDay.MORNING
+            in 11..13 -> TimeOfDay.NOON
             in 14..16 -> TimeOfDay.AFTERNOON
-            in 17..18 -> TimeOfDay.DUSK
+            in 17..19 -> TimeOfDay.DUSK
             else -> TimeOfDay.NIGHT
         }
     }
@@ -760,6 +775,27 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         val colors = applyBgStyle(base)
         skyPaint.shader = LinearGradient(0f, 0f, 0f, h, colors, null, Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, w, h, skyPaint)
+
+        // v1.9.12：地平线大气霾带（越靠近底部越朦胧），提升真实感
+        if (atmosPaint == null) atmosPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val horizonAlpha = when (weatherType) {
+            WeatherType.FOG, WeatherType.HAZE, WeatherType.SMOKE -> 0.34f
+            WeatherType.RAIN, WeatherType.THUNDER, WeatherType.OVERCAST -> 0.22f
+            WeatherType.SNOW -> 0.26f
+            else -> 0.14f
+        }
+        val horizonTint = if (isNight) 0xFF1a2030.toInt() else 0xFFDCE6F0.toInt()
+        val hr = Color.red(horizonTint); val hg = Color.green(horizonTint); val hb = Color.blue(horizonTint)
+        atmosPaint!!.shader = LinearGradient(
+            0f, h * 0.5f, 0f, h,
+            intArrayOf(
+                Color.argb(0, hr, hg, hb),
+                Color.argb((horizonAlpha * 255).toInt(), hr, hg, hb)
+            ),
+            floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, h * 0.5f, w, h, atmosPaint!!)
+        atmosPaint!!.shader = null
     }
 
     /**

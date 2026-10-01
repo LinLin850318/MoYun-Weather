@@ -9,12 +9,8 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.AttributeSet
 import android.view.MotionEvent
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
-import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -125,28 +121,25 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     var running = true
 
     private var startTime = 0L
-    private var programSky = 0
-    private var programParticle = 0
-    private var programCloud = 0
+
+    /** v1.9.12 真实天空渲染引擎（多档渐变 + 体积云 + 纹理粒子） */
+    private val sky = SkyRenderer(context)
     // 天空天体层（太阳/月亮/星星/闪电），自包含
     private var celestialLayer: CelestialLayer? = null
 
-    // 矩阵
-    private val projectionMatrix = FloatArray(16)
-    private val viewMatrix = FloatArray(16)
-    private val projViewMatrix = FloatArray(16)
-
-    // 粒子数据
-    private val maxParticles = 500
-    private var particleBuffer: FloatBuffer? = null
+    // 粒子数据：每项 7 float → x,y, size, alpha, angle, type, blur
+    private val maxParticles = 600
     private var particleCount = 0
-    private val particleData = FloatArray(maxParticles * 8) // x,y,z, vx,vy, size, alpha, type
+    private val particleData = FloatArray(maxParticles * 7)
+    // CPU 端运动状态（不下发 GPU）：vx,vy,vsize
+    private val pVel = FloatArray(maxParticles * 2)
 
-    // 云粒子
-    private val maxClouds = 60
-    private var cloudBuffer: FloatBuffer? = null
+    // 云数据：每项 7 float → x,y, size, alpha, rot, texIdx, disp
+    private val maxClouds = 90
     private var cloudCount = 0
-    private val cloudData = FloatArray(maxClouds * 7) // x,y,z, size, alpha, rotation, type
+    private val cloudData = FloatArray(maxClouds * 7)
+    private val cloudVel = FloatArray(maxClouds)     // 横向速度
+    private val cloudBaseSize = FloatArray(maxClouds)
 
     // 时间
     private var animTime = 0f
@@ -155,210 +148,14 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     // 天气过渡
     private var weatherBlend = 1f // 0=旧天气, 1=新天气
 
-    companion object {
-        // 天空渐变着色器
-        private const val SKY_VERTEX = """
-            #version 300 es
-            in vec4 a_position;
-            out vec2 v_uv;
-            void main() {
-                v_uv = a_position.xy * 0.5 + 0.5;
-                gl_Position = a_position;
-            }
-        """
-
-        private const val SKY_FRAGMENT = """
-            #version 300 es
-            precision mediump float;
-            in vec2 v_uv;
-            out vec4 fragColor;
-            uniform vec3 u_topColor;
-            uniform vec3 u_bottomColor;
-            uniform vec3 u_topColor2;
-            uniform vec3 u_bottomColor2;
-            uniform float u_blend;
-            uniform float u_time;
-            void main() {
-                vec3 c1 = mix(u_bottomColor, u_topColor, smoothstep(0.0, 1.0, v_uv.y));
-                vec3 c2 = mix(u_bottomColor2, u_topColor2, smoothstep(0.0, 1.0, v_uv.y));
-                vec3 color = mix(c1, c2, u_blend);
-                //  subtle noise
-                float n = sin(v_uv.x * 30.0 + u_time * 0.1) * sin(v_uv.y * 20.0) * 0.01;
-                color += n;
-                fragColor = vec4(color, 1.0);
-            }
-        """
-
-        // 点精灵粒子着色器（雨/雪/沙尘）
-        private const val PARTICLE_VERTEX = """
-            #version 300 es
-            in vec3 a_position;
-            in float a_size;
-            in float a_alpha;
-            in float a_type;
-            uniform mat4 u_projView;
-            uniform float u_time;
-            uniform float u_speed;
-            out float v_alpha;
-            out float v_type;
-            out float v_depth;
-            void main() {
-                vec3 pos = a_position;
-                // 基于类型的运动在CPU端更新，这里只做变换
-                gl_Position = u_projView * vec4(pos, 1.0);
-                gl_PointSize = a_size * (3.0 / max(0.1, -pos.z));
-                v_alpha = a_alpha;
-                v_type = a_type;
-                v_depth = -pos.z / 20.0;
-            }
-        """
-
-        private const val PARTICLE_FRAGMENT = """
-            #version 300 es
-            precision mediump float;
-            in float v_alpha;
-            in float v_type;
-            in float v_depth;
-            out vec4 fragColor;
-            uniform vec3 u_particleColor;
-            void main() {
-                vec2 uv = gl_PointCoord - 0.5;
-                float dist = length(uv);
-                float type = v_type;
-                float alpha = v_alpha;
-                vec3 color = u_particleColor;
-
-                if (type < 0.5) {
-                    // 雨滴：细长形
-                    if (abs(uv.x) > 0.15) discard;
-                    float y = uv.y * 2.0;
-                    alpha *= smoothstep(1.0, 0.0, abs(y));
-                    alpha *= 0.8;
-                } else if (type < 1.5) {
-                    // 雪花：圆形柔和
-                    if (dist > 0.5) discard;
-                    alpha *= smoothstep(0.5, 0.1, dist);
-                } else if (type < 2.5) {
-                    // 沙尘：不规则点
-                    if (dist > 0.5) discard;
-                    alpha *= smoothstep(0.5, 0.2, dist);
-                    color = vec3(0.75, 0.59, 0.31);
-                } else if (type < 3.5) {
-                    // 风条纹
-                    if (abs(uv.y) > 0.1) discard;
-                    alpha *= smoothstep(0.5, 0.0, abs(uv.x));
-                } else if (type < 4.5) {
-                    // 冰雹：透明冰核 + 亮边圆
-                    if (dist > 0.5) discard;
-                    float core = smoothstep(0.35, 0.05, dist);
-                    float rim = smoothstep(0.5, 0.35, dist);
-                    color = vec3(0.92, 0.96, 1.0);
-                    alpha *= (core * 0.8 + rim * 0.5);
-                } else if (type < 5.5) {
-                    // 雨夹雪：细亮滴
-                    if (abs(uv.x) > 0.25) discard;
-                    float y = uv.y * 2.0;
-                    alpha *= smoothstep(1.0, 0.0, abs(y));
-                    color = vec3(0.95, 0.97, 1.0);
-                } else {
-                    // 雾 / 烟：大面积柔和漂浮
-                    if (dist > 0.5) discard;
-                    float inner = smoothstep(0.5, 0.05, dist);
-                    alpha *= inner;
-                    color = mix(color, vec3(0.9, 0.92, 0.96), 0.6);
-                }
-
-                // 景深雾化
-                float fog = smoothstep(0.0, 1.0, v_depth);
-                alpha *= (1.0 - fog * 0.5);
-
-                fragColor = vec4(color, alpha);
-            }
-        """
-
-        // 云点精灵着色器
-        private const val CLOUD_VERTEX = """
-            #version 300 es
-            in vec3 a_position;
-            in float a_size;
-            in float a_alpha;
-            in float a_rotation;
-            uniform mat4 u_projView;
-            uniform float u_time;
-            out float v_alpha;
-            out float v_rotation;
-            out float v_depth;
-            void main() {
-                vec3 pos = a_position;
-                pos.x += sin(u_time * 0.1 + pos.y) * 0.5;
-                gl_Position = u_projView * vec4(pos, 1.0);
-                gl_PointSize = a_size * (5.0 / max(0.1, -pos.z));
-                v_alpha = a_alpha;
-                v_rotation = a_rotation;
-                v_depth = -pos.z / 15.0;
-            }
-        """
-
-        private const val CLOUD_FRAGMENT = """
-            #version 300 es
-            precision mediump float;
-            in float v_alpha;
-            in float v_rotation;
-            in float v_depth;
-            out vec4 fragColor;
-            uniform vec3 u_cloudColor;
-            uniform vec3 u_cloudHighlight;
-            uniform vec3 u_cloudShadow;
-            uniform float u_time;
-            void main() {
-                vec2 uv = gl_PointCoord - 0.5;
-                // 旋转
-                float c = cos(v_rotation);
-                float s = sin(v_rotation);
-                vec2 ruv = vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
-                float dist = length(ruv);
-                if (dist > 0.5) discard;
-
-                // 多层云：中心亮边缘暗
-                float center = smoothstep(0.5, 0.0, dist);
-                float highlight = smoothstep(0.3, 0.0, dist);
-                float shadow = smoothstep(0.5, 0.3, dist);
-
-                vec3 color = u_cloudColor * center;
-                color += u_cloudHighlight * highlight * 0.3;
-                color += u_cloudShadow * shadow * 0.2;
-
-                // 噪声扰动
-                float noise = sin(ruv.x * 20.0 + u_time * 0.2) * sin(ruv.y * 15.0) * 0.05;
-                color += noise;
-
-                float alpha = v_alpha * smoothstep(0.5, 0.15, dist);
-                // 景深雾化
-                float fog = smoothstep(0.0, 1.0, v_depth);
-                alpha *= (1.0 - fog * 0.6);
-
-                fragColor = vec4(color, alpha);
-            }
-        """
-    }
-
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-        GLES20.glClearColor(0.1f, 0.15f, 0.25f, 1f)
+        GLES20.glClearColor(0.10f, 0.14f, 0.24f, 1f)
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST)
 
-        programSky = createProgram(SKY_VERTEX, SKY_FRAGMENT)
-        programParticle = createProgram(PARTICLE_VERTEX, PARTICLE_FRAGMENT)
-        programCloud = createProgram(CLOUD_VERTEX, CLOUD_FRAGMENT)
-
-        // 天空天体层（太阳/月亮/星星/闪电）
+        sky.init()
         celestialLayer = CelestialLayer().also { it.init() }
-
-        // 初始化粒子缓冲
-        particleBuffer = ByteBuffer.allocateDirect(particleData.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer()
-        cloudBuffer = ByteBuffer.allocateDirect(cloudData.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer()
 
         startTime = SystemClock.elapsedRealtime()
         initParticles()
@@ -367,12 +164,6 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         GLES20.glViewport(0, 0, width, height)
-        // 3D透视投影矩阵
-        val aspect = width.toFloat() / height.toFloat()
-        MatrixHelper.perspectiveM(projectionMatrix, 0, 60f, aspect, 0.1f, 100f)
-        // 视图矩阵：相机在(0,0,8)，看向原点
-        MatrixHelper.setLookAtM(viewMatrix, 0, 0f, 0f, 8f, 0f, 0f, 0f, 0f, 1f, 0f)
-        MatrixHelper.multiplyMM(projViewMatrix, 0, projectionMatrix, 0, viewMatrix, 0)
         celestialLayer?.onSizeChanged(width, height)
     }
 
@@ -399,13 +190,18 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
 
-        drawSky()
-        drawClouds()
-        drawParticles()
-
-        // 天空天体层：太阳/月亮/星星/闪电
         val night = timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT ||
             timeOfDay == DynamicWeatherBackground.TimeOfDay.DUSK
+        // 1) 天空
+        val cur = getSkyStops(currentWeatherType, night)
+        val dst = getSkyStops(targetWeatherType, night)
+        sky.drawSky(cur[0], cur[1], cur[2], cur[3], dst[0], dst[1], dst[2], dst[3], 1f - weatherBlend, animTime)
+        // 2) 云（用天空底部色作为云底部着色）
+        val ct = getCloudTint(currentWeatherType, night)
+        sky.drawClouds(cloudData, cloudCount, animTime, ct[0], ct[1])
+        // 3) 粒子
+        sky.drawParticles(particleData, particleCount, animTime)
+        // 4) 天体
         celestialLayer?.draw(currentWeatherType, night, animTime)
     }
 
@@ -416,177 +212,78 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
         if (night) celestialLayer?.triggerMeteorShower()
     }
 
-    private fun drawSky() {
-        GLES20.glUseProgram(programSky)
-        val colors = getSkyColors(currentWeatherType, timeOfDay)
-        val colors2 = getSkyColors(targetWeatherType, timeOfDay)
-
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(programSky, "u_topColor"),
-            colors[0], colors[1], colors[2])
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(programSky, "u_bottomColor"),
-            colors[3], colors[4], colors[5])
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(programSky, "u_topColor2"),
-            colors2[0], colors2[1], colors2[2])
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(programSky, "u_bottomColor2"),
-            colors2[3], colors2[4], colors2[5])
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(programSky, "u_blend"), 1f - weatherBlend)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(programSky, "u_time"), animTime)
-
-        // 全屏四边形
-        val vertices = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
-        val vb = ByteBuffer.allocateDirect(vertices.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
-        vb.put(vertices).position(0)
-        val posLoc = GLES20.glGetAttribLocation(programSky, "a_position")
-        GLES20.glEnableVertexAttribArray(posLoc)
-        GLES20.glVertexAttribPointer(posLoc, 2, GLES20.GL_FLOAT, false, 0, vb)
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-        GLES20.glDisableVertexAttribArray(posLoc)
-    }
-
-    private fun drawParticles() {
-        if (particleCount == 0) return
-        GLES20.glUseProgram(programParticle)
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(programParticle, "u_projView"), 1, false, projViewMatrix, 0)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(programParticle, "u_time"), animTime)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(programParticle, "u_speed"), speedMultiplier)
-
-        val pColor = getParticleColor(currentWeatherType)
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(programParticle, "u_particleColor"),
-            pColor[0], pColor[1], pColor[2])
-
-        particleBuffer?.clear()
-        particleBuffer?.put(particleData, 0, particleCount * 8)
-        particleBuffer?.position(0)
-
-        val stride = 8 * 4
-        val posLoc = GLES20.glGetAttribLocation(programParticle, "a_position")
-        val sizeLoc = GLES20.glGetAttribLocation(programParticle, "a_size")
-        val alphaLoc = GLES20.glGetAttribLocation(programParticle, "a_alpha")
-        val typeLoc = GLES20.glGetAttribLocation(programParticle, "a_type")
-
-        GLES20.glEnableVertexAttribArray(posLoc)
-        GLES20.glVertexAttribPointer(posLoc, 3, GLES20.GL_FLOAT, false, stride, particleBuffer)
-        particleBuffer?.position(3)
-        GLES20.glEnableVertexAttribArray(sizeLoc)
-        GLES20.glVertexAttribPointer(sizeLoc, 1, GLES20.GL_FLOAT, false, stride, particleBuffer)
-        particleBuffer?.position(4)
-        GLES20.glEnableVertexAttribArray(alphaLoc)
-        GLES20.glVertexAttribPointer(alphaLoc, 1, GLES20.GL_FLOAT, false, stride, particleBuffer)
-        particleBuffer?.position(5)
-        GLES20.glEnableVertexAttribArray(typeLoc)
-        GLES20.glVertexAttribPointer(typeLoc, 1, GLES20.GL_FLOAT, false, stride, particleBuffer)
-
-        GLES20.glDrawArrays(GLES20.GL_POINTS, 0, particleCount)
-
-        GLES20.glDisableVertexAttribArray(posLoc)
-        GLES20.glDisableVertexAttribArray(sizeLoc)
-        GLES20.glDisableVertexAttribArray(alphaLoc)
-        GLES20.glDisableVertexAttribArray(typeLoc)
-    }
-
-    private fun drawClouds() {
-        if (cloudCount == 0) return
-        GLES20.glUseProgram(programCloud)
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(programCloud, "u_projView"), 1, false, projViewMatrix, 0)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(programCloud, "u_time"), animTime)
-
-        val cColors = getCloudColors(currentWeatherType)
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(programCloud, "u_cloudColor"), cColors[0], cColors[1], cColors[2])
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(programCloud, "u_cloudHighlight"), cColors[3], cColors[4], cColors[5])
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(programCloud, "u_cloudShadow"), cColors[6], cColors[7], cColors[8])
-
-        cloudBuffer?.clear()
-        cloudBuffer?.put(cloudData, 0, cloudCount * 7)
-        cloudBuffer?.position(0)
-
-        val stride = 7 * 4
-        val posLoc = GLES20.glGetAttribLocation(programCloud, "a_position")
-        val sizeLoc = GLES20.glGetAttribLocation(programCloud, "a_size")
-        val alphaLoc = GLES20.glGetAttribLocation(programCloud, "a_alpha")
-        val rotLoc = GLES20.glGetAttribLocation(programCloud, "a_rotation")
-
-        GLES20.glEnableVertexAttribArray(posLoc)
-        GLES20.glVertexAttribPointer(posLoc, 3, GLES20.GL_FLOAT, false, stride, cloudBuffer)
-        cloudBuffer?.position(3)
-        GLES20.glEnableVertexAttribArray(sizeLoc)
-        GLES20.glVertexAttribPointer(sizeLoc, 1, GLES20.GL_FLOAT, false, stride, cloudBuffer)
-        cloudBuffer?.position(4)
-        GLES20.glEnableVertexAttribArray(alphaLoc)
-        GLES20.glVertexAttribPointer(alphaLoc, 1, GLES20.GL_FLOAT, false, stride, cloudBuffer)
-        cloudBuffer?.position(5)
-        GLES20.glEnableVertexAttribArray(rotLoc)
-        GLES20.glVertexAttribPointer(rotLoc, 1, GLES20.GL_FLOAT, false, stride, cloudBuffer)
-
-        GLES20.glDrawArrays(GLES20.GL_POINTS, 0, cloudCount)
-
-        GLES20.glDisableVertexAttribArray(posLoc)
-        GLES20.glDisableVertexAttribArray(sizeLoc)
-        GLES20.glDisableVertexAttribArray(alphaLoc)
-        GLES20.glDisableVertexAttribArray(rotLoc)
-    }
-
     private fun initParticles() {
         particleCount = 0
         val type = currentWeatherType
         val count = when (type) {
-            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 300
-            DynamicWeatherBackground.WeatherType.SNOW -> 200
-            DynamicWeatherBackground.WeatherType.SAND -> 250
-            DynamicWeatherBackground.WeatherType.WIND -> 100
-            DynamicWeatherBackground.WeatherType.HAZE -> 80
-            DynamicWeatherBackground.WeatherType.HAIL -> 140
-            DynamicWeatherBackground.WeatherType.SLEET -> 220
-            DynamicWeatherBackground.WeatherType.SMOKE -> 120
-            DynamicWeatherBackground.WeatherType.FOG -> 90
+            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 420
+            DynamicWeatherBackground.WeatherType.SNOW -> 300
+            DynamicWeatherBackground.WeatherType.SAND -> 280
+            DynamicWeatherBackground.WeatherType.WIND -> 120
+            DynamicWeatherBackground.WeatherType.HAZE -> 90
+            DynamicWeatherBackground.WeatherType.HAIL -> 180
+            DynamicWeatherBackground.WeatherType.SLEET -> 300
+            DynamicWeatherBackground.WeatherType.SMOKE -> 140
+            DynamicWeatherBackground.WeatherType.FOG -> 110
             else -> 0
         }
         particleCount = count.coerceAtMost(maxParticles)
         for (i in 0 until particleCount) {
-            val base = i * 8
-            particleData[base] = Random.nextFloat() * 16f - 8f      // x
-            particleData[base + 1] = Random.nextFloat() * 12f - 2f   // y
-            particleData[base + 2] = -(Random.nextFloat() * 12f + 2f) // z (depth)
-            particleData[base + 3] = when (type) {                   // vx
-                DynamicWeatherBackground.WeatherType.SAND -> 3f + Random.nextFloat() * 5f
-                DynamicWeatherBackground.WeatherType.WIND -> 5f + Random.nextFloat() * 8f
-                DynamicWeatherBackground.WeatherType.SMOKE -> 0.8f + Random.nextFloat() * 2f
-                DynamicWeatherBackground.WeatherType.FOG -> 0.4f + Random.nextFloat() * 1.2f
-                else -> -0.5f + Random.nextFloat()
+            val b = i * 7
+            particleData[b] = Random.nextFloat() * 2f - 1f       // x NDC
+            particleData[b + 1] = Random.nextFloat() * 2f - 1f    // y NDC
+            particleData[b + 2] = when (type) {                   // size px
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 26f + Random.nextFloat() * 40f
+                DynamicWeatherBackground.WeatherType.SNOW -> 14f + Random.nextFloat() * 22f
+                DynamicWeatherBackground.WeatherType.SAND -> 10f + Random.nextFloat() * 16f
+                DynamicWeatherBackground.WeatherType.WIND -> 30f + Random.nextFloat() * 40f
+                DynamicWeatherBackground.WeatherType.HAIL -> 18f + Random.nextFloat() * 22f
+                DynamicWeatherBackground.WeatherType.SLEET -> 16f + Random.nextFloat() * 20f
+                DynamicWeatherBackground.WeatherType.SMOKE -> 70f + Random.nextFloat() * 90f
+                DynamicWeatherBackground.WeatherType.FOG -> 100f + Random.nextFloat() * 140f
+                else -> 10f
             }
-            particleData[base + 4] = when (type) {                   // vy (negative = falling)
-                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> -(8f + Random.nextFloat() * 6f)
-                DynamicWeatherBackground.WeatherType.SNOW -> -(1f + Random.nextFloat() * 2f)
-                DynamicWeatherBackground.WeatherType.SAND -> -(0.5f + Random.nextFloat())
-                DynamicWeatherBackground.WeatherType.HAIL -> -(9f + Random.nextFloat() * 4f)
-                DynamicWeatherBackground.WeatherType.SLEET -> -(4f + Random.nextFloat() * 3f)
-                DynamicWeatherBackground.WeatherType.SMOKE -> -(0.15f + Random.nextFloat() * 0.3f)
-                DynamicWeatherBackground.WeatherType.FOG -> -(0.05f + Random.nextFloat() * 0.1f)
-                else -> 0f
-            }
-            particleData[base + 5] = when (type) {                   // size
-                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 8f + Random.nextFloat() * 12f
-                DynamicWeatherBackground.WeatherType.SNOW -> 15f + Random.nextFloat() * 25f
-                DynamicWeatherBackground.WeatherType.SAND -> 10f + Random.nextFloat() * 20f
-                DynamicWeatherBackground.WeatherType.WIND -> 20f + Random.nextFloat() * 30f
-                DynamicWeatherBackground.WeatherType.HAIL -> 22f + Random.nextFloat() * 30f
-                DynamicWeatherBackground.WeatherType.SLEET -> 10f + Random.nextFloat() * 14f
-                DynamicWeatherBackground.WeatherType.SMOKE -> 60f + Random.nextFloat() * 80f
-                DynamicWeatherBackground.WeatherType.FOG -> 90f + Random.nextFloat() * 120f
-                else -> 8f
-            }
-            particleData[base + 6] = when (type) {
+            particleData[b + 3] = when (type) {                    // alpha
                 DynamicWeatherBackground.WeatherType.SMOKE, DynamicWeatherBackground.WeatherType.FOG ->
-                    0.06f + Random.nextFloat() * 0.12f   // 烟雾/雾低透明度
-                else -> 0.3f + Random.nextFloat() * 0.5f // alpha
+                    0.05f + Random.nextFloat() * 0.10f
+                DynamicWeatherBackground.WeatherType.RAIN -> 0.35f + Random.nextFloat() * 0.45f
+                else -> 0.45f + Random.nextFloat() * 0.5f
             }
-            particleData[base + 7] = when (type) {                    // type: 0=rain,1=snow,2=sand,3=wind,4=hail,5=sleet,6=smoke/fog
+            particleData[b + 4] = when (type) {                    // angle(弧度)，雨略斜
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
+                    0.10f + Random.nextFloat() * 0.08f
+                else -> Random.nextFloat() * 6.2832f
+            }
+            particleData[b + 5] = when (type) {                    // type
                 DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 0f
                 DynamicWeatherBackground.WeatherType.SNOW -> 1f
-                DynamicWeatherBackground.WeatherType.SAND, DynamicWeatherBackground.WeatherType.HAZE -> 2f
-                DynamicWeatherBackground.WeatherType.WIND -> 3f
-                DynamicWeatherBackground.WeatherType.HAIL -> 4f
-                DynamicWeatherBackground.WeatherType.SLEET -> 5f
-                DynamicWeatherBackground.WeatherType.SMOKE, DynamicWeatherBackground.WeatherType.FOG -> 6f
+                DynamicWeatherBackground.WeatherType.HAIL -> 2f
+                DynamicWeatherBackground.WeatherType.SAND, DynamicWeatherBackground.WeatherType.HAZE -> 3f
+                DynamicWeatherBackground.WeatherType.SLEET -> 1f
+                DynamicWeatherBackground.WeatherType.SMOKE, DynamicWeatherBackground.WeatherType.FOG -> 3f
+                DynamicWeatherBackground.WeatherType.WIND -> 0f
+                else -> 1f
+            }
+            // 景深：越靠"后"越虚
+            val depthRand = Random.nextFloat()
+            particleData[b + 6] = depthRand
+            particleData[b + 2] *= (1f + depthRand * 0.8f)
+            pVel[i * 2] = when (type) {                            // vx NDC/s
+                DynamicWeatherBackground.WeatherType.SAND -> 0.25f + Random.nextFloat() * 0.35f
+                DynamicWeatherBackground.WeatherType.WIND -> 0.5f + Random.nextFloat() * 0.6f
+                DynamicWeatherBackground.WeatherType.SMOKE -> 0.06f + Random.nextFloat() * 0.14f
+                DynamicWeatherBackground.WeatherType.FOG -> 0.03f + Random.nextFloat() * 0.08f
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 0.06f + Random.nextFloat() * 0.05f
+                else -> Random.nextFloat() * 0.06f - 0.03f
+            }
+            pVel[i * 2 + 1] = when (type) {                        // vy NDC/s (负=下落)
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> -(1.4f + Random.nextFloat() * 1.0f)
+                DynamicWeatherBackground.WeatherType.SNOW -> -(0.10f + Random.nextFloat() * 0.14f)
+                DynamicWeatherBackground.WeatherType.HAIL -> -(1.6f + Random.nextFloat() * 0.8f)
+                DynamicWeatherBackground.WeatherType.SLEET -> -(0.7f + Random.nextFloat() * 0.5f)
+                DynamicWeatherBackground.WeatherType.SAND -> -(0.05f + Random.nextFloat() * 0.1f)
+                DynamicWeatherBackground.WeatherType.SMOKE -> -(0.02f + Random.nextFloat() * 0.05f)
+                DynamicWeatherBackground.WeatherType.FOG -> -(0.01f + Random.nextFloat() * 0.03f)
                 else -> 0f
             }
         }
@@ -594,17 +291,19 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     private fun updateParticles(dt: Float) {
         for (i in 0 until particleCount) {
-            val base = i * 8
-            particleData[base] += particleData[base + 3] * dt
-            particleData[base + 1] += particleData[base + 4] * dt
-
-            // 边界循环
-            if (particleData[base + 1] < -6f) {
-                particleData[base + 1] = 10f
-                particleData[base] = Random.nextFloat() * 16f - 8f
+            val b = i * 7
+            particleData[b] += pVel[i * 2] * dt
+            particleData[b + 1] += pVel[i * 2 + 1] * dt
+            // 循环
+            if (particleData[b + 1] < -1.1f) {
+                particleData[b + 1] = 1.1f
+                particleData[b] = Random.nextFloat() * 2f - 1f
             }
-            if (particleData[base] > 10f) particleData[base] = -10f
-            if (particleData[base] < -10f) particleData[base] = 10f
+            if (particleData[b] > 1.1f) particleData[b] = -1.1f
+            if (particleData[b] < -1.1f) particleData[b] = 1.1f
+            // 雪花/雾轻微摆动
+            val t = particleData[b + 5].toInt()
+            if (t == 1 || t == 3) particleData[b] += sin(animTime * 1.2f + i) * 0.0008f
         }
     }
 
@@ -612,188 +311,135 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
         cloudCount = 0
         val type = currentWeatherType
         val count = when (type) {
-            DynamicWeatherBackground.WeatherType.SUNNY -> 15
-            DynamicWeatherBackground.WeatherType.CLOUDY -> 40
-            DynamicWeatherBackground.WeatherType.OVERCAST -> 55
-            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 45
-            DynamicWeatherBackground.WeatherType.SNOW -> 35
-            else -> 20
+            DynamicWeatherBackground.WeatherType.SUNNY -> 18
+            DynamicWeatherBackground.WeatherType.CLOUDY -> 46
+            DynamicWeatherBackground.WeatherType.OVERCAST -> 70
+            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 60
+            DynamicWeatherBackground.WeatherType.SNOW -> 44
+            DynamicWeatherBackground.WeatherType.HAIL, DynamicWeatherBackground.WeatherType.SLEET -> 56
+            DynamicWeatherBackground.WeatherType.FOG, DynamicWeatherBackground.WeatherType.HAZE -> 34
+            else -> 30
         }
         cloudCount = count.coerceAtMost(maxClouds)
+        // 云的"层"：越上层越小越远（更像真实层积云）
         for (i in 0 until cloudCount) {
-            val base = i * 7
-            cloudData[base] = Random.nextFloat() * 20f - 10f      // x
-            cloudData[base + 1] = Random.nextFloat() * 4f + 1f     // y
-            cloudData[base + 2] = -(Random.nextFloat() * 10f + 3f) // z
-            cloudData[base + 3] = 30f + Random.nextFloat() * 50f   // size
-            cloudData[base + 4] = 0.2f + Random.nextFloat() * 0.4f // alpha
-            cloudData[base + 5] = Random.nextFloat() * 6.28f       // rotation
-            cloudData[base + 6] = 0f                               // type
+            val b = i * 7
+            cloudData[b] = Random.nextFloat() * 2.4f - 1.2f      // x NDC
+            // y：多云/晴分布在中上，雨/阴铺满
+            cloudData[b + 1] = when (type) {
+                DynamicWeatherBackground.WeatherType.SUNNY, DynamicWeatherBackground.WeatherType.CLOUDY ->
+                    0.0f + Random.nextFloat() * 0.9f
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER,
+                DynamicWeatherBackground.WeatherType.OVERCAST ->
+                    -0.6f + Random.nextFloat() * 1.5f
+                else -> -0.4f + Random.nextFloat() * 1.3f
+            }
+            val base = when (type) {
+                DynamicWeatherBackground.WeatherType.SUNNY -> 90f + Random.nextFloat() * 130f
+                DynamicWeatherBackground.WeatherType.CLOUDY -> 120f + Random.nextFloat() * 170f
+                DynamicWeatherBackground.WeatherType.OVERCAST -> 150f + Random.nextFloat() * 220f
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 160f + Random.nextFloat() * 240f
+                DynamicWeatherBackground.WeatherType.SNOW -> 130f + Random.nextFloat() * 180f
+                DynamicWeatherBackground.WeatherType.FOG, DynamicWeatherBackground.WeatherType.HAZE -> 180f + Random.nextFloat() * 220f
+                else -> 120f + Random.nextFloat() * 160f
+            }
+            cloudBaseSize[i] = base
+            cloudData[b + 2] = base
+            cloudData[b + 3] = when (type) {
+                DynamicWeatherBackground.WeatherType.SUNNY -> 0.30f + Random.nextFloat() * 0.35f
+                DynamicWeatherBackground.WeatherType.CLOUDY -> 0.55f + Random.nextFloat() * 0.40f
+                DynamicWeatherBackground.WeatherType.OVERCAST -> 0.70f + Random.nextFloat() * 0.30f
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 0.60f + Random.nextFloat() * 0.38f
+                DynamicWeatherBackground.WeatherType.SNOW -> 0.55f + Random.nextFloat() * 0.38f
+                else -> 0.40f + Random.nextFloat() * 0.35f
+            }
+            cloudData[b + 4] = Random.nextFloat() * 6.2832f   // rot
+            cloudData[b + 5] = when (type) {                  // 纹理：0 puff 1 puff2 2 layer
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER,
+                DynamicWeatherBackground.WeatherType.OVERCAST -> if (Random.nextFloat() < 0.55f) 2f else Random.nextInt(2).toFloat()
+                else -> Random.nextInt(2).toFloat()
+            }
+            cloudData[b + 6] = 0.06f + Random.nextFloat() * 0.10f // 噪声位移强度（体积感）
+            cloudVel[i] = (0.008f + Random.nextFloat() * 0.02f) * (if (Random.nextBoolean()) 1f else 1f)
         }
     }
 
     private fun updateClouds(dt: Float) {
         for (i in 0 until cloudCount) {
-            val base = i * 7
-            cloudData[base] += 0.3f * dt * (1f + cloudData[base + 2] * -0.05f)
-            if (cloudData[base] > 14f) cloudData[base] = -14f
-            cloudData[base + 5] += 0.05f * dt
+            val b = i * 7
+            cloudData[b] += cloudVel[i] * dt
+            if (cloudData[b] > 1.5f) cloudData[b] = -1.5f
+            cloudData[b + 4] += 0.02f * dt
         }
     }
 
-    private fun getSkyColors(type: DynamicWeatherBackground.WeatherType, time: DynamicWeatherBackground.TimeOfDay): FloatArray {
-        val night = time == DynamicWeatherBackground.TimeOfDay.NIGHT || time == DynamicWeatherBackground.TimeOfDay.DUSK
-        return when (type) {
-            DynamicWeatherBackground.WeatherType.SUNNY -> if (night)
-                floatArrayOf(0.02f, 0.03f, 0.08f, 0.05f, 0.08f, 0.15f)
-            else
-                floatArrayOf(0.2f, 0.5f, 0.9f, 0.5f, 0.8f, 1f)
-            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
-                floatArrayOf(0.15f, 0.2f, 0.3f, 0.25f, 0.3f, 0.4f)
-            DynamicWeatherBackground.WeatherType.SNOW ->
-                floatArrayOf(0.3f, 0.4f, 0.55f, 0.6f, 0.7f, 0.8f)
-            DynamicWeatherBackground.WeatherType.OVERCAST ->
-                floatArrayOf(0.3f, 0.35f, 0.4f, 0.5f, 0.55f, 0.6f)
-            DynamicWeatherBackground.WeatherType.CLOUDY ->
-                floatArrayOf(0.25f, 0.35f, 0.5f, 0.45f, 0.55f, 0.65f)
-            DynamicWeatherBackground.WeatherType.SAND ->
-                floatArrayOf(0.45f, 0.35f, 0.2f, 0.6f, 0.5f, 0.35f)
-            DynamicWeatherBackground.WeatherType.HAIL ->
-                floatArrayOf(0.12f, 0.18f, 0.28f, 0.3f, 0.38f, 0.5f)
-            DynamicWeatherBackground.WeatherType.SLEET ->
-                floatArrayOf(0.18f, 0.24f, 0.34f, 0.4f, 0.48f, 0.6f)
-            DynamicWeatherBackground.WeatherType.SMOKE ->
-                floatArrayOf(0.3f, 0.32f, 0.34f, 0.5f, 0.52f, 0.55f)
-            DynamicWeatherBackground.WeatherType.WIND ->
-                floatArrayOf(0.2f, 0.25f, 0.3f, 0.35f, 0.4f, 0.45f)
-            else -> floatArrayOf(0.2f, 0.3f, 0.5f, 0.4f, 0.6f, 0.8f)
-        }
-    }
-
-    private fun getParticleColor(type: DynamicWeatherBackground.WeatherType): FloatArray {
-        return when (type) {
-            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
-                floatArrayOf(0.78f, 0.84f, 0.92f)
-            DynamicWeatherBackground.WeatherType.SNOW ->
-                floatArrayOf(1f, 1f, 1f)
-            DynamicWeatherBackground.WeatherType.SAND ->
-                floatArrayOf(0.75f, 0.59f, 0.31f)
-            DynamicWeatherBackground.WeatherType.HAIL ->
-                floatArrayOf(0.85f, 0.92f, 1f)
-            DynamicWeatherBackground.WeatherType.SLEET ->
-                floatArrayOf(0.9f, 0.94f, 1f)
-            DynamicWeatherBackground.WeatherType.SMOKE, DynamicWeatherBackground.WeatherType.FOG ->
-                floatArrayOf(0.88f, 0.9f, 0.94f)
-            DynamicWeatherBackground.WeatherType.WIND ->
-                floatArrayOf(0.85f, 0.9f, 0.95f)
-            else -> floatArrayOf(0.8f, 0.85f, 0.9f)
-        }
-    }
-
-    private fun getCloudColors(type: DynamicWeatherBackground.WeatherType): FloatArray {
-        val night = timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT
-        return if (night) {
-            floatArrayOf(0.25f, 0.3f, 0.4f, 0.35f, 0.4f, 0.5f, 0.15f, 0.18f, 0.25f)
-        } else when (type) {
-            DynamicWeatherBackground.WeatherType.SUNNY ->
-                floatArrayOf(1f, 1f, 1f, 1f, 1f, 1f, 0.75f, 0.8f, 0.85f)
-            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
-                floatArrayOf(0.6f, 0.65f, 0.72f, 0.7f, 0.75f, 0.8f, 0.4f, 0.45f, 0.5f)
-            DynamicWeatherBackground.WeatherType.SNOW ->
-                floatArrayOf(0.92f, 0.96f, 1f, 1f, 1f, 1f, 0.65f, 0.75f, 0.85f)
-            DynamicWeatherBackground.WeatherType.OVERCAST ->
-                floatArrayOf(0.7f, 0.73f, 0.78f, 0.8f, 0.82f, 0.85f, 0.5f, 0.53f, 0.58f)
-            else ->
-                floatArrayOf(0.9f, 0.93f, 0.97f, 1f, 1f, 1f, 0.65f, 0.7f, 0.78f)
-        }
-    }
-
-    private fun createProgram(vertexSource: String, fragmentSource: String): Int {
-        val vertexShader = loadShader(GLES20.GL_VERTEX_SHADER, vertexSource)
-        val fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, fragmentSource)
-        val program = GLES20.glCreateProgram()
-        GLES20.glAttachShader(program, vertexShader)
-        GLES20.glAttachShader(program, fragmentShader)
-        GLES20.glLinkProgram(program)
-        val linkStatus = IntArray(1)
-        GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linkStatus, 0)
-        if (linkStatus[0] == 0) {
-            GLES20.glDeleteProgram(program)
-            return 0
-        }
-        return program
-    }
-
-    private fun loadShader(type: Int, source: String): Int {
-        val shader = GLES20.glCreateShader(type)
-        GLES20.glShaderSource(shader, source)
-        GLES20.glCompileShader(shader)
-        val compiled = IntArray(1)
-        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, compiled, 0)
-        if (compiled[0] == 0) {
-            GLES20.glDeleteShader(shader)
-            return 0
-        }
-        return shader
-    }
-}
-
-/** 矩阵工具类（避免依赖android.opengl.Matrix在GL线程外的问题） */
-object MatrixHelper {
-    fun perspectiveM(m: FloatArray, offset: Int, fovy: Float, aspect: Float, near: Float, far: Float) {
-        val f = (1.0 / Math.tan(fovy * Math.PI / 360.0)).toFloat()
-        m[offset] = f / aspect
-        m[offset + 1] = 0f
-        m[offset + 2] = 0f
-        m[offset + 3] = 0f
-        m[offset + 4] = 0f
-        m[offset + 5] = f
-        m[offset + 6] = 0f
-        m[offset + 7] = 0f
-        m[offset + 8] = 0f
-        m[offset + 9] = 0f
-        m[offset + 10] = (far + near) / (near - far)
-        m[offset + 11] = -1f
-        m[offset + 12] = 0f
-        m[offset + 13] = 0f
-        m[offset + 14] = 2f * far * near / (near - far)
-        m[offset + 15] = 0f
-    }
-
-    fun setLookAtM(m: FloatArray, offset: Int, eyeX: Float, eyeY: Float, eyeZ: Float,
-                   centerX: Float, centerY: Float, centerZ: Float, upX: Float, upY: Float, upZ: Float) {
-        // 简化的lookAt实现
-        var fx = centerX - eyeX
-        var fy = centerY - eyeY
-        var fz = centerZ - eyeZ
-        var fl = Math.sqrt((fx * fx + fy * fy + fz * fz).toDouble()).toFloat()
-        fx /= fl; fy /= fl; fz /= fl
-        var sx = fy * upZ - fz * upY
-        var sy = fz * upX - fx * upZ
-        var sz = fx * upY - fy * upX
-        val sl = Math.sqrt((sx * sx + sy * sy + sz * sz).toDouble()).toFloat()
-        sx /= sl; sy /= sl; sz /= sl
-        val ux = sy * fz - sz * fy
-        val uy = sz * fx - sx * fz
-        val uz = sx * fy - sy * fx
-        m[offset] = sx; m[offset + 1] = ux; m[offset + 2] = -fx; m[offset + 3] = 0f
-        m[offset + 4] = sy; m[offset + 5] = uy; m[offset + 6] = -fy; m[offset + 7] = 0f
-        m[offset + 8] = sz; m[offset + 9] = uz; m[offset + 10] = -fz; m[offset + 11] = 0f
-        m[offset + 12] = -(sx * eyeX + sy * eyeY + sz * eyeZ)
-        m[offset + 13] = -(ux * eyeX + uy * eyeY + uz * eyeZ)
-        m[offset + 14] = fx * eyeX + fy * eyeY + fz * eyeZ
-        m[offset + 15] = 1f
-    }
-
-    fun multiplyMM(result: FloatArray, resultOffset: Int, lhs: FloatArray, lhsOffset: Int, rhs: FloatArray, rhsOffset: Int) {
-        for (i in 0..3) {
-            for (j in 0..3) {
-                var sum = 0f
-                for (k in 0..3) {
-                    sum += lhs[lhsOffset + i * 4 + k] * rhs[rhsOffset + k * 4 + j]
-                }
-                result[resultOffset + i * 4 + j] = sum
+    /** 4 档天空色停靠：返回 [顶, 上中, 下中, 底] */
+    private fun getSkyStops(type: DynamicWeatherBackground.WeatherType, night: Boolean): Array<FloatArray> {
+        // 参考图取色：
+        //  多云白天：顶 #3E7FD6 → 上 #6FA6E6 → 下 #A9CBEF → 底 #D6E6F5
+        //  夜间晴：  顶 #2A2350 → 上 #3E3A78 → 下 #6B6296 → 底 #E8B98F(地平线暮色)
+        //  中到大雨：顶 #4A5A6E → 上 #64768A → 下 #8698A8 → 底 #A9B6C0
+        if (night) {
+            return when (type) {
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
+                    arr4(0.09f, 0.11f, 0.17f, 0.14f, 0.17f, 0.25f, 0.22f, 0.26f, 0.34f, 0.30f, 0.34f, 0.42f)
+                DynamicWeatherBackground.WeatherType.SUNNY, DynamicWeatherBackground.WeatherType.CLOUDY ->
+                    arr4(0.10f, 0.09f, 0.22f, 0.16f, 0.14f, 0.33f, 0.28f, 0.24f, 0.44f, 0.62f, 0.44f, 0.36f)
+                else ->
+                    arr4(0.08f, 0.10f, 0.18f, 0.15f, 0.18f, 0.28f, 0.24f, 0.28f, 0.38f, 0.34f, 0.38f, 0.46f)
             }
         }
+        return when (type) {
+            DynamicWeatherBackground.WeatherType.SUNNY ->
+                arr4(0.18f, 0.45f, 0.83f, 0.34f, 0.60f, 0.90f, 0.56f, 0.76f, 0.95f, 0.78f, 0.88f, 0.98f)
+            DynamicWeatherBackground.WeatherType.CLOUDY ->
+                arr4(0.24f, 0.50f, 0.84f, 0.44f, 0.65f, 0.90f, 0.66f, 0.80f, 0.94f, 0.84f, 0.90f, 0.96f)
+            DynamicWeatherBackground.WeatherType.OVERCAST ->
+                arr4(0.42f, 0.48f, 0.55f, 0.52f, 0.58f, 0.65f, 0.62f, 0.68f, 0.74f, 0.74f, 0.78f, 0.82f)
+            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
+                arr4(0.28f, 0.34f, 0.42f, 0.37f, 0.44f, 0.53f, 0.50f, 0.57f, 0.65f, 0.64f, 0.70f, 0.76f)
+            DynamicWeatherBackground.WeatherType.SNOW ->
+                arr4(0.55f, 0.62f, 0.72f, 0.66f, 0.72f, 0.81f, 0.78f, 0.83f, 0.89f, 0.90f, 0.93f, 0.96f)
+            DynamicWeatherBackground.WeatherType.SAND ->
+                arr4(0.52f, 0.40f, 0.24f, 0.66f, 0.54f, 0.34f, 0.78f, 0.66f, 0.44f, 0.88f, 0.78f, 0.56f)
+            DynamicWeatherBackground.WeatherType.HAIL ->
+                arr4(0.30f, 0.36f, 0.44f, 0.40f, 0.46f, 0.54f, 0.54f, 0.60f, 0.68f, 0.70f, 0.76f, 0.82f)
+            DynamicWeatherBackground.WeatherType.SLEET ->
+                arr4(0.40f, 0.46f, 0.55f, 0.50f, 0.56f, 0.65f, 0.64f, 0.70f, 0.78f, 0.80f, 0.85f, 0.90f)
+            DynamicWeatherBackground.WeatherType.SMOKE, DynamicWeatherBackground.WeatherType.HAZE ->
+                arr4(0.48f, 0.50f, 0.52f, 0.58f, 0.60f, 0.62f, 0.68f, 0.70f, 0.72f, 0.80f, 0.82f, 0.84f)
+            DynamicWeatherBackground.WeatherType.WIND ->
+                arr4(0.34f, 0.40f, 0.48f, 0.44f, 0.50f, 0.58f, 0.58f, 0.64f, 0.70f, 0.72f, 0.78f, 0.84f)
+            else ->
+                arr4(0.24f, 0.48f, 0.82f, 0.46f, 0.66f, 0.90f, 0.66f, 0.80f, 0.94f, 0.84f, 0.90f, 0.96f)
+        }
+    }
+
+    private fun arr4(
+        r0: Float, g0: Float, b0: Float,
+        r1: Float, g1: Float, b1: Float,
+        r2: Float, g2: Float, b2: Float,
+        r3: Float, g3: Float, b3: Float
+    ): Array<FloatArray> = arrayOf(
+        floatArrayOf(r0, g0, b0),  // 顶
+        floatArrayOf(r1, g1, b1),  // 上中
+        floatArrayOf(r2, g2, b2),  // 下中
+        floatArrayOf(r3, g3, b3)   // 底
+    )
+
+    /** 云着色：[顶部色, 底部色] */
+    private fun getCloudTint(type: DynamicWeatherBackground.WeatherType, night: Boolean): Array<FloatArray> {
+        if (night) return arrayOf(floatArrayOf(0.55f, 0.60f, 0.72f), floatArrayOf(0.22f, 0.26f, 0.38f))
+        return when (type) {
+            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
+                arrayOf(floatArrayOf(0.72f, 0.76f, 0.82f), floatArrayOf(0.42f, 0.47f, 0.56f))
+            DynamicWeatherBackground.WeatherType.OVERCAST ->
+                arrayOf(floatArrayOf(0.82f, 0.85f, 0.88f), floatArrayOf(0.55f, 0.58f, 0.64f))
+            DynamicWeatherBackground.WeatherType.SNOW ->
+                arrayOf(floatArrayOf(1.0f, 1.0f, 1.0f), floatArrayOf(0.72f, 0.78f, 0.86f))
+            else ->
+                arrayOf(floatArrayOf(1.0f, 1.0f, 1.0f), floatArrayOf(0.80f, 0.85f, 0.92f))
+        }
     }
 }
+

@@ -31,7 +31,11 @@ class OppoCardWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.oppo_text, s.text)
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
 
-                // 随天气动画层（安全降级：异常时仅保留静态底图）
+                // 真实天空静态底图（v1.9.12）：第 1 帧即完整天空，避免空白
+                runCatching {
+                    views.setImageViewResource(R.id.oppo_bg, WidgetWeatherAnim.skyBitmapRes(s.text))
+                }
+                // 随天气动画层（安全降级：异常时仅保留静态天空底图）
                 runCatching {
                     val animRes = WidgetWeatherAnim.animResFor(s.text)
                     if (animRes != 0) {

@@ -68,6 +68,7 @@ object SubPageWeatherBackground {
             if (glView != null) {
                 runCatching {
                     glView.setWeatherType(DynamicWeatherBackground.parseWeatherType(weatherText))
+                    glView.setTimeOfDay(WeatherBackgroundHolder.deriveTimeOfDay())
                 }
                 holder.addView(glView)
             } else {
@@ -77,7 +78,10 @@ object SubPageWeatherBackground {
                         FrameLayout.LayoutParams.MATCH_PARENT
                     )
                 }
-                runCatching { canvas.setWeather(weatherText) }
+                runCatching {
+                    canvas.setWeather(weatherText)
+                    canvas.setTimeOfDay(WeatherBackgroundHolder.deriveTimeOfDay())
+                }
                 holder.addView(canvas)
             }
 

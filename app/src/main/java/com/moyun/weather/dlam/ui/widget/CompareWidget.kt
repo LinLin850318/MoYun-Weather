@@ -177,7 +177,7 @@ private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
 }
 
 private fun RemoteViews.safeBg(viewId: Int) {
-    runCatching { setImageViewResource(viewId, R.drawable.widget_bg_cloudy) }
+    runCatching { setImageViewResource(viewId, R.drawable.widget_sky_cloudy) }
 }
 
 /** 设置动画层资源；resId=0 时隐藏动画层 */

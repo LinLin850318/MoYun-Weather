@@ -1,6 +1,7 @@
 package com.moyun.weather.dlam.ui.weather
 
 import android.view.View
+import java.util.Calendar
 
 /**
  * 全局天气背景持有者
@@ -12,6 +13,7 @@ object WeatherBackgroundHolder {
     var canvasView: DynamicWeatherBackground? = null
     var currentWeatherText: String? = null
     var currentWeatherType: DynamicWeatherBackground.WeatherType = DynamicWeatherBackground.WeatherType.SUNNY
+    var currentTimeOfDay: DynamicWeatherBackground.TimeOfDay = DynamicWeatherBackground.TimeOfDay.NOON
     var bgEnabled: Boolean = true
     var useGL: Boolean = true // 默认使用OpenGL ES渲染
 
@@ -23,6 +25,31 @@ object WeatherBackgroundHolder {
         glView?.post { glView?.setWeatherType(type) }
         // 更新Canvas渲染器
         canvasView?.post { canvasView?.setWeather(weatherText) }
+        // v1.9.12：同步当前时段，确保夜间天空/月亮/星星生效
+        setTimeOfDay(deriveTimeOfDay())
+    }
+
+    /**
+     * 设置时段（黎明/白天/黄昏/夜间），驱动 GL 渲染器的天空配色与天体显示。
+     * 修复此前 GL 渲染器 timeOfDay 恒为 NOON、夜景/月亮不生效的问题。
+     */
+    fun setTimeOfDay(time: DynamicWeatherBackground.TimeOfDay) {
+        currentTimeOfDay = time
+        glView?.post { glView?.setTimeOfDay(time) }
+        canvasView?.post { canvasView?.setTimeOfDay(time) }
+    }
+
+    /** 依据本机时钟推导当前时段。 */
+    fun deriveTimeOfDay(): DynamicWeatherBackground.TimeOfDay {
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return when (h) {
+            in 5..6 -> DynamicWeatherBackground.TimeOfDay.DAWN
+            in 7..10 -> DynamicWeatherBackground.TimeOfDay.MORNING
+            in 11..13 -> DynamicWeatherBackground.TimeOfDay.NOON
+            in 14..16 -> DynamicWeatherBackground.TimeOfDay.AFTERNOON
+            in 17..19 -> DynamicWeatherBackground.TimeOfDay.DUSK
+            else -> DynamicWeatherBackground.TimeOfDay.NIGHT
+        }
     }
 
     fun setBackgroundEnabled(enabled: Boolean) {

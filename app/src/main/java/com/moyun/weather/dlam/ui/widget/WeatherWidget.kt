@@ -76,15 +76,15 @@ private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
     runCatching { setOnClickPendingIntent(viewId, pi) }
 }
 
-/** 根据天气类型返回静态渐变背景 */
+/** 根据天气类型返回真实天空背景位图（v1.9.12：预渲染体积云天空） */
 private fun weatherAnimBg(text: String): Int = when {
-    text.contains("雷") -> R.drawable.widget_bg_thunder
-    text.contains("雪") -> R.drawable.widget_bg_snow
-    text.contains("雨") -> R.drawable.widget_bg_rain
-    text.contains("雾") || text.contains("霾") -> R.drawable.widget_bg_cloudy
-    text.contains("阴") -> R.drawable.widget_bg_cloudy
-    text.contains("多云") || text.contains("云") -> R.drawable.widget_bg_cloudy
-    else -> R.drawable.widget_bg_sunny
+    text.contains("雷") -> R.drawable.widget_sky_thunder
+    text.contains("雪") -> R.drawable.widget_sky_snow
+    text.contains("雨") -> R.drawable.widget_sky_rain
+    text.contains("雾") || text.contains("霾") -> R.drawable.widget_sky_fog
+    text.contains("阴") -> R.drawable.widget_sky_overcast
+    text.contains("多云") || text.contains("云") -> R.drawable.widget_sky_cloudy
+    else -> R.drawable.widget_sky_sunny
 }
 
 /** 安全设置天气渐变背景 */

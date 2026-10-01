@@ -4,13 +4,13 @@
     android:layout_height="match_parent"
     android:id="@+id/widget_compare_root">
 
-    <!-- 天空底图（由 CompareWidget 运行时设为 widget_bg_cloudy；预览/初始态同款） -->
+    <!-- 真实天空底图（由 CompareWidget 运行时按天气设为 widget_sky_*；预览/初始态同款） -->
     <ImageView
         android:id="@+id/widget_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_bg_cloudy" />
+        android:src="@drawable/widget_sky_cloudy" />
 
     <!-- 随天气动态层：由 CompareWidget 按天气文本安全设置 animation-list；失败自动隐藏 -->
     <ImageView

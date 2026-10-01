@@ -5,10 +5,11 @@
     android:layout_height="match_parent">
 
     <ImageView
+        android:id="@+id/oppo_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_oppo_bg"
+        android:src="@drawable/widget_sky_cloudy"
         android:contentDescription="@null" />
 
     <!-- 随天气动态层：与主天气组件同源，失败自动隐藏 -->

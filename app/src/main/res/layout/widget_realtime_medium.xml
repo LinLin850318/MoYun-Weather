@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_bg_sunny" />
+        android:src="@drawable/widget_sky_sunny" />
 
     <!-- 随天气动态层：由 WidgetWeatherAnim 按天气文本安全设置 animation-list；失败自动隐藏 -->
     <ImageView
