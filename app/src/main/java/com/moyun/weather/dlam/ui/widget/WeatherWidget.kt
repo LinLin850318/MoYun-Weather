@@ -38,7 +38,9 @@ class WeatherWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text, prefs.widgetText.ifBlank { "天气" })
                 v.safeText(R.id.widget_range, prefs.widgetRange)
                 v.safeText(R.id.widget_aqi, if (prefs.widgetAqi.isBlank()) "" else "AQI ${prefs.widgetAqi}")
-                v.safeAnimBg(R.id.widget_bg, prefs.widgetText)
+                // 随天气动画（含安全降级：动画不可用时自动回退静态渐变背景）
+                runCatching { WidgetWeatherAnim.applyToWeatherWidget(v, prefs.widgetText) }
+                    .onFailure { v.safeAnimBg(R.id.widget_bg, prefs.widgetText) }
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             }

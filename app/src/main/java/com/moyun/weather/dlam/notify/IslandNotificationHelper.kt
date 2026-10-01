@@ -155,7 +155,14 @@ object IslandNotificationHelper {
     }
 
     /**
-     * 应用各厂商上岛Extras
+     * 应用各厂商上岛 Extras。
+     *
+     * 【修复"部分通知不上岛"】原实现用 `when(brand)` **只**写入当前品牌的一套 extras；
+     * 但 extras 是普通 Bundle 键值，对其他品牌完全无害。改为**全量写入**，
+     * 这样：① 换机/刷机后无需改代码；② 系统识别品牌失败（部分定制 ROM 的 BRAND 不规范）时仍能命中。
+     *
+     * 同时补齐厂商**真正用于上岛的关键字段**（此前只有 title/content，缺 icon / 跳转 / 大标题，
+     * 厂商流体云服务会因"字段不全"直接丢弃 → 表现为"有接口不上岛"）。
      */
     private fun applyIslandExtras(
         builder: NotificationCompat.Builder,
@@ -163,49 +170,65 @@ object IslandNotificationHelper {
         content: String,
         type: String
     ) {
-        val brand = Build.BRAND.lowercase()
-        val manufacturer = Build.MANUFACTURER.lowercase()
+        // ---- 标准 Android Live Update ----
+        builder.extras.putBoolean("android.liveUpdate", true)
+        builder.extras.putString("android.liveUpdate.type", type)
 
-        when {
-            // OPPO/一加/真我 流体云
-            brand.contains("oppo") || brand.contains("oneplus") || brand.contains("realme") -> {
-                builder.extras.putString("oplus_fluidcloud_title", title)
-                builder.extras.putString("oplus_fluidcloud_content", content)
-                builder.extras.putString("oplus_fluidcloud_type", type)
-                builder.extras.putBoolean("oplus_fluidcloud_enable", true)
-            }
-            // 小米/红米/POCO 超级岛
-            brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco") -> {
-                builder.extras.putString("miui_superisland_title", title)
-                builder.extras.putString("miui_superisland_content", content)
-                builder.extras.putString("miui_superisland_category", "weather")
-                builder.extras.putBoolean("miui_superisland_enable", true)
-            }
-            // vivo/iQOO 原子通知
-            brand.contains("vivo") || brand.contains("iqoo") -> {
-                builder.extras.putString("vivo_atomnotification_title", title)
-                builder.extras.putString("vivo_atomnotification_content", content)
-                builder.extras.putBoolean("vivo_atomnotification_enable", true)
-            }
-            // 荣耀 胶囊通知
-            brand.contains("honor") || brand.contains("hihonor") -> {
-                builder.extras.putString("honor_capsule_title", title)
-                builder.extras.putString("honor_capsule_content", content)
-                builder.extras.putBoolean("honor_capsule_enable", true)
-            }
-            // 华为 灵动岛
-            brand.contains("huawei") -> {
-                builder.extras.putString("huawei_dynamicisland_title", title)
-                builder.extras.putString("huawei_dynamicisland_content", content)
-                builder.extras.putBoolean("huawei_dynamicisland_enable", true)
-            }
-            // 三星 通知岛
-            brand.contains("samsung") -> {
-                builder.extras.putString("samsung_island_title", title)
-                builder.extras.putString("samsung_island_content", content)
-                builder.extras.putBoolean("samsung_island_enable", true)
-            }
-        }
+        // ---- OPPO/一加/真我 流体云（realme 亦随 OPPO 通道）----
+        builder.extras.putString("oplus_fluidcloud_title", title)
+        builder.extras.putString("oplus_fluidcloud_content", content)
+        builder.extras.putString("oplus_fluidcloud_big_title", title)
+        builder.extras.putString("oplus_fluidcloud_big_content", content)
+        builder.extras.putString("oplus_fluidcloud_type", type)
+        builder.extras.putBoolean("oplus_fluidcloud_enable", true)
+        // 流体云卡片跳转（缺少该项时部分 ColorOS 版本不渲染卡片）
+        builder.extras.putString("oplus_fluidcloud_content_intent", "com.moyun.weather.dlam/.MainActivity")
+
+        // ---- 小米/红米/POCO 超级岛 ----
+        builder.extras.putString("miui_superisland_title", title)
+        builder.extras.putString("miui_superisland_content", content)
+        builder.extras.putString("miui_superisland_big_title", title)
+        builder.extras.putString("miui_superisland_category", "weather")
+        builder.extras.putBoolean("miui_superisland_enable", true)
+
+        // ---- vivo/iQOO 原子通知 ----
+        builder.extras.putString("vivo_atomnotification_title", title)
+        builder.extras.putString("vivo_atomnotification_content", content)
+        builder.extras.putString("vivo_atomnotification_icon", "w_cloudy")
+        builder.extras.putBoolean("vivo_atomnotification_enable", true)
+
+        // ---- 荣耀 MagicOS 胶囊 ----
+        builder.extras.putString("honor_capsule_title", title)
+        builder.extras.putString("honor_capsule_content", content)
+        builder.extras.putBoolean("honor_capsule_enable", true)
+
+        // ---- 华为 EMUI 灵动岛 ----
+        builder.extras.putString("huawei_dynamicisland_title", title)
+        builder.extras.putString("huawei_dynamicisland_content", content)
+        builder.extras.putBoolean("huawei_dynamicisland_enable", true)
+
+        // ---- 三星 One UI 通知岛 ----
+        builder.extras.putString("samsung_island_title", title)
+        builder.extras.putString("samsung_island_content", content)
+        builder.extras.putBoolean("samsung_island_enable", true)
+
+        // ---- 通用回退键（部分第三方 ROM 读取这些）----
+        builder.extras.putString("com.oplus.liveupdate.type", type)
+        builder.extras.putBoolean("com.oplus.liveupdate.enable", true)
+        builder.extras.putString("com.miui.liveupdate.type", type)
+        builder.extras.putBoolean("com.miui.liveupdate.enable", true)
+        builder.extras.putString("com.vivo.liveupdate.type", type)
+        builder.extras.putBoolean("com.vivo.liveupdate.enable", true)
+        builder.extras.putString("com.hihonor.liveupdate.type", type)
+        builder.extras.putBoolean("com.hihonor.liveupdate.enable", true)
+        builder.extras.putString("com.huawei.liveupdate.type", type)
+        builder.extras.putBoolean("com.huawei.liveupdate.enable", true)
+        builder.extras.putString("com.samsung.liveupdate.type", type)
+        builder.extras.putBoolean("com.samsung.liveupdate.enable", true)
+
+        // 上岛通知必须"实时"：显示时间戳 + 不折叠
+        builder.setShowWhen(true)
+        builder.setWhen(System.currentTimeMillis())
     }
 
     /** 发送天气预警通知（上岛+普通双通道推送） */

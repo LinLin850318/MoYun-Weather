@@ -102,3 +102,15 @@
 # kotlinx 序列化（R8 可能误删序列化器）
 -keep class kotlinx.serialization.** { *; }
 -dontwarn kotlinx.serialization.**
+
+# ===== 实况通知外部调用 SDK（R8 保留）=====
+# 外部应用通过 Intent action / ContentProvider.call 反射式调用 SDK 组件，
+# 组件类名与公开常量是不可变 ABI，必须原样保留，否则 R8 重命名后第三方调用失效。
+-keep class com.moyun.weather.dlam.sdk.** { *; }
+-keepnames class com.moyun.weather.dlam.sdk.** { *; }
+# 保留 SDK 广播 Receiver / Provider 的类名（Manifest 引用，R8 已自动保留，这里双保险）
+-keep public class * extends android.content.BroadcastReceiver
+-keep public class * extends android.content.ContentProvider
+# Android 16 ProgressStyle 反射注入所需
+-keepclassmembers class android.app.Notification$ProgressStyle { *; }
+-keep class android.app.Notification$ProgressStyle { *; }

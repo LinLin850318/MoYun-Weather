@@ -11,6 +11,15 @@
         android:src="@drawable/widget_oppo_bg"
         android:contentDescription="@null" />
 
+    <!-- 随天气动态层：与主天气组件同源，失败自动隐藏 -->
+    <ImageView
+        android:id="@+id/oppo_anim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:visibility="gone"
+        android:contentDescription="@null" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"

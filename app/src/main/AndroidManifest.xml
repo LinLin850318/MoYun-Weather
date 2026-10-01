@@ -607,6 +607,27 @@
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
+        <!-- ========== 实况通知外部调用 SDK（供第三方应用调用墨云上岛/实时活动能力） ========== -->
+        <!-- 广播入口：无需权限，第三方 sendBroadcast(action=LIVE_UPDATE_PUSH) 即可投递 -->
+        <receiver
+            android:name=".sdk.LiveUpdateReceiver"
+            android:exported="true"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="com.moyun.weather.dlam.sdk.action.LIVE_UPDATE_PUSH" />
+                <action android:name="com.moyun.weather.dlam.sdk.action.LIVE_UPDATE_CANCEL" />
+                <action android:name="com.moyun.weather.dlam.sdk.action.CAPABILITIES" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 同步入口：contentResolver.call() 可拿返回值 -->
+        <provider
+            android:name=".sdk.LiveUpdateProvider"
+            android:authorities="${applicationId}.liveupdate.sdk"
+            android:exported="true"
+            android:enabled="true"
+            android:grantUriPermissions="false" />
+
         <!-- Android Live Update 实时更新前台服务：维持实时天气/预警通知 -->
         <service
             android:name=".notif.WeatherLiveUpdateService"

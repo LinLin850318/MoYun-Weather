@@ -1,16 +1,14 @@
 package com.moyun.weather.dlam.ui.glass
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,9 +62,7 @@ fun LiquidGlassTopBar(
      * 玻璃顶栏是从屏幕最顶端（y=0，状态栏底下）开始盖的整块模糊，
      * 只给 TOP_BAR_HEIGHT 的话整块都会被状态栏挡住，等于没做（用户反馈「层进式模糊顶栏没做」）。
      */
-    height: Dp = GlassTokens.TOP_BAR_HEIGHT,
-    navigationIcon: @Composable () -> Unit = {},
-    actions: @Composable RowScope.() -> Unit = {}
+    height: Dp = GlassTokens.TOP_BAR_HEIGHT
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
     val glassSurfaceAlpha = GlassTokens.glassSurfaceAlpha(isDarkTheme, navAlpha)
@@ -137,20 +133,22 @@ fun LiquidGlassTopBar(
                 )
         )
 
-        TopAppBar(
-            title = {
-                Text(
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
-            navigationIcon = navigationIcon,
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-        )
+        // 【修复：顶栏模糊层遮挡按钮导致点击无响应】
+        // 原实现使用 Material3 TopAppBar（内部 Surface 为命中目标），在玻璃层覆盖到页眉按钮区域时
+        // 会拦截触摸，使下方按钮（语音/城市切换）点击不灵敏或失效。
+        // 现改为**纯绘制、无交互**的标题文本：顶栏不再持有任何 clickable/pointerInput 节点，
+        // 触摸事件自然穿透到下层内容，按钮恢复响应；各页面仍自行绘制自己的标题。
+        if (title.isNotBlank()) {
+            Text(
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 16.dp, top = 14.dp)
+            )
+        }
     }
 }

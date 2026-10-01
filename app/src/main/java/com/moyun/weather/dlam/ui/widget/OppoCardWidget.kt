@@ -31,6 +31,19 @@ class OppoCardWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.oppo_text, s.text)
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
 
+                // 随天气动画层（安全降级：异常时仅保留静态底图）
+                runCatching {
+                    val animRes = WidgetWeatherAnim.animResFor(s.text)
+                    if (animRes != 0) {
+                        views.setImageViewResource(R.id.oppo_anim, animRes)
+                        views.setViewVisibility(R.id.oppo_anim, android.view.View.VISIBLE)
+                    } else {
+                        views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE)
+                    }
+                }.onFailure {
+                    runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
+                }
+
                 // 逐小时行：最多 6 项；无数据时用占位，避免空白
                 val hours = if (s.hourly.isNotEmpty()) s.hourly
                 else List(6) { WidgetData.HourItem(if (it == 0) "现在" else "--", "--", s.text) }

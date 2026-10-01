@@ -17,7 +17,9 @@ import com.moyun.weather.dlam.R
 class WeatherKeepAliveService : Service() {
 
     companion object {
-        private const val NID_KEEPALIVE = 5001
+        // 【修复】与 WeatherLiveUpdateService 的 5001 冲突：同 id 会导致两个前台服务互相覆盖，
+        // 表现为「开着保活就上不了岛 / 上了岛保活通知消失」。保活服务改用独立 id 5101。
+        private const val NID_KEEPALIVE = 5101
         const val ACTION_START = "com.moyun.weather.dlam.START_KEEPALIVE"
         const val ACTION_STOP = "com.moyun.weather.dlam.STOP_KEEPALIVE"
         @Volatile var isRunning = false
