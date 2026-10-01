@@ -78,4 +78,13 @@ object WidgetWeatherAnim {
     fun applyToWeatherWidget(views: RemoteViews, text: String?) {
         apply(views, R.id.widget_anim, R.id.widget_bg, text ?: "")
     }
+
+    /**
+     * 通用便捷方法：适用于所有含 `widget_bg` + `widget_anim` 两层 ImageView 的组件布局
+     * （realtime_tiny/small/medium/large、daily、sunrise、uv、alert、typhoon、compare、oppo_card）。
+     * 一次设好动态动画层 + 静态兜底底图。
+     */
+    fun applyToWidget(views: RemoteViews, text: String?) {
+        apply(views, R.id.widget_anim, R.id.widget_bg, text ?: "")
+    }
 }

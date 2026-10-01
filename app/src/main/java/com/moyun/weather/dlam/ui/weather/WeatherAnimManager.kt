@@ -1,13 +1,25 @@
 package com.moyun.weather.dlam.ui.weather
 
 import com.airbnb.lottie.LottieAnimationView
+import com.airbnb.lottie.LottieDrawable
 import com.moyun.weather.dlam.MoyunApp
 
 /**
  * 天气动画管理器。
- * 集成自 ColorOS 天气（com.coloros.weather2）、vivo 天气（com.vivo.weather）、
- * OPPO 天气（天气-18.0.0.27-R）和小米天气的动画资产。
- * 在「关于 → 个性化设置」中可切换动画样式：静态图标 / ColorOS 动画 / vivo 动画 / OPPO 动画 / 小米动画。
+ * 集成自 ColorOS 天气（com.coloros.weather2）、vivo 天气（com.vivo.weather）等
+ * 动画资产，在「关于 → 个性化设置」中可切换动画样式：
+ * 静态图标 / ColorOS 动画 / vivo 动画 / OPPO 动画 / 小米动画。
+ *
+ * ## 资产格式与加载方式（重要）
+ * - ColorOS：`assets/weather_anims/coloros/` 下的 `.lottie` 文件 —— **dotLottie（ZIP 容器）**，
+ *   不能用 `setAnimation(String)`（那只吃裸 JSON），必须走
+ *   [LottieCompositionFactory.fromZipStream] / `fromJsonInputStream`。
+ * - vivo：`assets/weather_anims/vivo/` 下的 `.zip` 文件 —— ZIP 内为 `source.json` + `images/`，
+ *   同样必须走 [LottieCompositionFactory.fromZipStream]。
+ *
+ * 过去用 `view.setAnimation(path)` 加载这些 ZIP 资产会**静默失败**，而 [loadInto]
+ * 又无条件返回 true → 图标被隐藏成空白。现在改为异步组合加载，只有真正加载成功
+ * 才返回 true（回调式），失败保持静态图标。
  */
 object WeatherAnimManager {
 
@@ -47,7 +59,7 @@ object WeatherAnimManager {
     /** 小米天气动画（1:1 复刻，待解包 assets 后填充路径） */
     private fun xiaomiAnimFor(text: String, isDay: Boolean): String? = null
 
-    /** ColorOS 天气动画（雨/雪/暴雨） */
+    /** ColorOS 天气动画（暴雨/雨/雪） */
     private fun colorosAnimFor(text: String): String? {
         return when {
             text.contains("暴雨") || text.contains("大暴雨") || text.contains("特大暴雨") ->
@@ -74,20 +86,45 @@ object WeatherAnimManager {
     }
 
     /**
-     * 将动画加载到 LottieAnimationView。如果无对应动画则隐藏 View。
+     * 将动画加载到 LottieAnimationView。
+     *
+     * @param onLoaded 动画真正加载成功后回调（主线程）；未加载/失败不回调，
+     *                 调用方据此保留静态图标，**杜绝「图标被隐藏后空白」**。
      */
-    fun loadInto(view: LottieAnimationView, weatherText: String?, isDay: Boolean = true): Boolean {
+    fun loadInto(
+        view: LottieAnimationView,
+        weatherText: String?,
+        isDay: Boolean = true,
+        onLoaded: (() -> Unit)? = null
+    ): Boolean {
         val anim = animFor(weatherText, isDay)
-        return if (anim != null) {
-            view.setAnimation(anim)
-            view.repeatCount = com.airbnb.lottie.LottieDrawable.INFINITE
-            view.playAnimation()
-            view.visibility = android.view.View.VISIBLE
-            true
-        } else {
+        if (anim == null) {
             view.cancelAnimation()
             view.visibility = android.view.View.GONE
-            false
+            return false
         }
+        // 异步从 assets 加载（ZIP / dotLottie 容器需走 Composition API，不能 setAnimation(String)）
+        runCatching {
+            val ctx = view.context.applicationContext
+            val factory = com.airbnb.lottie.LottieCompositionFactory.fromAsset(ctx, anim)
+            factory.addListener { composition ->
+                if (composition != null) {
+                    view.setComposition(composition)
+                    view.repeatCount = LottieDrawable.INFINITE
+                    view.visibility = android.view.View.VISIBLE
+                    view.playAnimation()
+                    onLoaded?.invoke()
+                }
+            }
+            factory.addFailureListener {
+                view.cancelAnimation()
+                view.visibility = android.view.View.GONE
+            }
+        }.onFailure {
+            view.cancelAnimation()
+            view.visibility = android.view.View.GONE
+            return false
+        }
+        return true
     }
 }

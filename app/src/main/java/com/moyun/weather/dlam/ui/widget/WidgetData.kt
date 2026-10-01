@@ -22,6 +22,73 @@ object WidgetData {
     data class HourItem(val time: String, val temp: String, val icon: String)
     data class DayItem(val date: String, val day: String, val icon: String, val range: String)
 
+    /** 双城对比小组件：单侧快照 */
+    data class CompareSide(val city: String, val temp: String, val text: String)
+
+    /** 双城对比小组件：读缓存快照；未写过返回 null */
+    fun compareSnapshot(context: Context): Pair<CompareSide, CompareSide>? {
+        val km = compareKv(context) ?: return null
+        val c1 = km.decodeString(KEY_CMP_CITY1, "").orEmpty()
+        if (c1.isBlank()) return null
+        val s1 = CompareSide(
+            city = c1,
+            temp = km.decodeString(KEY_CMP_TEMP1, "--").orEmpty().ifBlank { "--" },
+            text = km.decodeString(KEY_CMP_TEXT1, "").orEmpty().ifBlank { "--" }
+        )
+        val s2 = CompareSide(
+            city = km.decodeString(KEY_CMP_CITY2, "").orEmpty().ifBlank { "—" },
+            temp = km.decodeString(KEY_CMP_TEMP2, "--").orEmpty().ifBlank { "--" },
+            text = km.decodeString(KEY_CMP_TEXT2, "").orEmpty().ifBlank { "--" }
+        )
+        return s1 to s2
+    }
+
+    /** 双城对比小组件：写入缓存快照（跨进程共享，用 MMKV 单例保证多进程一致） */
+    fun saveCompareSnapshot(
+        context: Context,
+        temp1: String, text1: String, city1: String,
+        temp2: String, text2: String, city2: String
+    ) {
+        val km = compareKv(context) ?: return
+        runCatching {
+            km.encode(KEY_CMP_CITY1, city1)
+            km.encode(KEY_CMP_TEMP1, temp1)
+            km.encode(KEY_CMP_TEXT1, text1)
+            km.encode(KEY_CMP_CITY2, city2)
+            km.encode(KEY_CMP_TEMP2, temp2)
+            km.encode(KEY_CMP_TEXT2, text2)
+        }
+    }
+
+    /** 双城对比小组件动画：取两城文本里更显著的一个 */
+    fun compareWeatherText(context: Context): String {
+        val snap = compareSnapshot(context) ?: return "晴"
+        val a = snap.first.text
+        val b = snap.second.text
+        fun score(t: String): Int = when {
+            t.contains("雷") -> 9
+            t.contains("雪") -> 8
+            t.contains("雨") -> 7
+            t.contains("雾") || t.contains("霾") -> 6
+            t.contains("阴") -> 5
+            t.contains("云") -> 4
+            t.contains("晴") -> 3
+            else -> 0
+        }
+        return if (score(a) >= score(b)) a else b
+    }
+
+    private fun compareKv(context: Context): com.tencent.mmkv.MMKV? = runCatching {
+        com.tencent.mmkv.MMKV.mmkvWithID("moyun_widget_compare")
+    }.getOrNull()
+
+    private const val KEY_CMP_CITY1 = "cmp_city1"
+    private const val KEY_CMP_TEMP1 = "cmp_temp1"
+    private const val KEY_CMP_TEXT1 = "cmp_text1"
+    private const val KEY_CMP_CITY2 = "cmp_city2"
+    private const val KEY_CMP_TEMP2 = "cmp_temp2"
+    private const val KEY_CMP_TEXT2 = "cmp_text2"
+
     fun snapshot(context: Context): Snapshot {
         val p = MoyunApp.prefs
         // 从 lastSummary 提取温度的多级正则（℃ / °C / ° / 首个数字）

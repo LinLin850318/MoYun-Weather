@@ -33,17 +33,6 @@ private fun weatherIcon(text: String): Int = when {
     else -> R.drawable.w_clear
 }
 
-/** 根据天气类型返回静态渐变背景 */
-private fun weatherBg(text: String): Int = when {
-    text.contains("雷") -> R.drawable.widget_bg_thunder
-    text.contains("雪") -> R.drawable.widget_bg_snow
-    text.contains("雨") -> R.drawable.widget_bg_rain
-    text.contains("雾") || text.contains("霾") -> R.drawable.widget_bg_overcast
-    text.contains("阴") -> R.drawable.widget_bg_overcast
-    text.contains("多云") || text.contains("云") -> R.drawable.widget_bg_cloudy
-    else -> R.drawable.widget_bg_sunny
-}
-
 private fun refreshBroadcast(context: Context, cls: Class<*>) {
     runCatching {
         val mgr = AppWidgetManager.getInstance(context)
@@ -75,9 +64,6 @@ private fun RemoteViews.safeAdd(containerId: Int, child: RemoteViews) {
 }
 private fun RemoteViews.safeRemove(containerId: Int) {
     try { removeAllViews(containerId) } catch (e: Exception) { Log.w("Widget", "safeRemove $containerId failed: ${e.message}") }
-}
-private fun RemoteViews.safeBg(viewId: Int, resId: Int) {
-    try { setImageViewResource(viewId, resId) } catch (e: Exception) { Log.w("Widget", "safeBg $viewId failed: ${e.message}") }
 }
 private fun RemoteViews.safeVisible(viewId: Int, visible: Boolean) {
     try { setViewVisibility(viewId, if (visible) android.view.View.VISIBLE else android.view.View.GONE) } catch (e: Exception) { Log.w("Widget", "safeVisible $viewId failed: ${e.message}") }
@@ -123,7 +109,7 @@ class RealtimeTinyWidget : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_tiny)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
-                v.safeBg(R.id.widget_bg, weatherBg(s.text))
+                WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -147,7 +133,7 @@ class RealtimeSmallWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text, s.text)
                 v.safeText(R.id.widget_range, s.range)
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
-                v.safeBg(R.id.widget_bg, weatherBg(s.text))
+                WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -181,7 +167,7 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                     hv.safeImage(R.id.h_icon, weatherIcon(h.icon))
                     v.safeAdd(R.id.hourly_container, hv)
                 }
-                v.safeBg(R.id.widget_bg, weatherBg(s.text))
+                WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -228,7 +214,7 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
-                v.safeBg(R.id.widget_bg, weatherBg(s.text))
+                WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -264,7 +250,7 @@ class DailyWidget : AppWidgetProvider() {
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
-                v.safeBg(R.id.widget_bg, weatherBg(s.text))
+                WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -288,7 +274,7 @@ class SunriseMediumWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
-                v.safeBg(R.id.widget_bg, weatherBg(s.text))
+                WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -309,7 +295,7 @@ class SunriseSmallWidget : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_sunrise_small)
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
-                v.safeBg(R.id.widget_bg, weatherBg(s.text))
+                WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -340,7 +326,7 @@ class UvWidget : AppWidgetProvider() {
                     uvVal >= 3 -> "适当防护"
                     else -> "无需防护"
                 })
-                v.safeBg(R.id.widget_bg, weatherBg(s.text))
+                WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -372,7 +358,7 @@ class AlertWidget : AppWidgetProvider() {
                     v.safeVisible(R.id.alert_card, false)
                     v.safeVisible(R.id.widget_alert_empty, true)
                 }
-                v.safeBg(R.id.widget_bg, R.drawable.widget_bg_thunder)
+                WidgetWeatherAnim.applyToWidget(v, prefs.widgetText.ifBlank { "雷阵雨" })
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -404,7 +390,7 @@ class TyphoonWidget : AppWidgetProvider() {
                     v.safeVisible(R.id.widget_typhoon_status, false)
                     v.safeVisible(R.id.widget_typhoon_empty, true)
                 }
-                v.safeBg(R.id.widget_bg, R.drawable.widget_bg_rain)
+                WidgetWeatherAnim.applyToWidget(v, prefs.widgetText.ifBlank { "中雨" })
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {

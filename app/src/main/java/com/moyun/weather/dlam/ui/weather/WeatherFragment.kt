@@ -203,12 +203,11 @@ class WeatherFragment : Fragment() {
                 cm.setSelected(i); dialog.dismiss(); viewModel().refresh()
             })
         }
-        root.addView(UiKit.tv("添加 / 管理城市", 14f, p.accentColor, bold = true).apply {
+        root.addView(UiKit.tv("添加城市", 14f, p.accentColor, bold = true).apply {
             setPadding(UiKit.dp(14f), UiKit.dp(16f), UiKit.dp(14f), UiKit.dp(6f))
             setOnClickListener {
                 dialog.dismiss()
-                startActivity(android.content.Intent(ctx,
-                    com.moyun.weather.dlam.ui.city.CityManageActivity::class.java))
+                startActivity(com.moyun.weather.dlam.ui.city.CityManageActivity.addIntent(ctx))
             }
         })
         dialog.setContentView(root)
@@ -363,9 +362,10 @@ class WeatherFragment : Fragment() {
             }
             iconContainer.addView(staticIcon)
             iconContainer.addView(lottieIcon)
-            // 尝试加载天气动画，失败则显示静态图标
-            val hasAnim = WeatherAnimManager.loadInto(lottieIcon, n.text, n.isDay)
-            if (hasAnim) staticIcon.visibility = View.GONE
+            // 异步加载天气动画；仅在真正加载成功后隐藏静态图标（避免加载失败导致空白）
+            WeatherAnimManager.loadInto(lottieIcon, n.text, n.isDay) {
+                staticIcon.visibility = View.GONE
+            }
             val temps = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
             }
@@ -652,8 +652,10 @@ class WeatherFragment : Fragment() {
             } else {
                 prefs.widgetAlertTitle = ""
             }
-            // 刷新全部小组件（服务组件格式：统一后台更新+OPPO appcard实时更新）
-            com.moyun.weather.dlam.ui.widget.WidgetUpdateService.refresh(requireContext())
+            // 刷新全部小组件（统一入口：覆盖全部13个 Provider + 厂商卡片广播）
+            com.moyun.weather.dlam.ui.widget.WidgetRefresher.refreshAll(requireContext())
+            // 注册兜底刷新 Alarm（每20分钟；系统 updatePeriodMillis 常被厂商裁剪）
+            com.moyun.weather.dlam.ui.widget.WidgetRefresher.schedule(requireContext())
         }
     }
 
