@@ -25,8 +25,22 @@ object WeatherBackgroundHolder {
         glView?.post { glView?.setWeatherType(type) }
         // 更新Canvas渲染器
         canvasView?.post { canvasView?.setWeather(weatherText) }
+        // v1.9.13：降水分级（小雨/中雨/大雨暴雨）驱动 GL 粒子密度与速度
+        glView?.post { glView?.setWeatherIntensity(deriveIntensity(weatherText)) }
         // v1.9.12：同步当前时段，确保夜间天空/月亮/星星生效
         setTimeOfDay(deriveTimeOfDay())
+    }
+
+    /** 依据天气文本推导降水强度系数（GL 粒子分级用）。 */
+    private fun deriveIntensity(text: String?): Float {
+        val t = text ?: return 1f
+        return when {
+            t.contains("暴雨") || t.contains("大暴雨") || t.contains("特大暴雨") -> 1.35f
+            t.contains("大雨") || t.contains("雷阵雨") -> 1.2f
+            t.contains("中雨") -> 0.85f
+            t.contains("小雨") || t.contains("毛毛雨") || t.contains("阵雨") -> 0.5f
+            else -> 1f
+        }
     }
 
     /**

@@ -180,14 +180,7 @@ private fun RemoteViews.safeBg(viewId: Int) {
     runCatching { setImageViewResource(viewId, R.drawable.widget_sky_cloudy) }
 }
 
-/** 设置动画层资源；resId=0 时隐藏动画层 */
+/** 设置动画层资源；v1.9.13 起动画覆盖层固定停用（修复跨桌面 animation-list 缩放异常），仅隐藏 */
 private fun RemoteViews.safeAnimBg(viewId: Int, resId: Int) {
-    runCatching {
-        if (resId != 0) {
-            setImageViewResource(viewId, resId)
-            setViewVisibility(viewId, View.VISIBLE)
-        } else {
-            setViewVisibility(viewId, View.GONE)
-        }
-    }
+    runCatching { setViewVisibility(viewId, View.GONE) }
 }

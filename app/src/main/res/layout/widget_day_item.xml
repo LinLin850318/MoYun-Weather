@@ -15,7 +15,7 @@
         android:ellipsize="end"
         android:text="今天"
         android:textColor="#B3FFFFFF"
-        android:textSize="10sp" />
+        android:textSize="10sp" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
     <ImageView
         android:id="@+id/d_icon"
@@ -32,5 +32,5 @@
         android:layout_marginTop="1dp"
         android:text="20°/28°"
         android:textColor="#FFFFFF"
-        android:textSize="10sp" />
+        android:textSize="10sp" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 </LinearLayout>

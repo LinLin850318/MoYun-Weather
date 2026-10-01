@@ -36,7 +36,7 @@
             android:textColor="#CCFFFFFF"
             android:textSize="12sp"
             android:maxLines="1"
-            android:ellipsize="end" />
+            android:ellipsize="end" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -55,7 +55,7 @@
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:ellipsize="end"
-            />
+            android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
             <ImageView
                 android:id="@+id/widget_icon"
@@ -74,7 +74,7 @@
             android:textColor="#E0FFFFFF"
             android:textSize="12sp"
             android:layout_marginTop="2dp"
-            android:maxLines="1" />
+            android:maxLines="1" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
         <TextView
             android:id="@+id/widget_range"
@@ -83,6 +83,6 @@
             android:text=""
             android:textColor="#99FFFFFF"
             android:textSize="11sp"
-            android:maxLines="1" />
+            android:maxLines="1" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
     </LinearLayout>
 </FrameLayout>

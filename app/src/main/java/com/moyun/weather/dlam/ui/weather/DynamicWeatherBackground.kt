@@ -59,6 +59,8 @@ class DynamicWeatherBackground @JvmOverloads constructor(
                 text.contains("烟") -> WeatherType.SMOKE
                 text.contains("雷") -> WeatherType.THUNDER
                 text.contains("雪") -> WeatherType.SNOW
+                // v1.9.13：修复「霜」此前落到 SUNNY 的问题（霜冻按冷白雪天渲染）
+                text.contains("霜") -> WeatherType.SNOW
                 text.contains("雨") -> WeatherType.RAIN
                 text.contains("雾") -> WeatherType.FOG
                 text.contains("霾") -> WeatherType.HAZE

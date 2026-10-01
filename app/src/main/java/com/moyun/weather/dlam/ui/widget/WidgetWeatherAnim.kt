@@ -23,19 +23,50 @@ import com.moyun.weather.dlam.R
  */
 object WidgetWeatherAnim {
 
-    /** 静态天空位图：每个天气/时段都有，作为永不失败的基线。 */
+    /**
+     * 静态天空位图：每个天气状态都有专属预渲染图（v1.9.13 扩展至 18 种），
+     * 覆盖：晴/少云/多云/阴/小雨/中雨/大雨暴雨/雷/雷阵雨/雪/冰雹/霜/雾/霾/
+     * 沙尘暴/夕阳/夜间/流星雨。判定顺序：特判在前、通用在后。
+     */
     fun skyBitmapRes(text: String): Int = when {
+        // 强对流优先（"雷阵雨"含"雨"，必须先判雷）
+        text.contains("雷阵雨") -> R.drawable.widget_sky_thunderstorm
         text.contains("雷") -> R.drawable.widget_sky_thunder
-        text.contains("雪") || text.contains("霜") -> R.drawable.widget_sky_snow
-        text.contains("雨") -> R.drawable.widget_sky_rain
-        text.contains("雾") || text.contains("霾") || text.contains("沙") -> R.drawable.widget_sky_fog
-        text.contains("阴") || text.contains("多云") || text.contains("云") -> R.drawable.widget_sky_cloudy
-        text.contains("流星") -> R.drawable.widget_sky_night
+        text.contains("冰雹") -> R.drawable.widget_sky_hail
+        // 降水分级
+        text.contains("暴雨") || text.contains("大雨") || text.contains("降雨") -> R.drawable.widget_sky_rain_heavy
+        text.contains("小雨") || text.contains("阵雨") || text.contains("毛毛雨") -> R.drawable.widget_sky_rain_light
+        text.contains("雨夹雪") || text.contains("冻雨") || text.contains("雨") -> R.drawable.widget_sky_rain
+        // 固态降水/结冰
+        text.contains("雪") -> R.drawable.widget_sky_snow
+        text.contains("霜") || text.contains("冰") -> R.drawable.widget_sky_frost
+        // 视程障碍
+        text.contains("沙") || text.contains("尘") || text.contains("扬沙") || text.contains("浮尘") -> R.drawable.widget_sky_sandstorm
+        text.contains("霾") -> R.drawable.widget_sky_haze
+        text.contains("雾") -> R.drawable.widget_sky_fog
+        // 夜间现象
+        text.contains("流星") -> R.drawable.widget_sky_meteor
+        // 时段现象
+        text.contains("夕阳") || text.contains("日落") || text.contains("晚霞") || text.contains("黄昏") -> R.drawable.widget_sky_sunset
+        // 云量
+        text.contains("阴") -> R.drawable.widget_sky_overcast
+        text.contains("多云") || text.contains("云") -> R.drawable.widget_sky_cloudy
+        text.contains("少云") || text.contains("晴间") -> R.drawable.widget_sky_clear
         else -> R.drawable.widget_sky_sunny
     }
 
     /**
      * 安全地把「真实天空背景」应用到小组件。
+     *
+     * ## v1.9.13 修复「首帧之后异常」
+     * 实机反馈：部分桌面宿主对 `animation-list`（帧为 `layer-list` 定位形状）的
+     * **逐帧缩放/取帧行为不一致** —— 第 1 帧按静态位图正常渲染，播放到后续帧时
+     * 把小尺寸 layer-list 拉伸成整卡白椭圆，盖住文字与底图。
+     *
+     * 由于 v1.9.12 起静态天空位图 `widget_sky_*.png` **本身就已烘焙**对应天气的
+     * 云层/雨雪/雾等视觉（首帧即完整天气），动画覆盖层是冗余且不稳定的 ——
+     * 此处**不再给动画层赋值 animation-list**，固定置 GONE。
+     * 随天气动效仍保留在 APP 内的 GL/Canvas 动态背景中（那是真实 View，不受此限）。
      *
      * @param views   目标 RemoteViews
      * @param animId  动画层 View 的 id（如 `R.id.widget_anim`）
@@ -44,20 +75,10 @@ object WidgetWeatherAnim {
      */
     fun apply(views: RemoteViews, animId: Int, bgId: Int, text: String?) {
         val t = text ?: ""
-        // 1) 永远先铺「真实天空」静态底图 —— 第 1 帧即完整，保证不空白
+        // 1) 永远先铺「真实天空」静态底图 —— 首帧即完整天气，保证不空白、无异常帧
         runCatching { views.setImageViewResource(bgId, skyBitmapRes(t)) }
-        // 2) 动画层作为增强：支持动画的桌面播放雨雪雷动效；失败/不支持则隐藏
-        val animRes = animResFor(t)
-        if (animRes != 0) {
-            runCatching {
-                views.setImageViewResource(animId, animRes)
-                views.setViewVisibility(animId, android.view.View.VISIBLE)
-            }.onFailure {
-                runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
-            }
-        } else {
-            runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
-        }
+        // 2) 动画覆盖层固定停用（修复跨桌面 animation-list 缩放异常）
+        runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
     }
 
     /**

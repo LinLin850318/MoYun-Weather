@@ -59,6 +59,14 @@ class GLWeatherView @JvmOverloads constructor(
         renderer.targetWeatherType = type
     }
 
+    /**
+     * 降水强度 0.3(毛毛雨/小雨)~1.4(暴雨)，驱动 GL 粒子数量/尺寸/速度分级，
+     * 实现「下雨的各种状态」。仅对 RAIN/THUNDER/SLEET 等降水类型生效。
+     */
+    fun setWeatherIntensity(intensity: Float) {
+        renderer.weatherIntensity = intensity.coerceIn(0.3f, 1.5f)
+    }
+
     fun setTimeOfDay(time: DynamicWeatherBackground.TimeOfDay) {
         renderer.timeOfDay = time
     }
@@ -118,6 +126,8 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     var currentWeatherType = DynamicWeatherBackground.WeatherType.SUNNY
     var timeOfDay = DynamicWeatherBackground.TimeOfDay.NOON
     var speedMultiplier = 1f
+    /** 降水强度（小雨→暴雨），默认 1 */
+    var weatherIntensity = 1f
     var running = true
 
     private var startTime = 0L
@@ -190,14 +200,16 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
 
-        val night = timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT ||
-            timeOfDay == DynamicWeatherBackground.TimeOfDay.DUSK
+        // v1.9.13：区分「黄昏(DUSK)」与「深夜(NIGHT)」—— 黄昏出夕阳暖色天空，
+        // 天体层（星/月）仍按夜间逻辑（黄昏可见初星）
+        val dusk = timeOfDay == DynamicWeatherBackground.TimeOfDay.DUSK
+        val night = timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT || dusk
         // 1) 天空
-        val cur = getSkyStops(currentWeatherType, night)
-        val dst = getSkyStops(targetWeatherType, night)
+        val cur = getSkyStops(currentWeatherType, night, dusk)
+        val dst = getSkyStops(targetWeatherType, night, dusk)
         sky.drawSky(cur[0], cur[1], cur[2], cur[3], dst[0], dst[1], dst[2], dst[3], 1f - weatherBlend, animTime)
         // 2) 云（用天空底部色作为云底部着色）
-        val ct = getCloudTint(currentWeatherType, night)
+        val ct = getCloudTint(currentWeatherType, night, dusk)
         sky.drawClouds(cloudData, cloudCount, animTime, ct[0], ct[1])
         // 3) 粒子
         sky.drawParticles(particleData, particleCount, animTime)
@@ -215,14 +227,20 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun initParticles() {
         particleCount = 0
         val type = currentWeatherType
+        // v1.9.13：降水强度分级 —— 小雨 0.45 / 中雨 0.8 / 大雨暴雨 1.25，驱动数量+尺寸+速度
+        val inten = if (type == DynamicWeatherBackground.WeatherType.RAIN ||
+            type == DynamicWeatherBackground.WeatherType.THUNDER ||
+            type == DynamicWeatherBackground.WeatherType.SLEET ||
+            type == DynamicWeatherBackground.WeatherType.HAIL
+        ) weatherIntensity else 1f
         val count = when (type) {
-            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 420
+            DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> (420 * inten).toInt()
             DynamicWeatherBackground.WeatherType.SNOW -> 300
             DynamicWeatherBackground.WeatherType.SAND -> 280
             DynamicWeatherBackground.WeatherType.WIND -> 120
             DynamicWeatherBackground.WeatherType.HAZE -> 90
-            DynamicWeatherBackground.WeatherType.HAIL -> 180
-            DynamicWeatherBackground.WeatherType.SLEET -> 300
+            DynamicWeatherBackground.WeatherType.HAIL -> (180 * inten).toInt()
+            DynamicWeatherBackground.WeatherType.SLEET -> (300 * inten).toInt()
             DynamicWeatherBackground.WeatherType.SMOKE -> 140
             DynamicWeatherBackground.WeatherType.FOG -> 110
             else -> 0
@@ -233,7 +251,8 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
             particleData[b] = Random.nextFloat() * 2f - 1f       // x NDC
             particleData[b + 1] = Random.nextFloat() * 2f - 1f    // y NDC
             particleData[b + 2] = when (type) {                   // size px
-                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> 26f + Random.nextFloat() * 40f
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
+                    (26f + Random.nextFloat() * 40f) * (0.72f + 0.38f * inten)
                 DynamicWeatherBackground.WeatherType.SNOW -> 14f + Random.nextFloat() * 22f
                 DynamicWeatherBackground.WeatherType.SAND -> 10f + Random.nextFloat() * 16f
                 DynamicWeatherBackground.WeatherType.WIND -> 30f + Random.nextFloat() * 40f
@@ -277,7 +296,8 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 else -> Random.nextFloat() * 0.06f - 0.03f
             }
             pVel[i * 2 + 1] = when (type) {                        // vy NDC/s (负=下落)
-                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER -> -(1.4f + Random.nextFloat() * 1.0f)
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
+                    -(1.4f + Random.nextFloat() * 1.0f) * (0.62f + 0.55f * inten)
                 DynamicWeatherBackground.WeatherType.SNOW -> -(0.10f + Random.nextFloat() * 0.14f)
                 DynamicWeatherBackground.WeatherType.HAIL -> -(1.6f + Random.nextFloat() * 0.8f)
                 DynamicWeatherBackground.WeatherType.SLEET -> -(0.7f + Random.nextFloat() * 0.5f)
@@ -374,11 +394,29 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     /** 4 档天空色停靠：返回 [顶, 上中, 下中, 底] */
-    private fun getSkyStops(type: DynamicWeatherBackground.WeatherType, night: Boolean): Array<FloatArray> {
+    private fun getSkyStops(
+        type: DynamicWeatherBackground.WeatherType,
+        night: Boolean,
+        dusk: Boolean = false
+    ): Array<FloatArray> {
         // 参考图取色：
         //  多云白天：顶 #3E7FD6 → 上 #6FA6E6 → 下 #A9CBEF → 底 #D6E6F5
         //  夜间晴：  顶 #2A2350 → 上 #3E3A78 → 下 #6B6296 → 底 #E8B98F(地平线暮色)
         //  中到大雨：顶 #4A5A6E → 上 #64768A → 下 #8698A8 → 底 #A9B6C0
+        //  夕阳(v1.9.13)：顶 #2B3A67 → #6E4E86 → #C86A54 → 底 #FFCE8F(金橙地平线)
+        if (dusk) {
+            return when (type) {
+                // 晴朗黄昏 → 夕阳暖色
+                DynamicWeatherBackground.WeatherType.SUNNY, DynamicWeatherBackground.WeatherType.CLOUDY,
+                DynamicWeatherBackground.WeatherType.WIND ->
+                    arr4(0.169f, 0.227f, 0.404f, 0.431f, 0.306f, 0.525f, 0.784f, 0.416f, 0.329f, 1.0f, 0.808f, 0.561f)
+                // 降水/阴沉黄昏 → 压暗的蓝灰
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
+                    arr4(0.09f, 0.11f, 0.17f, 0.14f, 0.17f, 0.25f, 0.22f, 0.26f, 0.34f, 0.30f, 0.34f, 0.42f)
+                else ->
+                    arr4(0.12f, 0.13f, 0.24f, 0.20f, 0.19f, 0.32f, 0.34f, 0.28f, 0.40f, 0.55f, 0.40f, 0.36f)
+            }
+        }
         if (night) {
             return when (type) {
                 DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
@@ -428,7 +466,20 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     )
 
     /** 云着色：[顶部色, 底部色] */
-    private fun getCloudTint(type: DynamicWeatherBackground.WeatherType, night: Boolean): Array<FloatArray> {
+    private fun getCloudTint(
+        type: DynamicWeatherBackground.WeatherType,
+        night: Boolean,
+        dusk: Boolean = false
+    ): Array<FloatArray> {
+        if (dusk) {
+            // 夕阳：云顶被落日染金、云底偏紫灰
+            return when (type) {
+                DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
+                    arrayOf(floatArrayOf(0.55f, 0.52f, 0.60f), floatArrayOf(0.24f, 0.22f, 0.30f))
+                else ->
+                    arrayOf(floatArrayOf(1.05f, 0.88f, 0.74f), floatArrayOf(0.48f, 0.38f, 0.46f))
+            }
+        }
         if (night) return arrayOf(floatArrayOf(0.55f, 0.60f, 0.72f), floatArrayOf(0.22f, 0.26f, 0.38f))
         return when (type) {
             DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->

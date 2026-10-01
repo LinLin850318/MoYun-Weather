@@ -28,7 +28,9 @@ object NearbyPoiProvider {
     private const val OVERPASS = "https://overpass-api.de/api/interpreter"
     private const val RADIUS = 1300
 
-    suspend fun fetch(lat: Double, lng: Double): List<NearbyItem> {
+    suspend fun fetch(lat: Double, lng: Double): List<NearbyItem> = kotlinx.coroutines.withContext(
+        kotlinx.coroutines.Dispatchers.IO
+    ) {
         val items = ArrayList<NearbyItem>()
         // 1. 最近道路
         try {
@@ -80,7 +82,7 @@ object NearbyPoiProvider {
             AppLogger.logErrorWithStack("Nearby", "POI解析失败", e)
         }
         // 道路置顶，其余按距离；同名去重
-        return items
+        items
             .distinctBy { it.name }
             .sortedWith(compareBy({ if (it.distanceMeters == 0) 0 else 1 }, { it.distanceMeters }))
             .take(9)

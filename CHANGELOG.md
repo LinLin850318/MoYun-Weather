@@ -5,6 +5,37 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 并遵循 [语义化版本](https://semver.org/lang/zh-CN/) 规范。
 
+## [1.9.13] - 2026-10-03
+
+### 修复
+- **小组件「首帧之后异常」**：实机反馈部分桌面宿主对 `animation-list`（帧为 layer-list 定位形状）
+  的逐帧缩放/取帧不一致——第 1 帧正常，播放后续帧时小尺寸 layer-list 被拉伸成整卡白色椭圆，
+  盖住文字与底图。由于 v1.9.12 起静态天空位图本身已烘焙对应天气视觉，动画覆盖层冗余且不稳定，
+  本次**停用组件动画覆盖层**（`widget_anim`/`oppo_anim` 固定 GONE），静态真实天空即完整天气。
+  随天气动效仍保留在 APP 内 GL/Canvas 动态背景（真实 View，不受 RemoteViews 限制）。
+- **小组件字体看不清**：白色文字（城市/温度/天气词）在白云亮部上对比度不足。双保险修复：
+  1. 全部 `widget_sky_*.png` 烘焙「顶部暗化带 + 中心柔光暗化 + 底部轻暗化」文字 scrim；
+  2. 13 个组件布局共 83 个 `TextView` 注入 `shadowColor/shadowRadius` 文本阴影。
+- **日志反馈 `NetworkOnMainThreadException`**：`NearbyPoiProvider.fetch`（附近地标/道路）在
+  主线程协程内做阻塞 HTTP，被 StrictMode 拦截导致附近 POI 永远加载失败；
+  现包入 `withContext(Dispatchers.IO)`。
+- **「霜」天气映射缺失**：`parseWeatherType` 未处理「霜」，落到晴天渲染；现按冷白雪天处理。
+
+### 新增
+- **小组件真实天空扩展至 18 种天气**：在原 9 种基础上新增
+  `rain_light`(小雨) `rain_heavy`(大雨/暴雨) `thunderstorm`(雷阵雨+闪电辉光) `hail`(冰雹)
+  `frost`(霜+冰晶) `sandstorm`(沙尘暴) `haze`(雾霾棕灰) `sunset`(夕阳金橙) `meteor`(流星雨拖尾)；
+  `skyBitmapRes` 按气象文本精确分级映射（雷阵雨/暴雨/小雨/冰雹/霜/沙/霾/夕阳互不误判）。
+- **APP 内降水分级（GL）**：`GLWeatherView.setWeatherIntensity` 依据天气文本
+  （小雨 0.5 → 暴雨 1.35）驱动雨粒子数量/尺寸/速度，实现「下雨的各种状态」。
+- **GL 夕阳天空**：`getSkyStops` 区分黄昏（DUSK）与深夜（NIGHT）——晴朗黄昏渲染
+  金橙→紫的落日渐变 + 落日染金云层，与 Canvas 兜底路径一致。
+
+### 构建
+- 版本号：1.9.12 → **1.9.13**（versionCode 104 → 105）
+
+---
+
 ---
 
 ## [1.9.12] - 2026-10-03

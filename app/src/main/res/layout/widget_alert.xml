@@ -38,7 +38,7 @@
             android:textSize="15sp"
             android:textStyle="bold"
             android:maxLines="1"
-            android:ellipsize="end" />
+            android:ellipsize="end" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
         <TextView
             android:id="@+id/widget_alert_level"
@@ -50,7 +50,7 @@
             android:layout_marginTop="2dp"
             android:maxLines="1"
             android:ellipsize="end"
-        />
+        android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
         <TextView
             android:id="@+id/widget_alert_content"
@@ -62,7 +62,7 @@
             android:textSize="11sp"
             android:layout_marginTop="4dp"
             android:maxLines="3"
-            android:ellipsize="end" />
+            android:ellipsize="end" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -78,7 +78,7 @@
                 android:text="吉林省"
                 android:textColor="#99FFFFFF"
                 android:textSize="10sp"
-                android:maxLines="1" />
+                android:maxLines="1" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
             <TextView
                 android:id="@+id/widget_alert_time"
@@ -89,7 +89,7 @@
                 android:textSize="10sp"
                 android:maxLines="1"
                 android:ellipsize="end"
-            />
+            android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
     </LinearLayout>
 
@@ -109,6 +109,6 @@
             android:textSize="14sp"
             android:maxLines="1"
             android:ellipsize="end"
-        />
+        android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
     </LinearLayout>
 </FrameLayout>

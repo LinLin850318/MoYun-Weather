@@ -5,6 +5,37 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 并遵循 [语义化版本](https://semver.org/lang/zh-CN/) 规范。
 
+## [1.9.13] - 2026-10-03
+
+### 修复
+- **小组件「首帧之后异常」**：实机反馈部分桌面宿主对 `animation-list`（帧为 layer-list 定位形状）
+  的逐帧缩放/取帧不一致——第 1 帧正常，播放后续帧时小尺寸 layer-list 被拉伸成整卡白色椭圆，
+  盖住文字与底图。由于 v1.9.12 起静态天空位图本身已烘焙对应天气视觉，动画覆盖层冗余且不稳定，
+  本次**停用组件动画覆盖层**（`widget_anim`/`oppo_anim` 固定 GONE），静态真实天空即完整天气。
+  随天气动效仍保留在 APP 内 GL/Canvas 动态背景（真实 View，不受 RemoteViews 限制）。
+- **小组件字体看不清**：白色文字（城市/温度/天气词）在白云亮部上对比度不足。双保险修复：
+  1. 全部 `widget_sky_*.png` 烘焙「顶部暗化带 + 中心柔光暗化 + 底部轻暗化」文字 scrim；
+  2. 13 个组件布局共 83 个 `TextView` 注入 `shadowColor/shadowRadius` 文本阴影。
+- **日志反馈 `NetworkOnMainThreadException`**：`NearbyPoiProvider.fetch`（附近地标/道路）在
+  主线程协程内做阻塞 HTTP，被 StrictMode 拦截导致附近 POI 永远加载失败；
+  现包入 `withContext(Dispatchers.IO)`。
+- **「霜」天气映射缺失**：`parseWeatherType` 未处理「霜」，落到晴天渲染；现按冷白雪天处理。
+
+### 新增
+- **小组件真实天空扩展至 18 种天气**：在原 9 种基础上新增
+  `rain_light`(小雨) `rain_heavy`(大雨/暴雨) `thunderstorm`(雷阵雨+闪电辉光) `hail`(冰雹)
+  `frost`(霜+冰晶) `sandstorm`(沙尘暴) `haze`(雾霾棕灰) `sunset`(夕阳金橙) `meteor`(流星雨拖尾)；
+  `skyBitmapRes` 按气象文本精确分级映射（雷阵雨/暴雨/小雨/冰雹/霜/沙/霾/夕阳互不误判）。
+- **APP 内降水分级（GL）**：`GLWeatherView.setWeatherIntensity` 依据天气文本
+  （小雨 0.5 → 暴雨 1.35）驱动雨粒子数量/尺寸/速度，实现「下雨的各种状态」。
+- **GL 夕阳天空**：`getSkyStops` 区分黄昏（DUSK）与深夜（NIGHT）——晴朗黄昏渲染
+  金橙→紫的落日渐变 + 落日染金云层，与 Canvas 兜底路径一致。
+
+### 构建
+- 版本号：1.9.12 → **1.9.13**（versionCode 104 → 105）
+
+---
+
 ---
 
 ## [1.9.12] - 2026-10-03
@@ -14,10 +45,11 @@
   应用内动态天气背景从「两色渐变 + 圆形软盘云」升级为**照片级真实天空**，由三大要素构成：
   1. **多档大气渐变天空**：4 段色停靠按高度插值 + dither 噪声去色带，消除 8bit 色阶断层；
   2. **体积云**：点精灵云片采样程序化云纹（`cloud_puff`/`cloud_layer`），用 FBM 噪声位移 UV
-     （对照参考引擎 `cloudy.frag` 的 `newCoord = rotate(coord) + noise*0.14`）+ 多层叠加 + 景深雾化；
+     （对照参考引擎 `cloudy.frag` 的 `newCoord = rotate(coord) + noise*0.14`）+ 多层叠加 + 景深雾化，
+     呈现蓬松有体积的积云与厚重压顶层云；
   3. **纹理化粒子**：雨条/雪花/冰晶使用程序生成纹理 + 每粒子旋转 + 近大远小 + 景深模糊
      （对照参考引擎 `rain.vert`/`rain.frag`），中到大雨为真实斜雨条而非色块。
-- 新增 `SkyRenderer.kt`（OpenGL ES 3.0）承载引擎；新增 `tools/gen_sky_textures.py`
+- 新增 `SkyRenderer.kt`（OpenGL ES 3.0）承载上述引擎；新增 `tools/gen_sky_textures.py`
   **程序化生成全部天空纹理**（体积云/噪声/雨条/雪花/冰晶/dither/柔光/星点），
   输出至 `assets/sky/`，**无第三方版权美术资源**。
 - 小组件「真实天空背景」：新增 `tools/gen_widget_sky.py` 按 9 类天气/时段**预渲染照片级天空位图**
@@ -25,16 +57,18 @@
 
 ### 修复
 - **小组件「彻底报废/空白」**：根因是旧实现把 `animation-list`（透明粒子层）当作主视觉——
-  桌面宿主通常**只渲染第 1 帧**，而 v1.9.11 的帧是纯半透明粒子（无底），第 1 帧≈空。
-  现改为「**静态真实天空位图为基线 + 动画为增强**」：第 1 帧即完整照片级天空，
-  任何桌面都必然可见；动画层仅在支持的桌面播放雨雪雷动效，不支持/失败时自动隐藏而底图完整。
-  全部 13 个组件布局与全部组件运行时映射同步切换。
-- **夜间天空/月亮/星星不生效**：此前未向 GL 渲染器传递时段，`timeOfDay` 恒为 NOON。
-  现新增 `setTimeOfDay`/`deriveTimeOfDay`，主界面与二级页按本机时钟驱动两条渲染路径。
-- **Canvas 兜底背景**：新增地平线大气霾带（越靠底部越朦胧）。
+  桌面宿主通常**只渲染第 1 帧**，而 v1.9.11 的帧是纯半透明粒子（无底），第 1 帧≈空，
+  用户即看到「背景失效 / 像空白报废」。本次改为「**静态真实天空位图为基线 + 动画为增强**」：
+  小组件第 1 帧即完整照片级天空，任何桌面都必然可见；动画层仅在支持的桌面播放雨雪雷动效，
+  不支持/失败时自动隐藏而底图完整。全部 13 个组件布局与全部组件运行时映射同步切换为真实天空位图。
+- **夜间天空/月亮/星星不生效**：此前 `WeatherBackgroundHolder` 未向 GL 渲染器传递时段，
+  `GLWeatherRenderer.timeOfDay` 恒为 NOON。现新增 `setTimeOfDay`/`deriveTimeOfDay`，
+  主界面与二级页均按本机时钟驱动 GL 与 Canvas 两条渲染路径，夜间配色与天体正确显示。
+- **Canvas 兜底背景**：新增地平线大气霾带（越靠底部越朦胧），提升无 GL 设备的真实感。
 
 ### 优化
-- 小组件预览图 `widget_preview_*.png` 全部按新真实天空重绘，选择器预览与实机一致。
+- 小组件预览图 `widget_preview_*.png` 全部按新真实天空重绘（体积云 + 大气渐变 + 中文版式），
+  组件选择器预览与实机渲染一致。
 - 清理死资源：删除从未被引用的 `res/raw/{sky_vertex,sky_fragment,particle_vertex,particle_fragment}.glsl`。
 
 ### 构建
@@ -56,13 +90,13 @@
   并同步把两布局的静态兜底底图改为与全站一致的天空渐变，保证预览与实机一致。
 - **卡片预览样式与实际样式不符**：为「经典天气」与「OPPO 卡片」补齐 `previewLayout`，
   使 Android 12+ 的组件选择器直接渲染真实布局（而非静态图）；同时按新天空材质重绘全部 12 张
-  静态预览图 `widget_preview_*.png`，与实机观感统一。
-- **紫外线卡文字换行错乱**：`widget_uv` 及全站 13 个组件布局的文本补齐 `maxLines="1"`
-  与 `ellipsize="end"`，避免窄卡片下文本折行、错位、溢出。
+  静态预览图 `widget_preview_*.png`（深蔚蓝→浅蓝天空、多云灰蓝加云斑），与实机观感统一。
+- **紫外线卡文字换行错乱**：`widget_uv` 的城市/温度/天气/紫外线/提示等文本补齐 `maxLines="1"`
+  与 `ellipsize="end"`；并统一为全站 13 个组件布局补齐同类约束，避免窄卡片下文本折行、错位、溢出。
 
 ### 优化
-- **天空渐变真实感**：升级 `widget_bg_*` 为三档多停靠渐变（顶部更深、底部更亮），
-  并给夜间底图增加星点层，更贴近真实天空观感。
+- **天空渐变真实感**：升级 `widget_bg_clear/sunny/cloudy/overcast/rain/thunder/snow/night` 为
+  三档多停靠渐变（顶部更深、底部更亮），并给夜间底图增加星点层，更贴近真实天空观感。
 
 ### 构建
 - 版本号 1.9.10 → 1.9.11（versionCode 102 → 103）
@@ -123,100 +157,16 @@
 - 「在两个 APP 日志系统内置 LogFox」：LogFox 为 GPL-3.0 多模块**应用**（非 Maven 库），不适合作库内嵌；且 MyLog 本身即 LogFox 的深度定制分支，已具备同等能力。
 - 「接入 Shizuku NEXT 保活」：Shizuku 提供的是**特权 API 调用代理**，并非保活 SDK，无法用于保活；保活仍采用前台服务 + 闹钟 + 无障碍服务的合规组合。
 
-## [1.2.3] - 2026-09-23
-
-### 修复
-
-- 修复更新日志弹窗在ColorOS主题下白字白底不可见问题：弹窗窗口背景设为主题卡片色
-
-### 变更
-
-- 版本号升至 **1.2.3**（versionCode = 25）
-
----
-
-## [1.2.2] - 2026-09-23
-
-### 新增
-
-- 集成8个新本地小模型（ONNX），本地模型共10个：Llama2.c Stories 15M/42M/110M、DistilGPT-2、Llama-68M、TamilLlama Tiny 30M、CodeGen-350M-Mono、LaMini-GPT-124M
-- 全部模型ONNX文件存放于Gitee MoYun-AI-Models仓库（5MB分卷），应用按需下载
-
-### 修复
-
-- 修复本地模型任何输入都回复"模型未生成内容"问题：EOS token按模型自动检测，至少生成3个token后才响应EOS，过早EOS自动跳过
-
-### 变更
-
-- 版本号升至 **1.2.2**（versionCode = 24）
-
----
-
-## [1.2.1] - 2026-09-23
-
-### 修复
-
-- 修复 AndroidLiquidGlass 液态玻璃无法应用全局问题：液态玻璃设置（模糊强度/高光透明度）现在全局生效，应用于所有卡片、导航栏和标签按钮——模糊度>0 时自动降低背景不透明度、增大圆角、叠加白色高光边框
-
-### 变更
-
-- 版本号升至 **1.2.1**（versionCode = 23）
-
----
-
-## [1.2.0] - 2026-09-23
-
-### 变更
-
-- AI 模型清单完全迁移至 Gitee 仓库 MoYun-AI-Models/models.json（56个模型），APK 内置仅保留 GPT-2/Qwen 本地模型 + 自定义作为离线兜底
-- 应用启动时自动从 Gitee 拉取最新模型清单，失败回退内置列表；AI 对话页新增「刷新」按钮可手动拉取
-- 后续新增/修改模型只需更新 Gitee models.json，无需更新 APK
-
-### 变更
-
-- 版本号升至 **1.2.0**（versionCode = 22）
-
----
-
-## [1.1.9] - 2026-09-22
-
-### 修复
-
-- 修复运行日志页面在部分主题下文字和按钮看不清问题：日志条目颜色全部改为主题感知（时间戳/DEBUG用subTextColor，INFO用textColor，WARN/ERROR用高对比度亮橙/亮红），日志条目添加主题卡片背景和间距
-
-### 变更
-
-- 版本号升至 **1.1.9**（versionCode = 21）
-
----
-
-## [1.1.8] - 2026-09-22
-
-### 修复
-
-- 修复 AI 模型从 Gitee 下载 403 问题：模型分卷从 50MB 重切为 5MB，适配 Gitee 匿名 raw 下载限制
-- 修复 GPT-2 英文模型 Protobuf parsing failed：添加 ONNX 文件头校验，无效文件（如 HTML 错误页）自动删除重新下载
-- 修复 Qwen 模型无法下载：分卷数从 10 更新为 92（5MB 分卷）
-- TTS 语音播报：枚举系统所有 TTS 引擎逐个尝试，无引擎时优雅降级提示
-
-### 新增
-
-- AI 模型列表大幅扩展：新增 50+ 云端大模型选项，覆盖 openPangu 2.0、ERNIE 4.5、Hunyuan-A13B、Ling 系列 MoE、Kimi K2/K2.Code、MiniMax M3/M2.7、Baichuan2/3、Yi 全系、InternLM/InternVL、ChatGLM/GLM-4/5 全系、DeepSeek 全系、Qwen2.5/Qwen3 全系等
-- 云端模型支持 OpenAI 兼容 API 调用：用户可自行配置 API 地址和 Key
-- 模型选择器按分类分组展示，标注本地/云端类型
-
-### 变更
-
-- 版本号保持 **1.1.8**（versionCode = 19）
-
----
-
 ## [1.0.8] - 2026-09-19
 
 ### 变更（逆向对齐 ColorOS 天气预警通知真实实现）
 
-- 真正逆向移植 ColorOS 天气（com.coloros.weather2）预警通知：反编译 PushChannelManager / WarnReminder / NotificationUtils 后对齐——渠道 importance=4(IMPORTANCE_HIGH)、锁屏 PUBLIC、振动；setCategory("msg")、标题="城市 预警标题"、24h 自动移除、BigTextStyle；PendingIntent flag=201326592；另叠加按预警等级着色与全屏意图
-- 诚实标注：ColorOS 流体云由系统在高优先级 heads-up 时自动呈现；其发给 com.coloros.remoteguardservice 的私有广播（action rgs.intent.aciton.WEATHER_WARNING_NOTIFY，extras city_code/city_name/warning_msg）需系统签名，第三方无法发送，不移植
+- **真正逆向移植 ColorOS 天气（com.coloros.weather2）预警通知**：反编译 `PushChannelManager` / `WarnReminder` / `NotificationUtils`，逐条对齐真实配置：
+  - 渠道 importance=4（IMPORTANCE_HIGH）、`setLockscreenVisibility(1)`=PUBLIC、`enableVibration(true)`；
+  - 通知 `setCategory("msg")`、标题="城市 预警标题"、`setAutoCancel(true)`、`setTimeoutAfter(86400000)`（24h）、`BigTextStyle`；
+  - `PendingIntent` flag=201326592（IMMUTABLE|UPDATE_CURRENT）；
+  - 我们额外叠加按预警等级着色（蓝/黄/橙/红）与锁屏 `setFullScreenIntent`。
+- **诚实标注不可移植部分**：ColorOS 的「流体云/胶囊」由系统在高优先级 heads-up 通知到达时自动呈现；其额外发给系统的 `com.coloros.remoteguardservice` 私有广播（action `rgs.intent.aciton.WEATHER_WARNING_NOTIFY`，extras `city_code`/`city_name`/`warning_msg`）需系统签名，第三方应用无法发送，故不移植，代码注释已写明。
 
 ### 变更
 
@@ -228,19 +178,42 @@
 
 ### 新增
 
-- 紧急天气预警：预警列表页 + 详情页（关于页「紧急预警」入口），展示等级 / 标题 / 类型 / 区域 / 发布与失效时间 / 详情
-- 上岛高重要性通知：专属渠道 `moyun_alert_island`，Heads-up 横幅 + 锁屏可见 + `setFullScreenIntent` 全屏唤起详情，`PendingIntent` 不可变
-- 厂商通知适配：`Build.MANUFACTURER` 识别小米 / OPPO(ColorOS) / vivo / 华为荣耀 / 三星，引导跳转系统通知高级设置；无公开胶囊 API 处用官方高优先级通知兜底
-- 预警数据源扩展：国家 / 省市气象局预警信号已接入；ICL 地震预警、中国地震台网完成数据模型与推送通道预留
-- 借鉴 ColorOS 天气：预警等级蓝 / 黄 / 橙 / 红渐变卡片 + 列表入场动画
+- **紧急天气预警**：新增预警列表页 + 详情页（关于页「紧急预警」入口），展示等级 / 标题 / 类型 / 区域 / 发布与失效时间 / 详情
+- **上岛 / 高重要性通知**：新增专属高重要性渠道 `moyun_alert_island`，预警通知走 Heads-up 横幅、锁屏可见、`setFullScreenIntent` 全屏唤起详情，`PendingIntent` 不可变
+- **厂商通知适配**：`Build.MANUFACTURER` 识别小米 / OPPO(ColorOS) / vivo / 华为荣耀 / 三星，引导跳转对应系统通知高级设置页；无公开胶囊 API 的厂商用官方高优先级通知兜底，文案诚实说明需手动开启
+- **预警数据源扩展**：国家 / 省市气象局预警信号已接入；四川高新减灾所（ICL 地震预警）、中国地震台网（正式 / 速报）已完成数据模型与列表 / 详情 / 上岛通道预留，无公开免鉴权接口处先占位并诚实标注
+- **ColorOS 天气视觉借鉴**：参考 OPPO 系统天气的预警等级配色（蓝 / 黄 / 橙 / 红渐变卡片）与列表入场动画（淡入 + 上移 + 缩放）
 
 ### 修复
 
-- 修复「组件实验室」无效：`MaterialTheme` 未指定 `colorScheme`，改用 MaterialKolor 种子色显式生成 M3 配色后渲染
+- 修复「组件实验室」无效：`MaterialTheme` 未指定 `colorScheme` 导致 Compose 顶层主题走默认值、内容不渲染；改为用 MaterialKolor 种子色显式生成 M3 配色后再渲染演示页（依赖 API 经核对均匹配）
 
 ### 变更
 
-- 版本升至 1.0.7（versionCode = 8），新增可持久化「上岛」开关
+- 版本号升至 **1.0.7**（versionCode = 8）
+- 新增「上岛」持久化开关（MMKV），可一键开关紧急预警横幅 / 全屏推送
+
+---
+
+## [1.0.5] - 2026-09-19
+
+### 新增
+
+- 接入统一更新检测服务 [MoYun-UpdateService](https://gitee.com/Xie-2010/MoYun-UpdateService)，关于页可一键检查新版本
+- 公告系统：重要通知可在关于页查看
+- 网盘下载链接统一管理（蓝葵云 / 夸克 / 迅雷），点击自动复制提取码
+- 关于页新增「下载渠道」卡片
+- AppShare 自动发版脚本（`appshare-publish.sh`）
+
+### 优化
+
+- 桌面图标与实际图标完全一致（自适应图标 + legacy 补齐 + monochrome）
+- 更新日志完整记录，AppShore 等第三方应用可识别获取
+- 更新检测支持公告展示与多渠道下载引导
+
+### 修复
+
+- 修复桌面图标在某些启动器上显示旧图标的问题
 
 ## [1.0.4] - 2026-09-19
 

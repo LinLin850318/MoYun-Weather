@@ -35,18 +35,8 @@ class OppoCardWidget : AppWidgetProvider() {
                 runCatching {
                     views.setImageViewResource(R.id.oppo_bg, WidgetWeatherAnim.skyBitmapRes(s.text))
                 }
-                // 随天气动画层（安全降级：异常时仅保留静态天空底图）
-                runCatching {
-                    val animRes = WidgetWeatherAnim.animResFor(s.text)
-                    if (animRes != 0) {
-                        views.setImageViewResource(R.id.oppo_anim, animRes)
-                        views.setViewVisibility(R.id.oppo_anim, android.view.View.VISIBLE)
-                    } else {
-                        views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE)
-                    }
-                }.onFailure {
-                    runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
-                }
+                // 随天气动画层：v1.9.13 起固定停用（修复跨桌面 animation-list 缩放异常），仅保留静态天空底图
+                runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
 
                 // 逐小时行：最多 6 项；无数据时用占位，避免空白
                 val hours = if (s.hourly.isNotEmpty()) s.hourly
