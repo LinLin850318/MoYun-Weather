@@ -11,6 +11,7 @@ import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.notif.AlertVendorHelper
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.PageShell
 import com.moyun.weather.dlam.ui.theme.ThemeController
 
 /** 紧急预警详情页：由通知「上岛」全屏意图或列表页点击进入 */
@@ -30,7 +31,7 @@ class AlertDetailActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         ThemeController.applySystemBars(this, p)
 
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "紧急预警"
@@ -44,7 +45,6 @@ class AlertDetailActivity : BaseActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ThemeController.background(p)
             setPadding(UiKit.dp(16f), UiKit.dp(28f), UiKit.dp(16f), UiKit.dp(20f))
         }
 
@@ -118,12 +118,12 @@ class AlertDetailActivity : BaseActivity() {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             addView(root)
         }
-        setContentView(scroll)
-        window.setBackgroundDrawable(ThemeController.background(p))
+        // 与主页面一致：二级页面注入随天气动态背景（PageShell）
+        setContentView(PageShell.wrap(this, scroll))
     }
 
     private fun infoLine(label: String, value: String): View {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, UiKit.dp(9f), 0, UiKit.dp(9f))

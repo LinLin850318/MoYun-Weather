@@ -34,11 +34,12 @@ class SettingsActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         ThemeController.applySystemBars(this, p)
 
         // 二级页面同样显示随天气动态背景（复用 Canvas 渲染，轻量无 GL 资源竞争）。
-        val root = FrameLayout(this).apply { setBackgroundColor(p.bgTop) }
+        // 根布局背景随动态背景开关：开启时透明以透出天气天空，关闭时为主题渐变。
+        val root = FrameLayout(this).apply { background = ThemeController.pageBackground(p) }
         setContentView(root)
 
         weatherBg = DynamicWeatherBackground(this)
@@ -395,7 +396,7 @@ class SettingsActivity : BaseActivity() {
         DataSourceDialog.providerName(MoyunApp.prefs.providerId)
 
     private fun showThemeDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val names = arrayOf("OPPO 天气（蓝白渐变）", "ColorOS 17（参考·#0066FF）", "实况通知（深色通知卡）", "BiliPai 原生（Material 粉）")
         val keys = arrayOf(
             PrefsManager.THEME_OPPO, PrefsManager.THEME_COLOROS,
@@ -417,7 +418,7 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun showAlphaDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(UiKit.dp(24f), UiKit.dp(16f), UiKit.dp(24f), 0)
@@ -452,7 +453,7 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun showNavStyleDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃", "灵动胶囊")
         val keys = arrayOf(
             PrefsManager.NAV_STYLE_PILL, PrefsManager.NAV_STYLE_COMPACT,
@@ -475,7 +476,7 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun showNavUiDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val names = arrayOf("跟随全局主题", "深色玻璃（独立）", "浅色玻璃（独立）", "主题色实心（独立）")
         val keys = arrayOf(
             PrefsManager.NAV_UI_THEME, PrefsManager.NAV_UI_DARK,
@@ -497,7 +498,7 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun showAnimStyleDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val names = arrayOf("静态图标", "ColorOS 天气动画（雨/雪/暴雨）", "vivo 天气动画（晴/夜间/雾/霾/沙尘/台风）", "OPPO 天气动画", "小米天气动画")
         val keys = arrayOf(
             WeatherAnimManager.STYLE_STATIC, WeatherAnimManager.STYLE_COLOROS,

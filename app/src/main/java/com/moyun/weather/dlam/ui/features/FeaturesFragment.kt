@@ -32,8 +32,8 @@ class FeaturesFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_features, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        // 主题自适应背景
-        val p = ThemeController.current()
+        // 主题自适应背景（与主页面一致：动态背景开启时为透明，透出天气天空）
+        val p = ThemeController.pagePalette()
         view.background = ThemeController.pageBackground(p)
         val content = view.findViewById<LinearLayout>(R.id.content)
         com.moyun.weather.dlam.ui.ScreenUtils.constrainContent(content)
@@ -42,7 +42,7 @@ class FeaturesFragment : Fragment() {
 
     private fun build(content: LinearLayout) {
         content.removeAllViews()
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val prefs = MoyunApp.prefs
 
         // 主题自适应标题

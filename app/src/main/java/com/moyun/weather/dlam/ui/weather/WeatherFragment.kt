@@ -388,6 +388,12 @@ class WeatherFragment : Fragment() {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(0, UiKit.dp(16f), 0, UiKit.dp(2f))
             }
+            // v1.9.15：空气质量等级徽章（参考「空气优 21」圆徽章样式）
+            data.air?.let { air ->
+                air.aqi?.let { aqi ->
+                    chips.addView(aqiBadge(p, air.category, aqi))
+                }
+            }
             n.windDir?.let {
                 chips.addView(UiKit.chip("$it${n.windScale.orEmpty()}", p))
             }
@@ -395,6 +401,15 @@ class WeatherFragment : Fragment() {
             n.pressure?.let { chips.addView(UiKit.chip("气压 ${Math.round(it)}hPa", p)) }
             n.visibility?.let { chips.addView(UiKit.chip("能见度 ${Math.round(it)}km", p)) }
             content.addView(chips)
+        }
+
+        // ---- 生活建议轮播卡（v1.9.15，参考 ColorOS：自动轮播+圆点指示器+右侧插画）----
+        val insight = com.moyun.weather.dlam.data.ai.AiInsightService.generate(data, data.city)
+        val tips = buildLifeTips(data, insight)
+        if (tips.isNotEmpty()) {
+            content.addView(UiKit.card(p).apply {
+                addView(LifeTipsCarouselView(requireContext()).apply { setData(tips, p) })
+            })
         }
 
         // ---- 预警 ----
@@ -441,7 +456,7 @@ class WeatherFragment : Fragment() {
         }
 
         // ---- AI 天气助手（内置服务，墨迹天气风格）----
-        val insight = com.moyun.weather.dlam.data.ai.AiInsightService.generate(data, data.city)
+        // insight 已在生活建议轮播卡处生成，此处直接复用
         content.addView(UiKit.sectionTitle("AI 天气助手", p))
         val aiCard = UiKit.card(p)
         // 今日概述
@@ -476,36 +491,9 @@ class WeatherFragment : Fragment() {
             content.addView(c)
         }
 
-        // ---- 7 天 ----
+        // ---- 多日天气预报（v1.9.15：折线/列表切换 + 温度双折线，参考 ColorOS）----
         if (data.daily.isNotEmpty()) {
-            content.addView(UiKit.sectionTitle("${data.daily.size} 天预报", p))
-            val c = UiKit.card(p)
-            data.daily.forEachIndexed { idx, d ->
-                val row = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, UiKit.dp(9f), 0, UiKit.dp(9f))
-                }
-                val week = UiKit.tv(if (idx == 0) "今天" else (d.week.ifBlank { d.date }),
-                    14f, p.textColor).apply {
-                    layoutParams = LinearLayout.LayoutParams(UiKit.dp(52f),
-                        ViewGroup.LayoutParams.WRAP_CONTENT)
-                }
-                val day = UiKit.tv(
-                    if (d.dayText == d.nightText) d.dayText else "${d.dayText}/${d.nightText}",
-                    13f, p.subTextColor).apply {
-                    layoutParams = LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                val range = UiKit.tv("${d.tempMin}° ~ ${d.tempMax}°",
-                    14f, p.textColor, bold = true)
-                row.addView(week)
-                row.addView(day)
-                row.addView(range)
-                c.addView(row)
-                if (idx != data.daily.lastIndex) c.addView(UiKit.divider(p))
-            }
-            content.addView(c)
+            content.addView(DailyForecastCard.build(requireContext(), p, data.daily))
         }
 
         // ---- 空气质量 ----
@@ -688,5 +676,128 @@ class WeatherFragment : Fragment() {
                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         return row
+    }
+
+    /**
+     * 生活建议轮播卡数据（v1.9.15，参考 ColorOS 轮播卡）：
+     * 穿衣 / 降雨提醒 / 洗车 / 紫外线 / 运动，按数据可用性裁剪，最多 5 条。
+     */
+    private fun buildLifeTips(
+        data: WeatherData,
+        insight: com.moyun.weather.dlam.data.ai.AiInsightService.WeatherInsight
+    ): List<LifeTipsCarouselView.Tip> {
+        val tips = mutableListOf<LifeTipsCarouselView.Tip>()
+
+        // 1) 穿衣建议（按实况温度分级，文案复用 AI 建议）
+        val temp = data.now?.temp
+            ?: data.daily.firstOrNull()?.let { (it.tempMax + it.tempMin) / 2 }
+        if (temp != null) {
+            val title = when {
+                temp <= -5 -> "宜穿羽绒服"
+                temp <= 5 -> "宜穿厚外套"
+                temp <= 12 -> "宜穿大衣"
+                temp <= 20 -> "携带外套"
+                temp <= 28 -> "宜穿薄衫"
+                else -> "宜穿短袖"
+            }
+            tips.add(LifeTipsCarouselView.Tip(
+                "🧥", title,
+                insight.clothing.ifBlank { "根据当前气温搭配着装，舒适出行。" }
+            ))
+        }
+
+        // 2) 降雨提醒（未来 12 小时逐小时降水概率）
+        val next12 = data.hourly.take(12)
+        val maxProb = next12.mapNotNull { it.precipProb }.maxOrNull()
+        val firstRainHour = next12.firstOrNull { (it.precipProb ?: 0) >= 30 }
+        when {
+            maxProb != null && maxProb >= 30 ->
+                tips.add(LifeTipsCarouselView.Tip(
+                    "☂️", "降雨提醒",
+                    "未来12小时降水概率最高 $maxProb%" +
+                        (firstRainHour?.let { "（${it.time.takeLast(5)} 前后）" } ?: "") +
+                        "，出门建议带伞。"
+                ))
+            data.minutely?.description?.isNotBlank() == true ->
+                tips.add(LifeTipsCarouselView.Tip("☂️", "降雨提醒", data.minutely!!.description))
+            else ->
+                tips.add(LifeTipsCarouselView.Tip(
+                    "☂️", "降雨提醒", "未来12小时无明显降雨，暂无需带伞。"
+                ))
+        }
+
+        // 3) 洗车指数（优先服务端生活指数，缺省按降雨推导）
+        val carWash = data.indices.firstOrNull { it.name.contains("洗车") }
+        tips.add(LifeTipsCarouselView.Tip(
+            "🚗", "洗车指数",
+            carWash?.let {
+                listOf(it.category, it.text).filter { s -> s.isNotBlank() }
+                    .joinToString(" · ").ifBlank { "适宜洗车" }
+            } ?: if ((maxProb ?: 0) >= 30) "未来有雨，不宜洗车。" else "近期无雨，适宜洗车。"
+        ))
+
+        // 4) 紫外线（实况优先，回退今日）
+        val uv = data.now?.uvIndex ?: data.daily.firstOrNull()?.uvIndex
+        if (uv != null) {
+            val (cat, advice) = when {
+                uv < 3 -> "弱" to "紫外线较弱，外出无需特别防护。"
+                uv < 6 -> "中等" to "紫外线中等，长时间外出建议涂防晒霜。"
+                uv < 8 -> "强" to "紫外线较强，外出请做好防晒。"
+                uv < 10 -> "很强" to "紫外线很强，尽量避免正午长时间户外活动。"
+                else -> "极强" to "紫外线极强，务必防晒并减少外出。"
+            }
+            tips.add(LifeTipsCarouselView.Tip(
+                "☀️", "紫外线$cat",
+                "当前紫外线指数 ${Math.round(uv)}，$advice"
+            ))
+        }
+
+        // 5) 运动建议（AI 文案）
+        if (insight.exercise.isNotBlank()) {
+            tips.add(LifeTipsCarouselView.Tip("🏃", "运动建议", insight.exercise))
+        }
+
+        return tips.take(5)
+    }
+
+    /**
+     * 空气质量等级徽章（v1.9.15，参考「空气优 21」）：
+     * 等级色文字 + 数值实心圆徽章，置于信息 chips 行首位。
+     */
+    private fun aqiBadge(p: Palette, category: String, aqi: Int): View {
+        val color = aqiLevelColor(category)
+        val row = android.widget.LinearLayout(requireContext()).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = UiKit.dp(16f).toFloat()
+                setColor((color and 0x00FFFFFF) or 0x2E000000)
+            }
+            setPadding(UiKit.dp(10f), UiKit.dp(5f), UiKit.dp(5f), UiKit.dp(5f))
+        }
+        row.addView(UiKit.tv("空气${category.ifBlank { "—" }}", 12f, color, bold = true))
+        row.addView(android.widget.TextView(requireContext()).apply {
+            text = "$aqi"
+            textSize = 10f
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(color)
+            }
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                UiKit.dp(24f), UiKit.dp(24f)
+            ).apply { marginStart = UiKit.dp(6f) }
+        })
+        return row
+    }
+
+    /** AQI 等级 → 主题色（优绿/良黄/轻度橙/中度红/重度紫/严重灰） */
+    private fun aqiLevelColor(category: String): Int = when {
+        category.contains("优") -> 0xFF34C759.toInt()
+        category.contains("良") -> 0xFFFFC400.toInt()
+        category.contains("轻度") -> 0xFFFF9500.toInt()
+        category.contains("中度") -> 0xFFFF6B6B.toInt()
+        category.contains("重度") -> 0xFFAF52DE.toInt()
+        else -> 0xFF8E8E93.toInt()
     }
 }

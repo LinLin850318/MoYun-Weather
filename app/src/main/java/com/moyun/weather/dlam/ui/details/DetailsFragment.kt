@@ -15,6 +15,7 @@ import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.model.WeatherData
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.WeatherViewModel
+import com.moyun.weather.dlam.ui.weather.DailyForecastCard
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import kotlinx.coroutines.launch
 
@@ -27,7 +28,7 @@ class DetailsFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_details, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState:Bundle?) {
-        view.background = ThemeController.pageBackground(ThemeController.current())
+        view.background = ThemeController.pageBackground(ThemeController.pagePalette())
         val content = view.findViewById<LinearLayout>(R.id.content)
         com.moyun.weather.dlam.ui.ScreenUtils.constrainContent(content)
 
@@ -35,7 +36,7 @@ class DetailsFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 ViewModelProvider(requireActivity())[WeatherViewModel::class.java].state.collect { state ->
                     content.removeAllViews()
-                    val p = ThemeController.current()
+                    val p = ThemeController.pagePalette()
                     content.addView(UiKit.tv("详细天气数据", 22f, p.textColor, bold = true))
                     content.addView(UiKit.tv("Detailed Weather Information",
                         12f, p.subTextColor).apply {
@@ -59,7 +60,7 @@ class DetailsFragment : Fragment() {
 
     private fun render(data: WeatherData) {
         val content = requireView().findViewById<LinearLayout>(R.id.content)
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val n = data.now
 
         // ---- 实况详情 3 列网格 ----
@@ -126,6 +127,11 @@ class DetailsFragment : Fragment() {
                 })
             }
             content.addView(c)
+        }
+
+        // ---- 多日天气预报（v1.9.15：折线/列表切换 + 温度双折线，与主页面一致）----
+        if (data.daily.isNotEmpty()) {
+            content.addView(DailyForecastCard.build(requireContext(), p, data.daily))
         }
 
         content.addView(UiKit.tv(

@@ -17,6 +17,7 @@ import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.ai.AiModel
 import com.moyun.weather.dlam.data.ai.LocalAiEngine
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.PageShell
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.util.AppLogger
 import kotlinx.coroutines.Dispatchers
@@ -47,12 +48,11 @@ class AiChatActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         ThemeController.applySystemBars(this, p)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ThemeController.background(p)
             setPadding(UiKit.dp(12f), UiKit.dp(28f), UiKit.dp(12f), UiKit.dp(12f))
         }
 
@@ -135,7 +135,9 @@ class AiChatActivity : AppCompatActivity() {
         inputBar.addView(sendBtn)
         root.addView(inputBar)
 
-        setContentView(root)
+        // 与主页面一致：二级页面注入随天气动态背景（PageShell 在动态背景开启时
+        // 透出天气天空，关闭时回落主题渐变），内容透明叠于其上。
+        setContentView(PageShell.wrap(this, root))
 
         // 从 Gitee 动态加载模型清单
         lifecycleScope.launch(Dispatchers.IO) {
@@ -342,7 +344,7 @@ class AiChatActivity : AppCompatActivity() {
     }
 
     private fun addMessage(role: String, text: String): TextView {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val isUser = role == "user"
         val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

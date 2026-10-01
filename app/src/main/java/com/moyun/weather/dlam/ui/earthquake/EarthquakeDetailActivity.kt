@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import com.moyun.weather.dlam.data.earthquake.EarthquakeRepository
 import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.PageShell
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import kotlinx.coroutines.launch
 
@@ -43,7 +44,7 @@ class EarthquakeDetailActivity : BaseActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
 
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "地震速报"
         val mag = intent.getDoubleExtra(EXTRA_MAG, 0.0)
@@ -56,7 +57,6 @@ class EarthquakeDetailActivity : BaseActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ThemeController.background(p)
             setPadding(UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(24f))
         }
 
@@ -164,8 +164,8 @@ class EarthquakeDetailActivity : BaseActivity() {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             addView(root)
         }
-        setContentView(scroll)
-        window.setBackgroundDrawable(ThemeController.background(ThemeController.current()))
+        // 与主页面一致：二级页面注入随天气动态背景（PageShell）
+        setContentView(PageShell.wrap(this, scroll))
 
         // 加载历史地震
         lifecycleScope.launch {
@@ -211,7 +211,7 @@ class EarthquakeDetailActivity : BaseActivity() {
     }
 
     private fun infoRow(label: String, value: String): LinearLayout {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, UiKit.dp(8f), 0, UiKit.dp(8f))

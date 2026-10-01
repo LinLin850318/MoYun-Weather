@@ -80,7 +80,7 @@ class AboutFragment : Fragment() {
     /** 统一磨砂玻璃弹窗：背景模糊 + 单选按钮主题色 + 文字主题色 */
     private fun glassify(dialog: androidx.appcompat.app.AlertDialog?) {
         if (dialog == null) return
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
         // 修复弹窗字体看不清：玻璃背景若为深色，Material 默认深色文字会"深字+深底"不可读。
         // 统一递归把弹窗内所有 TextView 按主题色着色（跟随全局主题，而非硬编码颜色）。
@@ -98,7 +98,7 @@ class AboutFragment : Fragment() {
 
     /** “全部日志”弹窗：完整滚动日志 */
     private fun showFullChangelog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val scroll = android.widget.ScrollView(requireContext()).apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             // 去除右侧滚动条
@@ -121,7 +121,7 @@ class AboutFragment : Fragment() {
 
     /** "全部公告"弹窗：显示所有历史公告 */
     private fun showAllAnnouncements() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val scroll = android.widget.ScrollView(requireContext()).apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             // 去除右侧滚动条
@@ -187,7 +187,7 @@ class AboutFragment : Fragment() {
 
     /** 保活权限设置弹窗：引导用户开启电池优化、无障碍、通知权限 */
     private fun showKeepAlivePermissionDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val ctx = requireContext()
         val items = arrayOf(
             "电池优化白名单（避免被系统杀死）",
@@ -265,7 +265,7 @@ class AboutFragment : Fragment() {
 
     /** 城市搜索数据源选择弹窗 */
     private fun showCitySearchSourceDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val options = listOf(
             "auto" to "自动（多源聚合，推荐）",
             "cma" to "中国天气网（中国气象台）",
@@ -293,7 +293,7 @@ class AboutFragment : Fragment() {
 
     /** TTS模型源选择弹窗 */
     private fun showTtsModelSourceDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val options = listOf(
             "auto" to "自动（系统优先，离线兜底）",
             "system" to "仅系统TTS",
@@ -323,7 +323,7 @@ class AboutFragment : Fragment() {
     ): View = inflater.inflate(R.layout.fragment_about, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        view.background = ThemeController.pageBackground(ThemeController.current())
+        view.background = ThemeController.pageBackground(ThemeController.pagePalette())
         val content = view.findViewById<LinearLayout>(R.id.content)
         com.moyun.weather.dlam.ui.ScreenUtils.constrainContent(content)
         content.post { build(content) }
@@ -331,7 +331,7 @@ class AboutFragment : Fragment() {
 
     private fun build(content: LinearLayout) {
         content.removeAllViews()
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val prefs = MoyunApp.prefs
 
         // ---- 头部卡片（主题自适应渐变）----
@@ -537,11 +537,8 @@ class AboutFragment : Fragment() {
         val card = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            // 主题自适应渐变：使用主题bgTop→bgBottom，与页面背景统一
-            background = GradientDrawable(
-                p.gradientOrientation,
-                intArrayOf(p.bgTop, p.bgBottom)
-            ).apply { cornerRadius = UiKit.dp(20f).toFloat() }
+            // 与主页面一致的磨砂半透明卡片（动态背景开启时为半透明白色，白色文字可读）
+            background = ThemeController.card(p).apply { cornerRadius = UiKit.dp(20f).toFloat() }
             setPadding(UiKit.dp(20f), UiKit.dp(22f), UiKit.dp(18f), UiKit.dp(22f))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -853,7 +850,7 @@ class AboutFragment : Fragment() {
     }
 
     private fun showAlphaDialog() {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val prefs = MoyunApp.prefs
         val box = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
