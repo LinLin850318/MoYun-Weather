@@ -17,6 +17,8 @@ import org.acra.ACRA
 import org.acra.config.CoreConfigurationBuilder
 import org.acra.data.StringFormat
 import org.acra.plugins.SimplePluginLoader
+import android.content.Intent
+import com.moyun.weather.dlam.util.SecurityCheck
 import java.util.concurrent.TimeUnit
 
 class MoyunApp : Application() {
@@ -24,6 +26,16 @@ class MoyunApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+
+        // 签名校检：非官方签名（被重打包 / 篡改）直接拦截，跳转警告页并退出
+        if (!SecurityCheck.isOfficialSignature(this)) {
+            android.util.Log.w("MoyunApp", "签名校检失败：非官方签名，拒绝启动")
+            startActivity(
+                Intent(this, com.moyun.weather.dlam.ui.TamperActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            return
+        }
 
         // 应用使用自有的多套调色板（含深色「实况通知」主题），
         // 禁止跟随系统暗色翻转 Material 默认字色，修复暗色模式下硬编码/默认字体不可读
@@ -45,6 +57,13 @@ class MoyunApp : Application() {
             readTimeout(18, TimeUnit.SECONDS)
             writeTimeout(18, TimeUnit.SECONDS)
             retryOnConnectionFailure(true)
+            // 证书绑定兜底：对更新/下发通道 gitee.com 固定证书（与 networkSecurityConfig 双重保险）
+            certificatePinner(
+                okhttp3.CertificatePinner.Builder()
+                    .add("gitee.com", "sha256/X4AGLwdqSLcL//rYNWWFtfT1CnCt94N7jSHB6cabFBU=")
+                    .add("gitee.com", "sha256/HY/J7mB1nM9MXNCTm0ZcAF/QkS8r0nuhHdxJ7DVQve4=")
+                    .build()
+            )
         }
 
         // 日志系统（移植自 xin-liu-notebook）

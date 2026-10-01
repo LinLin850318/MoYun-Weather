@@ -62,3 +62,43 @@
 -dontwarn org.xml.sax.**
 -dontwarn org.slf4j.**
 -dontwarn org.json.**
+
+# ===== 第三方库 R8 保留（启用 R8 后防止反射型库运行时崩溃）=====
+# ACRA 崩溃报告（反射构造 ReportSender / 配置）
+-keep class ch.acra.** { *; }
+-dontwarn ch.acra.**
+# LitePal ORM（反射模型类与字段）
+-keep class org.litepal.** { *; }
+-dontwarn org.litepal.**
+# Gson（序列化）
+-keep class com.google.gson.** { *; }
+-dontwarn com.google.gson.**
+# MMKV
+-keep class com.tencent.mmkv.** { *; }
+-dontwarn com.tencent.mmkv.**
+# ONNX Runtime（native 包装类）
+-keep class com.microsoft.onnxruntime.** { *; }
+-dontwarn com.microsoft.onnxruntime.**
+# AndroidUtilCode（反射）
+-keep class com.blankj.utilcode.** { *; }
+-dontwarn com.blankj.utilcode.**
+# Net 网络框架（包名 com.drake.net）
+-keep class com.drake.net.** { *; }
+-keep class com.github.liangjingkanji.** { *; }
+-dontwarn com.drake.net.**
+-dontwarn com.github.liangjingkanji.**
+# XXPermissions
+-keep class com.hjq.permission.** { *; }
+-dontwarn com.hjq.permission.**
+# kyant0 shapes / backdrop（液态玻璃）
+-keep class io.github.kyant0.** { *; }
+-dontwarn io.github.kyant0.**
+# MaterialKolor
+-keep class com.materialkolor.** { *; }
+-dontwarn com.materialkolor.**
+# Lottie 动画
+-keep class com.airbnb.lottie.** { *; }
+-dontwarn com.airbnb.lottie.**
+# kotlinx 序列化（R8 可能误删序列化器）
+-keep class kotlinx.serialization.** { *; }
+-dontwarn kotlinx.serialization.**
