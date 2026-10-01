@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 夜间：深空蓝渐变 + 点缀星点，模拟真实夜空 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient android:startColor="#FF0D1B2A" android:endColor="#FF1B263B" android:angle="270"/>
+            <gradient
+                android:angle="270"
+                android:startColor="#FF0A1526"
+                android:centerColor="#FF14243D"
+                android:endColor="#FF26405F"/>
             <corners android:radius="20dp"/>
         </shape>
     </item>
+    <item android:top="14dp" android:left="26dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF"/><size android:width="3dp" android:height="3dp"/></shape></item>
+    <item android:top="26dp" android:left="64dp"><shape android:shape="oval"><solid android:color="#80FFFFFF"/><size android:width="2dp" android:height="2dp"/></shape></item>
+    <item android:top="18dp" android:left="104dp"><shape android:shape="oval"><solid android:color="#B3FFFFFF"/><size android:width="2dp" android:height="2dp"/></shape></item>
+    <item android:top="40dp" android:left="40dp"><shape android:shape="oval"><solid android:color="#80FFFFFF"/><size android:width="2dp" android:height="2dp"/></shape></item>
+    <item android:top="52dp" android:left="126dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF"/><size android:width="3dp" android:height="3dp"/></shape></item>
 </layer-list>

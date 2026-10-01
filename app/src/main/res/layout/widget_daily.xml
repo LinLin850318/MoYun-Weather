@@ -51,7 +51,10 @@
                 android:text="--°"
                 android:textColor="#FFFFFF"
                 android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
 
             <TextView
                 android:id="@+id/widget_text"
@@ -60,7 +63,10 @@
                 android:text="晴"
                 android:textColor="#D9FFFFFF"
                 android:textSize="12sp"
-                android:layout_marginStart="6dp" />
+                android:layout_marginStart="6dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
 
             <ImageView
                 android:id="@+id/widget_icon"
@@ -78,7 +84,10 @@
             android:text=""
             android:textColor="#99FFFFFF"
             android:textSize="10sp"
-            android:layout_marginTop="2dp" />
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+        />
 
         <LinearLayout
             android:id="@+id/daily_container"

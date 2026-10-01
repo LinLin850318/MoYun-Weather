@@ -1,24 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 雨：雨滴继续下落帧（粒子层，背景由 widget_bg 承担） -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <gradient android:startColor="#CC37474F" android:endColor="#FF455A64" android:angle="270"/>
-            <corners android:radius="20dp"/>
-        </shape>
+    <item android:top="50dp" android:left="20dp">
+        <shape android:shape="rectangle"><solid android:color="#ACD6EFFF"/><size android:width="2dp" android:height="14dp"/></shape>
     </item>
-    <item android:top="56dp" android:left="20dp">
-        <shape android:shape="rectangle"><solid android:color="#A0B3E5FC"/><size android:width="2dp" android:height="12dp"/></shape>
+    <item android:top="62dp" android:left="50dp">
+        <shape android:shape="rectangle"><solid android:color="#ACD6EFFF"/><size android:width="2dp" android:height="11dp"/></shape>
     </item>
-    <item android:top="66dp" android:left="50dp">
-        <shape android:shape="rectangle"><solid android:color="#A0B3E5FC"/><size android:width="2dp" android:height="10dp"/></shape>
+    <item android:top="54dp" android:left="80dp">
+        <shape android:shape="rectangle"><solid android:color="#ACD6EFFF"/><size android:width="2dp" android:height="16dp"/></shape>
     </item>
-    <item android:top="61dp" android:left="80dp">
-        <shape android:shape="rectangle"><solid android:color="#A0B3E5FC"/><size android:width="2dp" android:height="14dp"/></shape>
+    <item android:top="68dp" android:left="110dp">
+        <shape android:shape="rectangle"><solid android:color="#ACD6EFFF"/><size android:width="2dp" android:height="9dp"/></shape>
     </item>
-    <item android:top="71dp" android:left="110dp">
-        <shape android:shape="rectangle"><solid android:color="#A0B3E5FC"/><size android:width="2dp" android:height="8dp"/></shape>
+    <item android:top="56dp" android:left="140dp">
+        <shape android:shape="rectangle"><solid android:color="#ACD6EFFF"/><size android:width="2dp" android:height="13dp"/></shape>
     </item>
-    <item android:top="58dp" android:left="140dp">
-        <shape android:shape="rectangle"><solid android:color="#A0B3E5FC"/><size android:width="2dp" android:height="11dp"/></shape>
+    <item android:top="72dp" android:left="170dp">
+        <shape android:shape="rectangle"><solid android:color="#ACD6EFFF"/><size android:width="2dp" android:height="10dp"/></shape>
     </item>
 </layer-list>

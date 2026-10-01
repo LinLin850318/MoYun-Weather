@@ -70,7 +70,10 @@
                 android:text="16"
                 android:textColor="#FFFFFFFF"
                 android:textSize="46sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -78,7 +81,10 @@
                 android:text="°"
                 android:textColor="#FFFFFFFF"
                 android:textSize="22sp"
-                android:layout_marginTop="6dp" />
+                android:layout_marginTop="6dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
 
             <!-- spacer：RemoteViews 不支持裸 View，用空 TextView 替代 -->
             <TextView
@@ -88,7 +94,10 @@
                 android:text=""
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:includeFontPadding="false" />
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
 
             <ImageView
                 android:id="@+id/oppo_icon"
@@ -106,7 +115,10 @@
             android:text=""
             android:minWidth="0dp"
             android:minHeight="0dp"
-            android:includeFontPadding="false" />
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+        />
 
         <!-- 逐小时温度行 -->
         <LinearLayout
@@ -131,7 +143,10 @@
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:includeFontPadding="false"
-                android:background="@drawable/page_dot_active" />
+                android:background="@drawable/page_dot_active"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
 
             <TextView
                 android:layout_width="7dp"
@@ -141,7 +156,10 @@
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:includeFontPadding="false"
-                android:background="@drawable/page_dot_inactive" />
+                android:background="@drawable/page_dot_inactive"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
 
             <TextView
                 android:layout_width="7dp"
@@ -151,7 +169,10 @@
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:includeFontPadding="false"
-                android:background="@drawable/page_dot_inactive" />
+                android:background="@drawable/page_dot_inactive"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

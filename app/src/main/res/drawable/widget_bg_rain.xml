@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 雨：铅灰蓝压顶 → 略亮雨雾底部，冷色调 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:startColor="#FF5C6BC0" android:endColor="#FF3949AB" android:angle="270"/>
+    <gradient
+        android:angle="270"
+        android:startColor="#FF3E5B7A"
+        android:centerColor="#FF5C7A99"
+        android:endColor="#FF92A9BF"/>
     <corners android:radius="20dp"/>
 </shape>

@@ -1,33 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 流星：流星继续下移帧（粒子层，背景由 widget_bg 承担） -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <gradient android:startColor="#DD0D1B2A" android:endColor="#FF1B263B" android:angle="270"/>
-            <corners android:radius="20dp"/>
-        </shape>
+    <item android:top="40dp" android:left="64dp">
+        <shape android:shape="oval"><solid android:color="#F2FFFFFF"/><size android:width="4dp" android:height="4dp"/></shape>
     </item>
-    <item android:top="42dp" android:left="102dp">
-        <shape android:shape="rectangle"><solid android:color="#BBFFFFFF"/><size android:width="3dp" android:height="18dp"/></shape>
+    <item android:top="46dp" android:left="76dp">
+        <shape android:shape="rectangle"><solid android:color="#4DB3E5FC"/><size android:width="20dp" android:height="2dp"/></shape>
     </item>
-    <item android:top="56dp" android:left="106dp">
-        <shape android:shape="rectangle"><solid android:color="#66B3E5FC"/><size android:width="2dp" android:height="10dp"/></shape>
+    <item android:top="70dp" android:left="132dp">
+        <shape android:shape="oval"><solid android:color="#F2FFFFFF"/><size android:width="4dp" android:height="4dp"/></shape>
     </item>
-    <item android:top="65dp" android:left="43dp">
-        <shape android:shape="rectangle"><solid android:color="#BBFFFFFF"/><size android:width="3dp" android:height="18dp"/></shape>
+    <item android:top="76dp" android:left="144dp">
+        <shape android:shape="rectangle"><solid android:color="#4DB3E5FC"/><size android:width="20dp" android:height="2dp"/></shape>
     </item>
-    <item android:top="79dp" android:left="47dp">
-        <shape android:shape="rectangle"><solid android:color="#66B3E5FC"/><size android:width="2dp" android:height="10dp"/></shape>
+    <item android:top="98dp" android:left="80dp">
+        <shape android:shape="oval"><solid android:color="#E6FFFFFF"/><size android:width="3dp" android:height="3dp"/></shape>
     </item>
-    <item android:top="18dp" android:left="74dp">
-        <shape android:shape="rectangle"><solid android:color="#BBFFFFFF"/><size android:width="3dp" android:height="18dp"/></shape>
+    <item android:top="52dp" android:left="164dp">
+        <shape android:shape="oval"><solid android:color="#B3FFFFFF"/><size android:width="3dp" android:height="3dp"/></shape>
     </item>
-    <item android:top="32dp" android:left="78dp">
-        <shape android:shape="rectangle"><solid android:color="#66B3E5FC"/><size android:width="2dp" android:height="10dp"/></shape>
-    </item>
-    <item android:top="41dp" android:left="105dp">
-        <shape android:shape="rectangle"><solid android:color="#BBFFFFFF"/><size android:width="3dp" android:height="18dp"/></shape>
-    </item>
-    <item android:top="55dp" android:left="109dp">
-        <shape android:shape="rectangle"><solid android:color="#66B3E5FC"/><size android:width="2dp" android:height="10dp"/></shape>
+    <item android:top="86dp" android:left="104dp">
+        <shape android:shape="oval"><solid android:color="#B3FFFFFF"/><size android:width="2dp" android:height="2dp"/></shape>
     </item>
 </layer-list>

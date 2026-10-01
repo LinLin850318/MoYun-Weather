@@ -1,24 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 雾：雾带漂移帧（粒子层，背景由 widget_bg 承担） -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <gradient android:startColor="#CC546E7A" android:endColor="#FF78909C" android:angle="270"/>
-            <corners android:radius="20dp"/>
-        </shape>
+    <item android:top="26dp" android:left="24dp">
+        <shape android:shape="oval"><solid android:color="#66FFFFFF"/><size android:width="60dp" android:height="9dp"/></shape>
     </item>
-    <item android:top="24dp" android:left="36dp">
-        <shape android:shape="oval"><solid android:color="#55FFFFFF"/><size android:width="49dp" android:height="8dp"/></shape>
+    <item android:top="40dp" android:left="52dp">
+        <shape android:shape="oval"><solid android:color="#66FFFFFF"/><size android:width="76dp" android:height="9dp"/></shape>
     </item>
-    <item android:top="38dp" android:left="58dp">
-        <shape android:shape="oval"><solid android:color="#55FFFFFF"/><size android:width="66dp" android:height="8dp"/></shape>
+    <item android:top="54dp" android:left="32dp">
+        <shape android:shape="oval"><solid android:color="#59FFFFFF"/><size android:width="92dp" android:height="9dp"/></shape>
     </item>
-    <item android:top="52dp" android:left="80dp">
-        <shape android:shape="oval"><solid android:color="#55FFFFFF"/><size android:width="83dp" android:height="8dp"/></shape>
+    <item android:top="68dp" android:left="70dp">
+        <shape android:shape="oval"><solid android:color="#59FFFFFF"/><size android:width="70dp" android:height="9dp"/></shape>
     </item>
-    <item android:top="66dp" android:left="102dp">
-        <shape android:shape="oval"><solid android:color="#55FFFFFF"/><size android:width="40dp" android:height="8dp"/></shape>
-    </item>
-    <item android:top="80dp" android:left="4dp">
-        <shape android:shape="oval"><solid android:color="#55FFFFFF"/><size android:width="57dp" android:height="8dp"/></shape>
+    <item android:top="82dp" android:left="40dp">
+        <shape android:shape="oval"><solid android:color="#4DFFFFFF"/><size android:width="84dp" android:height="9dp"/></shape>
     </item>
 </layer-list>

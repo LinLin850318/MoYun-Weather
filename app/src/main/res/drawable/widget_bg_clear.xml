@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 晴朗无云：深蔚蓝顶部 → 明亮天蓝底部，模拟真实晴空 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:startColor="#FF42A5F5" android:endColor="#FF1E88E5" android:angle="270"/>
+    <gradient
+        android:angle="270"
+        android:startColor="#FF1E6FD9"
+        android:centerColor="#FF4FA3F0"
+        android:endColor="#FFAEDCFF"/>
     <corners android:radius="20dp"/>
 </shape>

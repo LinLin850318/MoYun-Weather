@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 阴天：整体低饱和灰，无阳光穿透感 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:startColor="#FF90A4AE" android:endColor="#FF607D8B" android:angle="270"/>
+    <gradient
+        android:angle="270"
+        android:startColor="#FF7A8A98"
+        android:centerColor="#FF97A6B2"
+        android:endColor="#FFC2CCD4"/>
     <corners android:radius="20dp"/>
 </shape>

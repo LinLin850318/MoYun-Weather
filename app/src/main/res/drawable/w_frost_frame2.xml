@@ -1,45 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 霜：霜花结晶位移帧（粒子层，背景由 widget_bg 承担） -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <gradient android:startColor="#CCB0BEC5" android:endColor="#FFCFD8DC" android:angle="270"/>
-            <corners android:radius="20dp"/>
-        </shape>
-    </item>
-    <item android:top="12dp" android:left="21dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="2dp" android:height="7dp"/></shape>
-    </item>
-    <item android:top="15dp" android:left="19dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="7dp" android:height="2dp"/></shape>
-    </item>
-    <item android:top="28dp" android:left="50dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="2dp" android:height="8dp"/></shape>
-    </item>
-    <item android:top="32dp" android:left="47dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="8dp" android:height="2dp"/></shape>
-    </item>
-    <item android:top="44dp" android:left="79dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="2dp" android:height="9dp"/></shape>
-    </item>
-    <item android:top="48dp" android:left="76dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="9dp" android:height="2dp"/></shape>
-    </item>
-    <item android:top="60dp" android:left="108dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="2dp" android:height="10dp"/></shape>
-    </item>
-    <item android:top="65dp" android:left="104dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="10dp" android:height="2dp"/></shape>
-    </item>
-    <item android:top="76dp" android:left="27dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="2dp" android:height="6dp"/></shape>
-    </item>
-    <item android:top="79dp" android:left="25dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="6dp" android:height="2dp"/></shape>
-    </item>
-    <item android:top="92dp" android:left="56dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="2dp" android:height="7dp"/></shape>
-    </item>
-    <item android:top="95dp" android:left="54dp">
-        <shape android:shape="rectangle"><solid android:color="#66E1F5FE"/><size android:width="7dp" android:height="2dp"/></shape>
-    </item>
+    <item android:top="12dp" android:left="21dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="2dp" android:height="7dp"/></shape></item>
+    <item android:top="15dp" android:left="19dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="7dp" android:height="2dp"/></shape></item>
+    <item android:top="28dp" android:left="50dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="2dp" android:height="8dp"/></shape></item>
+    <item android:top="32dp" android:left="47dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="8dp" android:height="2dp"/></shape></item>
+    <item android:top="44dp" android:left="79dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="2dp" android:height="9dp"/></shape></item>
+    <item android:top="48dp" android:left="76dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="9dp" android:height="2dp"/></shape></item>
+    <item android:top="60dp" android:left="108dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="2dp" android:height="10dp"/></shape></item>
+    <item android:top="65dp" android:left="104dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="10dp" android:height="2dp"/></shape></item>
+    <item android:top="76dp" android:left="27dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="2dp" android:height="6dp"/></shape></item>
+    <item android:top="79dp" android:left="25dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="6dp" android:height="2dp"/></shape></item>
+    <item android:top="92dp" android:left="56dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="2dp" android:height="7dp"/></shape></item>
+    <item android:top="95dp" android:left="54dp"><shape android:shape="rectangle"><solid android:color="#80E1F5FE"/><size android:width="7dp" android:height="2dp"/></shape></item>
 </layer-list>

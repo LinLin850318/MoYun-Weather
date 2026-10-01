@@ -52,7 +52,10 @@
                 android:text="--°"
                 android:textColor="#FFFFFF"
                 android:textSize="32sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+            />
 
             <ImageView
                 android:id="@+id/widget_icon"

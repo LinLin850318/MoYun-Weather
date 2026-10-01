@@ -67,6 +67,7 @@
     <string name="widget_desc_uv">紫外线指数：实时紫外线强度</string>
     <string name="widget_desc_alert">气象预警：实时气象灾害预警</string>
     <string name="widget_desc_typhoon">台风路径：实时台风路径追踪</string>
+    <string name="widget_desc_oppo_card">实时天气卡片：大圆角渐变卡片，随天气动态变化</string>
     <!-- OPPO AppCard 服务卡片 -->
     <string name="appcard_group_title">墨云天气</string>
     <string name="appcard_name_small">实时天气·小</string>

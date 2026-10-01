@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_bg_rain" />
+        android:src="@drawable/widget_bg_sunny" />
 
     <!-- 随天气动态层：由 WidgetWeatherAnim 按天气文本安全设置 animation-list；失败自动隐藏 -->
     <ImageView
@@ -56,7 +56,10 @@
                     android:layout_height="wrap_content"
                     android:text="距离"
                     android:textColor="#99FFFFFF"
-                    android:textSize="10sp" />
+                    android:textSize="10sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                />
 
                 <TextView
                     android:id="@+id/widget_typhoon_dist"
@@ -65,7 +68,10 @@
                     android:text="500km"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                />
             </LinearLayout>
 
             <LinearLayout
@@ -79,7 +85,10 @@
                     android:layout_height="wrap_content"
                     android:text="风速"
                     android:textColor="#99FFFFFF"
-                    android:textSize="10sp" />
+                    android:textSize="10sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                />
 
                 <TextView
                     android:id="@+id/widget_typhoon_speed"
@@ -88,7 +97,10 @@
                     android:text="42m/s"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                />
             </LinearLayout>
         </LinearLayout>
 
@@ -109,7 +121,10 @@
                     android:layout_height="wrap_content"
                     android:text="风力"
                     android:textColor="#99FFFFFF"
-                    android:textSize="10sp" />
+                    android:textSize="10sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                />
 
                 <TextView
                     android:id="@+id/widget_typhoon_power"
@@ -118,7 +133,10 @@
                     android:text="14级"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                />
             </LinearLayout>
 
             <LinearLayout
@@ -132,7 +150,10 @@
                     android:layout_height="wrap_content"
                     android:text="气压"
                     android:textColor="#99FFFFFF"
-                    android:textSize="10sp" />
+                    android:textSize="10sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                />
 
                 <TextView
                     android:id="@+id/widget_typhoon_pressure"
@@ -141,7 +162,10 @@
                     android:text="960hPa"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -159,6 +183,9 @@
             android:layout_height="wrap_content"
             android:text="暂无台风"
             android:textColor="#CCFFFFFF"
-            android:textSize="14sp" />
+            android:textSize="14sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+        />
     </LinearLayout>
 </FrameLayout>
