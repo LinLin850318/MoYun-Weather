@@ -302,6 +302,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- 小组件兜底刷新闹钟（每20分钟，绕开系统 updatePeriodMillis 裁剪） -->
+        <receiver
+            android:name=".ui.widget.WidgetAlarmReceiver"
+            android:exported="false" />
+
         <!-- ========== 小组件（全厂商服务组件格式） ========== -->
         <!-- OPPO/一加/真我/ColorOS 服务卡片配置 -->
         <meta-data android:name="android.card.provider.array" android:resource="@array/oppo_card_providers" />

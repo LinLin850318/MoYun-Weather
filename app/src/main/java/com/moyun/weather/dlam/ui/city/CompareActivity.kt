@@ -1,8 +1,10 @@
 package com.moyun.weather.dlam.ui.city
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -17,6 +19,7 @@ import com.moyun.weather.dlam.data.provider.OpenMeteoProvider
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
+import com.moyun.weather.dlam.ui.weather.SubPageWeatherBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,13 +33,13 @@ class CompareActivity : BaseActivity() {
     private lateinit var slotA: TextView
     private lateinit var slotB: TextView
     private lateinit var grid: LinearLayout
+    private var bgView: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeController.applySystemBars(this, p)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ThemeController.background(p)
             setPadding(UiKit.dp(16f), UiKit.dp(28f), UiKit.dp(16f), UiKit.dp(20f))
         }
         root.addView(UiKit.tv("双城天气对比", 22f, p.textColor, bold = true))
@@ -56,20 +59,35 @@ class CompareActivity : BaseActivity() {
         grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(grid)
 
-        setContentView(ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setFillViewport(true)
             addView(root)
-        })
-        window.setBackgroundDrawable(ThemeController.background(p))
+        }
+        val frame = FrameLayout(this).apply {
+            setBackgroundDrawable(ThemeController.pageBackground(p))
+            addView(
+                scroll,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        setContentView(frame)
+        window.setBackgroundDrawable(ThemeController.pageBackground(p))
+        bgView = SubPageWeatherBackground.attach(this, frame)
 
         val cities = CityManager.cities()
         if (cities.size < 2) {
             grid.removeAllViews()
             grid.addView(UiKit.card(p).apply {
-                addView(UiKit.tv("请先在「城市管理」中至少添加两座城市", 14f, p.textColor))
+                addView(UiKit.tv("请先在「添加城市」中至少添加两座城市", 14f, p.textColor))
                 addView(UiKit.divider(p))
-                addView(UiKit.tv("前往城市管理", 14f, p.accentColor, bold = true).apply {
-                    setOnClickListener { startActivity(Intent(this@CompareActivity, CityManageActivity::class.java)) }
+                addView(UiKit.tv("前往添加城市", 14f, p.accentColor, bold = true).apply {
+                    setOnClickListener {
+                        startActivity(CityManageActivity.addIntent(this@CompareActivity))
+                    }
                     setPadding(UiKit.dp(2f), UiKit.dp(10f), UiKit.dp(2f), UiKit.dp(10f))
                 })
             })
@@ -83,7 +101,13 @@ class CompareActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        SubPageWeatherBackground.resume(bgView)
         if (CityManager.cities().size >= 2) refresh()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        SubPageWeatherBackground.pause(bgView)
     }
 
     private fun pick(isA: Boolean) {

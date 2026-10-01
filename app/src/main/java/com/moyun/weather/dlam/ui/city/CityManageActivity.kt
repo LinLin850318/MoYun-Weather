@@ -1,9 +1,13 @@
 package com.moyun.weather.dlam.ui.city
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -14,62 +18,136 @@ import com.moyun.weather.dlam.data.CityType
 import com.moyun.weather.dlam.data.SavedCity
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.theme.ThemeController
+import com.moyun.weather.dlam.ui.weather.SubPageWeatherBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 多城市管理：搜索（Open-Meteo 免 Key 中文地理编码）、收藏、选择、删除。 */
+/**
+ * 城市管理页，支持两种入口模式（互不混淆）：
+ *
+ * - [MODE_SELECT] 城市选择（默认）：**只列出已收藏城市 + 跟随定位**，点按即切换并返回。
+ *   顶部不再出现搜索框，只有「前往添加城市」入口 —— 与添加城市页明显区分。
+ * - [MODE_ADD] 添加城市：搜索框 + 搜索结果列表 + 我的城市（可删除）。
+ *
+ * 通过 Intent extra [EXTRA_MODE] 传入；缺省为 [MODE_SELECT]。
+ * 页面背景可选随天气动态背景（与主界面同源效果），由 [SubPageWeatherBackground] 挂载。
+ */
 class CityManageActivity : BaseActivity() {
 
     private lateinit var resultBox: LinearLayout
     private lateinit var savedBox: LinearLayout
+    private lateinit var root: LinearLayout
+    private var bgView: View? = null
+    private var mode: String = MODE_SELECT
     private val p get() = ThemeController.current()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeController.applySystemBars(this, p)
+        mode = intent?.getStringExtra(EXTRA_MODE) ?: MODE_SELECT
+        val isAdd = mode == MODE_ADD
 
-        val root = LinearLayout(this).apply {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ThemeController.background(p)
             setPadding(UiKit.dp(16f), UiKit.dp(28f), UiKit.dp(16f), UiKit.dp(20f))
         }
-        root.addView(UiKit.tv("城市管理", 22f, p.textColor, bold = true))
-        root.addView(UiKit.tv("搜索并添加城市，点按城市即可切换；支持多城与双城对比", 12f, p.subTextColor).apply {
-            setPadding(0, UiKit.dp(3f), 0, UiKit.dp(12f))
-        })
+        root.addView(UiKit.tv(if (isAdd) "添加城市" else "选择城市", 22f, p.textColor, bold = true))
+        root.addView(
+            UiKit.tv(
+                if (isAdd) "搜索并添加城市到收藏列表；可在此管理我的城市"
+                else "点按城市即可切换当前城市；如需新增城市请点下方「添加城市」",
+                12f, p.subTextColor
+            ).apply { setPadding(0, UiKit.dp(3f), 0, UiKit.dp(12f)) }
+        )
 
-        // 搜索框
-        val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val edit = EditText(this).apply {
-            hint = "输入城市名，如：北京 / 上海 / Guangzhou"
-            setTextColor(p.textColor)
-            setHintTextColor(p.subTextColor)
-            setSingleLine(true)
-            background = ThemeController.pill(p)
-            setPadding(UiKit.dp(14f), UiKit.dp(10f), UiKit.dp(14f), UiKit.dp(10f))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = UiKit.dp(8f) }
-        }
-        val searchBtn = UiKit.chip("搜索", p).apply {
-            setPadding(UiKit.dp(18f), UiKit.dp(12f), UiKit.dp(18f), UiKit.dp(12f))
-            setOnClickListener { doSearch(edit.text.toString()) }
-        }
-        searchRow.addView(edit); searchRow.addView(searchBtn)
-        root.addView(searchRow)
+        if (isAdd) {
+            // 搜索框（仅添加模式）
+            val searchRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            }
+            val edit = EditText(this).apply {
+                hint = "输入城市名，如：北京 / 上海 / Guangzhou"
+                setTextColor(p.textColor)
+                setHintTextColor(p.subTextColor)
+                setSingleLine(true)
+                background = ThemeController.pill(p)
+                setPadding(UiKit.dp(14f), UiKit.dp(10f), UiKit.dp(14f), UiKit.dp(10f))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    .apply { marginEnd = UiKit.dp(8f) }
+            }
+            val searchBtn = UiKit.chip("搜索", p).apply {
+                setPadding(UiKit.dp(18f), UiKit.dp(12f), UiKit.dp(18f), UiKit.dp(12f))
+                setOnClickListener { doSearch(edit.text.toString()) }
+            }
+            searchRow.addView(edit); searchRow.addView(searchBtn)
+            root.addView(searchRow)
 
-        resultBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(resultBox)
+            resultBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            root.addView(resultBox)
+        } else {
+            // 选择模式：无搜索框，突出切换；只保留下方「添加城市」入口
+            resultBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        }
 
         root.addView(UiKit.sectionTitle("我的城市", p))
         savedBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(savedBox)
 
-        setContentView(ScrollView(this).apply {
+        // 操作区（只建一次；选择模式为「添加城市」，添加模式为「完成」）
+        if (!isAdd) {
+            root.addView(UiKit.sectionTitle("操作", p))
+            val actCard = UiKit.card(p)
+            actCard.addView(UiKit.actionRow(p, "添加城市", "搜索并添加新的收藏城市") {
+                startActivity(addIntent(this))
+            })
+            root.addView(actCard)
+        } else {
+            root.addView(UiKit.sectionTitle("操作", p))
+            val actCard = UiKit.card(p)
+            actCard.addView(UiKit.actionRow(p, "完成", "返回选择城市") {
+                setResult(RESULT_OK); finish()
+            })
+            root.addView(actCard)
+        }
+
+        // 内容滚动容器
+        val scroll = ScrollView(this).apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setFillViewport(true)
             addView(root)
-        })
-        window.setBackgroundDrawable(ThemeController.background(p))
+        }
+
+        // 外层 FrameLayout：最底层放动态天气背景，上层放滚动内容
+        val frame = FrameLayout(this).apply {
+            setBackgroundDrawable(ThemeController.pageBackground(p))
+            addView(
+                scroll,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        setContentView(frame)
+        window.setBackgroundDrawable(ThemeController.pageBackground(p))
+
+        // 随天气动态背景（与主界面同源效果）
+        bgView = SubPageWeatherBackground.attach(this, frame)
+
         renderSaved()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SubPageWeatherBackground.resume(bgView)
+        // 从其它页返回时数据可能已变化，重渲染
+        if (::savedBox.isInitialized) renderSaved()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        SubPageWeatherBackground.pause(bgView)
     }
 
     private fun doSearch(query: String) {
@@ -143,7 +221,7 @@ class CityManageActivity : BaseActivity() {
         }
         if (cities.isEmpty()) {
             card.addView(UiKit.divider(p))
-            card.addView(UiKit.tv("还没有收藏城市，搜索添加吧", 12f, p.subTextColor))
+            card.addView(UiKit.tv("还没有收藏城市，点下方「添加城市」开始", 12f, p.subTextColor))
         }
         savedBox.addView(card)
     }
@@ -177,5 +255,19 @@ class CityManageActivity : BaseActivity() {
         CityType.TOWNSHIP -> 2
         CityType.VILLAGE -> 1
         CityType.DEFAULT -> 0
+    }
+
+    companion object {
+        const val EXTRA_MODE = "city_manage_mode"
+        const val MODE_SELECT = "select"
+        const val MODE_ADD = "add"
+
+        /** 打开城市选择页（只切换，不搜索） */
+        fun selectIntent(ctx: Context): Intent =
+            Intent(ctx, CityManageActivity::class.java).putExtra(EXTRA_MODE, MODE_SELECT)
+
+        /** 打开添加城市页（搜索 + 管理） */
+        fun addIntent(ctx: Context): Intent =
+            Intent(ctx, CityManageActivity::class.java).putExtra(EXTRA_MODE, MODE_ADD)
     }
 }

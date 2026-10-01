@@ -101,8 +101,12 @@ class FeaturesFragment : Fragment() {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })
         val mapCard = UiKit.card(p)
-        mapCard.addView(UiKit.actionRow(p, "多城市管理", "搜索添加城市、切换当前城市") {
-            startActivity(Intent(requireContext(), CityManageActivity::class.java))
+        mapCard.addView(UiKit.actionRow(p, "添加城市", "搜索并添加新的收藏城市") {
+            startActivity(CityManageActivity.addIntent(requireContext()))
+        })
+        mapCard.addView(UiKit.divider(p))
+        mapCard.addView(UiKit.actionRow(p, "选择城市", "在已收藏城市中切换当前城市") {
+            startActivity(CityManageActivity.selectIntent(requireContext()))
         })
         mapCard.addView(UiKit.divider(p))
         mapCard.addView(UiKit.actionRow(p, "双城天气对比", "并排对比两座城市的实况与空气质量") {
