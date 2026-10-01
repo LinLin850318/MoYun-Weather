@@ -89,6 +89,14 @@ class MainActivity : BaseActivity() {
         // Android 13+ 运行时请求通知权限（不请求则所有通知静默失败）
         ensureNotificationPermission()
 
+        // 用户设置：隐藏后台入口（从最近任务列表排除应用任务）
+        runCatching {
+            if (MoyunApp.prefs.hideFromRecents) {
+                val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+                am.appTasks.firstOrNull()?.setExcludeFromRecents(true)
+            }
+        }
+
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 
@@ -619,6 +627,8 @@ private fun legacyNavPadding(): Modifier {
             Modifier.padding(bottom = bi)
         com.moyun.weather.dlam.data.PrefsManager.NAV_STYLE_ICON ->
             Modifier.padding(horizontal = 20.dp).padding(bottom = bi + 14.dp)
+        com.moyun.weather.dlam.data.PrefsManager.NAV_STYLE_CAPSULE ->
+            Modifier.padding(horizontal = 28.dp).padding(bottom = bi + 16.dp)
         else ->
             Modifier.padding(horizontal = 16.dp).padding(bottom = bi + 14.dp)
     }

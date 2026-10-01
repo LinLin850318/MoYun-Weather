@@ -27,6 +27,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -245,13 +247,29 @@ private fun MaterialKolorDemo() {
             Swatch("Primary Container", scheme.primaryContainer, scheme.onPrimaryContainer)
             Spacer(Modifier.height(10.dp))
             val ctx = LocalContext.current
+            var showConflict by remember { mutableStateOf(false) }
             Button(onClick = {
-                // 以种子色作为全 App 强调色（动态取色落地）
-                prefs.dynamicSeed = seed.toArgb()
-                ctx.startActivity(Intent(ctx, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                })
+                // 动态强调色会覆盖当前主题的强调色：若当前并非默认主题，先弹窗确认，
+                // 用户同意后再落地，避免与现有主题/UI 冲突导致观感突变。
+                val customTheme = prefs.theme != com.moyun.weather.dlam.data.PrefsManager.THEME_NOTIF
+                if (customTheme && prefs.dynamicSeed == 0) {
+                    showConflict = true
+                } else {
+                    applySeed(ctx, prefs, seed)
+                }
             }) { Text("应用该强调色到全 App") }
+            if (showConflict) {
+                AlertDialog(
+                    onDismissRequest = { showConflict = false },
+                    title = { Text("与当前主题冲突") },
+                    text = { Text("动态强调色将覆盖「${themeLabel(prefs.theme)}」主题原有的强调色。确认后全 App 强调色与图标着色会随之改变。") },
+                    confirmButton = { TextButton(onClick = {
+                        showConflict = false
+                        applySeed(ctx, prefs, seed)
+                    }) { Text("仍要应用") } },
+                    dismissButton = { TextButton(onClick = { showConflict = false }) { Text("取消") } }
+                )
+            }
         }
     }
 }
@@ -274,4 +292,18 @@ private fun Swatch(name: String, bg: Color, fg: Color) {
             .background(bg).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) { Text(name, color = fg, style = MaterialTheme.typography.labelLarge) }
+}
+
+private fun applySeed(ctx: android.content.Context, prefs: com.moyun.weather.dlam.data.PrefsManager, seed: androidx.compose.ui.graphics.Color) {
+    prefs.dynamicSeed = seed.toArgb()
+    ctx.startActivity(Intent(ctx, MainActivity::class.java).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    })
+}
+
+private fun themeLabel(theme: String): String = when (theme) {
+    com.moyun.weather.dlam.data.PrefsManager.THEME_BILIPAI -> "BiliPai 原生"
+    com.moyun.weather.dlam.data.PrefsManager.THEME_COLOROS -> "ColorOS 17"
+    com.moyun.weather.dlam.data.PrefsManager.THEME_NOTIF -> "实况通知"
+    else -> "OPPO 天气"
 }

@@ -46,7 +46,9 @@ function gradeName(g){return {SuperTY:'超强台风',STY:'强台风',TY:'台风'
 function renderTyphoon(data){
   layerGroup.clearLayers();
   var storms = data.storms||[];
+  // 错误状态优先显示（区分「真没有台风」与「数据拉取失败」，修复预警"不显示"的误判）
   document.getElementById('status').textContent =
+    data.error ? ('台风数据获取失败：'+data.error+'（下拉或重进页面重试）') :
     storms.length? ('当前活跃热带气旋：'+storms.map(function(s){return s.name;}).join('、')) : '当前西北太平洋无活跃热带气旋';
   if(!storms.length) return;
   var all=[];

@@ -97,6 +97,16 @@ class SettingsActivity : BaseActivity() {
 
         card.addView(UiKit.actionRow(p, "界面主题", themeName()) { showThemeDialog() })
         card.addView(UiKit.divider(p))
+        // 跟随系统深浅色：BiliPai 原生 ↔ 实况通知 自动切换（OPPO/ColorOS 深蓝设计主题不参与）
+        card.addView(UiKit.switchRow(
+            p, "跟随系统深浅色",
+            "明暗主题随系统日夜模式自动切换（界面与底栏同步）",
+            MoyunApp.prefs.followSystemDark
+        ) { enabled ->
+            MoyunApp.prefs.followSystemDark = enabled
+            restart()
+        })
+        card.addView(UiKit.divider(p))
         card.addView(UiKit.actionRow(p, "悬浮底拦透明度", "${MoyunApp.prefs.navAlpha}%") { showAlphaDialog() })
         card.addView(UiKit.divider(p))
         card.addView(UiKit.actionRow(p, "底栏样式", navStyleName()) { showNavStyleDialog() })
@@ -152,6 +162,30 @@ class SettingsActivity : BaseActivity() {
         }
         alphaRow.addView(alphaSeek)
         card.addView(alphaRow)
+        card.addView(UiKit.divider(p))
+        // 弹窗毛玻璃透明度（默认 84%，仅透背景不透视文字，可在个性化设置调整）
+        val dlgRow = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(2f), UiKit.dp(8f), UiKit.dp(2f), UiKit.dp(4f))
+        }
+        val dlgLabel = UiKit.tv("弹窗毛玻璃透明度：${MoyunApp.prefs.dialogGlassAlpha}%", 14f, p.textColor)
+        dlgRow.addView(dlgLabel)
+        val dlgSeek = SeekBar(this).apply {
+            max = 100
+            progress = MoyunApp.prefs.dialogGlassAlpha
+            setPadding(0, UiKit.dp(4f), 0, 0)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, v: Int, fromUser: Boolean) {
+                    val val0 = if (v < 30) 30 else v
+                    MoyunApp.prefs.dialogGlassAlpha = val0
+                    dlgLabel.text = "弹窗毛玻璃透明度：${val0}%"
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        dlgRow.addView(dlgSeek)
+        card.addView(dlgRow)
         return card
     }
 
@@ -237,6 +271,16 @@ class SettingsActivity : BaseActivity() {
             }
         })
         card.addView(UiKit.divider(p))
+        // 7.5 隐藏后台入口（运行时将应用从"最近任务"列表排除）
+        card.addView(UiKit.switchRow(
+            p, "隐藏后台入口",
+            "开启后从最近任务列表移除本应用入口",
+            MoyunApp.prefs.hideFromRecents
+        ) { enabled ->
+            MoyunApp.prefs.hideFromRecents = enabled
+            applyHideFromRecents(enabled)
+        })
+        card.addView(UiKit.divider(p))
         // 8. 保活权限设置
         card.addView(UiKit.actionRow(p, "保活权限设置", "电池优化 / 无障碍 / 通知权限") {
             runCatching {
@@ -308,6 +352,15 @@ class SettingsActivity : BaseActivity() {
         finish()
     }
 
+    /** 运行时将应用任务从最近任务列表排除 / 恢复 */
+    private fun applyHideFromRecents(enabled: Boolean) {
+        runCatching {
+            val am = getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            am.appTasks.firstOrNull()?.setExcludeFromRecents(enabled)
+            if (enabled) finishAndRemoveTask()
+        }
+    }
+
     private fun themeName(): String = when (MoyunApp.prefs.theme) {
         PrefsManager.THEME_COLOROS -> "ColorOS 17（参考·#0066FF）"
         PrefsManager.THEME_NOTIF -> "实况通知（深色通知卡）"
@@ -319,6 +372,7 @@ class SettingsActivity : BaseActivity() {
         PrefsManager.NAV_STYLE_GLASS -> "液态玻璃"
         PrefsManager.NAV_STYLE_COMPACT -> "紧凑横条"
         PrefsManager.NAV_STYLE_ICON -> "极简图标"
+        PrefsManager.NAV_STYLE_CAPSULE -> "灵动胶囊"
         else -> "浮动胶囊"
     }
 
@@ -399,10 +453,11 @@ class SettingsActivity : BaseActivity() {
 
     private fun showNavStyleDialog() {
         val p = ThemeController.current()
-        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃")
+        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃", "灵动胶囊")
         val keys = arrayOf(
             PrefsManager.NAV_STYLE_PILL, PrefsManager.NAV_STYLE_COMPACT,
-            PrefsManager.NAV_STYLE_ICON, PrefsManager.NAV_STYLE_GLASS
+            PrefsManager.NAV_STYLE_ICON, PrefsManager.NAV_STYLE_GLASS,
+            PrefsManager.NAV_STYLE_CAPSULE
         )
         val checked = keys.indexOf(MoyunApp.prefs.navStyle).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)

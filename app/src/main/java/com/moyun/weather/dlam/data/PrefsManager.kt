@@ -124,6 +124,14 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_THEME, THEME_OPPO) ?: THEME_OPPO
         set(v) { kv.encode(KEY_THEME, v) }
 
+    /**
+     * 跟随系统深浅色：开启后，明/暗双主题对（BiliPai 原生 ↔ 实况通知）按系统日夜模式自动切换；
+     * OPPO 天气 / ColorOS 17 这类"全天候深蓝设计"主题不受影响（它们本身就是深色设计）。
+     */
+    var followSystemDark: Boolean
+        get() = kv.decodeBool(KEY_FOLLOW_SYSTEM_DARK, false)
+        set(v) { kv.encode(KEY_FOLLOW_SYSTEM_DARK, v) }
+
     /** 悬浮底拦不透明度 0-100 */
     var navAlpha: Int
         get() = kv.decodeInt(KEY_NAV_ALPHA, 55)
@@ -133,6 +141,16 @@ class PrefsManager(context: Context) {
     var navStyle: String
         get() = kv.decodeString(KEY_NAV_STYLE, NAV_STYLE_GLASS) ?: NAV_STYLE_GLASS
         set(v) { kv.encode(KEY_NAV_STYLE, v) }
+
+    /** 隐藏后台入口：运行时把应用任务从"最近任务"列表排除（AppTask.setExcludeFromRecents） */
+    var hideFromRecents: Boolean
+        get() = kv.decodeBool(KEY_HIDE_FROM_RECENTS, false)
+        set(v) { kv.encode(KEY_HIDE_FROM_RECENTS, v) }
+
+    /** 弹窗毛玻璃透明度 0-100（仅影响玻璃底色，文字始终不透视） */
+    var dialogGlassAlpha: Int
+        get() = kv.decodeInt(KEY_DIALOG_GLASS_ALPHA, 84)
+        set(v) { kv.encode(KEY_DIALOG_GLASS_ALPHA, v.coerceIn(30, 100)) }
 
     /** 是否启用液态玻璃动态模糊底栏/顶栏（由 navStyle 派生，单一数据源避免状态不一致） */
     var glassNav: Boolean
@@ -363,6 +381,8 @@ class PrefsManager(context: Context) {
         const val NAV_STYLE_PILL = "pill"
         const val NAV_STYLE_COMPACT = "compact"
         const val NAV_STYLE_ICON = "icon"
+        /** 灵动胶囊：仿 iPhone 灵动岛/流体云的深色悬浮胶囊底栏 */
+        const val NAV_STYLE_CAPSULE = "capsule"
 
         const val NAV_UI_THEME = "theme"
         const val NAV_UI_DARK = "dark"
@@ -424,8 +444,11 @@ class PrefsManager(context: Context) {
         private const val KEY_CUSTOM_NAME = "custom_name"
         private const val KEY_CITY = "manual_city"
         private const val KEY_THEME = "theme"
+        private const val KEY_FOLLOW_SYSTEM_DARK = "follow_system_dark"
         private const val KEY_NAV_ALPHA = "nav_alpha"
         private const val KEY_NAV_STYLE = "nav_style"
+        private const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
+        private const val KEY_DIALOG_GLASS_ALPHA = "dialog_glass_alpha"
     private const val KEY_NAV_UI_MODE = "nav_ui_mode"
     private const val KEY_WEATHER_ANIM_STYLE = "weather_anim_style"
     private const val KEY_AI_MODEL_ID = "ai_model_id"

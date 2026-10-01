@@ -39,12 +39,15 @@ object FrostedGlass {
     fun apply(window: Window?, p: Palette) {
         if (window == null) return
         val ctx = window.context
+        // 弹窗毛玻璃透明度（个性化设置可调）：默认 84%，仅影响"透背景不透视文字"的玻璃底色
+        val glassAlpha = runCatching { com.moyun.weather.dlam.MoyunApp.prefs.dialogGlassAlpha }
+            .getOrDefault(84).coerceIn(30, 100)
         try {
             window.setDimAmount(DIM_AMOUNT)
             if (blurSupported(ctx)) {
                 val density = ctx.resources.displayMetrics.density
                 window.setBackgroundBlurRadius((BLUR_RADIUS_DP * density).toInt())
-                window.setBackgroundDrawable(ThemeController.frostedDialogCard(p))
+                window.setBackgroundDrawable(ThemeController.frostedDialogCard(p, ((glassAlpha / 100f) * 255f).toInt().coerceIn(40, 255)))
             } else {
                 // 不支持实时模糊：使用不透明等效色，杜绝文字透出
                 window.setBackgroundDrawable(ThemeController.dialogCard(p))

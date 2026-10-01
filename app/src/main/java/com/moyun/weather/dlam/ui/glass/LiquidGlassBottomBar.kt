@@ -117,9 +117,10 @@ fun LiquidGlassBottomBar(
         ) {
             LiquidGlassNavItems.labels.forEachIndexed { index, label ->
                 val selected = selectedIndex == index
-                // 选中项满不透明度，未选中项略降以保留层次；颜色本身已按背景明暗取过，
-                // 不再依赖 MaterialTheme 的 LocalContentColor（那会在深色玻璃上变成黑字）。
-                val itemColor = contentColor.copy(alpha = if (selected) 1f else 0.72f)
+                // 【可读性修复】未选中项此前 0.72 不透明度，在明亮天空背景的浅色玻璃上
+                // 图标与文字几乎隐形（用户截图圈选「功能」tab 看不清）。
+                // 提升到 0.9 保持层次的同时确保可读；选中项满不透明度。
+                val itemColor = contentColor.copy(alpha = if (selected) 1f else 0.9f)
                 LiquidBottomTab(
                     onClick = { onTabSelected(index) },
                     selected = selected
