@@ -39,13 +39,23 @@ class TyphoonActivity : BaseActivity() {
         setContentView(web)
 
         lifecycleScope.launch {
+            // 修复「台风预警不显示」：拉取失败此前被静默吞掉、页面显示"无活跃台风"，
+            // 用户无法区分是没台风还是网络/接口故障。现在重试 2 次 + 失败原因透传到页面。
+            var lastError: String? = null
             val tracks = withContext(Dispatchers.IO) {
-                runCatching { TyphoonRepository.fetchActive() }.getOrElse {
-                    AppLogger.logErrorWithStack("Typhoon", "台风数据拉取失败", it)
-                    emptyList()
+                repeat(2) { attempt ->
+                    runCatching { TyphoonRepository.fetchActive() }
+                        .onSuccess { if (it.isNotEmpty() || attempt == 1) return@withContext it }
+                        .getOrElse {
+                            AppLogger.logErrorWithStack("Typhoon", "台风数据拉取失败(第${attempt + 1}次)", it)
+                            lastError = it.message ?: it.javaClass.simpleName
+                        }
+                    if (attempt == 0) kotlinx.coroutines.delay(1200)
                 }
+                emptyList<com.moyun.weather.dlam.ui.typhoon.TyphoonTrack>()
             }
             val payload = JSONObject()
+            if (tracks.isEmpty() && lastError != null) payload.put("error", lastError)
             val arr = JSONArray()
             tracks.forEach { t ->
                 val o = JSONObject()

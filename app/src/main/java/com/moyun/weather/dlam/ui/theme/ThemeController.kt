@@ -143,7 +143,24 @@ object ThemeController {
 
     fun current(): Palette {
         val prefs = MoyunApp.prefs
-        var p = when (prefs.theme) {
+        var key = when (prefs.theme) {
+            PrefsManager.THEME_NOTIF -> PrefsManager.THEME_NOTIF
+            PrefsManager.THEME_BILIPAI -> PrefsManager.THEME_BILIPAI
+            PrefsManager.THEME_COLOROS -> PrefsManager.THEME_COLOROS
+            else -> PrefsManager.THEME_OPPO
+        }
+        // 【跟随系统深浅色】开启后，明/暗双主题对（BiliPai 原生 ↔ 实况通知）
+        // 按系统日夜模式自动切换；OPPO/ColorOS 为全天候深蓝设计，不参与翻转。
+        // 底栏主题与 UI 主题同源于这里返回的 Palette，因此自动一起跟随。
+        if (prefs.followSystemDark &&
+            (key == PrefsManager.THEME_BILIPAI || key == PrefsManager.THEME_NOTIF)
+        ) {
+            val sysDark = (MoyunApp.instance.resources.configuration.uiMode and
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+            key = if (sysDark) PrefsManager.THEME_NOTIF else PrefsManager.THEME_BILIPAI
+        }
+        var p = when (key) {
             PrefsManager.THEME_NOTIF -> notif
             PrefsManager.THEME_BILIPAI -> biliPai
             PrefsManager.THEME_COLOROS -> coloros

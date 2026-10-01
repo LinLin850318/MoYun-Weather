@@ -114,15 +114,17 @@ object GlassTokens {
         if (!isGlassBlurAvailable) return FALLBACK_OPAQUE_ALPHA
         return if (navAlpha in 0..100) {
             if (isDark) {
-                // eb6022bd 深色底栏：薄玻璃区间，滑块依然有效（0.06~0.30）
-                0.06f + (navAlpha / 100f) * 0.24f
+                // eb6022bd 深色底栏：薄玻璃区间加宽到 0.04~0.44，
+                // 让滑块从"几乎全透"到"较实"都有可感知的变化（修复调节不生效的观感问题）
+                0.04f + (navAlpha / 100f) * 0.40f
             } else {
-                // 旧版液态玻璃浅色底栏：滑块直接控不透明度（半透明观感）
-                (navAlpha / 100f).coerceAtLeast(0.12f)
+                // 旧版液态玻璃浅色底栏：滑块直接控不透明度（半透明观感），
+                // 0.10 下限仅保证极端情况下图标仍可读
+                (navAlpha / 100f).coerceAtLeast(0.10f)
             }
         } else {
             // 未手动设置时按主题给默认底
-            if (isDark) 0.18f else 0.40f
+            if (isDark) 0.22f else 0.45f
         }
     }
 

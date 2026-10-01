@@ -1,6 +1,7 @@
 package com.moyun.weather.dlam.notif
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -54,8 +55,63 @@ object WeatherNotifier {
             .setContentIntent(pi)
             .setAutoCancel(false)
             .build()
+        // 安卓实时活动（Android 16+ Live Update / ProgressStyle）：在支持的设备上
+        // 把天气通知升级为可实时更新的进度卡片（实时活动样式）。
+        // 所有调用包裹在 try/catch：API<36 或 OEM 不支持时静默降级为普通通知。
         ContextCompat.getSystemService(context, NotificationManager::class.java)
-            ?.notify(NID_WEATHER, n)
+            ?.notify(NID_WEATHER, enrichLiveUpdate(n, context, R.drawable.w_cloudy, colorFor(now.text), 0.5f))
+    }
+
+    /**
+     * 给通知附加安卓实时活动（Live Update / ProgressStyle）卡片样式。
+     * 仅 Android 16(Baklava, API 36) 及以上生效；其余情况原样返回。
+     * 采用反射构造 ProgressStyle（避免对高版本 API 的直接编译依赖，低版本不引用）。
+     */
+    private fun enrichLiveUpdate(
+        base: Notification,
+        context: Context,
+        iconRes: Int,
+        color: Int,
+        fraction: Float
+    ): Notification {
+        if (Build.VERSION.SDK_INT < 36) return base
+        return try {
+            val clsN = Class.forName("android.app.Notification")
+            val clsPS = Class.forName("android.app.Notification\$ProgressStyle")
+            val clsSeg = Class.forName("android.app.Notification\$ProgressStyle\$Segment")
+            val ps = clsPS.getDeclaredConstructor().newInstance()
+            val icon = android.graphics.drawable.Icon.createWithResource(context, iconRes)
+            clsPS.getMethod("setProgressTrackerIcon", android.graphics.drawable.Icon::class.java)
+                .invoke(ps, icon)
+            clsPS.getMethod("setColor", Int::class.javaPrimitiveType).invoke(ps, color)
+            val segCtor = clsSeg.getDeclaredConstructor(Float::class.javaPrimitiveType)
+            fun seg(frac: Float, c: Int): Any {
+                val s = segCtor.newInstance(frac)
+                clsSeg.getMethod("setColor", Int::class.javaPrimitiveType).invoke(s, c)
+                return s
+            }
+            clsPS.getMethod("addSegment", clsSeg)
+                .invoke(ps, seg(0.06f, color))
+            clsPS.getMethod("addSegment", clsSeg)
+                .invoke(ps, seg(fraction.coerceIn(0f, 0.94f), color))
+            clsPS.getMethod("addSegment", clsSeg)
+                .invoke(ps, seg(0.0f, 0x33000000))
+            clsN.getField("style").set(base, ps)
+            base
+        } catch (_: Throwable) {
+            base
+        }
+    }
+
+    private fun colorFor(text: String?): Int {
+        // 按天气类型给实时活动进度条一个主色（蓝/灰/黄等），与天气图标语义一致
+        return when {
+            text == null -> 0xFF1E88E5.toInt()
+            text.contains("晴") -> 0xFFFDD835.toInt()
+            text.contains("雨") || text.contains("雪") || text.contains("雷") -> 0xFF1E88E5.toInt()
+            text.contains("雾") || text.contains("霾") || text.contains("阴") -> 0xFF9BA0A8.toInt()
+            else -> 0xFF1E88E5.toInt()
+        }
     }
 
     /**

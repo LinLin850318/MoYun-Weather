@@ -106,6 +106,18 @@ object IslandNotificationHelper {
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(title)
             .setContentText(content)
+            // 【修复"仅有接口无卡片不能上岛"】厂商流体云/灵动岛只对"信息完整的通知卡片"生效：
+            // 只塞 extras 而没有富内容卡片时，厂商服务会直接丢弃。这里补齐：
+            // BigTextStyle 长文本卡片 + 点击内容意图 + 高优先级全屏意图，让卡片具备上岛资格。
+            .setStyle(NotificationCompat.BigTextStyle()
+                .bigText(content).setBigContentTitle(title))
+            .setContentIntent(android.app.PendingIntent.getActivity(
+                context, 2001,
+                android.content.Intent(context,
+                    com.moyun.weather.dlam.MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            ))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setColor(color)

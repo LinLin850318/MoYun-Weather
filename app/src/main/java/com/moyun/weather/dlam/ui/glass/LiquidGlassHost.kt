@@ -109,6 +109,9 @@ fun LiquidGlassHost(
         PrefsManager.NAV_STYLE_ICON -> Modifier
             .padding(horizontal = 20.dp)
             .padding(bottom = bottomInset + 14.dp)
+        PrefsManager.NAV_STYLE_CAPSULE -> Modifier
+            .padding(horizontal = 28.dp)
+            .padding(bottom = bottomInset + 16.dp)
         else -> Modifier
             .padding(horizontal = 16.dp)
             .padding(bottom = bottomInset + 14.dp)
@@ -199,9 +202,12 @@ fun LiquidGlassHost(
         // 独立深/浅玻璃与主题色实心按固定配色渲染。
         val glassAlpha = GlassTokens.glassSurfaceAlpha(isDarkTheme, navAlpha)
         val containerColor = when (navUiMode) {
-            PrefsManager.NAV_UI_DARK -> Color(0xCC14161A).copy(alpha = glassAlpha.coerceAtLeast(0.72f))
-            PrefsManager.NAV_UI_LIGHT -> Color(0xCCF4F6FA).copy(alpha = glassAlpha.coerceAtLeast(0.72f))
-            PrefsManager.NAV_UI_ACCENT -> MaterialTheme.colorScheme.primary.copy(alpha = glassAlpha.coerceAtLeast(0.85f))
+            // 【修复透明度滑块失效】此前对独立深/浅玻璃 copy(alpha = glassAlpha.coerceAtLeast(0.72f))，
+            // 把滑块映射出的 0.04~0.44 全部抬到 0.72 → 滑块怎么拖都没变化。
+            // 现在直接使用 glassAlpha（API<31 时它本身就是 0.96 近不透明回退，可读性有保障）。
+            PrefsManager.NAV_UI_DARK -> Color(0xCC14161A).copy(alpha = glassAlpha)
+            PrefsManager.NAV_UI_LIGHT -> Color(0xCCF4F6FA).copy(alpha = glassAlpha)
+            PrefsManager.NAV_UI_ACCENT -> MaterialTheme.colorScheme.primary.copy(alpha = glassAlpha.coerceAtLeast(0.60f))
             else -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = glassAlpha)
         }
 

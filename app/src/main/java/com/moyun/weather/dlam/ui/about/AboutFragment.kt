@@ -799,17 +799,19 @@ class AboutFragment : Fragment() {
         PrefsManager.NAV_STYLE_GLASS -> "液态玻璃"
         PrefsManager.NAV_STYLE_COMPACT -> "紧凑横条"
         PrefsManager.NAV_STYLE_ICON -> "极简图标"
+        PrefsManager.NAV_STYLE_CAPSULE -> "灵动胶囊"
         else -> "浮动胶囊"
     }
 
     private fun showNavStyleDialog() {
-        // 底栏样式：浮动胶囊 / 紧凑横条 / 极简图标 / 液态玻璃
-        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃")
+        // 底栏样式：浮动胶囊 / 紧凑横条 / 极简图标 / 液态玻璃 / 灵动胶囊
+        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃", "灵动胶囊")
         val keys = arrayOf(
             PrefsManager.NAV_STYLE_PILL,
             PrefsManager.NAV_STYLE_COMPACT,
             PrefsManager.NAV_STYLE_ICON,
-            PrefsManager.NAV_STYLE_GLASS
+            PrefsManager.NAV_STYLE_GLASS,
+            PrefsManager.NAV_STYLE_CAPSULE
         )
         val checked = keys.indexOf(MoyunApp.prefs.navStyle).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
