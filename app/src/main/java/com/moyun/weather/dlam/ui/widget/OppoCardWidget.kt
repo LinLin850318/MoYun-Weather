@@ -48,16 +48,13 @@ class OppoCardWidget : AppWidgetProvider() {
                     views.setViewVisibility(R.id.oppo_aqi, android.view.View.GONE)
                 }
 
-                // 真实天空静态底图（v1.9.12）：第 1 帧即完整天空，避免空白
-                // 背景随「天气 + 时段」变化：按当前小时映射 dawn/day/dusk/night
+                // 程序化「天气 + 时段」竖向渐变天空背景（替代固定静态天空 drawable）：
+                // 按当前小时映射 dawn/day/dusk/night，失败时自动回退静态天空底图
                 runCatching {
                     val phase = WidgetWeatherAnim.phaseForHour(
                         java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
                     )
-                    views.setImageViewResource(
-                        R.id.oppo_bg,
-                        WidgetWeatherAnim.skyBitmapResWithPhase(context, s.text, phase)
-                    )
+                    WidgetWeatherAnim.setSkyGradient(context, views, R.id.oppo_bg, s.text, phase)
                 }
                 // 随天气动画层：v1.9.13 起固定停用（修复跨桌面 animation-list 缩放异常），仅保留静态天空底图
                 runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }

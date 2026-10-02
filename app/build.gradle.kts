@@ -26,8 +26,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 108
-        versionName = "1.9.16"
+        versionCode = 109
+        versionName = "1.9.17"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -42,8 +42,13 @@ android {
             isMinifyEnabled = moyunMinify
             isShrinkResources = false
             // AGP 产出已对齐的签名包（V2+V3）；用户要求 V1+V2+V3，故 release 包另由外部 apksigner
-            // 补签 V1（apksigner sign --v1-signing-enabled true 单步即可，jarsigner 验证通过）。
-            signingConfig = signingConfigs.getByName("release")
+            // 临时：产出未签名包以便外部 apksigner 统一签名 V1+V2+V3。
+            signingConfig = null
+            ndk {
+                // 仅保留真机架构以压低于 Gitee 100MB 附件上限（v1.9.16 起 ONNX 等 .so 约占 70MB，
+                // x86/x86_64 为模拟器架构，真机无需；arm64-v8a 覆盖主流，armeabi-v7a 兼容旧 32 位机）。
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

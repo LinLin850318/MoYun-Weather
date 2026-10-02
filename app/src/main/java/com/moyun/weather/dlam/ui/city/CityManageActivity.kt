@@ -272,6 +272,15 @@ class CityManageActivity : BaseActivity() {
                     renderSaved()
                 }
             })
+            // v1.9.17：长按已收藏城市 → 城市详情页（返回栏 + 温度旁语音按钮 + 底部添加/特别关注双按钮）
+            row.setOnLongClickListener {
+                Intent(this@CityManageActivity, CityDetailActivity::class.java).apply {
+                    putExtra("city", c.display)
+                    putExtra("lat", c.lat.toFloat())
+                    putExtra("lng", c.lng.toFloat())
+                }.also { startActivity(it) }
+                true
+            }
             card.addView(row)
         }
         if (cities.isEmpty()) {

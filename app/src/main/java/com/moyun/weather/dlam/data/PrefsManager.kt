@@ -248,6 +248,11 @@ class PrefsManager(context: Context) {
     var useGLRenderer: Boolean
         get() = kv.decodeBool(KEY_USE_GL, true)
         set(v) { kv.encode(KEY_USE_GL, v) }
+
+    /** 天气页「显示附近地标/乡镇/街道」开关（默认关；仅在天气页可选展示，不进入城市搜索）。 */
+    var showNearbyPoi: Boolean
+        get() = kv.decodeBool(KEY_SHOW_NEARBY_POI, false)
+        set(v) { kv.encode(KEY_SHOW_NEARBY_POI, v) }
     var keepAlive: Boolean
         get() = kv.decodeBool(KEY_KEEP_ALIVE, true)
         set(v) { kv.encode(KEY_KEEP_ALIVE, v) }
@@ -464,6 +469,7 @@ class PrefsManager(context: Context) {
         private const val KEY_BIG_FONT = "big_font"
         private const val KEY_DYNAMIC_BG = "dynamic_bg"
         private const val KEY_USE_GL = "use_gl_renderer"
+        private const val KEY_SHOW_NEARBY_POI = "show_nearby_poi"
         private const val KEY_KEEP_ALIVE = "keep_alive"
         private const val KEY_DAILY_NOTIFY = "daily_notify"
         private const val KEY_W_CITY = "widget_city"

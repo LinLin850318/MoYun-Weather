@@ -26,6 +26,7 @@ class CelestialLayer {
     private var programBody = 0
     private var programFlash = 0
     private var programHalo = 0
+    private var programCloud = 0   // v1.9.15 流动云程序
     private var starBuffer: FloatBuffer? = null
     private var sunBuffer: FloatBuffer? = null
     private var moonBuffer: FloatBuffer? = null
@@ -54,6 +55,7 @@ class CelestialLayer {
         programBody = buildProgram(BODY_VERTEX, BODY_FRAGMENT)
         programFlash = buildProgram(FLASH_VERTEX, FLASH_FRAGMENT)
         programHalo = buildProgram(HALO_VERTEX, HALO_FRAGMENT)
+        programCloud = buildProgram(CLOUD_VERTEX, CLOUD_FRAGMENT)
         buildBodies()
         buildTrailArcs()
         // 全屏四边形（两个三角形）
@@ -187,14 +189,18 @@ class CelestialLayer {
         GLES20.glUniform1f(uGain, trailGain)
 
         if (isNight) {
-            // v1.9.15：月亮柔光晕（彩虹日晕同款程序，冷白模式）
+            // v1.9.15：月亮柔光晕（彩虹日晕同款程序，冷白径向渐变；内核 + 外圈两层更显 ColorOS 月晕）
             if (type == DynamicWeatherBackground.WeatherType.SUNNY ||
                 type == DynamicWeatherBackground.WeatherType.CLOUDY
             ) {
+                // 月亮光晕：先内核柔光，再外圈宽晕（两层叠加成径向渐变月晕）
                 drawHalo(0.58f, 0.62f, 0.16f, 0.16f, 1f, time, moonMode = true)
+                drawHalo(0.58f, 0.62f, 0.32f, 0.09f, 1f, time, moonMode = true)
                 drawBodies(starBuffer, starCount)
                 drawTrailArcs(trailGain)
                 drawBodies(moonBuffer, 1)
+                // 流动云：缓慢横向漂移的半透明云带，叠加在夜空层最上方
+                drawClouds(time, 1f)
             } else {
                 drawBodies(starBuffer, starCount)
             }
@@ -244,6 +250,31 @@ class CelestialLayer {
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDisableVertexAttribArray(pos)
+    }
+
+    /**
+     * v1.9.15：流动云（夜间叠加层）。
+     * 用全屏四边形 + 程序化 fbm 噪声生成两条不同速度横向漂移的半透明云带，
+     * 时间驱动（u_time，配合调用方逐帧刷新），无额外线程；常规 alpha 混合叠加于夜空之上。
+     */
+    private fun drawClouds(time: Float, gain: Float) {
+        if (gain <= 0.01f) return
+        GLES20.glUseProgram(programCloud)
+        quadBuffer?.position(0)
+        val pos = GLES20.glGetAttribLocation(programCloud, "a_pos")
+        GLES20.glEnableVertexAttribArray(pos)
+        GLES20.glVertexAttribPointer(pos, 2, GLES20.GL_FLOAT, false, 0, quadBuffer)
+        GLES20.glUniform2f(
+            GLES20.glGetUniformLocation(programCloud, "u_resolution"), width, height
+        )
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(programCloud, "u_time"), time)
+        GLES20.glUniform1f(
+            GLES20.glGetUniformLocation(programCloud, "u_alpha"), 0.30f * gain
+        )
+        // 半透明云带：常规 alpha 混合，避免加色过曝
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         GLES20.glDisableVertexAttribArray(pos)
     }
 
@@ -482,6 +513,60 @@ class CelestialLayer {
         private val HALO_VERTEX = """
             attribute vec2 a_pos;
             void main(){ gl_Position = vec4(a_pos,0.0,1.0); }
+        """.trimIndent()
+
+        /**
+         * v1.9.15 流动云：全屏四边形，程序化 fbm 噪声生成两条不同速度横向漂移的云带。
+         * u_time 驱动漂移，u_alpha 控制整体不透明度，常规 alpha 混合叠加于夜空之上。
+         */
+        private val CLOUD_VERTEX = """
+            attribute vec2 a_pos;
+            void main(){ gl_Position = vec4(a_pos,0.0,1.0); }
+        """.trimIndent()
+
+        private val CLOUD_FRAGMENT = """
+            precision mediump float;
+            uniform vec2 u_resolution;
+            uniform float u_time;
+            uniform float u_alpha;
+            float hash(vec2 p){
+                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+            }
+            float vnoise(vec2 p){
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                float a = hash(i);
+                float b = hash(i + vec2(1.0, 0.0));
+                float c = hash(i + vec2(0.0, 1.0));
+                float d = hash(i + vec2(1.0, 1.0));
+                vec2 u = f * f * (3.0 - 2.0 * f);
+                return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+            }
+            float fbm(vec2 p){
+                float v = 0.0;
+                float a = 0.5;
+                for (int i = 0; i < 5; i++){
+                    v += a * vnoise(p);
+                    p *= 2.02;
+                    a *= 0.5;
+                }
+                return v;
+            }
+            void main(){
+                vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+                // 两条漂移速度不同的云带，营造层次与缓慢流动
+                vec2 q1 = vec2(uv.x * 2.4 - u_time * 0.018, uv.y * 1.4 + 0.15);
+                vec2 q2 = vec2(uv.x * 1.6 - u_time * 0.010, uv.y * 1.1 + 0.55);
+                float n1 = fbm(q1);
+                float n2 = fbm(q2);
+                float clouds = max(smoothstep(0.50, 0.92, n1),
+                                   smoothstep(0.55, 0.95, n2) * 0.7);
+                // 限制在中上部，避免压住地平线区域
+                float band = smoothstep(0.04, 0.30, uv.y) * (1.0 - smoothstep(0.78, 1.0, uv.y));
+                float a = clouds * band * u_alpha;
+                if (a < 0.003) discard;
+                gl_FragColor = vec4(0.90, 0.93, 1.0, a);
+            }
         """.trimIndent()
 
         /**

@@ -134,10 +134,30 @@ class SettingsActivity : BaseActivity() {
             restart()
         })
         card.addView(UiKit.divider(p))
-        card.addView(UiKit.actionRow(p, "渲染引擎",
-            if (MoyunApp.prefs.useGLRenderer) "OpenGL ES（GPU加速）" else "Canvas（兼容模式）") {
-            MoyunApp.prefs.useGLRenderer = !MoyunApp.prefs.useGLRenderer
-            restart()
+        // v1.9.17：动态天空风格——保留两种效果，用户可切换。
+        // 真实物理天空引擎（GLWeatherView/SkyRenderer：体积云+大气散射）与
+        // 视频还原天空（DynamicWeatherBackground：v1.9.16 按实拍视频重做）共存、均常驻更新，
+        // 此处仅切换可见渲染器。
+        card.addView(UiKit.actionRow(p, "动态天空风格", skyStyleName()) {
+            pickSource(
+                "动态天空风格",
+                listOf(
+                    "gl" to "真实物理天空引擎（GPU·体积云/大气散射）",
+                    "canvas" to "视频还原天空（v1.9.16·更贴近实拍）"
+                ),
+                if (MoyunApp.prefs.useGLRenderer) "gl" else "canvas"
+            ) {
+                MoyunApp.prefs.useGLRenderer = (it == "gl")
+                restart()
+            }
+        })
+        card.addView(UiKit.divider(p))
+        card.addView(UiKit.switchRow(
+            p, "显示附近地标/乡镇/街道",
+            "天气页展示当前位置附近道路/乡镇/地标（默认关；不进入城市搜索）",
+            MoyunApp.prefs.showNearbyPoi
+        ) { enabled ->
+            MoyunApp.prefs.showNearbyPoi = enabled
         })
         card.addView(UiKit.divider(p))
 
@@ -390,6 +410,11 @@ class SettingsActivity : BaseActivity() {
         WeatherAnimManager.STYLE_OPPO -> "OPPO 天气动画"
         WeatherAnimManager.STYLE_XIAOMI -> "小米天气动画"
         else -> "静态图标"
+    }
+
+    private fun skyStyleName(): String = when (MoyunApp.prefs.useGLRenderer) {
+        true -> "真实物理天空引擎（GPU）"
+        false -> "视频还原天空（v1.9.16）"
     }
 
     private fun currentProviderName(): String =

@@ -25,6 +25,10 @@ import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.util.WeatherUtils
 import kotlinx.coroutines.launch
+import android.view.GestureDetector
+import android.view.MotionEvent
+import com.moyun.weather.dlam.ui.weather.startrail.NfcPeerDetector
+import com.moyun.weather.dlam.ui.weather.startrail.StarTrailOverlay
 
 class WeatherFragment : Fragment() {
 
@@ -32,6 +36,9 @@ class WeatherFragment : Fragment() {
     private var lastWeatherText: String? = null
     // 记录离开本页时的城市选择签名（选中下标+收藏数），返回时变化则刷新
     private var lastCitySig: String? = null
+    // v1.9.17：夜空长按流星星轨（NFC 四机合成 / 手动兜底）
+    private var starTrailOverlay: StarTrailOverlay? = null
+    private var nfcDetector: NfcPeerDetector? = null
 
     override fun onResume() {
         super.onResume()
@@ -91,6 +98,9 @@ class WeatherFragment : Fragment() {
         // 在 onInterceptTouchEvent 中识别水平位移并拦截（详见该类注释）。
         val scrollView = refresh.getChildAt(0) as? CitySwitchScrollView
         scrollView?.onHorizontalSwipe = { delta -> moveCity(delta) }
+
+        // v1.9.17：夜空长按触发流星圆环星轨（右上角 1/4 弧；NFC 探测到 4 台邻近设备升级为完整星轨）
+        setupStarTrail(view)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -163,6 +173,56 @@ class WeatherFragment : Fragment() {
      * 现统一跳转 CityManageActivity.MODE_SELECT —— 纯切换列表（含删除），
      * 与 MODE_ADD 纯搜索页彻底分离；返回后由 onResume 的签名比对触发刷新。
      */
+    // ---- 夜空长按流星星轨（v1.9.17）----
+    private fun setupStarTrail(root: View) {
+        starTrailOverlay = StarTrailOverlay(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            visibility = View.GONE
+        }
+        (root as? ViewGroup)?.addView(starTrailOverlay)
+        val gd = GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
+            override fun onLongPress(e: MotionEvent) {
+                // 仅在夜间天空下触发
+                if (WeatherBackgroundHolder.deriveTimeOfDay() == DynamicWeatherBackground.TimeOfDay.NIGHT) {
+                    showStarTrail()
+                }
+            }
+        })
+        root.setOnTouchListener { _, e -> gd.onTouchEvent(e); false }
+    }
+
+    private fun showStarTrail() {
+        val ov = starTrailOverlay ?: return
+        ov.show(1) // 默认右上角 1/4 弧
+        ov.setOnClickListener { hideStarTrail() }
+        // NFC 四机探测：可用且探测到 4 台邻近设备时升级为完整星轨；否则保持 1/4 弧手动触发
+        nfcDetector = NfcPeerDetector(requireContext()) { count ->
+            if (count >= 4) ov.show(4)
+        }.also {
+            if (it.isAvailable()) it.start() else it.setManualPeerCount(1)
+        }
+    }
+
+    private fun hideStarTrail() {
+        starTrailOverlay?.hide()
+        starTrailOverlay?.setOnClickListener(null)
+        nfcDetector?.stop()
+        nfcDetector = null
+    }
+
+    override fun onPause() {
+        super.onPause()
+        nfcDetector?.stop()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        nfcDetector?.stop()
+        nfcDetector = null
+        starTrailOverlay = null
+    }
+
     private fun openCitySelect() {
         startActivity(
             com.moyun.weather.dlam.ui.city.CityManageActivity.selectIntent(requireContext())
@@ -247,28 +307,30 @@ class WeatherFragment : Fragment() {
             12f * fs, p.subTextColor
         ).apply { setPadding(0, UiKit.dp(6f), 0, UiKit.dp(14f)) })
 
-        // ---- 附近地标 / 道路（异步加载，失败静默）----
-        val nearbyBox = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        content.addView(nearbyBox)
-        viewLifecycleOwner.lifecycleScope.launch {
-            val coord = currentCoord() ?: return@launch
-            val list = com.moyun.weather.dlam.location.NearbyPoiProvider
-                .fetch(coord.first, coord.second)
-            if (list.isNotEmpty() && isAdded) {
-                nearbyBox.removeAllViews()
-                nearbyBox.addView(UiKit.tv("附近地标 · 道路", 15f, p.textColor, bold = true).apply {
-                    setPadding(0, UiKit.dp(2f), 0, UiKit.dp(8f))
-                })
-                list.forEach { item ->
-                    val distText = if (item.distanceMeters > 0) "  ·  ${item.distanceMeters}m" else ""
-                    nearbyBox.addView(UiKit.tv(
-                        "${item.kindLabel}　${item.name}$distText",
-                        13f, p.subTextColor
-                    ).apply { setPadding(0, 0, 0, UiKit.dp(5f)) })
+        // ---- 附近地标 / 道路（v1.9.17：可选显示，默认关；仅天气页，不进城市搜索）----
+        if (MoyunApp.prefs.showNearbyPoi) {
+            val nearbyBox = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            content.addView(nearbyBox)
+            viewLifecycleOwner.lifecycleScope.launch {
+                val coord = currentCoord() ?: return@launch
+                val list = com.moyun.weather.dlam.location.NearbyPoiProvider
+                    .fetch(coord.first, coord.second)
+                if (list.isNotEmpty() && isAdded) {
+                    nearbyBox.removeAllViews()
+                    nearbyBox.addView(UiKit.tv("附近地标 · 道路", 15f, p.textColor, bold = true).apply {
+                        setPadding(0, UiKit.dp(2f), 0, UiKit.dp(8f))
+                    })
+                    list.forEach { item ->
+                        val distText = if (item.distanceMeters > 0) "  ·  ${item.distanceMeters}m" else ""
+                        nearbyBox.addView(UiKit.tv(
+                            "${item.kindLabel}　${item.name}$distText",
+                            13f, p.subTextColor
+                        ).apply { setPadding(0, 0, 0, UiKit.dp(5f)) })
+                    }
+                    nearbyBox.setPadding(0, 0, 0, UiKit.dp(10f))
                 }
-                nearbyBox.setPadding(0, 0, 0, UiKit.dp(10f))
             }
         }
 

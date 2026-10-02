@@ -63,12 +63,10 @@ class CompareWidget : AppWidgetProvider() {
     private fun buildInitialViews(context: Context, pi: PendingIntent): RemoteViews {
         val v = RemoteViews(context.packageName, R.layout.widget_compare)
         v.safeClick(R.id.widget_compare_root, pi)
-        v.safeBg(
-            R.id.widget_bg,
-            WidgetWeatherAnim.skyBitmapResWithPhase(
-                context, WidgetData.compareWeatherText(context),
-                WidgetWeatherAnim.phaseForHour(currentHour())
-            )
+        // 程序化「天气 + 时段」竖向渐变天空背景（失败回退静态天空）
+        v.safeSkyGradient(
+            context, R.id.widget_bg,
+            WidgetData.compareWeatherText(context)
         )
         v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(WidgetData.compareWeatherText(context)))
 
@@ -115,12 +113,10 @@ class CompareWidget : AppWidgetProvider() {
 
             val v = RemoteViews(context.packageName, R.layout.widget_compare)
             v.safeClick(R.id.widget_compare_root, pi)
-            v.safeBg(
-                R.id.widget_bg,
-                WidgetWeatherAnim.skyBitmapResWithPhase(
-                    context, d1?.now?.text ?: d2?.now?.text ?: "",
-                    WidgetWeatherAnim.phaseForHour(currentHour())
-                )
+            // 程序化「天气 + 时段」竖向渐变天空背景（失败回退静态天空）
+            v.safeSkyGradient(
+                context, R.id.widget_bg,
+                d1?.now?.text ?: d2?.now?.text ?: ""
             )
             // 用两城中“更显著”的天气决定动画/背景
             v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(d1?.now?.text ?: d2?.now?.text ?: ""))
@@ -190,8 +186,14 @@ private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
     runCatching { setOnClickPendingIntent(viewId, pi) }
 }
 
-private fun RemoteViews.safeBg(viewId: Int, resId: Int = R.drawable.widget_sky_cloudy) {
-    runCatching { setImageViewResource(viewId, resId) }
+/** 程序化渐变天空背景（随天气 + 时段；内部已含静态天空回退）。 */
+private fun RemoteViews.safeSkyGradient(context: Context, viewId: Int, text: String) {
+    runCatching {
+        WidgetWeatherAnim.setSkyGradient(
+            context, this, viewId, text,
+            WidgetWeatherAnim.phaseForHour(currentHour())
+        )
+    }
 }
 
 private fun currentHour(): Int {

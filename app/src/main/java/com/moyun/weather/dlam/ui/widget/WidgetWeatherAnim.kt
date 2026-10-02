@@ -1,6 +1,11 @@
 package com.moyun.weather.dlam.ui.widget
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.widget.RemoteViews
 import com.moyun.weather.dlam.R
 
@@ -140,14 +145,48 @@ object WidgetWeatherAnim {
      */
     fun apply(context: Context, views: RemoteViews, animId: Int, bgId: Int, text: String?, phase: String? = null) {
         val t = text ?: ""
-        // 1) 永远先铺「真实天空」静态底图 —— 首帧即完整天气，保证不空白、无异常帧
-        //    背景随「天气 + 时段」变化：指定 phase 时用 widget_sky_{weather}_{phase}，否则按当前小时自动取时段。
-        val res = if (phase != null) skyBitmapResWithPhase(context, t, phase)
-        else skyBitmapResWithPhase(context, t, phaseForHour(currentHour()))
-        runCatching { views.setImageViewResource(bgId, res) }
+        val ph = phase ?: phaseForHour(currentHour())
+        // 1) 背景：程序化「天气 + 时段」竖向渐变天空（随实时时段变化），失败自动回退静态天空 drawable
+        setSkyGradient(context, views, bgId, t, ph)
         // 2) 动画覆盖层固定停用（修复跨桌面 animation-list 缩放异常）
         runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
     }
+
+    /**
+     * 把「天气 + 时段」对应的程序化竖向渐变天空位图设为背景（替代固定静态天空 drawable）。
+     * 通过 [RemoteViews.setImageViewBitmap] 注入；生成或注入失败时回退到既有静态天空资源，保证不空白。
+     *
+     * @param bgId   背景 ImageView 的 id（如 [R.id.widget_bg] / [R.id.oppo_bg]）
+     * @param text   天气文本（如「小雨」「雷阵雨」「多云」）
+     * @param phase  时段（dawn/day/dusk/night）；为 null 时按当前小时自动取
+     */
+    fun setSkyGradient(context: Context, views: RemoteViews, bgId: Int, text: String, phase: String? = null) {
+        val ph = if (phase != null && phase in PHASES) phase else phaseForHour(currentHour())
+        runCatching {
+            val (top, bottom) = SkyMiniPalette.colors(text, ph)
+            views.setImageViewBitmap(bgId, makeGradientBitmap(top, bottom))
+        }.onFailure {
+            // 兜底：回到既有静态天空资源，绝不抛异常导致组件空白
+            val res = skyBitmapResWithPhase(context, text, ph)
+            runCatching { views.setImageViewResource(bgId, res) }
+        }
+    }
+
+    /** 程序化生成一张竖向线性渐变位图（ARGB_8888，小尺寸由 ImageView fitXY 拉伸填充，规避 TransactionTooLarge）。 */
+    private fun makeGradientBitmap(top: Int, bottom: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(GRAD_W, GRAD_H, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, GRAD_H.toFloat(), top, bottom, Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, GRAD_W.toFloat(), GRAD_H.toFloat(), paint)
+        return bmp
+    }
+
+    private const val GRAD_W = 120
+    private const val GRAD_H = 256
+    private val PHASES = setOf("dawn", "day", "dusk", "night")
 
     /**
      * 天气文本 → 动画 `@drawable`（animation-list）资源 id。
@@ -201,5 +240,106 @@ object WidgetWeatherAnim {
     fun loadSkyBitmap(context: Context, text: String): android.graphics.Bitmap? = try {
         android.graphics.BitmapFactory.decodeResource(context.resources, skyBitmapRes(text))
     } catch (_: Throwable) { null }
+}
+
+/**
+ * 天气 → 竖向渐变天空配色（程序化生成，随「天气类型 + 时段」变化）。
+ *
+ * 输入：天气文本（如「小雨」「雷阵雨」「多云」）+ 时段（dawn/day/dusk/night）
+ * 输出：Pair<topColor, bottomColor>（ARGB Int，自上而下的竖向渐变两端色）。
+ *
+ * 覆盖档位：晴 / 少云 / 多云 / 阴 / 雨(含冰雹) / 雪(含霜) / 雾(含霾沙尘) / 雷 / 晚霞 / 夜。
+ */
+object SkyMiniPalette {
+
+    /** 天气文本 → 配色档位 key（特判在后、通用在前，避免「雷阵雨」被「雨」抢先）。 */
+    fun category(text: String): String = when {
+        text.contains("雷") -> "thunder"
+        text.contains("冰雹") -> "hail"
+        text.contains("雪") || text.contains("霜") -> "snow"
+        text.contains("雨") -> "rain"
+        text.contains("雾") || text.contains("霾") -> "fog"
+        text.contains("沙") || text.contains("尘") -> "sand"
+        text.contains("阴") -> "overcast"
+        text.contains("多云") || text.contains("云") -> "cloudy"
+        text.contains("流星") -> "night"
+        text.contains("夕阳") || text.contains("日落") || text.contains("晚霞") || text.contains("黄昏") -> "sunset"
+        text.contains("少云") || text.contains("晴间") -> "clear"
+        else -> "sunny"
+    }
+
+    /** 依据天气 + 时段返回竖向渐变两端色（top, bottom）。 */
+    fun colors(text: String, phase: String): Pair<Int, Int> {
+        val cat = category(text)
+        val p = if (phase in PHASES) phase else "day"
+        return when (cat) {
+            "thunder" -> thunder(p)
+            "hail" -> rain(p)
+            "snow" -> snow(p)
+            "rain" -> rain(p)
+            "fog" -> fog(p)
+            "sand" -> fog(p)
+            "overcast" -> overcast(p)
+            "cloudy" -> cloudy(p)
+            "sunset" -> sunset(p)
+            "night" -> night(p)
+            "clear" -> clear(p)
+            else -> sunny(p)
+        }
+    }
+
+    private val PHASES = setOf("dawn", "day", "dusk", "night")
+
+    // ---- 各档配色（top, bottom），按 dawn/day/dusk/night ----
+    private fun sunny(p: String) = when (p) {
+        "dawn" -> 0xFFB3E5FC.toInt() to 0xFFFFCCBC.toInt()  // 晨：淡蓝 → 暖桃
+        "dusk" -> 0xFF7E8FE3.toInt() to 0xFFFF9E80.toInt()  // 暮：蓝紫 → 橙
+        "night" -> 0xFF0D1B3E.toInt() to 0xFF1A237E.toInt() // 夜：深蓝
+        else -> 0xFF5AC8FA.toInt() to 0xFF2196F3.toInt()    // day：蔚蓝
+    }
+    private fun clear(p: String) = when (p) {
+        "dawn" -> 0xFFB3E5FC.toInt() to 0xFFFFD7B0.toInt()
+        "dusk" -> 0xFF90A4F5.toInt() to 0xFFFFAB91.toInt()
+        "night" -> 0xFF14234D.toInt() to 0xFF283593.toInt()
+        else -> 0xFF80D3FB.toInt() to 0xFF29B6F6.toInt()
+    }
+    private fun cloudy(p: String) = when (p) {
+        "dawn" -> 0xFFB0BEC5.toInt() to 0xFFFFCCBC.toInt()
+        "dusk" -> 0xFF7986CB.toInt() to 0xFFB39DDB.toInt()
+        "night" -> 0xFF1A237E.toInt() to 0xFF283593.toInt()
+        else -> 0xFF90CAF9.toInt() to 0xFF64B5F6.toInt()
+    }
+    private fun overcast(p: String) = when (p) {
+        "dawn" -> 0xFF90A4AE.toInt() to 0xFF78909C.toInt()
+        "dusk" -> 0xFF607D8B.toInt() to 0xFF455A64.toInt()
+        "night" -> 0xFF263238.toInt() to 0xFF37474F.toInt()
+        else -> 0xFF78909C.toInt() to 0xFF546E7A.toInt()
+    }
+    private fun rain(p: String) = when (p) {
+        "dawn" -> 0xFF607D8B.toInt() to 0xFF455A64.toInt()
+        "dusk" -> 0xFF455A64.toInt() to 0xFF263238.toInt()
+        "night" -> 0xFF101820.toInt() to 0xFF1C2A36.toInt()
+        else -> 0xFF546E7A.toInt() to 0xFF37474F.toInt()
+    }
+    private fun snow(p: String) = when (p) {
+        "dawn" -> 0xFFECEFF1.toInt() to 0xFFCFD8DC.toInt()
+        "dusk" -> 0xFFCFD8DC.toInt() to 0xFFB0BEC5.toInt()
+        "night" -> 0xFF37474F.toInt() to 0xFF546E7A.toInt()
+        else -> 0xFFE1F5FE.toInt() to 0xFFB3E5FC.toInt()
+    }
+    private fun fog(p: String) = when (p) {
+        "dawn" -> 0xFFCFD8DC.toInt() to 0xFFB0BEC5.toInt()
+        "dusk" -> 0xFF90A4AE.toInt() to 0xFF78909C.toInt()
+        "night" -> 0xFF37474F.toInt() to 0xFF455A64.toInt()
+        else -> 0xFFB0BEC5.toInt() to 0xFF90A4AE.toInt()
+    }
+    private fun thunder(p: String) = when (p) {
+        "dawn" -> 0xFF3F51B5.toInt() to 0xFF283593.toInt()
+        "dusk" -> 0xFF1A237E.toInt() to 0xFF0D1B3E.toInt()
+        "night" -> 0xFF0D0D2B.toInt() to 0xFF1A1A40.toInt()
+        else -> 0xFF283593.toInt() to 0xFF1A237E.toInt()
+    }
+    private fun sunset(p: String) = 0xFF7E57C2.toInt() to 0xFFFF8A65.toInt() // 晚霞：紫 → 橙粉（不随小时变化）
+    private fun night(p: String) = 0xFF0D1B3E.toInt() to 0xFF1A237E.toInt()   // 流星等夜间现象
 }
 
