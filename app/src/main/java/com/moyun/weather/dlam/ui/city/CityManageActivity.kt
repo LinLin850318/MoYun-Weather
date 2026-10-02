@@ -254,10 +254,23 @@ class CityManageActivity : BaseActivity() {
             }
             row.addView(label)
             row.addView(UiKit.tv(if (i == sel) "✓ 当前" else "选择", 12f, if (i == sel) p.accentColor else p.subTextColor).apply {
-                setPadding(UiKit.dp(10f), 0, UiKit.dp(10f), 0)
+                setPadding(UiKit.dp(10f), UiKit.dp(12f), UiKit.dp(10f), UiKit.dp(12f))
             })
-            row.addView(UiKit.tv("删除", 12f, 0xFFFF6B6B.toInt()).apply {
-                setOnClickListener { CityManager.removeAt(i); renderSaved() }
+            // v1.9.16 修复「已添加城市无法删除」：原「删除」文字 12sp 且无内边距，
+            // 触摸目标仅约 30×18dp，极易点偏命中整行的「选择并返回」，用户感知为删不掉。
+            // 现扩大点击热区（12dp 垂直 + 14dp 水平内边距）并显式 clickable，
+            // 删除成功给 Toast 反馈，避免误触时静默切城返回。
+            row.addView(UiKit.tv("删除", 13f, 0xFFFF6B6B.toInt()).apply {
+                setPadding(UiKit.dp(14f), UiKit.dp(12f), UiKit.dp(4f), UiKit.dp(12f))
+                isClickable = true
+                setOnClickListener {
+                    val name = c.display
+                    CityManager.removeAt(i)
+                    android.widget.Toast.makeText(
+                        this@CityManageActivity, "已删除「$name」", android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    renderSaved()
+                }
             })
             card.addView(row)
         }

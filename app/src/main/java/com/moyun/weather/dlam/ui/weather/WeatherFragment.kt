@@ -30,11 +30,19 @@ class WeatherFragment : Fragment() {
 
     private lateinit var content: LinearLayout
     private var lastWeatherText: String? = null
+    // 记录离开本页时的城市选择签名（选中下标+收藏数），返回时变化则刷新
+    private var lastCitySig: String? = null
 
     override fun onResume() {
         super.onResume()
         // 动态背景开关切换后返回页面时即时生效
         applyDynamicBg()
+        // v1.9.16：城市切换改走独立「选择城市」页后，从该页返回时检测变更并刷新
+        // （替代旧弹层内直接 refresh 的链路）
+        val sig = "${com.moyun.weather.dlam.data.CityManager.selectedIndex()}:" +
+            com.moyun.weather.dlam.data.CityManager.cities().size
+        if (lastCitySig != null && sig != lastCitySig) viewModel().refresh()
+        lastCitySig = sig
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
@@ -76,37 +84,13 @@ class WeatherFragment : Fragment() {
             viewModel().refresh()
         }
 
-        // 左右滑动（fling）切换城市：在「定位 + 已保存城市」序列上移动。
-        // GestureDetector 只识别水平 fling，onTouch 返回 false 不影响 NestedScrollView 垂直滚动。
-        val scrollView = refresh.getChildAt(0) as? androidx.core.widget.NestedScrollView
-        val flingDetector = android.view.GestureDetector(requireContext(),
-            object : android.view.GestureDetector.SimpleOnGestureListener() {
-                // 【修复滑动切城无效】GestureDetector 的约定：onDown 返回 false 时
-                // 后续手势序列不会被视为"候选手势"，onFling 将永不回调。
-                // 之前未重写 onDown（默认 false）→ fling 检测整体失效。
-                // 必须返回 true 才能让 onFling 生效；且 onTouch 本身仍返回 false，
-                // 不拦截事件，NestedScrollView 垂直滚动不受影响。
-                override fun onDown(e: android.view.MotionEvent): Boolean = true
-
-                override fun onFling(
-                    e1: android.view.MotionEvent?, e2: android.view.MotionEvent,
-                    velocityX: Float, velocityY: Float
-                ): Boolean {
-                    if (e1 == null) return false
-                    val dx = e2.x - e1.x
-                    if (kotlin.math.abs(dx) > UiKit.dp(60f) &&
-                        kotlin.math.abs(velocityX) > kotlin.math.abs(velocityY) * 1.2f
-                    ) {
-                        moveCity(if (dx < 0) 1 else -1)
-                        return true
-                    }
-                    return false
-                }
-            })
-        scrollView?.setOnTouchListener { _, ev ->
-            flingDetector.onTouchEvent(ev)
-            false
-        }
+        // 左右滑动切换城市（v1.9.16 重写修复「无法左右滑动」）：
+        // 旧方案把 GestureDetector 挂在 NestedScrollView 的 OnTouchListener 上，
+        // 但天气页内容几乎全是可点击卡片，DOWN 被子 View 消费后水平 fling
+        // 序列到不了容器层，手势整体失效。现改用自定义 CitySwitchScrollView，
+        // 在 onInterceptTouchEvent 中识别水平位移并拦截（详见该类注释）。
+        val scrollView = refresh.getChildAt(0) as? CitySwitchScrollView
+        scrollView?.onHorizontalSwipe = { delta -> moveCity(delta) }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -174,66 +158,15 @@ class WeatherFragment : Fragment() {
     }
 
     /**
-     * 城市切换 BottomSheet：列出「当前定位 + 已保存城市」供快速切换；
-     * 添加/搜索城市在 CityManageActivity（搜索与切换分离）。
+     * 打开独立「选择城市」页（v1.9.16 修复「切换城市和添加城市依旧同一UI页面」）：
+     * 旧的 BottomSheet 把切换列表和「添加城市」入口混在同一弹层里，与添加页感知重复。
+     * 现统一跳转 CityManageActivity.MODE_SELECT —— 纯切换列表（含删除），
+     * 与 MODE_ADD 纯搜索页彻底分离；返回后由 onResume 的签名比对触发刷新。
      */
-    private fun showCitySwitchSheet() {
-        val ctx = requireContext()
-        val p = ThemeController.current()
-        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
-        val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(20f))
-            // 【修复弹窗字体硬编码】BottomSheetDialog 默认自带 Material 浅色 surface 背景，
-            // 与应用自定义调色板的文字颜色（如深色主题/动态背景白字）互相踩踏。
-            // 这里把弹窗底色换成与应用主题同源的不透明等效色（cardColor 合成到 bgBottom），
-            // 文字色、选中色、分割线全部取自同一 Palette，保证任何主题下都可读。
-            background = ThemeController.dialogCard(p)
-        }
-        root.addView(UiKit.tv("切换城市", 18f, p.textColor, bold = true).apply {
-            setPadding(0, 0, 0, UiKit.dp(10f))
-        })
-        val cm = com.moyun.weather.dlam.data.CityManager
-        val sel = cm.selectedIndex()
-        root.addView(sheetCityRow("📍 当前定位", sel == -1) {
-            cm.setSelected(-1); dialog.dismiss(); viewModel().refresh()
-        })
-        cm.cities().forEachIndexed { i, c ->
-            root.addView(sheetCityRow(c.display, sel == i) {
-                cm.setSelected(i); dialog.dismiss(); viewModel().refresh()
-            })
-        }
-        root.addView(UiKit.tv("添加城市", 14f, p.accentColor, bold = true).apply {
-            setPadding(UiKit.dp(14f), UiKit.dp(16f), UiKit.dp(14f), UiKit.dp(6f))
-            setOnClickListener {
-                dialog.dismiss()
-                startActivity(com.moyun.weather.dlam.ui.city.CityManageActivity.addIntent(ctx))
-            }
-        })
-        dialog.setContentView(root)
-        dialog.show()
-        // 统一磨砂玻璃弹窗效果：窗口背后内容实时模糊 + 主题玻璃底色
-        runCatching { dialog.window?.let { w ->
-            com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(w, p)
-        } }
-    }
-
-    private fun sheetCityRow(label: String, selected: Boolean, onClick: () -> Unit): View {
-        val p = ThemeController.current()
-        val bg = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = UiKit.dp(12f).toFloat()
-            setColor(if (selected) p.chipColor else 0x00000000)
-        }
-        return LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(UiKit.dp(14f), UiKit.dp(12f), UiKit.dp(14f), UiKit.dp(12f))
-            isClickable = true
-            background = bg
-            setOnClickListener { onClick() }
-            addView(UiKit.tv(if (selected) "● $label" else "○ $label", 15f,
-                if (selected) p.accentColor else p.textColor, bold = selected))
-        }
+    private fun openCitySelect() {
+        startActivity(
+            com.moyun.weather.dlam.ui.city.CityManageActivity.selectIntent(requireContext())
+        )
     }
 
     private fun buildError(message: String): View {
@@ -295,18 +228,18 @@ class WeatherFragment : Fragment() {
         cityRow.addView(cityTexts)
         // 点击城市名 → 城市切换列表（在已保存城市间切换，与搜索添加分离）
         cityTexts.isClickable = true
-        cityTexts.setOnClickListener { showCitySwitchSheet() }
+        cityTexts.setOnClickListener { openCitySelect() }
         // OPPO风格圆形玻璃按钮：语音播报
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_volume, 42f) {
             com.moyun.weather.dlam.data.WeatherSpeech.speak(requireContext(), data)
         })
-        // 天气页右侧城市列表按钮：直达城市切换面板（OPPO 天气同款右侧入口）
+        // 天气页右侧城市列表按钮：直达「选择城市」页（OPPO 天气同款右侧入口）
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_location, 42f) {
-            showCitySwitchSheet()
+            openCitySelect()
         })
-        // 城市列表/切换（原加号/更多入口）：弹出城市切换面板
+        // 城市列表/切换（原加号/更多入口）：直达「选择城市」页
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_more, 42f) {
-            showCitySwitchSheet()
+            openCitySelect()
         })
         content.addView(cityRow)
         content.addView(UiKit.tv(

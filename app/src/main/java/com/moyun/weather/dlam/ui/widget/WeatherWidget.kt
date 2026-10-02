@@ -22,6 +22,8 @@ class WeatherWidget : AppWidgetProvider() {
         manager: AppWidgetManager,
         ids: IntArray
     ) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val prefs = MoyunApp.prefs
         val launch = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -39,7 +41,7 @@ class WeatherWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_range, prefs.widgetRange)
                 v.safeText(R.id.widget_aqi, if (prefs.widgetAqi.isBlank()) "" else "AQI ${prefs.widgetAqi}")
                 // 随天气动画（含安全降级：动画不可用时自动回退静态渐变背景）
-                runCatching { WidgetWeatherAnim.applyToWeatherWidget(v, prefs.widgetText) }
+                runCatching { WidgetWeatherAnim.applyToWeatherWidget(context, v, prefs.widgetText) }
                     .onFailure { v.safeAnimBg(R.id.widget_bg, prefs.widgetText) }
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)

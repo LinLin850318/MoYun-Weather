@@ -16,8 +16,17 @@ v1.9.13 变更：
 
 输出到 app/src/main/res/drawable-nodpi/widget_sky_<name>.png
 依赖: pillow, numpy
+
+v1.9.15 变更（组件背景随「时间」变化）：
+  - 新增 `--phase {dawn,day,dusk,night}` / `--all-phases` 参数：
+    为每个天气生成 4 个时段变体 widget_sky_<weather>_<phase>.png。
+    时段天色调：dawn 粉橙 / day 对应天气色(即原图) / dusk 紫红橙 / night 深蓝黑。
+  - **向后兼容**：不带任何参数时行为与旧版完全一致，仍生成无后缀的
+    widget_sky_<name>.png 作为兜底文件（Kotlin 端 getIdentifier 找不到时段图时回退到此）。
+  - 尺寸与现有一致（720x400 / 圆角 44）。
 """
 import os
+import argparse
 import math
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
@@ -492,12 +501,86 @@ FACTORY = {
 }
 
 
+def phase_overlay(phase):
+    """返回 (top_rgb, bottom_rgb, top_alpha, bottom_alpha) 用于叠加时段色调。
+
+    - dawn  粉橙渐变（清晨）
+    - dusk  紫红橙渐变（暮色）
+    - night 深蓝黑渐变（夜晚，且额外撒星点）
+    - 其它（如 day）返回 None：不加 overlay，保持各天气原本的昼间色。
+    """
+    if phase == "dawn":
+        return (0.97, 0.72, 0.55), (0.98, 0.85, 0.72), 0.30, 0.05
+    if phase == "dusk":
+        return (0.55, 0.25, 0.45), (0.97, 0.63, 0.38), 0.34, 0.12
+    if phase == "night":
+        return (0.04, 0.05, 0.16), (0.10, 0.14, 0.34), 0.62, 0.30
+    return None
+
+
+def _add_stars(img):
+    rng = np.random.RandomState(2026)
+    d = ImageDraw.Draw(img)
+    for _ in range(90):
+        sx = rng.randint(0, W)
+        sy = rng.randint(0, int(H * 0.6))
+        b = rng.uniform(0.4, 1.0)
+        d.ellipse([sx, sy, sx + 1, sy + 1],
+                  fill=(int(255 * b), int(255 * b), int(255 * b), int(210 * b)))
+    return img
+
+
+def apply_phase(img, phase):
+    """把时段天色调叠加到已渲染的天空位图上（保留云/雨雪等天气细节）。"""
+    ov = phase_overlay(phase)
+    if ov is None:
+        return img
+    topc, botc, ta, ba = ov
+    arr = np.asarray(img).astype(np.float32) / 255.0          # (H,W,4)
+    ys = np.linspace(0, 1, H, dtype=np.float32)[:, None]       # (H,1)
+    amt = np.clip((ta * (1 - ys) + ba * ys)[..., None], 0, 1)  # (H,1,1)
+    tint = np.zeros((H, W, 3), np.float32)
+    for i in range(3):
+        tint[..., i] = topc[i] * (1 - ys) + botc[i] * ys
+    out_rgb = arr[..., :3] * (1 - amt) + tint * amt
+    out = np.concatenate([out_rgb, arr[..., 3:4]], axis=2)
+    res = np.clip(out * 255.0, 0, 255).astype(np.uint8)
+    out_img = Image.fromarray(res, "RGBA")
+    if phase == "night":
+        out_img = _add_stars(out_img)
+    return out_img
+
+
 def main():
-    for name, fn in FACTORY.items():
-        img = fn()
-        p = os.path.join(OUT, f"widget_sky_{name}.png")
-        img.save(p)
-        print("saved", os.path.basename(p), img.size)
+    ap = argparse.ArgumentParser(
+        description="生成小组件真实天空背景（可指定时段变体）")
+    ap.add_argument("--phase", choices=["dawn", "day", "dusk", "night"], default=None,
+                    help="为每种天气生成 widget_sky_<weather>_<phase>.png")
+    ap.add_argument("--all-phases", action="store_true",
+                    help="为每种天气生成全部 4 个时段变体 (dawn/day/dusk/night)")
+    args = ap.parse_args()
+
+    phases = None
+    if args.all_phases:
+        phases = ["dawn", "day", "dusk", "night"]
+    elif args.phase:
+        phases = [args.phase]
+
+    # 旧行为（无 --phase / --all-phases）：生成无后缀兜底文件，向后兼容
+    if not phases:
+        for name, fn in FACTORY.items():
+            img = fn()
+            p = os.path.join(OUT, f"widget_sky_{name}.png")
+            img.save(p)
+            print("saved", os.path.basename(p), img.size)
+        return
+
+    for phase in phases:
+        for name, fn in FACTORY.items():
+            img = apply_phase(fn(), phase)
+            p = os.path.join(OUT, f"widget_sky_{name}_{phase}.png")
+            img.save(p)
+            print("saved", os.path.basename(p), img.size)
 
 
 if __name__ == "__main__":

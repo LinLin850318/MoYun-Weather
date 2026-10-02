@@ -34,6 +34,8 @@ import kotlinx.coroutines.launch
 class CompareWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val pi = clickPi(context)
         for (id in ids) {
             runCatching {
@@ -61,7 +63,13 @@ class CompareWidget : AppWidgetProvider() {
     private fun buildInitialViews(context: Context, pi: PendingIntent): RemoteViews {
         val v = RemoteViews(context.packageName, R.layout.widget_compare)
         v.safeClick(R.id.widget_compare_root, pi)
-        v.safeBg(R.id.widget_bg)
+        v.safeBg(
+            R.id.widget_bg,
+            WidgetWeatherAnim.skyBitmapResWithPhase(
+                context, WidgetData.compareWeatherText(context),
+                WidgetWeatherAnim.phaseForHour(currentHour())
+            )
+        )
         v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(WidgetData.compareWeatherText(context)))
 
         val cities = runCatching { CityManager.cities() }.getOrNull() ?: emptyList()
@@ -107,7 +115,13 @@ class CompareWidget : AppWidgetProvider() {
 
             val v = RemoteViews(context.packageName, R.layout.widget_compare)
             v.safeClick(R.id.widget_compare_root, pi)
-            v.safeBg(R.id.widget_bg)
+            v.safeBg(
+                R.id.widget_bg,
+                WidgetWeatherAnim.skyBitmapResWithPhase(
+                    context, d1?.now?.text ?: d2?.now?.text ?: "",
+                    WidgetWeatherAnim.phaseForHour(currentHour())
+                )
+            )
             // 用两城中“更显著”的天气决定动画/背景
             v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(d1?.now?.text ?: d2?.now?.text ?: ""))
             showContent(v)
@@ -176,8 +190,13 @@ private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
     runCatching { setOnClickPendingIntent(viewId, pi) }
 }
 
-private fun RemoteViews.safeBg(viewId: Int) {
-    runCatching { setImageViewResource(viewId, R.drawable.widget_sky_cloudy) }
+private fun RemoteViews.safeBg(viewId: Int, resId: Int = R.drawable.widget_sky_cloudy) {
+    runCatching { setImageViewResource(viewId, resId) }
+}
+
+private fun currentHour(): Int {
+    val c = java.util.Calendar.getInstance()
+    return c.get(java.util.Calendar.HOUR_OF_DAY)
 }
 
 /** 设置动画层资源；v1.9.13 起动画覆盖层固定停用（修复跨桌面 animation-list 缩放异常），仅隐藏 */

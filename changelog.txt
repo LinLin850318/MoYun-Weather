@@ -1,5 +1,21 @@
 # 墨云天气 更新日志
 
+## v1.9.16 (2026-10-03)
+
+### 新增
+- 天气组件卡+随天气/时间变化的组件背景：新增天气信息小组件卡(大号温度+天气文案+高低温+AQI小徽章)，重绘18种天气×4时段=72张动态天空背景图，组件背景随天气与时段实时切换；修复小组件不实时更新(AlarmManager setExactAndAllowWhileIdle自循环+主App刷新主动触发+监听时间/时区/解锁广播)
+- 动态天空背景按参考视频重做：超高帧率完整观摩上一轮5段参考视频，重做随天气动态背景渲染器——4档天空渐变(晴夜/晴晨昏紫粉/晴昼蔚蓝/多云夜/阴夜灰蓝)+体积云(积云近/远视差+卷云丝状+阴云幕)+绕天极旋转星轨+呼吸包络+月亮柔光晕+晴夜流星+太阳白金核彩虹日晕+bokeh柔光漂移
+
+### 修复
+- 切换城市/添加城市仍为同一UI页面：切换城市独立为纯切换页，与添加城市纯搜索页彻底拆分(前者跳转CityManageActivity选择模式)
+- 城市无法左右滑动切换：新增CitySwitchScrollView在onInterceptTouchEvent/onTouchEvent直接识别水平位移并拦截，修复旧GestureDetector被子View消费导致切城失效
+- 已添加城市无法删除：扩大删除按钮触摸热区(内边距+可点击)，点击后CityManager.removeAt并提示已删除Toast
+- 二级页面UI与一级页面不一致：DisasterAlert/Nmc/NmcDashboard等二级页面迁移至PageShell+pagePalette(动态背景开启时强制白色系文字)，与一级页面统一
+- 生活建议轮播卡无法手动滑动切换：新增触摸监听，水平滑动超阈值即切换卡片，并requestDisallowInterceptTouchEvent防止父级CitySwitchScrollView误判为切城
+
+### 其他
+- MoYunLog同步：拉取MoYunLog最新代码(v1.0.6)并成功构建签名APK
+
 ## v1.9.15 (2026-10-03)
 
 ### 新增

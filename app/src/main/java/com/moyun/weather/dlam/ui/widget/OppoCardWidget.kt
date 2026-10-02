@@ -18,6 +18,8 @@ import com.moyun.weather.dlam.util.AppLogger
 class OppoCardWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         for (id in ids) updateOne(context, mgr, id)
     }
 
@@ -31,9 +33,31 @@ class OppoCardWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.oppo_text, s.text)
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
 
+                // 今日高低温（从 Snapshot.range 解析："16° ~ 8°"）
+                val (hi, lo) = parseHighLow(s.range)
+                views.setTextViewText(
+                    R.id.oppo_hl,
+                    if (hi != null && lo != null) "最高 ${hi}° / 最低 ${lo}°" else ""
+                )
+                // 空气质量小徽章
+                val aqi = s.aqi
+                if (aqi.isNotBlank() && aqi != "--") {
+                    views.setViewVisibility(R.id.oppo_aqi, android.view.View.VISIBLE)
+                    views.setTextViewText(R.id.oppo_aqi, "${s.aqiCategory.ifBlank { "AQI" }} $aqi")
+                } else {
+                    views.setViewVisibility(R.id.oppo_aqi, android.view.View.GONE)
+                }
+
                 // 真实天空静态底图（v1.9.12）：第 1 帧即完整天空，避免空白
+                // 背景随「天气 + 时段」变化：按当前小时映射 dawn/day/dusk/night
                 runCatching {
-                    views.setImageViewResource(R.id.oppo_bg, WidgetWeatherAnim.skyBitmapRes(s.text))
+                    val phase = WidgetWeatherAnim.phaseForHour(
+                        java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    )
+                    views.setImageViewResource(
+                        R.id.oppo_bg,
+                        WidgetWeatherAnim.skyBitmapResWithPhase(context, s.text, phase)
+                    )
                 }
                 // 随天气动画层：v1.9.13 起固定停用（修复跨桌面 animation-list 缩放异常），仅保留静态天空底图
                 runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
@@ -61,6 +85,16 @@ class OppoCardWidget : AppWidgetProvider() {
             } catch (e: Exception) {
                 AppLogger.logErrorWithStack("Widget", "OppoCardWidget update failed", e)
             }
+        }
+
+        /** 从 "16° ~ 8°" / "16/8" / "16~8" 解析出 (高, 低)；无法解析返回 (null,null) */
+        private fun parseHighLow(range: String): Pair<String?, String?> {
+            if (range.isBlank()) return Pair(null, null)
+            val parts = range.split("~", "/", " ", "，", "、")
+                .map { it.filter { c -> c.isDigit() || c == '-' } }
+                .filter { it.isNotBlank() }
+            if (parts.size < 2) return Pair(null, null)
+            return parts[0] to parts[1]
         }
 
         /** 与 NewWidgets.weatherIcon 一致的天气文本 → 图标映射 */

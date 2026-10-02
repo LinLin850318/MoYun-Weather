@@ -56,6 +56,71 @@ object WidgetWeatherAnim {
     }
 
     /**
+     * 天气文本 → 资源文件名 key（与 tools/gen_widget_sky.py 的 FACTORY key 完全一致）。
+     * 用于拼出 `widget_sky_{key}` / `widget_sky_{key}_{phase}` 资源名。
+     */
+    fun weatherKey(text: String): String = when {
+        // 强对流优先（"雷阵雨"含"雨"，必须先判雷）
+        text.contains("雷阵雨") -> "thunderstorm"
+        text.contains("雷") -> "thunder"
+        text.contains("冰雹") -> "hail"
+        // 降水分级
+        text.contains("暴雨") || text.contains("大雨") || text.contains("降雨") -> "rain_heavy"
+        text.contains("小雨") || text.contains("阵雨") || text.contains("毛毛雨") -> "rain_light"
+        text.contains("雨夹雪") || text.contains("冻雨") || text.contains("雨") -> "rain"
+        // 固态降水/结冰
+        text.contains("雪") -> "snow"
+        text.contains("霜") || text.contains("冰") -> "frost"
+        // 视程障碍
+        text.contains("沙") || text.contains("尘") || text.contains("扬沙") || text.contains("浮尘") -> "sandstorm"
+        text.contains("霾") -> "haze"
+        text.contains("雾") -> "fog"
+        // 夜间现象
+        text.contains("流星") -> "meteor"
+        // 时段现象
+        text.contains("夕阳") || text.contains("日落") || text.contains("晚霞") || text.contains("黄昏") -> "sunset"
+        // 云量
+        text.contains("阴") -> "overcast"
+        text.contains("多云") || text.contains("云") -> "cloudy"
+        text.contains("少云") || text.contains("晴间") -> "clear"
+        else -> "sunny"
+    }
+
+    /**
+     * 当前小时 → 时段（与工具类时段映射一致）：
+     * 5-10 时 dawn（晨）/ 10-16 day（昼）/ 16-20 dusk（暮）/ 20-5 night（夜）。
+     */
+    fun phaseForHour(hour: Int): String = when {
+        hour in 5..9 -> "dawn"
+        hour in 10..15 -> "day"
+        hour in 16..19 -> "dusk"
+        else -> "night" // 20..23 与 0..4
+    }
+
+    private fun currentHour(): Int {
+        val c = java.util.Calendar.getInstance()
+        return c.get(java.util.Calendar.HOUR_OF_DAY)
+    }
+
+    /**
+     * 天气 + 时段 → 真实天空背景资源 id。
+     * 拼接 `widget_sky_{weather}_{phase}` 并用 getIdentifier 解析；
+     * 找不到时回退旧的 `widget_sky_{weather}`，仍找不到则回退原映射兜底。
+     */
+    fun skyBitmapResWithPhase(context: Context, text: String, phase: String): Int {
+        val key = weatherKey(text)
+        val phasedId = context.resources.getIdentifier(
+            "widget_sky_${key}_$phase", "drawable", context.packageName
+        )
+        if (phasedId != 0) return phasedId
+        val baseId = context.resources.getIdentifier(
+            "widget_sky_$key", "drawable", context.packageName
+        )
+        if (baseId != 0) return baseId
+        return skyBitmapRes(text)
+    }
+
+    /**
      * 安全地把「真实天空背景」应用到小组件。
      *
      * ## v1.9.13 修复「首帧之后异常」
@@ -73,10 +138,13 @@ object WidgetWeatherAnim {
      * @param bgId    静态背景层 View 的 id（如 `R.id.widget_bg`）
      * @param text    天气文本（如「小雨」「雷阵雨」「雾」）
      */
-    fun apply(views: RemoteViews, animId: Int, bgId: Int, text: String?) {
+    fun apply(context: Context, views: RemoteViews, animId: Int, bgId: Int, text: String?, phase: String? = null) {
         val t = text ?: ""
         // 1) 永远先铺「真实天空」静态底图 —— 首帧即完整天气，保证不空白、无异常帧
-        runCatching { views.setImageViewResource(bgId, skyBitmapRes(t)) }
+        //    背景随「天气 + 时段」变化：指定 phase 时用 widget_sky_{weather}_{phase}，否则按当前小时自动取时段。
+        val res = if (phase != null) skyBitmapResWithPhase(context, t, phase)
+        else skyBitmapResWithPhase(context, t, phaseForHour(currentHour()))
+        runCatching { views.setImageViewResource(bgId, res) }
         // 2) 动画覆盖层固定停用（修复跨桌面 animation-list 缩放异常）
         runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
     }
@@ -114,17 +182,19 @@ object WidgetWeatherAnim {
     /**
      * 供 `WeatherWidget` 等直接调用的便捷方法：一次设好真实天空底图 + 动画增强层。
      * 组件布局固定为 `widget_weather.xml`（内含 `widget_anim` 动画层）。
+     * phase 不传时按当前小时自动取时段（背景随天气 + 时间变化）。
      */
-    fun applyToWeatherWidget(views: RemoteViews, text: String?) {
-        apply(views, R.id.widget_anim, R.id.widget_bg, text ?: "")
+    fun applyToWeatherWidget(context: Context, views: RemoteViews, text: String?, phase: String? = null) {
+        apply(context, views, R.id.widget_anim, R.id.widget_bg, text ?: "", phase)
     }
 
     /**
      * 通用便捷方法：适用于所有含 `widget_bg` + `widget_anim` 两层 ImageView 的组件布局
      * （realtime_tiny/small/medium/large、daily、sunrise、uv、alert、typhoon、compare、oppo_card）。
+     * phase 不传时按当前小时自动取时段（背景随天气 + 时间变化）。
      */
-    fun applyToWidget(views: RemoteViews, text: String?) {
-        apply(views, R.id.widget_anim, R.id.widget_bg, text ?: "")
+    fun applyToWidget(context: Context, views: RemoteViews, text: String?, phase: String? = null) {
+        apply(context, views, R.id.widget_anim, R.id.widget_bg, text ?: "", phase)
     }
 
     /** 供需要 Bitmap 直设的桌面使用（预留）。 */

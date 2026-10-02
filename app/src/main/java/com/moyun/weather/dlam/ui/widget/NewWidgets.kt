@@ -102,6 +102,8 @@ private fun hourPlaceholder(context: Context, time: String): RemoteViews {
 // ========== 实时天气·胶囊(1x1) ==========
 class RealtimeTinyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
@@ -109,7 +111,7 @@ class RealtimeTinyWidget : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_tiny)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
-                WidgetWeatherAnim.applyToWidget(v, s.text)
+                WidgetWeatherAnim.applyToWidget(context, v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -123,6 +125,8 @@ class RealtimeTinyWidget : AppWidgetProvider() {
 // ========== 实时天气·小(2x2) ==========
 class RealtimeSmallWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
@@ -133,7 +137,7 @@ class RealtimeSmallWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text, s.text)
                 v.safeText(R.id.widget_range, s.range)
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
-                WidgetWeatherAnim.applyToWidget(v, s.text)
+                WidgetWeatherAnim.applyToWidget(context, v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -147,6 +151,8 @@ class RealtimeSmallWidget : AppWidgetProvider() {
 // ========== 实时天气·中(3x2) ==========
 class RealtimeMediumWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
@@ -167,7 +173,7 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                     hv.safeImage(R.id.h_icon, weatherIcon(h.icon))
                     v.safeAdd(R.id.hourly_container, hv)
                 }
-                WidgetWeatherAnim.applyToWidget(v, s.text)
+                WidgetWeatherAnim.applyToWidget(context, v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -181,6 +187,8 @@ class RealtimeMediumWidget : AppWidgetProvider() {
 // ========== 实时天气·大(3x3) ==========
 class RealtimeLargeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
@@ -214,7 +222,7 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
-                WidgetWeatherAnim.applyToWidget(v, s.text)
+                WidgetWeatherAnim.applyToWidget(context, v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -228,6 +236,8 @@ class RealtimeLargeWidget : AppWidgetProvider() {
 // ========== 多日天气(4x2) ==========
 class DailyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
@@ -250,7 +260,7 @@ class DailyWidget : AppWidgetProvider() {
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
-                WidgetWeatherAnim.applyToWidget(v, s.text)
+                WidgetWeatherAnim.applyToWidget(context, v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -264,6 +274,8 @@ class DailyWidget : AppWidgetProvider() {
 // ========== 日出日落·中(3x2) ==========
 class SunriseMediumWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
@@ -274,7 +286,7 @@ class SunriseMediumWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
-                WidgetWeatherAnim.applyToWidget(v, s.text)
+                WidgetWeatherAnim.applyToWidget(context, v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -288,6 +300,8 @@ class SunriseMediumWidget : AppWidgetProvider() {
 // ========== 日出日落·小(2x2) ==========
 class SunriseSmallWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
@@ -295,7 +309,7 @@ class SunriseSmallWidget : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_sunrise_small)
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
-                WidgetWeatherAnim.applyToWidget(v, s.text)
+                WidgetWeatherAnim.applyToWidget(context, v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -309,6 +323,8 @@ class SunriseSmallWidget : AppWidgetProvider() {
 // ========== 紫外线(2x2) ==========
 class UvWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 实时性：组件更新时确保后台兜底刷新闹钟已就位（≤15 分钟）
+        WidgetRefresher.schedule(context)
         val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
@@ -326,7 +342,7 @@ class UvWidget : AppWidgetProvider() {
                     uvVal >= 3 -> "适当防护"
                     else -> "无需防护"
                 })
-                WidgetWeatherAnim.applyToWidget(v, s.text)
+                WidgetWeatherAnim.applyToWidget(context, v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -358,7 +374,7 @@ class AlertWidget : AppWidgetProvider() {
                     v.safeVisible(R.id.alert_card, false)
                     v.safeVisible(R.id.widget_alert_empty, true)
                 }
-                WidgetWeatherAnim.applyToWidget(v, prefs.widgetText.ifBlank { "雷阵雨" })
+                WidgetWeatherAnim.applyToWidget(context, v, prefs.widgetText.ifBlank { "雷阵雨" })
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -390,7 +406,7 @@ class TyphoonWidget : AppWidgetProvider() {
                     v.safeVisible(R.id.widget_typhoon_status, false)
                     v.safeVisible(R.id.widget_typhoon_empty, true)
                 }
-                WidgetWeatherAnim.applyToWidget(v, prefs.widgetText.ifBlank { "中雨" })
+                WidgetWeatherAnim.applyToWidget(context, v, prefs.widgetText.ifBlank { "中雨" })
                 v.safeClick(R.id.widget_root, pi)
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {

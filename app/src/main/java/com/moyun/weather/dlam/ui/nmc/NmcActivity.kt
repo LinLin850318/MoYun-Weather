@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.PageShell
 import com.moyun.weather.dlam.ui.theme.ThemeController
 
 /**
@@ -58,7 +59,8 @@ class NmcActivity : BaseActivity() {
             )
         }
 
-        val pal = ThemeController.current()
+        // v1.9.16：与一级页面统一 —— pagePalette（动态背景白字）+ PageShell 注入动态背景
+        val pal = ThemeController.pagePalette()
         // 顶部标题
         val titleBar = UiKit.card(pal).apply {
             setPadding(UiKit.dp(16f), UiKit.dp(12f), UiKit.dp(16f), UiKit.dp(12f))
@@ -87,8 +89,10 @@ class NmcActivity : BaseActivity() {
             val btn = TextView(this).apply {
                 text = ch.name
                 textSize = 12.5f
-                setTextColor(if (idx == 0) 0xFFFFFFFF.toInt() else pal.textColor)
-                setBackgroundColor(if (idx == 0) pal.accentColor else 0x00000000)
+                // 选中态用半透明 chip 底 + 强调色字，避免 pagePalette 下「白底白字」
+                setTextColor(if (idx == 0) pal.accentColor else pal.subTextColor)
+                setBackgroundColor(if (idx == 0) pal.chipColor else 0x00000000)
+                setTypeface(typeface, if (idx == 0) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                 setPadding(UiKit.dp(10f), UiKit.dp(6f), UiKit.dp(10f), UiKit.dp(6f))
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -100,8 +104,9 @@ class NmcActivity : BaseActivity() {
                     for (i in 0 until navBar.childCount) {
                         val b = navBar.getChildAt(i) as TextView
                         val selected = (i == idx)
-                        b.setTextColor(if (selected) 0xFFFFFFFF.toInt() else pal.textColor)
-                        b.setBackgroundColor(if (selected) pal.accentColor else 0x00000000)
+                        b.setTextColor(if (selected) pal.accentColor else pal.subTextColor)
+                        b.setBackgroundColor(if (selected) pal.chipColor else 0x00000000)
+                        b.setTypeface(typeface, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                     }
                     web.loadUrl(ch.url)
                 }
@@ -129,7 +134,7 @@ class NmcActivity : BaseActivity() {
         }
         root.addView(web)
 
-        setContentView(root)
+        setContentView(PageShell.wrap(this, root))
         web.loadUrl(channels[0].url)
     }
 

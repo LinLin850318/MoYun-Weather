@@ -5,6 +5,22 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 并遵循 [语义化版本](https://semver.org/lang/zh-CN/) 规范。
 
+## [1.9.16] - 2026-10-03
+
+### 新增
+- **天气组件卡 + 随天气/时间变化的组件背景**：新增天气信息小组件卡（大号温度 + 天气文案 + 高低温 + AQI 小徽章），并重绘 18 种天气 × 4 时段 = 72 张动态天空背景图（程序化生成），组件背景随天气与时段实时切换；修复小组件不实时更新问题——`AlarmManager.setExactAndAllowWhileIdle` 自循环 + 主 App 刷新成功主动触发，并监听时间/时区/解锁广播。
+- **动态天空背景按参考视频重做**：以超高帧率完整观摩上一轮 5 段参考视频的动画效果，重做随天气动态背景渲染器——4 档天空渐变（晴夜 / 晴晨昏紫粉 / 晴昼蔚蓝 / 多云夜 / 阴夜灰蓝等）、体积云（积云近/远视差层 + 卷云丝状 + 阴云幕）、绕天极缓慢旋转星轨 + 呼吸包络、月亮柔光晕 + 晴夜流星、太阳白金核 + 彩虹日晕、bokeh 柔光漂移。
+
+### 修复
+- **切换城市 / 添加城市仍为同一 UI 页面**：将「切换城市」独立为纯切换页（点按切换 / 删除），与「添加城市」纯搜索页彻底拆分（前者跳转 `CityManageActivity` 选择模式）。
+- **城市无法左右滑动切换**：新增 `CitySwitchScrollView`，在 `onInterceptTouchEvent` / `onTouchEvent` 直接识别水平位移并拦截，修复旧 `GestureDetector` 被子 View 消费导致切城失效的问题。
+- **已添加城市无法删除**：扩大删除按钮触摸热区（内边距 + 可点击），点击后 `CityManager.removeAt` 并提示「已删除」Toast。
+- **二级页面 UI 与一级页面不一致**：`DisasterAlert` / `Nmc` / `NmcDashboard` 等二级页面迁移至 `PageShell` + `pagePalette`（动态背景开启时强制白色系文字），与一级页面统一。
+- **生活建议轮播卡无法手动滑动切换**：新增触摸监听，水平滑动超阈值即切换卡片，并 `requestDisallowInterceptTouchEvent` 防止父级 `CitySwitchScrollView` 误判为切城。
+
+### 其他
+- **MoYunLog 同步**：拉取 MoYunLog 最新代码（v1.0.6）并成功构建签名 APK。
+
 ## [1.9.15] - 2026-10-03
 
 ### 新增

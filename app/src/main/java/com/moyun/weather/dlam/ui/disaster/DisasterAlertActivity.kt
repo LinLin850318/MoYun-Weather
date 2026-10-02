@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.PageShell
 import com.moyun.weather.dlam.ui.theme.ThemeController
 
 /**
@@ -37,32 +38,31 @@ class DisasterAlertActivity : BaseActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = ThemeController.current()
+        // v1.9.16：与一级页面统一 —— pagePalette（动态背景白字）+ PageShell 注入随天气动态背景
+        val p = ThemeController.pagePalette()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(0xFFF5F5F7.toInt())
         }
 
         // 顶部标题栏
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(8f))
-            setBackgroundColor(0xFFFFFFFF.toInt())
         }
         header.addView(TextView(this).apply {
             text = "气象灾害风险预警"
             textSize = 22f
-            setTextColor(0xFF1A1A1A.toInt())
+            setTextColor(p.textColor)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         header.addView(TextView(this).apply {
             text = "中央气象台官方发布 · 实时预警信息"
             textSize = 13f
-            setTextColor(0xFF8E8E93.toInt())
+            setTextColor(p.subTextColor)
             setPadding(0, UiKit.dp(4f), 0, 0)
         })
         root.addView(header)
@@ -70,7 +70,7 @@ class DisasterAlertActivity : BaseActivity() {
         // 标签栏（横向滚动）
         val tabScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            setBackgroundColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setPadding(UiKit.dp(16f), 0, UiKit.dp(16f), UiKit.dp(12f))
         }
         val tabBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -79,19 +79,19 @@ class DisasterAlertActivity : BaseActivity() {
             val tv = TextView(this).apply {
                 text = tab.name
                 textSize = 14f
-                setTextColor(if (idx == 0) 0xFFFFFFFF.toInt() else 0xFF666666.toInt())
-                setBackgroundColor(if (idx == 0) tab.color else 0xFFF0F0F2.toInt())
+                setTextColor(if (idx == 0) 0xFFFFFFFF.toInt() else p.subTextColor)
                 setPadding(UiKit.dp(16f), UiKit.dp(8f), UiKit.dp(16f), UiKit.dp(8f))
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { setMargins(UiKit.dp(4f), 0, UiKit.dp(4f), 0) }
                 layoutParams = lp
-                (background as? android.graphics.drawable.GradientDrawable)?.cornerRadius = UiKit.dp(18f).toFloat()
                 setOnClickListener {
                     tabViews.forEachIndexed { i, t ->
-                        t.setTextColor(if (i == idx) 0xFFFFFFFF.toInt() else 0xFF666666.toInt())
-                        t.setBackgroundColor(if (i == idx) tabs[i].color else 0xFFF0F0F2.toInt())
+                        t.setTextColor(if (i == idx) 0xFFFFFFFF.toInt() else p.subTextColor)
+                        (t.background as? android.graphics.drawable.GradientDrawable)?.setColor(
+                            if (i == idx) tabs[i].color else p.chipColor
+                        )
                     }
                     web.loadUrl(tab.url)
                 }
@@ -99,7 +99,7 @@ class DisasterAlertActivity : BaseActivity() {
             // 圆角背景
             tv.background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = UiKit.dp(18f).toFloat()
-                setColor(if (idx == 0) tab.color else 0xFFF0F0F2.toInt())
+                setColor(if (idx == 0) tab.color else p.chipColor)
             }
             tabViews.add(tv)
             tabBar.addView(tv)
@@ -112,7 +112,7 @@ class DisasterAlertActivity : BaseActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(1f)
             )
-            setBackgroundColor(0xFFE5E5EA.toInt())
+            setBackgroundColor(p.dividerColor)
         })
 
         // WebView
@@ -131,7 +131,7 @@ class DisasterAlertActivity : BaseActivity() {
         }
         root.addView(web)
 
-        setContentView(root)
+        setContentView(PageShell.wrap(this, root))
         web.loadUrl(tabs[0].url)
     }
 

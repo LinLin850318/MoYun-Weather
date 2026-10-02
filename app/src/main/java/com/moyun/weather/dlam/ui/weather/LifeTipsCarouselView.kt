@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -46,7 +47,55 @@ class LifeTipsCarouselView(context: Context) : FrameLayout(context) {
         }
     }
 
+    // 手动滑动切换（v1.9.16 修复卡片无法滑动切换）：水平滑动超过阈值即切换
+    // 上/下一条并重置自动轮播计时；检测到水平手势后申请父级
+    // （CitySwitchScrollView）不要把本手势拦截为「切换城市」。
+    private var downX = 0f
+    private var downY = 0f
+    private var swiped = false
+
+    private fun restartTimer() {
+        handler.removeCallbacks(tick)
+        if (tips.size > 1) handler.postDelayed(tick, PERIOD_MS)
+    }
+
     init {
+        // 可点击以确保能稳定接收触摸序列（滑动切换手势需要完整 MOVE 流）
+        isClickable = true
+        setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = ev.x; downY = ev.y; swiped = false
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.x - downX
+                    val dy = ev.y - downY
+                    if (!swiped && kotlin.math.abs(dx) > UiKit.dp(28f) &&
+                        kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.2f
+                    ) {
+                        swiped = true
+                        // 水平手势归本卡所有：父级滚动容器不要拦截为「切换城市」
+                        (parent as? android.view.ViewGroup)?.requestDisallowInterceptTouchEvent(true)
+                        if (tips.size > 1) {
+                            index = if (dx < 0) (index + 1) % tips.size
+                            else (index - 1 + tips.size) % tips.size
+                            applyTip(animated = true)
+                            rebuildDots()
+                            restartTimer()
+                        }
+                    }
+                    swiped
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val consumed = swiped
+                    swiped = false
+                    (parent as? android.view.ViewGroup)?.requestDisallowInterceptTouchEvent(false)
+                    consumed
+                }
+                else -> false
+            }
+        }
         // 内容行：左侧标题+描述，右侧 emoji 插画
         val textCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL

@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.moyun.weather.dlam.util.AppLogger
 
 /**
@@ -90,21 +91,25 @@ object WidgetRefresher {
     }
 
     /**
-     * 注册 AlarmManager 兜底刷新（每 20 分钟）。
-     * 与 `updatePeriodMillis` 互补，绕开厂商对周期更新的裁剪。
+     * 注册 AlarmManager 兜底刷新（每 15 分钟，≤30 分钟）。
+     * 使用 `setExactAndAllowWhileIdle` + `RTC_WAKEUP`，绕开系统 `updatePeriodMillis`（最小 30 分钟、
+     * 且常被厂商裁剪）的限制，并在 Doze 模式下也能准时触发。
+     * 因 `setExactAndAllowWhileIdle` 为一次性，需由 [WidgetAlarmReceiver] 在每次触发后再次调用本方法自循环。
      */
     fun schedule(context: Context) {
         try {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val pi = alarmPi(context)
-            val interval = 20 * 60 * 1000L
-            am.setInexactRepeating(
-                AlarmManager.RTC,
-                System.currentTimeMillis() + interval,
-                interval,
-                pi
-            )
-            AppLogger.info("WidgetRefresher", "已注册小组件兜底刷新 Alarm（20 分钟）")
+            am.cancel(pi) // 先取消旧的，避免重复堆积
+            val interval = 15 * 60 * 1000L
+            val triggerAt = System.currentTimeMillis() + interval
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+            } else {
+                @Suppress("DEPRECATION")
+                am.setRepeating(AlarmManager.RTC_WAKEUP, triggerAt, interval, pi)
+            }
+            AppLogger.info("WidgetRefresher", "已注册小组件兜底刷新 Alarm（15 分钟，setExactAndAllowWhileIdle）")
         } catch (e: Exception) {
             AppLogger.logErrorWithStack("WidgetRefresher", "注册 Alarm 失败", e)
         }

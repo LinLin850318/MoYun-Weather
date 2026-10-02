@@ -302,10 +302,21 @@
             </intent-filter>
         </receiver>
 
-        <!-- 小组件兜底刷新闹钟（每20分钟，绕开系统 updatePeriodMillis 裁剪） -->
+        <!-- 小组件兜底刷新闹钟（每15分钟，setExactAndAllowWhileIdle，绕开系统 updatePeriodMillis 裁剪与 Doze） -->
         <receiver
             android:name=".ui.widget.WidgetAlarmReceiver"
             android:exported="false" />
+
+        <!-- 系统时间/时区变化、用户解锁亮屏时刷新小组件（背景随时间/实时数据变化） -->
+        <receiver
+            android:name=".ui.widget.WidgetTimeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+            </intent-filter>
+        </receiver>
 
         <!-- ========== 小组件（全厂商服务组件格式） ========== -->
         <!-- OPPO/一加/真我/ColorOS 服务卡片配置 -->

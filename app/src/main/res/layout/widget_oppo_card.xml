@@ -27,7 +27,7 @@
         android:orientation="vertical"
         android:padding="15dp">
 
-        <!-- 顶部：城市 + 天气描述 -->
+        <!-- 顶部：城市 + 空气质量小徽章 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -47,13 +47,21 @@
                 android:ellipsize="end" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
 
             <TextView
-                android:id="@+id/oppo_text"
+                android:id="@+id/oppo_aqi"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="多云"
-                android:textColor="#D9FFFFFF"
-                android:textSize="11sp"
-                android:maxLines="1" android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
+                android:background="@drawable/widget_aqi_badge"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:text="优 50"
+                android:textColor="#FFFFFFFF"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:visibility="gone"
+                android:includeFontPadding="false"
+                android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
 
         <!-- 大温度 + 天气图标 -->
@@ -106,6 +114,38 @@
                 android:layout_height="46dp"
                 android:src="@drawable/w_clear"
                 android:contentDescription="@null" />
+        </LinearLayout>
+
+        <!-- 天气文案 + 今日高低温 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="2dp">
+
+            <TextView
+                android:id="@+id/oppo_text"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="多云"
+                android:textColor="#D9FFFFFF"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
+
+            <TextView
+                android:id="@+id/oppo_hl"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="最高 18° / 最低 8°"
+                android:textColor="#BFFFFFFF"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:shadowColor="#59000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
 
         <!-- 垂直 spacer：空 TextView -->

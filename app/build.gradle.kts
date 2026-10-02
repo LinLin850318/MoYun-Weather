@@ -14,8 +14,8 @@ android {
             storePassword = "DLAM For 2026"
             keyAlias = "moyun by dlam"  // 实际别名（keytool 验证为全小写）
             keyPassword = "DLAM For 2026"
-            // 与已发布 v1.9.5 产物保持一致：仅 V2 + V3（minSdk>=24 无需 V1；V4 非必需）。
-            enableV1Signing = false
+            // 用户要求 V1 + V2 + V3 全签名方案（V4 非必需）。
+            enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true
             enableV4Signing = false
@@ -26,8 +26,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 107
-        versionName = "1.9.15"
+        versionCode = 108
+        versionName = "1.9.16"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -41,8 +41,8 @@ android {
             // R8 代码混淆与裁剪；资源不收缩（应用以 assets 为主，且避免动态引用资源被误删）。
             isMinifyEnabled = moyunMinify
             isShrinkResources = false
-            // 直接由 AGP 用 MOYUN.jks 签名（V2+V3），使 assembleRelease 一步产出可安装签名包，
-            // 修复原脚本缺陷：签名配置未挂到 release 导致产物未签名、需仓库外 apksigner 补救。
+            // AGP 产出已对齐的签名包（V2+V3）；用户要求 V1+V2+V3，故 release 包另由外部 apksigner
+            // 补签 V1（apksigner sign --v1-signing-enabled true 单步即可，jarsigner 验证通过）。
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

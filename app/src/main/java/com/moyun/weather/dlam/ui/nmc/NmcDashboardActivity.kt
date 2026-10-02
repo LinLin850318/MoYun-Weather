@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import com.moyun.weather.dlam.data.nmc.NmcRepository
 import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.ui.UiKit
+import com.moyun.weather.dlam.ui.theme.PageShell
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import kotlinx.coroutines.launch
 
@@ -31,7 +32,7 @@ class NmcDashboardActivity : BaseActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -39,7 +40,7 @@ class NmcDashboardActivity : BaseActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(p.cardColor)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
 
         // 标题栏
@@ -60,7 +61,8 @@ class NmcDashboardActivity : BaseActivity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
-        setContentView(root)
+        // 与一级页面统一：注入随天气动态背景（PageShell），动态开启时根布局透明露出背景
+        setContentView(PageShell.wrap(this, root))
         loadAll()
     }
 
@@ -95,7 +97,7 @@ class NmcDashboardActivity : BaseActivity() {
             content.addView(mapChannelsCard())
 
             // 原文链接
-            content.addView(UiKit.actionRow(ThemeController.current(),
+            content.addView(UiKit.actionRow(ThemeController.pagePalette(),
                 "查看 NMC 官网原文", "www.nmc.cn") {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.nmc.cn/")))
             })
@@ -103,9 +105,9 @@ class NmcDashboardActivity : BaseActivity() {
     }
 
     private fun loadingCard(text: String): LinearLayout {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val card = UiKit.card(p)
-        card.addView(UiKit.tv(text, 14f, ThemeController.current().subTextColor,
+        card.addView(UiKit.tv(text, 14f, ThemeController.pagePalette().subTextColor,
             gravity = Gravity.CENTER).apply {
             setPadding(0, UiKit.dp(20f), 0, UiKit.dp(20f))
         })
@@ -113,7 +115,7 @@ class NmcDashboardActivity : BaseActivity() {
     }
 
     private fun bulletinCard(b: NmcRepository.NmcBulletin, header: String): LinearLayout {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val card = UiKit.card(p)
         card.addView(UiKit.tv(header, 16f, p.textColor, bold = true).apply {
             setPadding(0, 0, 0, UiKit.dp(4f))
@@ -132,7 +134,7 @@ class NmcDashboardActivity : BaseActivity() {
     }
 
     private fun observationsCard(list: List<NmcRepository.Observation>): LinearLayout {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val card = UiKit.card(p)
         card.addView(UiKit.tv("🌡️ 全国主要城市实况", 16f, p.textColor, bold = true).apply {
             setPadding(0, 0, 0, UiKit.dp(8f))
@@ -159,7 +161,7 @@ class NmcDashboardActivity : BaseActivity() {
     }
 
     private fun cell(text: String, weight: Int, isHeader: Boolean): TextView {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         return UiKit.tv(text, if (isHeader) 11f else 12f,
             if (isHeader) p.subTextColor else p.textColor,
             bold = isHeader).apply {
@@ -172,7 +174,7 @@ class NmcDashboardActivity : BaseActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun mapChannelsCard(): LinearLayout {
-        val p = ThemeController.current()
+        val p = ThemeController.pagePalette()
         val card = UiKit.card(p)
         card.addView(UiKit.tv("🗺️ 地图可视化预报", 16f, p.textColor, bold = true).apply {
             setPadding(0, 0, 0, UiKit.dp(4f))
@@ -210,7 +212,7 @@ class NmcWebActivity : BaseActivity() {
             )
         }
         root.addView(UiKit.tv(title, 20f,
-            ThemeController.current().textColor, bold = true).apply {
+            ThemeController.pagePalette().textColor, bold = true).apply {
             setPadding(UiKit.dp(16f), UiKit.dp(12f), UiKit.dp(16f), UiKit.dp(8f))
         })
         val web = WebView(this).apply {
@@ -224,6 +226,7 @@ class NmcWebActivity : BaseActivity() {
         root.addView(web, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
-        setContentView(root)
+        // 与一级页面统一：注入随天气动态背景（PageShell）
+        setContentView(PageShell.wrap(this, root))
     }
 }
