@@ -14,8 +14,8 @@ android {
             storePassword = "DLAM For 2026"
             keyAlias = "moyun by dlam"  // 实际别名（keytool 验证为全小写）
             keyPassword = "DLAM For 2026"
-            // 与已发布 v1.9.5 产物保持一致：仅 V2 + V3（minSdk>=24 无需 V1；V4 非必需）。
-            enableV1Signing = false
+            // 用户明确要求 V1 + V2 + V3 三签名方案同时启用
+            enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true
             enableV4Signing = false
@@ -26,8 +26,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 102
-        versionName = "1.9.10"
+        versionCode = 110
+        versionName = "1.9.18"
         vectorDrawables { useSupportLibrary = true }
     }
 

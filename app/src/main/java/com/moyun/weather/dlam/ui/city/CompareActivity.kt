@@ -33,7 +33,6 @@ class CompareActivity : BaseActivity() {
     private lateinit var slotA: TextView
     private lateinit var slotB: TextView
     private lateinit var grid: LinearLayout
-    private var bgView: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,7 +75,7 @@ class CompareActivity : BaseActivity() {
         }
         setContentView(frame)
         window.setBackgroundDrawable(ThemeController.pageBackground(p))
-        bgView = SubPageWeatherBackground.attach(this, frame)
+        // 动态背景由 BaseActivity 统一包裹
 
         val cities = CityManager.cities()
         if (cities.size < 2) {
@@ -101,13 +100,11 @@ class CompareActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        SubPageWeatherBackground.resume(bgView)
         if (CityManager.cities().size >= 2) refresh()
     }
 
     override fun onPause() {
         super.onPause()
-        SubPageWeatherBackground.pause(bgView)
     }
 
     private fun pick(isA: Boolean) {

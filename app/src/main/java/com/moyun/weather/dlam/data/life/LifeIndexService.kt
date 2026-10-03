@@ -1,5 +1,6 @@
 package com.moyun.weather.dlam.data.life
 
+import com.moyun.weather.dlam.data.model.LifeIndex
 import com.moyun.weather.dlam.data.model.WeatherData
 import java.util.Calendar
 
@@ -14,7 +15,7 @@ import java.util.Calendar
  */
 object LifeIndexService {
 
-    data class LifeIndex(val name: String, val category: String, val text: String)
+    // 复用 data.model.LifeIndex（name/category/text 字段一致），避免类型遮蔽
 
     /** 全国主要城市限行规则（简化版，实际以当地交管部门为准） */
     private val trafficRules = mapOf(

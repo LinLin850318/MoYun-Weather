@@ -302,6 +302,11 @@ object CityManager {
             addCity(city.name, city.lat, city.lng, city.region, city.type)
         }
 
+        // 国际城市（纽约/巴黎/东京/伦敦等，补齐国外城市搜索）
+        IntlCities.search(q).forEach { city ->
+            addCity(city.name, city.lat, city.lng, city.region, city.type)
+        }
+
         val useCma = source == "auto" || source == "cma"
         val useQweather = source == "auto" || source == "qweather"
         val useCaiyun = source == "auto" || source == "caiyun"
