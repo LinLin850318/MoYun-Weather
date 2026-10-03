@@ -718,6 +718,7 @@ class AboutFragment : Fragment() {
     private fun bgStyleName(): String = when (MoyunApp.prefs.dynamicBgStyle) {
         "oppo" -> "OPPO 天气风格"
         "miui" -> "小米天气风格"
+        "natural" -> "自然天气背景（新）"
         else -> "经典风格"
     }
 
@@ -725,9 +726,10 @@ class AboutFragment : Fragment() {
         val names = arrayOf(
             "经典风格（现有）",
             "OPPO 天气风格（鲜艳通透）",
-            "小米天气风格（柔和写实）"
+            "小米天气风格（柔和写实）",
+            "自然天气背景（新，逼真天空）"
         )
-        val keys = arrayOf("default", "oppo", "miui")
+        val keys = arrayOf("default", "oppo", "miui", "natural")
         val checked = keys.indexOf(MoyunApp.prefs.dynamicBgStyle).coerceAtLeast(0)
         val p = ThemeController.pagePalette()
         val dialog = MaterialAlertDialogBuilder(requireContext())

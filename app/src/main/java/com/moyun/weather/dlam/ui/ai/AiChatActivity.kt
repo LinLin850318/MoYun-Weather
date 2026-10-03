@@ -16,6 +16,7 @@ import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.ai.AiModel
 import com.moyun.weather.dlam.data.ai.LocalAiEngine
+import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.util.AppLogger
@@ -26,7 +27,7 @@ import kotlinx.coroutines.withContext
 /**
  * 本地 AI 对话页：模型从魔搭按需下载，ONNX Runtime 设备端推理，全程离线。
  */
-class AiChatActivity : AppCompatActivity() {
+class AiChatActivity : BaseActivity() {
 
     private lateinit var messageContainer: LinearLayout
     private lateinit var inputEdit: EditText

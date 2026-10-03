@@ -38,7 +38,6 @@ class CityManageActivity : BaseActivity() {
     private lateinit var resultBox: LinearLayout
     private lateinit var savedBox: LinearLayout
     private lateinit var root: LinearLayout
-    private var bgView: View? = null
     private var mode: String = MODE_SELECT
     private val p get() = ThemeController.current()
 
@@ -132,22 +131,19 @@ class CityManageActivity : BaseActivity() {
         setContentView(frame)
         window.setBackgroundDrawable(ThemeController.pageBackground(p))
 
-        // 随天气动态背景（与主界面同源效果）
-        bgView = SubPageWeatherBackground.attach(this, frame)
+        // 动态背景由 BaseActivity.setContentView 统一包裹，无需手动 attach
 
         renderSaved()
     }
 
     override fun onResume() {
         super.onResume()
-        SubPageWeatherBackground.resume(bgView)
-        // 从其它页返回时数据可能已变化，重渲染
+        // 背景动画由 BaseActivity 统一恢复；这里仅重渲染已保存城市
         if (::savedBox.isInitialized) renderSaved()
     }
 
     override fun onPause() {
         super.onPause()
-        SubPageWeatherBackground.pause(bgView)
     }
 
     private fun doSearch(query: String) {
@@ -214,9 +210,18 @@ class CityManageActivity : BaseActivity() {
             row.addView(UiKit.tv(if (i == sel) "✓ 当前" else "选择", 12f, if (i == sel) p.accentColor else p.subTextColor).apply {
                 setPadding(UiKit.dp(10f), 0, UiKit.dp(10f), 0)
             })
-            row.addView(UiKit.tv("删除", 12f, 0xFFFF6B6B.toInt()).apply {
-                setOnClickListener { CityManager.removeAt(i); renderSaved() }
-            })
+            if (mode == MODE_ADD) {
+                // 删除按钮：独立可点击、加大热区，防止触摸被父行拦截
+                row.addView(UiKit.tv("删除", 12f, 0xFFFF6B6B.toInt()).apply {
+                    isClickable = true
+                    val vPad = UiKit.dp(8f); val hPad = UiKit.dp(12f)
+                    setPadding(hPad, vPad, hPad, vPad)
+                    setOnClickListener {
+                        CityManager.removeAt(i)
+                        renderSaved()
+                    }
+                })
+            }
             card.addView(row)
         }
         if (cities.isEmpty()) {

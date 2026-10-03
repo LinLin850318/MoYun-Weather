@@ -214,6 +214,11 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
+        <activity
+            android:name=".ui.share.WeatherShareActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
         <!-- 更新日志：供 AppShore 等第三方应用识别读取 -->
         <meta-data
             android:name="changelog"

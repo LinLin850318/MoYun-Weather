@@ -152,6 +152,16 @@ class PrefsManager(context: Context) {
         get() = kv.decodeInt(KEY_DIALOG_GLASS_ALPHA, 84)
         set(v) { kv.encode(KEY_DIALOG_GLASS_ALPHA, v.coerceIn(30, 100)) }
 
+    /** 多日天气预报视图：CURVE=曲线 / LIST=列表 */
+    var dailyViewMode: String
+        get() = kv.decodeString(KEY_DAILY_VIEW_MODE, DAILY_VIEW_CURVE) ?: DAILY_VIEW_CURVE
+        set(v) { kv.encode(KEY_DAILY_VIEW_MODE, v) }
+
+    /** 天气分享卡片样式：CURVE=曲线 / LIST=列表 */
+    var shareStyle: String
+        get() = kv.decodeString(KEY_SHARE_STYLE, DAILY_VIEW_CURVE) ?: DAILY_VIEW_CURVE
+        set(v) { kv.encode(KEY_SHARE_STYLE, v) }
+
     /** 是否启用液态玻璃动态模糊底栏/顶栏（由 navStyle 派生，单一数据源避免状态不一致） */
     var glassNav: Boolean
         get() = navStyle == NAV_STYLE_GLASS
@@ -449,6 +459,10 @@ class PrefsManager(context: Context) {
         private const val KEY_NAV_STYLE = "nav_style"
         private const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
         private const val KEY_DIALOG_GLASS_ALPHA = "dialog_glass_alpha"
+        private const val KEY_DAILY_VIEW_MODE = "daily_view_mode"
+        private const val KEY_SHARE_STYLE = "share_style"
+        const val DAILY_VIEW_CURVE = "curve"
+        const val DAILY_VIEW_LIST = "list"
     private const val KEY_NAV_UI_MODE = "nav_ui_mode"
     private const val KEY_WEATHER_ANIM_STYLE = "weather_anim_style"
     private const val KEY_AI_MODEL_ID = "ai_model_id"

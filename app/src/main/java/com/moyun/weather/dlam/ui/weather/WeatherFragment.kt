@@ -236,6 +236,52 @@ class WeatherFragment : Fragment() {
         }
     }
 
+    private fun showMoreMenu() {
+        val ctx = requireContext()
+        val p = ThemeController.current()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(20f))
+            background = ThemeController.dialogCard(p)
+        }
+        root.addView(menuRow("分享天气") {
+            dialog.dismiss()
+            startActivity(android.content.Intent(ctx,
+                com.moyun.weather.dlam.ui.share.WeatherShareActivity::class.java))
+        })
+        root.addView(menuRow("切换城市") {
+            dialog.dismiss(); showCitySwitchSheet()
+        })
+        root.addView(menuRow("添加城市") {
+            dialog.dismiss()
+            startActivity(com.moyun.weather.dlam.ui.city.CityManageActivity.addIntent(ctx))
+        })
+        dialog.setContentView(root); dialog.show()
+        runCatching { dialog.window?.let {
+            com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(it, p)
+        } }
+    }
+
+    private fun menuRow(label: String, onClick: () -> Unit): View {
+        val p = ThemeController.current()
+        return LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(UiKit.dp(14f), UiKit.dp(15f), UiKit.dp(14f), UiKit.dp(15f))
+            isClickable = true
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = UiKit.dp(12f).toFloat()
+            }
+            setOnClickListener { onClick() }
+            addView(UiKit.tv(label, 16f, p.textColor).apply {
+                layoutParams = LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(UiKit.tv("›", 20f, p.subTextColor))
+        }
+    }
+
     private fun buildError(message: String): View {
         val baseP = ThemeController.current()
         val p = if (MoyunApp.prefs.dynamicBg) baseP.copy(
@@ -258,6 +304,154 @@ class WeatherFragment : Fragment() {
         }
         box.addView(retry)
         return box
+    }
+
+    /**
+     * 分段切换控件（仿 OPPO 天气 折线/列表 小胶囊）。
+     * @param options (显示文案, 值) 列表
+     * @param selected 当前选中值
+     * @param onSelect 选中回调
+     */
+    private fun segmentedToggle(
+        options: List<Pair<String, String>>,
+        selected: String,
+        p: Palette,
+        onSelect: (String) -> Unit
+    ): View {
+        val container = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = UiKit.dp(14f).toFloat()
+                setColor(0x22000000)
+            }
+            setPadding(UiKit.dp(3f), UiKit.dp(3f), UiKit.dp(3f), UiKit.dp(3f))
+        }
+        options.forEach { (label, value) ->
+            val active = value == selected
+            val item = UiKit.tv(label, 12f,
+                if (active) 0xFF1F2A44.toInt() else p.subTextColor,
+                bold = active,
+                gravity = Gravity.CENTER).apply {
+                setPadding(UiKit.dp(12f), UiKit.dp(5f), UiKit.dp(12f), UiKit.dp(5f))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = UiKit.dp(11f).toFloat()
+                    if (active) setColor(0xFFFFFFFF.toInt()) else setColor(0x00000000)
+                }
+                isClickable = true
+                setOnClickListener { onSelect(value) }
+            }
+            container.addView(item)
+        }
+        return container
+    }
+
+    /**
+     * 生活指数水平滑动轮播（仿 OPPO 天气，每页一个指数 + 圆点指示）。
+     */
+    private fun lifeIndexCarousel(
+        items: List<com.moyun.weather.dlam.data.model.LifeIndex>,
+        p: Palette
+    ): View {
+        val card = UiKit.card(p)
+        val rv = RecyclerView(requireContext()).apply {
+            layoutManager = LinearLayoutManager(requireContext(),
+                RecyclerView.HORIZONTAL, false)
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isNestedScrollingEnabled = false
+        }
+        val snap = androidx.recyclerview.widget.PagerSnapHelper()
+        snap.attachToRecyclerView(rv)
+
+        // 圆点指示
+        val dots = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, UiKit.dp(8f), 0, UiKit.dp(2f))
+        }
+        val dotViews = Array(items.size) { i ->
+            View(requireContext()).apply {
+                val s = UiKit.dp(6f)
+                layoutParams = LinearLayout.LayoutParams(s, s).apply {
+                    marginStart = UiKit.dp(3f); marginEnd = UiKit.dp(3f)
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(if (i == 0) p.accentColor else p.dividerColor)
+                }
+            }.also { dots.addView(it) }
+        }
+
+        rv.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            inner class Holder(val v: View) : RecyclerView.ViewHolder(v)
+            override fun onCreateViewHolder(parent: android.view.ViewGroup, vt: Int): RecyclerView.ViewHolder {
+                val page = LinearLayout(parent.context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(UiKit.dp(18f), UiKit.dp(16f), UiKit.dp(18f), UiKit.dp(14f))
+                }
+                val texts = LinearLayout(parent.context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                page.addView(texts)
+                return Holder(page)
+            }
+            override fun getItemCount(): Int = items.size
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                val page = holder.itemView as LinearLayout
+                val texts = page.getChildAt(0) as LinearLayout
+                texts.removeAllViews()
+                if (page.childCount > 1) page.removeViewAt(1)
+                val item = items[position]
+                texts.addView(UiKit.tv(item.name, 17f, p.textColor, bold = true))
+                if (item.category.isNotBlank())
+                    texts.addView(UiKit.tv(item.category, 13f, p.accentColor, bold = true).apply {
+                        setPadding(0, UiKit.dp(3f), 0, 0)
+                    })
+                texts.addView(UiKit.tv(item.text, 12.5f, p.subTextColor).apply {
+                    setPadding(0, UiKit.dp(5f), UiKit.dp(10f), 0)
+                })
+                // 右侧装饰图标
+                val iconRes = lifeIconFor(item.name)
+                val iv = ImageView(requireContext()).apply {
+                    val s = UiKit.dp(48f)
+                    layoutParams = LinearLayout.LayoutParams(s, s)
+                    setImageResource(iconRes)
+                }
+                page.addView(iv)
+            }
+        }
+
+        rv.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(r: RecyclerView, dx: Int, dy: Int) {
+                val snapView = snap.findSnapView(r.layoutManager) ?: return
+                val pos = r.layoutManager?.getPosition(snapView) ?: 0
+                dotViews.forEachIndexed { i, v ->
+                    (v.background as android.graphics.drawable.GradientDrawable)
+                        .setColor(if (i == pos) p.accentColor else p.dividerColor)
+                }
+            }
+        })
+
+        card.addView(rv)
+        card.addView(dots)
+        return card
+    }
+
+    /** 生活指数名称 → 装饰图标。 */
+    private fun lifeIconFor(name: String): Int = when {
+        name.contains("衣") -> R.drawable.ic_clothes
+        name.contains("伞") || name.contains("雨") -> R.drawable.ic_umbrella
+        name.contains("紫外线") -> R.drawable.ic_uv
+        name.contains("运动") -> R.drawable.ic_sport
+        name.contains("洗") -> R.drawable.ic_wash
+        name.contains("钓") -> R.drawable.ic_fish
+        name.contains("风") -> R.drawable.oppo_ic_hour_wind
+        name.contains("雾") -> R.drawable.oppo_ic_hour_fog
+        name.contains("雪") -> R.drawable.oppo_ic_hour_snow_light
+        name.contains("晒") -> R.drawable.ic_sun
+        else -> R.drawable.ic_life_index
     }
 
     private fun render(data: WeatherData) {
@@ -304,9 +498,9 @@ class WeatherFragment : Fragment() {
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_location, 42f) {
             showCitySwitchSheet()
         })
-        // 城市列表/切换（原加号/更多入口）：弹出城市切换面板
+        // 城市列表/切换（原加号/更多入口）：弹出菜单（分享天气 / 城市切换）
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_more, 42f) {
-            showCitySwitchSheet()
+            showMoreMenu()
         })
         content.addView(cityRow)
         content.addView(UiKit.tv(
@@ -476,34 +670,65 @@ class WeatherFragment : Fragment() {
             content.addView(c)
         }
 
-        // ---- 7 天 ----
+        // ---- 7 天（曲线 / 列表 可切换，仿 OPPO 天气）----
         if (data.daily.isNotEmpty()) {
-            content.addView(UiKit.sectionTitle("${data.daily.size} 天预报", p))
+            val headerRow = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val headerTitle = UiKit.sectionTitle("${data.daily.size} 天预报", p).apply {
+                layoutParams = LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            headerRow.addView(headerTitle)
+            val mode = MoyunApp.prefs.dailyViewMode
+            val seg = segmentedToggle(
+                listOf("折线" to com.moyun.weather.dlam.data.PrefsManager.DAILY_VIEW_CURVE,
+                       "列表" to com.moyun.weather.dlam.data.PrefsManager.DAILY_VIEW_LIST),
+                mode, p
+            ) { chosen ->
+                MoyunApp.prefs.dailyViewMode = chosen
+                render(data)
+            }
+            headerRow.addView(seg)
+            content.addView(headerRow)
+
             val c = UiKit.card(p)
-            data.daily.forEachIndexed { idx, d ->
-                val row = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, UiKit.dp(9f), 0, UiKit.dp(9f))
+            if (mode == com.moyun.weather.dlam.data.PrefsManager.DAILY_VIEW_LIST) {
+                data.daily.forEachIndexed { idx, d ->
+                    val row = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, UiKit.dp(9f), 0, UiKit.dp(9f))
+                    }
+                    val week = UiKit.tv(if (idx == 0) "今天" else (d.week.ifBlank { d.date }),
+                        14f, p.textColor).apply {
+                        layoutParams = LinearLayout.LayoutParams(UiKit.dp(52f),
+                            ViewGroup.LayoutParams.WRAP_CONTENT)
+                    }
+                    val day = UiKit.tv(
+                        if (d.dayText == d.nightText) d.dayText else "${d.dayText}/${d.nightText}",
+                        13f, p.subTextColor).apply {
+                        layoutParams = LinearLayout.LayoutParams(0,
+                            ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    }
+                    val range = UiKit.tv("${d.tempMin}° ~ ${d.tempMax}°",
+                        14f, p.textColor, bold = true)
+                    row.addView(week)
+                    row.addView(day)
+                    row.addView(range)
+                    c.addView(row)
+                    if (idx != data.daily.lastIndex) c.addView(UiKit.divider(p))
                 }
-                val week = UiKit.tv(if (idx == 0) "今天" else (d.week.ifBlank { d.date }),
-                    14f, p.textColor).apply {
-                    layoutParams = LinearLayout.LayoutParams(UiKit.dp(52f),
-                        ViewGroup.LayoutParams.WRAP_CONTENT)
+            } else {
+                val curve = DailyCurveView(requireContext()).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    setData(data.daily, p.textColor, isNight = true)
                 }
-                val day = UiKit.tv(
-                    if (d.dayText == d.nightText) d.dayText else "${d.dayText}/${d.nightText}",
-                    13f, p.subTextColor).apply {
-                    layoutParams = LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                val range = UiKit.tv("${d.tempMin}° ~ ${d.tempMax}°",
-                    14f, p.textColor, bold = true)
-                row.addView(week)
-                row.addView(day)
-                row.addView(range)
-                c.addView(row)
-                if (idx != data.daily.lastIndex) c.addView(UiKit.divider(p))
+                c.addView(curve)
             }
             content.addView(c)
         }
@@ -535,64 +760,12 @@ class WeatherFragment : Fragment() {
             content.addView(c)
         }
 
-        // ---- 生活指数 ----
-        if (data.indices.isNotEmpty()) {
-            content.addView(UiKit.sectionTitle("生活指数", p))
-            val c = UiKit.card(p)
-            val grid = LinearLayout(requireContext())
-            data.indices.chunked(3).forEach { chunk ->
-                val r = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    weightSum = 3f
-                }
-                chunk.forEach { idx ->
-                    val cell = LinearLayout(requireContext()).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0,
-                            ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                        setPadding(UiKit.dp(4f), UiKit.dp(6f), UiKit.dp(4f), UiKit.dp(6f))
-                    }
-                    cell.addView(UiKit.tv(idx.name, 12f, p.subTextColor))
-                    cell.addView(UiKit.tv(idx.category.ifBlank { idx.text.take(6) },
-                        14f, p.textColor, bold = true).apply {
-                        setPadding(0, UiKit.dp(4f), 0, 0)
-                    })
-                    r.addView(cell)
-                }
-                c.addView(r)
-            }
-            content.addView(c)
-        }
-
-        // ---- 补充生活服务（限行/钓鱼/过敏/晾晒/潮汐）----
+        // ---- 生活指数 / 生活服务：水平滑动卡片轮播（仿 OPPO 天气，可左右滑动，含圆点指示）----
         val extraIndices = com.moyun.weather.dlam.data.life.LifeIndexService.supplementaryIndices(data, data.city)
-        if (extraIndices.isNotEmpty()) {
-            content.addView(UiKit.sectionTitle("生活服务", p))
-            val ec = UiKit.card(p)
-            extraIndices.chunked(2).forEach { chunk ->
-                val r = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    weightSum = 2f
-                }
-                chunk.forEach { idx ->
-                    val cell = LinearLayout(requireContext()).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0,
-                            ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                        setPadding(UiKit.dp(8f), UiKit.dp(8f), UiKit.dp(8f), UiKit.dp(8f))
-                    }
-                    cell.addView(UiKit.tv(idx.name, 12f, p.subTextColor))
-                    cell.addView(UiKit.tv(idx.category, 15f, p.textColor, bold = true).apply {
-                        setPadding(0, UiKit.dp(3f), 0, 0)
-                    })
-                    cell.addView(UiKit.tv(idx.text, 10f, p.subTextColor).apply {
-                        setPadding(0, UiKit.dp(2f), 0, 0)
-                    })
-                    r.addView(cell)
-                }
-                ec.addView(r)
-            }
-            content.addView(ec)
+        val allLife = data.indices + extraIndices
+        if (allLife.isNotEmpty()) {
+            content.addView(UiKit.sectionTitle("生活指数", p))
+            content.addView(lifeIndexCarousel(allLife, p))
         }
 
         // ---- 日出日落 ----
