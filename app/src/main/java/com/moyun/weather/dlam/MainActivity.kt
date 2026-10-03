@@ -44,6 +44,7 @@ import com.moyun.weather.dlam.ui.nav.FloatingNavBar
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
 import com.moyun.weather.dlam.ui.weather.GLWeatherView
+import com.moyun.weather.dlam.ui.weather.NaturalSkyBackground
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
 // `launch` 是 CoroutineScope 的扩展函数：`GlobalScope.launch` / `lifecycleScope.launch`
@@ -101,7 +102,9 @@ class MainActivity : BaseActivity() {
         ThemeController.applySystemBars(this, p)
 
         // 全局随天气动态背景：优先OpenGL ES，初始化失败自动降级Canvas
-        val useGL = MoyunApp.prefs.useGLRenderer && MoyunApp.prefs.dynamicBg && GLWeatherView.isSupported(this)
+        // v1.9.18：三选一 —— "gl"=物理天空引擎 / "canvas"=视频还原 / "natural"=自然天气背景
+        val skyStyle = MoyunApp.prefs.skyStyle
+        val useGL = skyStyle == "gl" && MoyunApp.prefs.dynamicBg && GLWeatherView.isSupported(this)
         var glBg: GLWeatherView? = null
         if (useGL) {
             try {
@@ -134,11 +137,23 @@ class MainActivity : BaseActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            visibility = if (glBg == null && MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
+            visibility = if (skyStyle == "canvas" && glBg == null && MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
         }
         WeatherBackgroundHolder.canvasView = canvasBg
         WeatherBackgroundHolder.currentWeatherText?.let { canvasBg.setWeather(it) }
-        if (glBg == null && MoyunApp.prefs.dynamicBg) canvasBg.start()
+        if (skyStyle == "canvas" && glBg == null && MoyunApp.prefs.dynamicBg) canvasBg.start()
+
+        // v1.9.18：自然天气背景（纯 Canvas，太阳高度角大气散射渐变）
+        val naturalBg = NaturalSkyBackground(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = if (skyStyle == "natural" && MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        WeatherBackgroundHolder.naturalView = naturalBg
+        WeatherBackgroundHolder.currentWeatherText?.let { naturalBg.setWeather(it) }
+        if (skyStyle == "natural" && MoyunApp.prefs.dynamicBg) naturalBg.start()
 
         val container = createGlassContentHost(this).apply {
             id = R.id.container
@@ -220,7 +235,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg)
                         )
                     }
                 } else {
@@ -229,6 +244,7 @@ class MainActivity : BaseActivity() {
                         AndroidView(factory = { glBg!! }, modifier = Modifier.fillMaxSize())
                     }
                     AndroidView(factory = { canvasBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { naturalBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     AndroidView(
                         factory = { legacyNavBar },

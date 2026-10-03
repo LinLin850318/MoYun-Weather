@@ -25,14 +25,24 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() {
         viewModelScope.launch {
-            _state.value = UiState.Loading
+            // v1.9.18：冷启动/刷新时先立即展示缓存天气（不卡 Loading 白屏），
+            // 然后后台拉取新数据，成功后自动刷新页面；失败则保留缓存，不跳到错误页。
+            val cached = WeatherRepository.peekCache()
+            if (cached != null && _state.value !is UiState.Success) {
+                _state.value = UiState.Success(cached)
+            } else if (_state.value !is UiState.Success) {
+                _state.value = UiState.Loading
+            }
             try {
-                _state.value = UiState.Success(WeatherRepository.load(getApplication()))
+                val fresh = WeatherRepository.load(getApplication())
+                _state.value = UiState.Success(fresh)
                 // 实时性：主 App 天气刷新成功后，主动请求全部桌面小组件立即刷新。
-                // （WeatherFragment 在写入 widget 快照后也会调用，这里再加一道兜底，确保链路稳定）
                 runCatching { WidgetRefresher.refreshAll(getApplication()) }
             } catch (e: Exception) {
-                _state.value = UiState.Error(e.message ?: "天气数据加载失败")
+                // 已有成功数据（缓存或旧数据）时不打断显示，仅在完全无数据时报错。
+                if (_state.value !is UiState.Success) {
+                    _state.value = UiState.Error(e.message ?: "天气数据加载失败")
+                }
             }
         }
     }

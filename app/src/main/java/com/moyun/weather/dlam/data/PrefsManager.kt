@@ -249,6 +249,27 @@ class PrefsManager(context: Context) {
         get() = kv.decodeBool(KEY_USE_GL, true)
         set(v) { kv.encode(KEY_USE_GL, v) }
 
+    /**
+     * v1.9.18：动态天空风格（三选一）。
+     *  "gl"      = 真实物理天空引擎（GPU·体积云/大气散射）——默认
+     *  "canvas"  = 视频还原天空（v1.9.16·Canvas 手绘）
+     *  "natural" = 自然天气背景（v1.9.18·按真实太阳高度角的大气散射渐变+体积云+天体，
+     *              目标贴近肉眼所见的天空）
+     * 兼容旧版：老用户 useGLRenderer=true→"gl"，false→"canvas"。
+     */
+    var skyStyle: String
+        get() {
+            val s = kv.decodeString(KEY_SKY_STYLE, null)
+            if (s != null) return s
+            return if (kv.decodeBool(KEY_USE_GL, true)) "gl" else "canvas"
+        }
+        set(v) { kv.encode(KEY_SKY_STYLE, v) }
+
+    /** v1.9.18：小组件样式。"classic"=旧卡片；"oppo"=OPPO 大字温度+小时预报行新样式。 */
+    var widgetStyle: String
+        get() = kv.decodeString(KEY_WIDGET_STYLE, "classic") ?: "classic"
+        set(v) { kv.encode(KEY_WIDGET_STYLE, v) }
+
     /** 天气页「显示附近地标/乡镇/街道」开关（默认关；仅在天气页可选展示，不进入城市搜索）。 */
     var showNearbyPoi: Boolean
         get() = kv.decodeBool(KEY_SHOW_NEARBY_POI, false)
@@ -469,6 +490,8 @@ class PrefsManager(context: Context) {
         private const val KEY_BIG_FONT = "big_font"
         private const val KEY_DYNAMIC_BG = "dynamic_bg"
         private const val KEY_USE_GL = "use_gl_renderer"
+        private const val KEY_SKY_STYLE = "sky_style_v1918"
+        private const val KEY_WIDGET_STYLE = "widget_style_v1918"
         private const val KEY_SHOW_NEARBY_POI = "show_nearby_poi"
         private const val KEY_KEEP_ALIVE = "keep_alive"
         private const val KEY_DAILY_NOTIFY = "daily_notify"

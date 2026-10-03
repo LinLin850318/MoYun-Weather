@@ -36,7 +36,10 @@ object SubPageWeatherBackground {
         return try {
             if (!MoyunApp.prefs.dynamicBg) return null
             val ctx = activity ?: root.context
-            val useGL = MoyunApp.prefs.useGLRenderer && GLWeatherView.isSupported(ctx)
+            // v1.9.18：按三选一 skyStyle 决定渲染引擎
+            val style = MoyunApp.prefs.skyStyle
+            val useGL = style == "gl" && GLWeatherView.isSupported(ctx)
+            val useNatural = style == "natural"
 
             var glView: GLWeatherView? = null
             if (useGL) {
@@ -52,7 +55,7 @@ object SubPageWeatherBackground {
                 }
             }
 
-            // 统一用一层 FrameLayout 承载（GL 或 Canvas），便于 addView 到 root 第 0 层
+            // 统一用一层 FrameLayout 承载（GL / Canvas / Natural），便于 addView 到 root 第 0 层
             val holder = FrameLayout(ctx).apply {
                 layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
@@ -69,10 +72,22 @@ object SubPageWeatherBackground {
                 runCatching {
                     glView.setWeatherType(DynamicWeatherBackground.parseWeatherType(weatherText))
                     glView.setTimeOfDay(WeatherBackgroundHolder.deriveTimeOfDay())
-                    // v1.9.14：与主页面同级的降水分级（小雨→暴雨粒子密度/速度一致）
                     glView.setWeatherIntensity(WeatherBackgroundHolder.deriveIntensity(weatherText))
                 }
                 holder.addView(glView)
+            } else if (useNatural) {
+                val natural = NaturalSkyBackground(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                }
+                runCatching {
+                    natural.setWeather(weatherText)
+                    natural.setTimeOfDay(WeatherBackgroundHolder.deriveTimeOfDay())
+                }
+                holder.addView(natural)
+                natural.start()
             } else {
                 val canvas = DynamicWeatherBackground(ctx).apply {
                     layoutParams = FrameLayout.LayoutParams(
@@ -87,11 +102,10 @@ object SubPageWeatherBackground {
                 holder.addView(canvas)
             }
 
-            // v1.9.14：注册进全局同步 —— 主页面天气刷新/时段变化实时传播到本页背景，
-            // 保证二级页天空与主页面始终一致（修复「添加城市页背景与主页面不一致」）。
-            WeatherBackgroundHolder.registerSubBackground(glView, if (glView == null) holder.getChildAt(0) as? DynamicWeatherBackground else null)
-            // 记录注册对，detach 时反注册防泄漏
-            holder.tag = glView to (if (glView == null) holder.getChildAt(0) as? DynamicWeatherBackground else null)
+            // v1.9.14：注册进全局同步 —— 主页面天气刷新/时段变化实时传播到本页背景。
+            // （natural 模式自有时钟驱动，注册收益有限，此处仅注册 GL/Canvas。）
+            WeatherBackgroundHolder.registerSubBackground(glView, if (glView == null && !useNatural) holder.getChildAt(0) as? DynamicWeatherBackground else null)
+            holder.tag = glView to (if (glView == null && !useNatural) holder.getChildAt(0) as? DynamicWeatherBackground else null)
 
             root.addView(holder, 0)
             holder
@@ -113,7 +127,7 @@ object SubPageWeatherBackground {
         }
     }
 
-    /** 页面 onResume 时恢复动画（GL 需 onResume，Canvas 需 start） */
+    /** 页面 onResume 时恢复动画（GL 需 onResume，Canvas/Natural 需 start） */
     fun resume(bg: View?) {
         if (bg == null) return
         runCatching {
@@ -122,6 +136,7 @@ object SubPageWeatherBackground {
             when (child) {
                 is GLWeatherView -> child.onResume()
                 is DynamicWeatherBackground -> child.start()
+                is NaturalSkyBackground -> child.start()
             }
         }
     }
@@ -135,6 +150,7 @@ object SubPageWeatherBackground {
             when (child) {
                 is GLWeatherView -> child.onPause()
                 is DynamicWeatherBackground -> child.stop()
+                is NaturalSkyBackground -> child.stop()
             }
         }
     }

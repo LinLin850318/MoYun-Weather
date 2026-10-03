@@ -469,7 +469,13 @@ class AboutFragment : Fragment() {
                         cb.setPrimaryClip(ClipData.newPlainText("提取码", pwd))
                     }
                     try {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                        // v1.9.18：Gitee 直链/APK 直链改为应用内下载（进度条 + 完成唤起安装器），
+                        // 不再跳转浏览器；网盘等非直链照旧跳浏览器。
+                        if (AppUpdater.isDirectApkLink(link.url)) {
+                            AppUpdater.downloadAndInstall(requireContext(), link.url, link.label)
+                        } else {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                        }
                     } catch (_: Exception) { }
                 })
                 if (idx < links.size - 1) dlLinksContainer.addView(UiKit.divider(p))

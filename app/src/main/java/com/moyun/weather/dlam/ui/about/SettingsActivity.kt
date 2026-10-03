@@ -143,10 +143,13 @@ class SettingsActivity : BaseActivity() {
                 "动态天空风格",
                 listOf(
                     "gl" to "真实物理天空引擎（GPU·体积云/大气散射）",
-                    "canvas" to "视频还原天空（v1.9.16·更贴近实拍）"
+                    "canvas" to "视频还原天空（v1.9.16·更贴近实拍）",
+                    "natural" to "自然天气背景（v1.9.18·太阳高度角·贴近肉眼）"
                 ),
-                if (MoyunApp.prefs.useGLRenderer) "gl" else "canvas"
+                MoyunApp.prefs.skyStyle
             ) {
+                MoyunApp.prefs.skyStyle = it
+                // 兼容旧布尔开关
                 MoyunApp.prefs.useGLRenderer = (it == "gl")
                 restart()
             }
@@ -412,9 +415,10 @@ class SettingsActivity : BaseActivity() {
         else -> "静态图标"
     }
 
-    private fun skyStyleName(): String = when (MoyunApp.prefs.useGLRenderer) {
-        true -> "真实物理天空引擎（GPU）"
-        false -> "视频还原天空（v1.9.16）"
+    private fun skyStyleName(): String = when (MoyunApp.prefs.skyStyle) {
+        "canvas" -> "视频还原天空（v1.9.16）"
+        "natural" -> "自然天气背景（v1.9.18）"
+        else -> "真实物理天空引擎（GPU）"
     }
 
     private fun currentProviderName(): String =

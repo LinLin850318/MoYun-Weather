@@ -11,6 +11,7 @@ import java.util.Calendar
 object WeatherBackgroundHolder {
     var glView: GLWeatherView? = null
     var canvasView: DynamicWeatherBackground? = null
+    var naturalView: NaturalSkyBackground? = null
     var currentWeatherText: String? = null
     var currentWeatherType: DynamicWeatherBackground.WeatherType = DynamicWeatherBackground.WeatherType.SUNNY
     var currentTimeOfDay: DynamicWeatherBackground.TimeOfDay = DynamicWeatherBackground.TimeOfDay.NOON
@@ -45,8 +46,11 @@ object WeatherBackgroundHolder {
         glView?.post { glView?.setWeatherType(type) }
         // 更新Canvas渲染器
         canvasView?.post { canvasView?.setWeather(weatherText) }
+        // v1.9.18：自然天气背景
+        naturalView?.post { naturalView?.setWeatherType(type) }
         // v1.9.13：降水分级（小雨/中雨/大雨暴雨）驱动 GL 粒子密度与速度
         glView?.post { glView?.setWeatherIntensity(intensity) }
+        naturalView?.post { naturalView?.setWeatherIntensity(intensity) }
         // v1.9.14：同步到所有二级页背景
         synchronized(subGlViews) {
             subGlViews.toList().forEach { sv -> sv.post {
@@ -82,6 +86,7 @@ object WeatherBackgroundHolder {
         currentTimeOfDay = time
         glView?.post { glView?.setTimeOfDay(time) }
         canvasView?.post { canvasView?.setTimeOfDay(time) }
+        naturalView?.post { naturalView?.setTimeOfDay(time) }
         synchronized(subGlViews) {
             subGlViews.toList().forEach { sv -> sv.post { runCatching { sv.setTimeOfDay(time) } } }
         }
@@ -108,22 +113,26 @@ object WeatherBackgroundHolder {
         val visibility = if (enabled) View.VISIBLE else View.GONE
         glView?.visibility = visibility
         canvasView?.visibility = visibility
+        naturalView?.visibility = visibility
     }
 
     fun start() {
         glView?.onResume()
         canvasView?.start()
+        naturalView?.start()
     }
 
     fun stop() {
         glView?.onPause()
         canvasView?.stop()
+        naturalView?.stop()
     }
 
     /** 按压加速：触摸时6倍速 */
     fun setPressAccelerate(accelerate: Boolean) {
         glView?.pressSpeedMultiplier = if (accelerate) 6f else 1f
         canvasView?.setSpeedMultiplier(if (accelerate) 6f else 1f)
+        naturalView?.setSpeedMultiplier(if (accelerate) 6f else 1f)
     }
 
     /** 切换渲染引擎：true=OpenGL ES, false=Canvas */
@@ -131,6 +140,14 @@ object WeatherBackgroundHolder {
         useGL = useGLES
         glView?.visibility = if (useGLES && bgEnabled) View.VISIBLE else View.GONE
         canvasView?.visibility = if (!useGLES && bgEnabled) View.VISIBLE else View.GONE
+    }
+
+    /** v1.9.18：按 skyStyle 切换三个背景视图的可见性。 */
+    fun applySkyStyleVisibility() {
+        val style = com.moyun.weather.dlam.MoyunApp.prefs.skyStyle
+        glView?.visibility = if (style == "gl" && bgEnabled) View.VISIBLE else View.GONE
+        canvasView?.visibility = if (style == "canvas" && bgEnabled) View.VISIBLE else View.GONE
+        naturalView?.visibility = if (style == "natural" && bgEnabled) View.VISIBLE else View.GONE
     }
 
     /**

@@ -19,6 +19,15 @@ object WeatherRepository {
 
     private val gson = Gson()
 
+    /**
+     * v1.9.18：同步读取最近一次缓存天气（不触发网络）。
+     * 用于冷启动「先显示缓存，再后台刷新」——避免打开 App 时白屏 Loading 直到网络返回。
+     */
+    fun peekCache(): WeatherData? = runCatching {
+        val c = WeatherCacheStore.latest() ?: return@runCatching null
+        if (c.payload.isNullOrBlank()) null else gson.fromJson(c.payload, WeatherData::class.java)
+    }.getOrNull()
+
     suspend fun load(context: Context): WeatherData = withContext(Dispatchers.IO) {
         val prefs = MoyunApp.prefs
         // 未配置数据源时默认使用免 Key 的 Open-Meteo，保证开箱即用
