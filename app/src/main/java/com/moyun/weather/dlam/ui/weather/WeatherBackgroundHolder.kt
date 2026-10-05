@@ -15,7 +15,6 @@ object WeatherBackgroundHolder {
     var currentWeatherText: String? = null
     var currentWeatherType: DynamicWeatherBackground.WeatherType = DynamicWeatherBackground.WeatherType.SUNNY
     var bgEnabled: Boolean = true
-    var useGL: Boolean = true // 默认使用OpenGL ES渲染
 
     fun updateWeather(weatherText: String?) {
         currentWeatherText = weatherText
@@ -32,7 +31,10 @@ object WeatherBackgroundHolder {
     }
 
     fun start() {
-        glView?.onResume()
+        // 仅当 GL 确实是当前生效的背景路径时才启动渲染线程。
+        // 选 natural 风格（或引擎切到 Canvas）时 GL 虽已创建但不可见，
+        // 若仍 onResume，GLSurfaceView 会以 RENDERMODE_CONTINUOUSLY 全速空转耗电。
+        if (isGlActive()) glView?.onResume() else glView?.onPause()
         canvasView?.start()
         naturalView?.start()
     }
@@ -42,6 +44,12 @@ object WeatherBackgroundHolder {
         canvasView?.stop()
         naturalView?.stop()
     }
+
+    /** GL 是否是当前应当渲染的路径：非 natural 风格 + 用户启用 GL 引擎 + 背景总开关开 */
+    private fun isGlActive(): Boolean =
+        com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle != "natural" &&
+            com.moyun.weather.dlam.MoyunApp.prefs.useGLRenderer &&
+            bgEnabled
 
     /** 按压加速：触摸时6倍速 */
     fun setPressAccelerate(accelerate: Boolean) {
@@ -57,21 +65,28 @@ object WeatherBackgroundHolder {
 
     /** 切换渲染引擎：true=OpenGL ES, false=Canvas */
     fun setRenderer(useGLES: Boolean) {
-        useGL = useGLES
+        com.moyun.weather.dlam.MoyunApp.prefs.useGLRenderer = useGLES
         applyVisibility()
     }
 
     /**
      * 依据当前风格与引擎设置，统一决定三种背景的可见性。
-     * 风格 natural=自然天气背景；其余按 useGL 在 GL 与 Canvas 之间选择。
+     * 风格 natural=自然天气背景；其余按 prefs.useGLRenderer 在 GL 与 Canvas 之间选择。
      */
     fun applyVisibility() {
         val style = com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle
         val natural = style == "natural"
+        // 引擎开关一律读 prefs：此前的 useGL 字段是死字段（setRenderer 无调用方），
+        // 导致用户在设置里切换引擎后背景不跟随变化。
+        val useGL = com.moyun.weather.dlam.MoyunApp.prefs.useGLRenderer
         naturalView?.visibility = if (natural && bgEnabled) View.VISIBLE else View.GONE
         if (natural) {
             glView?.visibility = View.GONE
             canvasView?.visibility = View.GONE
+            // 选 natural 风格时 GL 不参与渲染，停掉渲染线程：
+            // MainActivity 无条件创建了 glBg，若不暂停则以
+            // RENDERMODE_CONTINUOUSLY 全速空转、白耗电。
+            glView?.onPause()
         } else {
             glView?.visibility = if (useGL && bgEnabled) View.VISIBLE else View.GONE
             canvasView?.visibility = if (!useGL && bgEnabled) View.VISIBLE else View.GONE
