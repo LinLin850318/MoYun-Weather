@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import com.moyun.weather.dlam.MainActivity
 import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
+import com.moyun.weather.dlam.notify.IslandNotificationHelper
 
 /**
  * Android Live Update 实时更新前台服务。
@@ -170,6 +171,13 @@ class WeatherLiveUpdateService : Service() {
 
         // 谷歌/Pixel Live Update
         builder.extras.putString("com.google.liveupdate.type", "weather")
+
+        // 【修复"有通道无上岛卡片"】：实时更新通知此前只写了上面的通用回退键，
+        // 缺 ColorOS 流体云真正读取的 oplus_fluidcloud_*、小米 miui_superisland_*、
+        // vivo vivo_atomnotification_*、荣耀 honor_capsule_*、华为 huawei_dynamicisland_*、
+        // 三星 samsung_island_* 等字段，被厂商服务判为字段不全而直接丢弃 → 有通知无卡片。
+        // 统一复用 IslandNotificationHelper 的全量厂商上岛元数据，确保卡片资格。
+        IslandNotificationHelper.applyIslandExtras(builder, title, text, "weather")
 
         return builder.build()
     }

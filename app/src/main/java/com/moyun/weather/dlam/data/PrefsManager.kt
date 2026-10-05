@@ -106,9 +106,8 @@ class PrefsManager(context: Context) {
         set(v) { kv.encode(KEY_CARD_ALPHA, v.coerceIn(0, 100)) }
 
     // ---- 设备统计 ----
-    var statsEnabled: Boolean
-        get() = kv.decodeBool(KEY_STATS_ENABLED, true)
-        set(v) { kv.encode(KEY_STATS_ENABLED, v) }
+    // 注意：按产品需求统计上报为强制、无关闭开关、每次启动上报一次。
+    // statsEndpoint 仅用于指定统计服务端地址（默认已在 DeviceStats 内给出）。
     var statsEndpoint: String
         get() = kv.decodeString(KEY_STATS_ENDPOINT, "") ?: ""
         set(v) { kv.encode(KEY_STATS_ENDPOINT, v.trim()) }
@@ -440,8 +439,7 @@ class PrefsManager(context: Context) {
     private const val KEY_SHAPE_MODE = "lab_shape_mode"
     private const val KEY_GLASS_BLUR = "lab_glass_blur"
     private const val KEY_GLASS_HIGHLIGHT = "lab_glass_highlight"
-    private const val KEY_CARD_ALPHA = "card_alpha"
-        private const val KEY_STATS_ENABLED = "stats_enabled"
+        private const val KEY_CARD_ALPHA = "card_alpha"
         private const val KEY_STATS_ENDPOINT = "stats_endpoint"
         private const val KEY_INSTALL_ID = "install_id"
 

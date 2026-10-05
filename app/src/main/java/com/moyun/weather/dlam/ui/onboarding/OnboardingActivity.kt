@@ -1,6 +1,7 @@
 package com.moyun.weather.dlam.ui.onboarding
 
 import android.Manifest
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -147,6 +148,24 @@ class OnboardingActivity : BaseActivity() {
                     setLineSpacing(UiKit.dp(6f).toFloat(), 1f)
                     setPadding(UiKit.dp(8f), UiKit.dp(30f), UiKit.dp(8f), 0)
                 })
+
+                // 首次启动隐私告知（采集项披露）：设备统计会在每次启动时上报匿名设备信息
+                stepContent.addView(TextView(this).apply {
+                    text = "隐私告知：本应用在每次启动时会向墨云统计服务上报匿名设备信息" +
+                        "（设备标识符、设备型号、手机厂商、手机系统、系统版本号、安卓版本、APP 版本），" +
+                        "用于兼容性统计。采集项详见隐私政策。"
+                    setTextColor(0xFF9BA0A8.toInt())
+                    textSize = 12f
+                    setLineSpacing(UiKit.dp(4f).toFloat(), 1f)
+                    setPadding(UiKit.dp(8f), UiKit.dp(16f), UiKit.dp(8f), 0)
+                })
+                stepContent.addView(TextView(this).apply {
+                    text = "查看隐私政策"
+                    setTextColor(0xFF9BC9FF.toInt())
+                    textSize = 13f
+                    setPadding(UiKit.dp(8f), UiKit.dp(6f), UiKit.dp(8f), 0)
+                    setOnClickListener { showPrivacyPolicy() }
+                })
             }
             1 -> {
                 title.text = "授予必要权限"
@@ -269,5 +288,28 @@ class OnboardingActivity : BaseActivity() {
     private fun goMain() {
         startActivity(Intent(this, MainActivity::class.java))
         finish()
+    }
+
+    /** 首启隐私政策弹窗：披露设备统计采集项 */
+    private fun showPrivacyPolicy() {
+        val policy = StringBuilder()
+            .append("墨云天气 · 设备统计隐私政策\n\n")
+            .append("为进行兼容性统计与崩溃分析，本应用会在每次启动时向墨云统计服务")
+            .append("（MoYun-UpdateService/stats）上报以下匿名信息：\n\n")
+            .append("· 设备标识符（Android ID，应用级、不可跨应用关联）\n")
+            .append("· 设备型号、设备硬件名\n")
+            .append("· 手机厂商、手机品牌\n")
+            .append("· 手机系统（Android）及系统版本号\n")
+            .append("· 安卓版本（API 级别）\n")
+            .append("· APP 版本号\n")
+            .append("· 安装 ID（随机 UUID，卸载即失效）\n\n")
+            .append("我们不收集位置、通讯录、账号等个人数据；安装 ID 为去重主键，")
+            .append("设备标识符仅用于设备维度统计，均不做个人身份关联。")
+            .toString()
+        AlertDialog.Builder(this)
+            .setTitle("隐私政策")
+            .setMessage(policy)
+            .setPositiveButton("我知道了", null)
+            .show()
     }
 }

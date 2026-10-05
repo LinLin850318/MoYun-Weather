@@ -129,21 +129,11 @@ object LiveUpdateEngine {
 
         // ---- 各厂商上岛 / 实时活动元数据（仅当允许） ----
         if (c.allowIsland) {
-            b.extras.putBoolean("android.liveUpdate", true)
-            b.extras.putString("android.liveUpdate.type", "generic")
-            b.extras.putString("com.oplus.liveupdate.type", "generic")
-            b.extras.putBoolean("com.oplus.liveupdate.enable", true)
-            b.extras.putString("com.vivo.atomnotification.type", "generic")
-            b.extras.putBoolean("com.vivo.liveupdate.enable", true)
-            b.extras.putString("com.miui.liveupdate.type", "generic")
-            b.extras.putBoolean("com.miui.liveupdate.enable", true)
-            b.extras.putString("com.hihonor.liveupdate.type", "generic")
-            b.extras.putBoolean("com.hihonor.liveupdate.enable", true)
-            b.extras.putString("com.huawei.liveupdate.type", "generic")
-            b.extras.putBoolean("com.huawei.liveupdate.enable", true)
-            b.extras.putString("com.samsung.liveupdate.type", "generic")
-            b.extras.putBoolean("com.samsung.liveupdate.enable", true)
-            b.extras.putString("com.google.liveupdate.type", "generic")
+            // 【修复"有通道无上岛卡片"】：此前只写 com.*.liveupdate 通用回退键，缺厂商真正
+            // 渲染卡片所需的 oplus_fluidcloud_* / miui_superisland_* / vivo_atomnotification_* /
+            // honor_capsule_* / huawei_dynamicisland_* / samsung_island_* 等字段，被厂商服务
+            // 判为字段不全而丢弃。统一复用 IslandNotificationHelper 的全量厂商上岛元数据。
+            IslandNotificationHelper.applyIslandExtras(b, title, text, "generic")
         }
 
         var notification: Notification = b.build()

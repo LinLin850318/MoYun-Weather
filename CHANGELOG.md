@@ -7,6 +7,20 @@
 
 ---
 
+## [1.9.25] - 2026-10-05
+
+### 修复
+- **实时活动通知有通道但无上岛卡片**：补齐 `WeatherLiveUpdateService` 与 `LiveUpdateEngine` 推送通知缺失的厂商上岛元数据（`oplus_fluidcloud_*` / `miui_superisland_*` / `vivo_atomnotification_*` / `honor_capsule_*` / `huawei_dynamicisland_*` / `samsung_island_*` 等），此前只写通用回退键导致厂商服务判为字段不全而丢弃，现统一复用 `IslandNotificationHelper` 全量厂商上岛键，高优先级实时通知可被 ColorOS / 小米 / vivo / 荣耀等渲染为灵动岛 / 流体云卡片。
+
+### 变更
+- **设备统计上报接入墨云统计服务**：上报端点指向 MoYun-UpdateService/stats（修正此前未命中白名单的 `app` 标识为 `moyun-weather`）；改为每次启动强制上报一次匿名设备信息（设备标识符 / 型号 / 厂商 / 系统版本 / 安卓版本 / APP 版本），不再提供关闭开关，采集项已在隐私政策与首启告知中披露。
+- **首启新增隐私告知与隐私政策查看入口**。
+
+### 构建
+- 版本号 1.9.18 → **1.9.25**（versionCode 110 → 117）；MoYun 证书 V2+V3 签名，R8 压缩。
+
+---
+
 ## [1.9.18] - 2026-10-03
 
 ### 新增

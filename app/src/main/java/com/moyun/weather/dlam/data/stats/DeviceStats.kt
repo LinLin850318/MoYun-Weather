@@ -1,78 +1,104 @@
 package com.moyun.weather.dlam.data.stats
 
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import com.moyun.weather.dlam.BuildConfig
 import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.oppo.AIConfidentialComputingHelper
 import com.moyun.weather.dlam.util.AppLogger
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 设备统计上报（匿名、可关闭）。
+ * 设备统计上报（强制、每次启动上报一次）。
  *
- * 采集：随机安装 ID（非 IMEI/Android ID 等敏感标识）、设备品牌/厂商/型号、
- * 系统版本、App 版本/渠道。仅在用户未关闭且配置了服务端地址时上报，默认每日一次。
- * 配套服务端见 MoYun-UpdateService/stats/（含反代与 QQ 机器人 webhook 转发）。
+ * 向 MoYun 统计服务（MoYun-UpdateService/stats）上报以下匿名设备信息：
+ * 设备标识符(Android ID)、设备型号、手机厂商、手机系统(Android)、系统版本号、安卓版本、APP 版本。
+ * 服务端契约见 MoYun-UpdateService/stats/contract.json（app key = moyun-weather）。
+ *
+ * 采集项已在应用内隐私政策与首启告知中披露；按产品需求不提供关闭开关、每次启动上报一次。
  */
 object DeviceStats {
 
     private const val TAG = "DeviceStats"
-    private const val MIN_INTERVAL_MS = 20L * 60 * 60 * 1000 // 20h
 
-    fun reportDaily(force: Boolean = false) {
+    /**
+     * 统计收集端点（MoYun-UpdateService/stats 反代后的公网地址）。
+     * 若该地址与你的实际部署域名不一致，请在应用内设置 statsEndpoint 或在此修改。
+     */
+    private const val DEFAULT_ENDPOINT = "https://api.moyun.weather/moyun/stats/collect"
+
+    /**
+     * 每次应用启动调用一次（onCreate）：强制上报，不受开关约束。
+     */
+    fun reportOnLaunch() {
         try {
             val prefs = MoyunApp.prefs
-            if (!prefs.statsEnabled) return
-            val endpoint = prefs.statsEndpoint.trim()
-            if (endpoint.isBlank()) return  // 未部署服务端，不上报
-            val sp = MoyunApp.instance.getSharedPreferences("moyun_stats", 0)
-            val last = sp.getLong("last_report", 0L)
-            val now = System.currentTimeMillis()
-            if (!force && now - last < MIN_INTERVAL_MS) return
-
-            val payload = JSONObject().apply {
-                put("app", "moyun")
-                put("pkg", BuildConfig.APPLICATION_ID)
-                put("versionName", BuildConfig.VERSION_NAME)
-                put("versionCode", BuildConfig.VERSION_CODE)
-                put("channel", "official")
-                // AI 机密计算：对安装 ID 做 SHA-256 后再上报，避免明文关联
-                put("installId",
-                    com.moyun.weather.dlam.oppo.AIConfidentialComputingHelper
-                        .hashData(prefs.installId).take(32)
-                        .ifBlank { prefs.installId })
-                put("brand", android.os.Build.BRAND)
-                put("manufacturer", android.os.Build.MANUFACTURER)
-                put("model", android.os.Build.MODEL)
-                put("device", android.os.Build.DEVICE)
-                put("androidRelease", android.os.Build.VERSION.RELEASE)
-                put("sdkInt", android.os.Build.VERSION.SDK_INT)
-                put("time", now)
-            }
-
-            Thread {
-                try {
-                    val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "POST"
-                        connectTimeout = 8000
-                        readTimeout = 8000
-                        doOutput = true
-                        setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    }
-                    conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-                    val code = conn.responseCode
-                    runCatching { conn.inputStream?.close() }
-                    conn.disconnect()
-                    if (code in 200..299) {
-                        sp.edit().putLong("last_report", now).apply()
-                        AppLogger.logUserAction(TAG, "统计上报成功 code=$code")
-                    }
-                } catch (e: Exception) {
-                    AppLogger.logErrorWithStack(TAG, "统计上报失败", e)
-                }
-            }.start()
+            val endpoint = prefs.statsEndpoint.trim().ifBlank { DEFAULT_ENDPOINT }
+            val payload = buildPayload()
+            post(endpoint, payload)
         } catch (e: Exception) {
             AppLogger.logErrorWithStack(TAG, "统计初始化失败", e)
         }
+    }
+
+    private fun buildPayload(): JSONObject {
+        val ctx = MoyunApp.instance
+        val abi = runCatching { Build.SUPPORTED_ABIS.firstOrNull() ?: Build.CPU_ABI }.getOrDefault("unknown")
+        val androidId = runCatching {
+            Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID) ?: ""
+        }.getOrDefault("")
+
+        return JSONObject().apply {
+            // 一级必填
+            put("app", "moyun-weather")
+            put("installId",
+                AIConfidentialComputingHelper.hashData(MoyunApp.prefs.installId).take(32)
+                    .ifBlank { MoyunApp.prefs.installId })
+            put("version", BuildConfig.VERSION_NAME)
+            put("model", Build.MODEL)
+            // 二级建议
+            put("deviceName", Build.DEVICE)
+            put("osRelease", Build.VERSION.RELEASE)
+            put("osBuild", Build.DISPLAY)
+            put("abi", abi)
+            // 三级可选
+            put("deviceId", androidId)            // 设备标识符
+            put("brand", Build.BRAND)             // 手机品牌
+            put("manufacturer", Build.MANUFACTURER) // 手机厂商
+            put("osType", "Android")              // 手机系统
+            put("sdkInt", Build.VERSION.SDK_INT)  // 安卓版本（API 级别）
+            put("sdkName", Build.VERSION.CODENAME)
+            put("pkg", BuildConfig.APPLICATION_ID)
+            put("channel", "official")
+            put("versionCode", BuildConfig.VERSION_CODE)
+            put("note", "cold-start")
+            put("time", System.currentTimeMillis())
+        }
+    }
+
+    private fun post(endpoint: String, payload: JSONObject) {
+        Thread {
+            try {
+                val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+                conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                // 必须读响应体：4xx 可能是被服务端拒收（缺字段/未知 app），与网络不通要区分。
+                val body = runCatching { conn.inputStream?.bufferedReader()?.readText() }.getOrNull()
+                    ?: runCatching { conn.errorStream?.bufferedReader()?.readText() }.getOrNull()
+                conn.disconnect()
+                AppLogger.logUserAction(TAG, "统计上报 code=$code body=$body")
+            } catch (e: Exception) {
+                AppLogger.logErrorWithStack(TAG, "统计上报失败", e)
+            }
+        }.start()
     }
 }
