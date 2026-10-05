@@ -57,7 +57,19 @@ object ShaderHelper {
 
     fun buildProgram(vertexShaderSource: String, fragmentShaderSource: String): Int {
         val vertexShader = compileVertexShader(vertexShaderSource)
-        val fragmentShader = compileFragmentShader(fragmentShaderSource)
+        val fragmentShader = compileFragmentShader(injectCommon(fragmentShaderSource))
         return linkProgram(vertexShader, fragmentShader)
     }
+
+    /**
+     * 注入公共 GLSL 函数库。
+     *
+     * 片元着色器中以 `$COMMON` 占位，待编译前替换为 [WeatherShaders.GLSL_COMMON]
+     * 中的哈希/噪声/FBM/抖动等共用函数，避免在每个着色器里重复书写。
+     * 未含占位符时原样返回。
+     */
+    private fun injectCommon(src: String): String =
+        if (src.contains(COMMON_TOKEN)) src.replace(COMMON_TOKEN, WeatherShaders.GLSL_COMMON) else src
+
+    private const val COMMON_TOKEN = "\$COMMON"
 }

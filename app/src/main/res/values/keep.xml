@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  资源收缩白名单（配合 isShrinkResources = true 使用）。
+
+  背景：LiveUpdateEngine.resolveIcon() 通过 Resources.getIdentifier(name, "drawable", pkg)
+  按**运行时字符串**取图标，iconRes 由第三方调用方通过 SDK 传入，静态分析无法追踪引用。
+  若不保底，AGP 资源收缩会把这些"看似未被引用"的图标删除，导致实况通知/上岛卡片图标丢失。
+  这里按官方推荐方式整目录保留，代价是 drawable 无法被收缩（本目录约 1MB，体积影响可接受）。
+
+  raw/ 下的 *.glsl 为运行时读取的自研着色器，assets/ 位于收缩范围之外，均不受影响。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/*,@drawable-nodpi/*,@mipmap/*,@raw/*" />
