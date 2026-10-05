@@ -36,19 +36,25 @@ class DailyCurveView @JvmOverloads constructor(
         strokeWidth = dp(2.4f).toFloat()
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
-        setShadowLayer(dp(3f).toFloat(), 0f, 0f, 0x66FFB74D)
+        setShadowLayer(dp(3f).toFloat(), 0f, 0f, Color.argb(0x66, 0xFF, 0xB7, 0x4D))
     }
     private val minLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(2.4f).toFloat()
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
-        setShadowLayer(dp(3f).toFloat(), 0f, 0f, 0x6664B5F6)
+        setShadowLayer(dp(3f).toFloat(), 0f, 0f, Color.argb(0x66, 0x64, 0xB5, 0xF6))
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val pointPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        setShadowLayer(dp(3f).toFloat(), 0f, 0f, 0x88FFFFFF)
+        // 注意：切勿写成 0x88FFFFFF 之类的裸十六进制字面量。
+        // Kotlin 对超出 Int 范围（> 0x7FFFFFFF）的整数字面量会推断为 Long，
+        // 从而命中 API 29+ 的 setShadowLayer(FFFI)/(FFFJ) 中的 @ColorLong 重载，
+        // 把 2281701375 当色彩长整型解析 → 低 12 位全 1 → ColorSpace 非法 ID 63
+        // → IllegalArgumentException 直接崩进程（OPPO 机型实测必崩）。
+        // 用 Color.argb() 得到确定 Int，稳定命中 @ColorInt 重载。
+        setShadowLayer(dp(3f).toFloat(), 0f, 0f, Color.argb(0x88, 0xFF, 0xFF, 0xFF))
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
