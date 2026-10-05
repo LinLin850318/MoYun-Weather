@@ -101,6 +101,10 @@ class MainActivity : BaseActivity() {
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
 
+        // Canvas 背景（GL 不可用或用户选择 Canvas 时使用）。
+        // 先声明为可空 var，供上面的 GL 致命错误回调引用（回调运行时机晚于本声明，安全）。
+        var canvasBg: DynamicWeatherBackground? = null
+
         // 全局随天气动态背景：优先OpenGL ES，初始化失败自动降级Canvas
         val useGL = MoyunApp.prefs.useGLRenderer && MoyunApp.prefs.dynamicBg && GLWeatherView.isSupported(this)
         var glBg: GLWeatherView? = null
@@ -118,6 +122,22 @@ class MainActivity : BaseActivity() {
                         triggerMeteorShowerIfNight()
                         true
                     }
+                    // 渲染期致命错误回调（在 GL 线程触发，Java 层可感知的异常路径）：
+                    // GLWeatherView 已在 GL 线程 try/catch 并暂停渲染后回调至此。
+                    // 必须切回主线程才能操作视图层级；逻辑上「永久降级」——
+                    // 持久化标记避免下次启动再触发 GL（含原生 GPU fault 反复秒退），
+                    // 并就地隐藏 GL 背景、显示并启动 Canvas 背景，保证当前进程不崩、画面不空。
+                    onFatalRenderError = { _ ->
+                        runOnUiThread {
+                            android.util.Log.w("MainActivity", "GL 渲染致命错误，降级 Canvas")
+                            MoyunApp.prefs.weatherGlBroken = true
+                            MoyunApp.prefs.useGLRenderer = false
+                            glBg?.visibility = android.view.View.GONE
+                            WeatherBackgroundHolder.glView = null
+                            canvasBg?.visibility = android.view.View.VISIBLE
+                            if (MoyunApp.prefs.dynamicBg) canvasBg?.start()
+                        }
+                    }
                 }
                 WeatherBackgroundHolder.glView = glBg
                 WeatherBackgroundHolder.currentWeatherText?.let { glBg.setWeatherType(WeatherBackgroundHolder.currentWeatherType) }
@@ -130,7 +150,7 @@ class MainActivity : BaseActivity() {
         }
 
         // Canvas背景（GL不可用或用户选择Canvas时使用）
-        val canvasBg = DynamicWeatherBackground(this).apply {
+        canvasBg = DynamicWeatherBackground(this).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -138,8 +158,8 @@ class MainActivity : BaseActivity() {
             visibility = if (glBg == null && MoyunApp.prefs.dynamicBg) android.view.View.VISIBLE else android.view.View.GONE
         }
         WeatherBackgroundHolder.canvasView = canvasBg
-        WeatherBackgroundHolder.currentWeatherText?.let { canvasBg.setWeather(it) }
-        if (glBg == null && MoyunApp.prefs.dynamicBg) canvasBg.start()
+        WeatherBackgroundHolder.currentWeatherText?.let { canvasBg?.setWeather(it) }
+        if (glBg == null && MoyunApp.prefs.dynamicBg) canvasBg?.start()
 
         // 自然天气背景（v1.9.18 新增，严格对照 OPPO 视频）
         val naturalBg = NaturalWeatherBackground(this).apply {
@@ -241,7 +261,7 @@ class MainActivity : BaseActivity() {
                     if (glBg != null) {
                         AndroidView(factory = { glBg!! }, modifier = Modifier.fillMaxSize())
                     }
-                    AndroidView(factory = { canvasBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { canvasBg!! }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { naturalBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     AndroidView(

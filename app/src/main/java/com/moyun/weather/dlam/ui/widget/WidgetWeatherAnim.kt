@@ -53,7 +53,9 @@ object WidgetWeatherAnim {
         text.contains("雾") || text.contains("霾") || text.contains("沙") -> R.drawable.widget_fog_anim
         text.contains("暴雨") || text.contains("大雨") -> R.drawable.widget_rain_anim
         text.contains("雨") -> R.drawable.widget_rain_anim
-        text.contains("晴") || text.contains("多云") || text.contains("阴") || text.contains("云") ->
+        // 晴必须单独映射到 sunny 动画，否则会把多云的白云层盖在晴天卡片上
+        text.contains("晴") -> R.drawable.widget_sunny_anim
+        text.contains("多云") || text.contains("阴") || text.contains("云") ->
             R.drawable.widget_cloudy_anim
         else -> 0
     }
