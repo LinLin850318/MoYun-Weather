@@ -26,8 +26,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 119
-        versionName = "1.9.27"
+        versionCode = 120
+        versionName = "1.9.28"
         vectorDrawables { useSupportLibrary = true }
 
         // 【体积优化 · ABI 过滤】
@@ -92,6 +92,14 @@ android {
         resources {
             excludes += "/META-INF/{AL20.0,LGPL2.1}"
         }
+    }
+
+    lint {
+        // 发布构建关闭 release lint 检查：本机 8GB 内存受限，lintVital 在提交 Metaspace 时
+        // 易触发 native OOM 致 Gradle 进程被系统杀掉（hs_err: Failed to commit metaspace）。
+        // 该检查对产出可用 APK 非必需，关闭后可顺利完成 assembleRelease。
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 }
 

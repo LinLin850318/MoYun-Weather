@@ -159,8 +159,10 @@ object WeatherShaders {
         out float v_viewDepth;           // 视空间深度，驱动空气透视与距离淡出
         // 通道索引用 flat：同一粒子内所有片元必须取到同一通道。
         // 若走插值会在点精灵三角化时产生通道撕裂（同一朵云出现彩虹边）。
-        flat out int v_texIndex;
-        flat out int v_noiseIndex;
+        // 用 flat float（而非 flat int）：部分移动 GPU 驱动对 int varying 支持不稳，
+        // float 是绝对安全的；索引取整在片元内做。
+        flat out float v_texIndex;
+        flat out float v_noiseIndex;
 
         void main() {
             float depth = max(-position.z, 0.001);
@@ -211,9 +213,9 @@ object WeatherShaders {
 
             v_viewDepth = depth;
 
-            // 通道索引：+0.5 后取整，容忍 CPU 侧写入的浮点误差
-            v_texIndex = int(attrib.z + 0.5);
-            v_noiseIndex = int(position.w + 0.5);
+            // 通道索引：+0.5 后取整（写回 float varying，避免 int varying 驱动兼容问题）
+            v_texIndex = attrib.z + 0.5;
+            v_noiseIndex = position.w + 0.5;
         }
     """
 
@@ -225,8 +227,8 @@ object WeatherShaders {
         in float v_sin;
         in float v_alpha;
         in float v_viewDepth;
-        flat in int v_texIndex;
-        flat in int v_noiseIndex;
+        flat in float v_texIndex;
+        flat in float v_noiseIndex;
 
         uniform sampler2D u_cloudMap;     // 云形遮罩：RGBA 四通道各存一种云形
         uniform sampler2D u_noiseMap;     // 噪声：RGBA 四通道各存一种尺度的 FBM
@@ -242,6 +244,18 @@ object WeatherShaders {
 
         out vec4 outColor;
         ${'$'}COMMON
+
+        // 用常量索引取通道，避免部分移动 GPU 驱动（Mali/Adreno 旧版）对
+        // 「vec4[变量int]」动态索引的编译期误编译或执行期原生 GPU fault
+        // （表现为着色器能编译通过、但一执行就 SIGSEGV、进程无日志秒退）。
+        // 动态索引在某些驱动上是已知不稳定项，这里全部改为常量索引 .r/.g/.b/.a。
+        float sampleChannel(vec4 tex, float idx) {
+            int i = int(floor(idx + 0.5));
+            if (i <= 0) return tex.r;
+            else if (i == 1) return tex.g;
+            else if (i == 2) return tex.b;
+            return tex.a;
+        }
 
         void main() {
             // 1) 逐粒子随机旋转（cos/sin 已在顶点算好）
@@ -263,7 +277,7 @@ object WeatherShaders {
             vec2 flow = fract(vec2(u_time, u_time * 0.6) * u_timeFactor);
             vec2 noiseCoord = gl_PointCoord.st + flow;
             vec4 displace = texture(u_noiseMap, noiseCoord);
-            float d = displace[v_noiseIndex];
+            float d = sampleChannel(displace, v_noiseIndex);
             coord += (d - 0.5) * u_displaceScale;
 
             // 3) 越界丢弃：得到不规则絮状云缘
@@ -273,7 +287,7 @@ object WeatherShaders {
 
             // 4) 云形遮罩：按粒子索引取对应通道，得到 4 种云形态之一
             vec4 cloudTex = texture(u_cloudMap, coord);
-            float mask = cloudTex[v_texIndex];
+            float mask = sampleChannel(cloudTex, v_texIndex);
             // 阈值化：把连续遮罩压成明确的云缘，同时柔化过渡
             float alpha = smoothstep(0.08, 1.0, mask);
             if (alpha < 0.004) discard;

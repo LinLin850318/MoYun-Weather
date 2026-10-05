@@ -159,6 +159,26 @@ class PrefsManager(context: Context) {
             return id
         }
 
+    /**
+     * GL 天气渲染是否曾发生致命崩溃（原生 GPU fault / 未捕获异常）。
+     * 由全局崩溃看门狗在 GL 线程崩溃时置 true，MainActivity 启动时读取：
+     * 一旦为 true 即永久走 Canvas 渲染，保证 APP 至少能正常打开（见 MoyunApp 看门狗）。
+     * 用户清除应用数据即可重置（重新尝试 GL）。
+     */
+    var weatherGlBroken: Boolean
+        get() = kv.decodeBool(KEY_WEATHER_GL_BROKEN, false)
+        set(v) { kv.encode(KEY_WEATHER_GL_BROKEN, v) }
+
+    /**
+     * 自愈标记：GL 上下文建立、即将首帧绘制前由渲染器置 true。
+     * 若本次启动在首帧前崩溃（含原生 GPU fault，Java 层 / ACRA 均抓不到），
+     * 标记保持 true；下次启动 [MoyunApp] 据此把 [weatherGlBroken] 置 true 并降级 Canvas。
+     * 首帧成功渲染后由渲染器清 false（见 GLWeatherView.onDrawFrame）。
+     */
+    var glCrashedLastTime: Boolean
+        get() = kv.decodeBool(KEY_GL_CRASHED_LAST_TIME, false)
+        set(v) { kv.encode(KEY_GL_CRASHED_LAST_TIME, v) }
+
     // ---- 主题 ----
     var theme: String
         get() = kv.decodeString(KEY_THEME, THEME_OPPO) ?: THEME_OPPO
@@ -495,6 +515,8 @@ class PrefsManager(context: Context) {
         private const val KEY_STATS_WAN_BASE = "stats_wan_base"
         private const val KEY_STATS_COLLECT_PATH = "stats_collect_path"
         private const val KEY_INSTALL_ID = "install_id"
+        private const val KEY_WEATHER_GL_BROKEN = "weather_gl_broken"
+        private const val KEY_GL_CRASHED_LAST_TIME = "gl_crashed_last_time"
 
         private const val KEY_PROVIDER = "provider"
         private const val KEY_CITY_SEARCH_SOURCE = "city_search_source"

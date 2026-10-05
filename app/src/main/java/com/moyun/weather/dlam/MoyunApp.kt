@@ -45,6 +45,14 @@ class MoyunApp : Application() {
         MMKV.initialize(this)
         prefs = PrefsManager(this)
 
+        // GL 天气渲染自愈：若上次启动在 GL 首帧前崩溃（含原生 GPU fault，ACRA 抓不到），
+        // 本次启动强制降级 Canvas，保证 APP 至少能正常打开；首帧成功后会自动恢复。
+        if (prefs.glCrashedLastTime) {
+            prefs.weatherGlBroken = true
+            prefs.glCrashedLastTime = false
+            android.util.Log.w("MoyunApp", "检测到上次 GL 渲染在首帧前崩溃，本次降级 Canvas")
+        }
+
         // 本地城市列表初始化（内置省市县数据，支持在线更新）
         CityListManager.init(this)
 
@@ -78,6 +86,11 @@ class MoyunApp : Application() {
             pluginLoader = SimplePluginLoader(LocalCrashSenderFactory::class.java)
         }
         ACRA.init(this, acraConfig)
+
+        // 全局崩溃看门狗：须在 ACRA.init 之后安装（否则会被 ACRA 的处理器覆盖）。
+        // 捕获渲染线程（GLThread/RenderThread）上的未捕获异常，置 weatherGlBroken，
+        // 下次启动降级 Canvas，避免反复秒退；并委托给 ACRA 继续收集报告。
+        installRenderCrashWatchdog()
 
         createChannels()
 
@@ -190,6 +203,41 @@ class MoyunApp : Application() {
                 )
             }
             nm.createNotificationChannel(weatherChange)
+        }
+    }
+
+    /**
+     * 全局渲染崩溃看门狗
+     *
+     * 必须在 [ACRA.init] 之后安装：ACRA 会设置默认未捕获异常处理器，
+     * 我们读取它作为「原始处理器」包裹一层，保证 ACRA 仍能收集报告。
+     *
+     * 作用：当未捕获异常发生在 GL 渲染线程（"GLThread" / "RenderThread"，
+     * 由 GLSurfaceView 或系统渲染线程池创建）时，把 [PrefsManager.weatherGlBroken]
+     * 与 [PrefsManager.useGLRenderer] 持久化为 false→降级，使**下次启动**直接走 Canvas，
+     * 避免反复秒退。
+     *
+     * 重要边界：原生 GPU fault（SIGSEGV）是信号级崩溃，Java 层任何 handler 都抓不到，
+     * 只能靠 [GLWeatherView] 中 [PrefsManager.glCrashedLastTime] 标记 +
+     * 本次 [onCreate] 开头的自愈判断来兜底（进程被信号杀掉后，标记残留为 true，
+     * 下次启动据此降级）。本看门狗负责的是「Java 层能感知到的渲染线程异常」。
+     */
+    private fun installRenderCrashWatchdog() {
+        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            val tname = thread.name ?: ""
+            val isRenderThread = tname.contains("GLThread", ignoreCase = true)
+                || tname.contains("RenderThread", ignoreCase = true)
+            if (isRenderThread) {
+                try {
+                    android.util.Log.w("MoyunApp", "渲染线程未捕获异常，持久化降级 GL，下次启动走 Canvas", throwable)
+                    prefs.weatherGlBroken = true
+                    prefs.useGLRenderer = false
+                } catch (_: Exception) {
+                    // 持久化失败不应阻断后续崩溃上报
+                }
+            }
+            defaultHandler?.uncaughtException(thread, throwable)
         }
     }
 

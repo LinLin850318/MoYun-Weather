@@ -7,6 +7,16 @@
 
 ---
 
+## [1.9.28] - 2026-10-05
+
+### 修复
+- **v1.9.27 打开即闪退**：云层 GLSL 着色器 `vec4[varInt]` 动态索引在部分 Mali/Adreno 驱动触发原生 GPU fault（SIGSEGV），ACRA 只收集 Java 异常导致无日志秒退；改为常量索引 + flat float。
+- **GL 崩溃自愈兜底**：新增 `glCrashedLastTime` / `weatherGlBroken` 持久化标记、GL 生命周期 try/catch、Application 启动自愈检查、全局渲染线程崩溃看门狗；下次启动自动降级 Canvas，首帧成功后自动恢复。
+- **天气组件卡片显示错误**：晴天 OPPO 风格卡片错误叠加多云白云层动画，已单独映射到 `widget_sunny_anim`。
+
+### 构建
+- 版本号 1.9.27 → **1.9.28**（versionCode 119 → 120）；MoYun 证书 V2+V3 签名，R8 压缩。
+
 ## [1.9.25] - 2026-10-05
 
 ### 修复

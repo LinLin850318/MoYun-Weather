@@ -54,7 +54,15 @@ class GLWeatherView @JvmOverloads constructor(
         }
     }
 
-    private val renderer = GLWeatherRenderer(context)
+    /** GL 渲染致命错误的回调（由 MainActivity 注入）：用于降级到 Canvas 并标记 broken */
+    var onFatalRenderError: ((Throwable) -> Unit)? = null
+
+    private val renderer = GLWeatherRenderer(context) { t ->
+        Log.e(TAG, "GL 渲染致命错误，请求降级 Canvas", t)
+        // 渲染器已在自身 catch 中置 running=false 并暂停渲染，这里只负责把致命错误
+        // 转交主线程回调（onFatalRenderError），具体的视图降级动作由 MainActivity 完成。
+        try { onFatalRenderError?.invoke(t) } catch (_: Exception) {}
+    }
     var pressSpeedMultiplier = 1f
         set(value) {
             field = value
@@ -126,7 +134,10 @@ class GLWeatherView @JvmOverloads constructor(
 /**
  * GL渲染器：3D投影矩阵 + 点精灵粒子系统
  */
-class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
+class GLWeatherRenderer(
+    private val context: Context,
+    private val onFatal: (Throwable) -> Unit
+) : GLSurfaceView.Renderer {
 
     var targetWeatherType = DynamicWeatherBackground.WeatherType.SUNNY
     var currentWeatherType = DynamicWeatherBackground.WeatherType.SUNNY
@@ -181,6 +192,7 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     // 时间
     private var animTime = 0f
     private var lastFrameTime = 0L
+    private var frameCount = 0
 
     // 天气过渡
     private var weatherBlend = 1f // 0=旧天气, 1=新天气
@@ -363,6 +375,7 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        try {
         GLES20.glClearColor(0.1f, 0.15f, 0.25f, 1f)
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
@@ -423,6 +436,16 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
         startTime = SystemClock.elapsedRealtime()
         initParticles()
         initClouds()
+
+        // 标记：GL 上下文已成功建立、即将开始绘制。
+        // 若之后在首帧前崩溃（含原生 GPU fault，ACRA 抓不到），
+        // 该标记保持 true，下次启动由 MoyunApp 看门狗降级 Canvas。
+        com.moyun.weather.dlam.MoyunApp.prefs.glCrashedLastTime = true
+        } catch (t: Throwable) {
+            Log.e(TAG, "onSurfaceCreated 致命错误，关闭 GL 渲染", t)
+            running = false
+            onFatal(t)
+        }
     }
 
     /**
@@ -497,6 +520,7 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     override fun onDrawFrame(gl: GL10?) {
         if (!running) return
+        try {
         val now = SystemClock.elapsedRealtime()
         val dt = if (lastFrameTime > 0) (now - lastFrameTime) / 1000f else 0.016f
         lastFrameTime = now
@@ -532,6 +556,18 @@ class GLWeatherRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val night = timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT ||
             timeOfDay == DynamicWeatherBackground.TimeOfDay.DUSK
         celestialLayer?.draw(currentWeatherType, night, animTime)
+
+        // 首帧成功渲染即视为 GL 稳定：清除自愈/崩溃标记，允许未来自动恢复 GL
+        frameCount++
+        if (frameCount == 1) {
+            com.moyun.weather.dlam.MoyunApp.prefs.glCrashedLastTime = false
+            com.moyun.weather.dlam.MoyunApp.prefs.weatherGlBroken = false
+        }
+        } catch (t: Throwable) {
+            Log.e(TAG, "onDrawFrame 致命错误，停止 GL 渲染", t)
+            running = false
+            onFatal(t)
+        }
     }
 
     /** 仅夜间触发流星雨（长按星空） */
