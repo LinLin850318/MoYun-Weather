@@ -164,7 +164,7 @@ object IslandNotificationHelper {
      * 同时补齐厂商**真正用于上岛的关键字段**（此前只有 title/content，缺 icon / 跳转 / 大标题，
      * 厂商流体云服务会因"字段不全"直接丢弃 → 表现为"有接口不上岛"）。
      */
-    private fun applyIslandExtras(
+    internal fun applyIslandExtras(
         builder: NotificationCompat.Builder,
         title: String,
         content: String,

@@ -81,8 +81,8 @@ class MoyunApp : Application() {
 
         createChannels()
 
-        // 设备统计（匿名、可关闭、需配置服务端地址）
-        com.moyun.weather.dlam.data.stats.DeviceStats.reportDaily()
+        // 设备统计：每次启动强制上报一次（无开关，采集项已在隐私政策与首启告知中披露）
+        com.moyun.weather.dlam.data.stats.DeviceStats.reportOnLaunch()
     }
 
     private fun createChannels() {
