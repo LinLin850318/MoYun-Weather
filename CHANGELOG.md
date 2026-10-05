@@ -7,6 +7,14 @@
 
 ---
 
+## [1.9.29] - 2026-10-05
+
+### 修复
+- **打开即闪退（真根因）**：`DailyCurveView` 的 `setShadowLayer(..., 0x88FFFFFF)` 字面量 2281701375 超出 Int 上限，Kotlin 推断为 `Long`，命中 API 29+ 的 `@ColorLong` 重载，被解析出非法色彩空间 ID 63 → `IllegalArgumentException: Invalid ID: 63`，首帧渲染崩溃。三处阴影颜色改用 `Color.argb(a, r, g, b)` 返回确定 `Int`。
+- **渲染兜底**：`WeatherFragment` 曲线视图构建改为 `runCatching`，异常时只跳过曲线，不影响整页渲染与进程存活。
+
+---
+
 ## [1.9.28] - 2026-10-05
 
 ### 修复

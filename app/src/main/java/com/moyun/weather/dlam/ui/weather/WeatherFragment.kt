@@ -721,14 +721,24 @@ class WeatherFragment : Fragment() {
                     if (idx != data.daily.lastIndex) c.addView(UiKit.divider(p))
                 }
             } else {
-                val curve = DailyCurveView(requireContext()).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                    setData(data.daily, p.textColor, isNight = true)
-                }
-                c.addView(curve)
+                // 兜底：曲线视图构建若抛异常（自定义绘制/系统 Paint 差异等），
+                // 不能让整个天气页渲染失败导致进程被 ACRA 判定崩溃退出，
+                // 这里直接跳过曲线，其余内容照常展示。
+                runCatching {
+                    DailyCurveView(requireContext()).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+                        setData(data.daily, p.textColor, isNight = true)
+                    }
+                }.onSuccess { curve -> c.addView(curve) }
+                    .onFailure { t ->
+                        android.util.Log.w(
+                            "WeatherFragment",
+                            "多日曲线视图构建失败，已跳过（不影响其它内容）", t
+                        )
+                    }
             }
             content.addView(c)
         }
