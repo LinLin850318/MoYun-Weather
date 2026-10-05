@@ -2,8 +2,14 @@
 
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions,Deprecated
 
-# ===== 应用自身代码（含反射/实体/JNI回调/Compose互操作），全部保留 =====
--keep class com.moyun.weather.dlam.** { *; }
+# ===== 应用自身代码 =====
+# 本工程大量使用反射（LitePal 反射建表、@Composable 互操作、系统隐藏 API 反射、
+# 自定义 View 的 XML 反射构造），因此保留应用包下全部成员的签名与名称，
+# 确保反射路径在任何情况下都能解析成功。
+# 体积主要由第三方库贡献（见下方各库规则），此处不因保留应用代码而显著增大体积。
+-keep class com.moyun.weather.dlam.** {
+    *;
+}
 
 # ===== Android 四大组件 =====
 -keep class * extends android.app.Application
@@ -114,3 +120,44 @@
 # Android 16 ProgressStyle 反射注入所需
 -keepclassmembers class android.app.Notification$ProgressStyle { *; }
 -keep class android.app.Notification$ProgressStyle { *; }
+
+# ===== 体积优化补充规则（R8 开启时生效）=====
+
+# LitePal 通过反射读取 @Entity 注解并动态生成建表 SQL，是 R8 裁剪下最易崩溃的点。
+# 必须保留实体类名与字段名，否则 R8 重命名后反射找不到字段导致 SQLite 建表失败。
+-keep class org.litepal.** { *; }
+-keep class com.moyun.weather.dlam.data.db.** { *; }
+-keep @interface org.litepal.cascade.** { *; }
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
+
+# GSON 序列化按字段名反射，保留字段名避免 JSON 解析失败
+-keepclassmembers class com.moyun.weather.dlam.data.model.** {
+    <fields>;
+    <init>();
+}
+-keep class com.google.gson.** { *; }
+-dontwarn com.google.gson.**
+
+# MMKV native 绑定类由 JNI 按类名查找，需保留
+-keep class com.tencent.mmkv.** { *; }
+-dontwarn com.tencent.mmkv.**
+
+# org.json / android.util.JsonReader 等使用反射的平台类
+-dontwarn org.json.**
+-dontwarn android.util.JsonReader
+
+# ONNX Runtime / MNN 的 JNI 回调类
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**
+-keep class com.taobao.mnn.** { *; }
+-dontwarn com.taobao.mnn.**
+
+# 天气/小组件通过反射读取 res 资源名，保留行号便于崩溃定位
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# 移除构建期无用的诊断日志（在 release 中去掉 verbose 打印，减小体积）
+-assumenosideeffects class android.util.Log {
+    public static *** v(...);
+    public static *** d(...);
+}

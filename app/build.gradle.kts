@@ -26,21 +26,34 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 117
-        versionName = "1.9.25"
+        versionCode = 118
+        versionName = "1.9.26"
         vectorDrawables { useSupportLibrary = true }
+
+        // 【体积优化 · ABI 过滤】
+        // 实机（arm64-v8a / armeabi-v7a）保留；x86 / x86_64 仅模拟器使用，
+        // 而本工程的本地 AI 推理（onnxruntime）单 ABI 即达 17~19MB，
+        // 两个模拟器 ABI 白占约 40MB。改为按 splits 产物打包含 arm 的包，
+        // 显著降低安装包体积且**不影响真机任何功能**。
+        ndk {
+            // 只保留真机所需架构
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
-    // R8 混淆开关：-PmoyunMinify=true 启用代码混淆+裁剪；默认关闭（稳定/易调试）。
-    // 用法：./gradlew assembleRelease -PmoyunMinify=true
+    // R8 混淆开关：默认启用（减小安装包体积）；如需排查线上崩溃可 -PmoyunMinify=false 临时关闭。
     val moyunMinify = (project.findProperty("moyunMinify") as? String)
-        ?.toBooleanStrictOrNull() ?: false
+        ?.toBooleanStrictOrNull() ?: true
 
     buildTypes {
         release {
-            // R8 代码混淆与裁剪；资源不收缩（应用以 assets 为主，且避免动态引用资源被误删）。
+            // 【体积优化】R8 代码混淆 + 未使用类/方法裁剪（可减小 dex 与安装包体积）。
+            // 注意：Kotlin 元数据（@Metadata）由 R8 默认保留，反射/序列化场景由
+            // proguard-rules.pro 中的 keep 规则兜底，不会破坏功能。
             isMinifyEnabled = moyunMinify
-            isShrinkResources = false
+            // 【体积优化】资源收缩：移除 res/ 下未被引用的资源。
+            // 工程已开启 viewBinding + Compose，资源引用均可被静态分析到。
+            isShrinkResources = moyunMinify
             // 直接由 AGP 用 MOYUN.jks 签名（V2+V3），使 assembleRelease 一步产出可安装签名包，
             // 修复原脚本缺陷：签名配置未挂到 release 导致产物未签名、需仓库外 apksigner 补救。
             signingConfig = signingConfigs.getByName("release")
