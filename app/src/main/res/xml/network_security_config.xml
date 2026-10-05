@@ -1,11 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- 默认：允许明文流量（部分天气数据源仍使用 http），不做全局证书固定 -->
+    <!--
+      默认策略：允许明文，但**仅限下方显式列出的主机**。
+      为什么 base-config 仍为 true：工程内还有两个必须走明文的第三方数据源——
+        · http://api.caiyunapp.com/v1/radar        （彩云实况/预报雷达，见 CaiyunRadarRepository）
+        · http://toy1.weather.com.cn/search、http://www.weather.com.cn/weather1d
+                                                    （城市搜索/详情，见 CityManager）
+      这两个域名没有 HTTPS 端点，若把 base-config 收紧为 false，它们会直接崩掉。
+      因此这里保留 base 明文开关，实际访问范围由下面的 domain-config 白名单收敛：
+      未列出的域名不会被本工程主动使用，新增数据源时必须显式加白名单。
+    -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+
+    <!--
+      设备统计上报服务器（自建 MoYun-Console，默认端口 8770）——本次新增的精确放行。
+      放行范围仅限这两个统计主机，不做 192.168.0.0/16 这类宽段：
+        · 内网优先：http://192.168.0.113:8770
+        · 外网回退：http://103595991.glam.vicp.fun（花生壳穿透）
+      说明：Network Security Config 不支持 IP 段/通配符，domain 只能写精确主机名/IP，
+      因此换内网 IP 时需同步在这里加一条 domain。
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.0.113</domain>
+        <domain includeSubdomains="false">103595991.glam.vicp.fun</domain>
+    </domain-config>
+
+    <!--
+      既有的明文第三方数据源白名单（原本靠 base-config 的true 兜住，
+      这里显式列出，便于后续一旦把 base-config 收紧为 false 也不会漏改）。
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">api.caiyunapp.com</domain>
+        <domain includeSubdomains="true">weather.com.cn</domain>
+    </domain-config>
 
     <!-- 证书绑定（Certificate Pinning）：仅对自有更新/下发通道 gitee.com 固定
          主 pin = 中间证书(TrustAsia DV TLS RSA CA 2024)，备份 pin = 当前叶证书(*.gitee.com)

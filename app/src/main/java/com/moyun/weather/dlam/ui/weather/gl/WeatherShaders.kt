@@ -118,102 +118,197 @@ object WeatherShaders {
     """
 
     // ===== 体积云 =====
-    // 域扭曲 FBM 生成絮状云缘 + 逐粒子随机旋转 + 深度雾化 + 四段光照分层
+    // 云形贴图 + 多通道噪声位移 + 真实深度雾化
+    //
+    // 与早期"圆盘渐变 + 域扭曲 FBM"版本的关键差异：
+    //
+    // 1. **顶点属性打包**：尺寸/旋转角/贴图通道/透明度四合一进一个 vec4，
+    //    噪声通道索引塞进 position.w。整颗粒子只需 2 个 vec4（32 字节），
+    //    相比"每个属性一个 location"把顶点带宽减半。
+    //
+    // 2. **贴图化云形**：云的形状来自云形贴图（RGBA 四通道各存一种形态），
+    //    噪声贴图（RGBA 四通道各存一种尺度的 FBM）按粒子索引取通道做域位移。
+    //    逐粒子索引错开后，同一帧内相邻粒子的翻涌方向与粗细都不同。
+    //
+    // 3. **真实深度**：深度雾化与距离淡出都基于透视变换后的**视空间深度**
+    //    （顶点算出、经 varying 插值传入片元），而不是逐粒子的估算深度参数，
+    //    因此与深度测试、透视投影三者严格一致。
+    //
+    // 4. **点精灵内旋转**：旋转量在顶点算好cos/sin 传下去，片元里零三角函数。
     const val CLOUD_VERTEX = """
-        attribute vec2 a_Position;
-        attribute float a_Size;
-        attribute float a_Alpha;
-        attribute float a_Speed;
-        attribute float a_Rotation;   // 逐粒子随机旋转弧度
-        attribute float a_Depth;      // 0=近景 1=远景，用于空气透视
-        varying float v_Alpha;
-        varying float v_Rotation;
-        varying float v_Depth;
-        uniform float u_Time;
-        uniform float u_SpeedMultiplier;
-        uniform vec2 u_Resolution;
+        #version 300 es
+        precision highp float;
+
+        // 位置：xy = 视空间坐标，z = 视空间深度（负值，相机朝 -z 看），w = 噪声通道索引
+        layout(location = 0) in vec4 position;
+        // 打包属性：x = 尺寸, y = 旋转角(弧度), z = 云形贴图通道索引, w = 透明度
+        layout(location = 1) in vec4 attrib;
+
+        uniform mat4  u_projView;
+        uniform float u_pointSizeScale;  // 点尺寸整体缩放（随分辨率自适应）
+        uniform float u_maxPointSize;    // 驱动上报的点尺寸上限，必须钳制
+        uniform float u_time;
+        uniform float u_speedMultiplier;
+        uniform float u_frustumTanX;     // tan(水平半 FOV)
+        uniform float u_frustumTanY;     // tan(垂直半 FOV)
+        uniform vec2  u_depthRange;      // (最近深度, 最远深度)，用于归一化视差
+
+        out float v_cos;
+        out float v_sin;
+        out float v_alpha;
+        out float v_viewDepth;           // 视空间深度，驱动空气透视与距离淡出
+        // 通道索引用 flat：同一粒子内所有片元必须取到同一通道。
+        // 若走插值会在点精灵三角化时产生通道撕裂（同一朵云出现彩虹边）。
+        flat out int v_texIndex;
+        flat out int v_noiseIndex;
 
         void main() {
-            // 远景层移动更慢（视差）：近云快、远云慢，制造纵深
-            float parallax = mix(1.0, 0.35, a_Depth);
-            float x = a_Position.x + u_Time * a_Speed * u_SpeedMultiplier * 0.02 * parallax;
-            // 水平无缝循环
-            x = mod(x, 1.2) - 0.1;
+            float depth = max(-position.z, 0.001);
 
-            gl_Position = vec4(x * 2.0 - 1.0, a_Position.y * 2.0 - 1.0, 0.0, 1.0);
-            // 远景粒子略小，配合雾化强化空气透视
-            gl_PointSize = a_Size * u_Resolution.x * 0.15 * mix(1.0, 0.7, a_Depth);
+            // 归一化深度 0(近)~1(远)
+            float dn = clamp(
+                (depth - u_depthRange.x) / max(u_depthRange.y - u_depthRange.x, 0.001),
+                0.0, 1.0);
 
-            v_Alpha = a_Alpha;
-            v_Rotation = a_Rotation;
-            v_Depth = a_Depth;
+            // 视锥在该深度的半宽/半高。
+            // 顶点数据里存的是**视锥归一化坐标**，此处再乘回实际尺度 ——
+            // 这样粒子缓冲与分辨率/横竖屏无关，无需在 onSurfaceChanged 重建。
+            float halfH = u_frustumTanY * depth;
+            float halfW = u_frustumTanX * depth;
+
+            // 逐粒子漂移速度：由位置与旋转角派生的伪随机数，
+            // 避免所有云同速平移形成"整体平移壁纸"的观感。
+            float seed = fract(sin(dot(position.xy + attrib.y, vec2(12.9898, 78.233))) * 43758.545);
+            float speed = 0.25 + 0.75 * seed;
+            // 视差：远景云移动更慢，制造纵深
+            float parallax = mix(1.0, 0.35, dn);
+
+            // 水平无缝循环：以「该粒子深度处的视锥宽度」为周期。
+            // 位移量正比于 halfW，故屏幕上的移动速度恒定（不受透视缩放影响），
+            // 且每个粒子各自独立循环，不会出现整体跳变。
+            float period = 2.0 * halfW;
+            float drift = u_time * speed * parallax * u_speedMultiplier * 0.05 * halfW;
+            float xNorm = mod(position.x + drift / halfW + 1.0, 2.0) - 1.0;
+
+            // 缓慢的垂直起伏，幅度同样随视差衰减
+            float yNorm = position.y
+                        + sin(u_time * 0.12 * parallax + seed * 6.2831) * 0.06 * dn;
+
+            // 点尺寸：云是"天幕"而非独立物体，屏幕投影尺寸应**基本恒定**，
+            // 只保留轻微的深度变化（远云略大，强化纵深）。
+            // 若严格按 depth 补偿透视，近景云会缩成几个像素的碎点、远景云糊满全屏，
+            // 因此只取 depth 的部分幂次（0.58~1.0，约1.7 倍跨度）。
+            float sizeComp = 0.55 + 0.45 * (depth / max(u_depthRange.y, 0.001));
+            // 钳制到驱动上限：超限的点精灵行为未定义（部分设备直接不绘制）
+            gl_PointSize = clamp(attrib.x * u_pointSizeScale * sizeComp, 1.0, u_maxPointSize);
+            gl_Position = u_projView * vec4(xNorm * halfW, yNorm * halfH, position.z, 1.0);
+
+            // 逐粒子随机旋转：破除点精灵的规整轴对齐感。
+            // cos/sin 在顶点算好后传给片元，片元里零三角函数运算。
+            v_cos = cos(attrib.y);
+            v_sin = sin(attrib.y);
+            v_alpha = attrib.w;
+
+            v_viewDepth = depth;
+
+            // 通道索引：+0.5 后取整，容忍 CPU 侧写入的浮点误差
+            v_texIndex = int(attrib.z + 0.5);
+            v_noiseIndex = int(position.w + 0.5);
         }
     """
 
     const val CLOUD_FRAGMENT = """
-        precision mediump float;
-        varying float v_Alpha;
-        varying float v_Rotation;
-        varying float v_Depth;
-        uniform vec3 u_CloudColor;      // 云体本色
-        uniform vec3 u_HighlightColor;  // 云顶受光
-        uniform vec3 u_ShadowColor;     // 云底阴影
-        uniform float u_Time;
+        #version 300 es
+        precision highp float;
+
+        in float v_cos;
+        in float v_sin;
+        in float v_alpha;
+        in float v_viewDepth;
+        flat in int v_texIndex;
+        flat in int v_noiseIndex;
+
+        uniform sampler2D u_cloudMap;     // 云形遮罩：RGBA 四通道各存一种云形
+        uniform sampler2D u_noiseMap;     // 噪声：RGBA 四通道各存一种尺度的 FBM
+        uniform float u_time;
+        uniform float u_timeFactor;       // 噪声流动速度
+        uniform float u_displaceScale;    // 噪声位移幅度（0 关闭域扭曲）
+        uniform vec3  u_topColor;         // 云顶受光色
+        uniform vec3  u_bottomColor;      // 云底阴影色
+        uniform vec3  u_fogColor;         // 大气消光雾色
+        uniform float u_fogDensity;       // 雾浓度：越大远景褪色越快
+        uniform float u_edgeSoftness;     // 深度淡出指数：越大近处越实
+        uniform float u_alphaScale;       // 整体不透明度
+
+        out vec4 outColor;
         ${'$'}COMMON
 
         void main() {
-            // 1) 逐粒子随机旋转：破除"整片同心圆"的规整感
-            vec2 p = gl_PointCoord - 0.5;
-            float c = cos(v_Rotation);
-            float s = sin(v_Rotation);
-            vec2 coord = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5;
+            // 1) 逐粒子随机旋转（cos/sin 已在顶点算好）
+            float x = gl_PointCoord.x - 0.5;
+            float y = gl_PointCoord.y - 0.5;
+            vec2 coord = vec2(v_cos * x - v_sin * y, v_sin * x + v_cos * y) + 0.5;
 
-            // 2) 域扭曲 FBM：以噪声偏移采样坐标，生成絮状而非圆盘状云缘
-            vec2 noiseCoord = coord * 3.0 + vec2(u_Time * 0.012, u_Time * 0.005);
-            float warp = fbm(noiseCoord);
-            // 二阶扭曲：以第一次的结果再扰动一次，得到更自然的卷曲边缘
-            float warp2 = fbm(noiseCoord + warp * 1.8);
-            coord += (warp - 0.5) * 0.35 + (warp2 - 0.5) * 0.18;
+            // 2) 噪声域位移：按粒子取噪声贴图的一个通道。
+            //    不同粒子用不同通道，翻涌方向与尺度天然错开。
+            //    注意这里用未旋转的 gl_PointCoord 做采样，保证旋转只影响形状、
+            //    不影响噪声本身的各向同性（否则噪声会跟着粒子一起转，
+            //    旋转与噪声的相关性会让云看起来在"拧麻花"）。
+            //
+            //    u_time 以秒计且持续累加，1 小时后即达 3600，
+            //    再与 u_timeFactor 相乘会让 float有效位数急剧下降
+            //    （噪声动画在长时间运行后出现"卡住不动"）。
+            //    故先用 fract 把时间折回[0,1) 周期 —— 噪声贴图是 REPEAT 的，
+            //    折回等价于整数个周期，视觉上完全无缝。
+            vec2 flow = fract(vec2(u_time, u_time * 0.6) * u_timeFactor);
+            vec2 noiseCoord = gl_PointCoord.st + flow;
+            vec4 displace = texture(u_noiseMap, noiseCoord);
+            float d = displace[v_noiseIndex];
+            coord += (d - 0.5) * u_displaceScale;
 
-            // 越界即丢弃，得到不规则云形
+            // 3) 越界丢弃：得到不规则絮状云缘
             if (coord.x < 0.0 || coord.x > 1.0 || coord.y < 0.0 || coord.y > 1.0) {
                 discard;
             }
 
-            // 3) 密度场：以到中心的距离塑造主体，叠加噪声调制内部结构
-            float dist = length(p);
-            float body = smoothstep(0.5, 0.12, dist);
-            // 噪声调制，避免云内部是一坨均匀色块
-            float density = body * mix(0.72, 1.0, warp2);
-            if (density < 0.02) discard;
+            // 4) 云形遮罩：按粒子索引取对应通道，得到 4 种云形态之一
+            vec4 cloudTex = texture(u_cloudMap, coord);
+            float mask = cloudTex[v_texIndex];
+            // 阈值化：把连续遮罩压成明确的云缘，同时柔化过渡
+            float alpha = smoothstep(0.08, 1.0, mask);
+            if (alpha < 0.004) discard;
 
-            // 4) 四段光照分层：云底暗 → 云体 → 云顶亮 → 受光缘
-            //    用粒子内高度 y 驱动，y=0 为粒子下缘（云底），y=1 为上缘（云顶）
-            float h = coord.y;
-            // 受光强度受噪声调制，形成不均匀的光斑
-            float lightMod = mix(0.85, 1.15, warp);
-            vec3 shadow = u_ShadowColor;
-            vec3 body3  = u_CloudColor;
-            vec3 topLit = u_HighlightColor;
-            vec3 rimLit = u_HighlightColor * 1.06;   // 边缘略过曝，模拟银边
+            // 5) 云顶受光 → 云底背光：粒子内 y 越大越靠云底
+            float h = smoothstep(0.25, 1.0, gl_PointCoord.y);
+            vec3 color = mix(u_topColor, u_bottomColor, h);
+            // 噪声调制受光强度：同一朵云内部也有明暗起伏，避免整片死白
+            color *= mix(0.88, 1.12, displace.r);
 
-            vec3 color = mix(shadow, body3, smoothstep(0.05, 0.45, h));
-            color = mix(color, topLit, smoothstep(0.45, 0.85, h) * lightMod);
-            // 云顶受光缘：最顶部提亮，形成"银边"
-            color = mix(color, rimLit, smoothstep(0.86, 1.0, h) * lightMod * 0.7);
+            // 6) 真实深度雾化：远景混入大气消光色，还原空气透视。
+            //    用指数消光 exp(-k·d) 而非线性 mix —— 真实大气消光是指数律的。
+            //    （参考实现里 smoothstep(0.0, -60.0, depth) 的 edge0 > edge1
+            //      违反 GLSL 规范、结果未定义，且 depth 已归一化到 [-1,1]，
+            //      -60 的量级使该式几乎恒为 0，等于没有雾化，故改为指数律。）
+            float dist = max(v_viewDepth, 0.0);
+            float fog = 1.0 - exp(-u_fogDensity * dist);
+            fog = clamp(fog, 0.0, 1.0);
+            color = mix(color, u_fogColor, fog);
+            // 雾中云的不透明度也同步下降，避免远景堆积成一片死白
+            alpha *= mix(1.0, 0.75, fog);
 
-            float alpha = density * v_Alpha;
+            // 7) 距离淡出：近处清晰、远处消隐
+            //    同样基于真实深度，保证与雾化、深度测试三者一致
+            float depthFade = 1.0 / (1.0 + pow(dist * 0.06, u_edgeSoftness));
+            alpha *= depthFade;
 
-            // 5) 深度雾化：远景云混入天空雾霭色，还原空气透视
-            //    指数衰减与大气消射的波长依赖一致
-            vec3 fogColor = u_ShadowColor * 0.5 + u_CloudColor * 0.5;
-            float fogAmount = smoothstep(0.25, 1.0, v_Depth) * 0.75;
-            color = mix(color, fogColor, fogAmount);
+            // 8) 逐粒子透明度
+            alpha *= v_alpha * u_alphaScale;
+            if (alpha < 0.004) discard;
 
-            // 抖动同样施加到云上，避免云体内部出现色带
-            color += triangularDither(gl_FragCoord.xy + v_Rotation * 31.0) / 245.0;
+            // 抖动：消除云体大面积渐变上的 8bit 色带
+            color += triangularDither(gl_FragCoord.xy) / 245.0;
 
-            gl_FragColor = vec4(color, alpha);
+            outColor = vec4(color, alpha);
         }
     """
 

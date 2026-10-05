@@ -107,10 +107,51 @@ class PrefsManager(context: Context) {
 
     // ---- 设备统计 ----
     // 注意：按产品需求统计上报为强制、无关闭开关、每次启动上报一次。
-    // statsEndpoint 仅用于指定统计服务端地址（默认已在 DeviceStats 内给出）。
+    // 以下几项只影响「发到哪里、怎么发」，不影响「是否发」。
+
+    /**
+     * 统计上报地址模式，取值见下方 STATS_NET_MODE_* 常量：
+     *   "auto"（默认）= 内网优先，连接失败/超时自动回退外网
+     *   "lan"          = 强制内网（内网开发时避免走外网穿透流量）
+     *   "wan"          = 强制外网
+     * 注意这是**地址路由**开关，不是上报开关——任何取值下都仍然每次启动上报一次。
+     */
+    var statsNetMode: String
+        get() = kv.decodeString(KEY_STATS_NET_MODE, STATS_NET_MODE_AUTO) ?: STATS_NET_MODE_AUTO
+        set(v) { kv.encode(KEY_STATS_NET_MODE, v) }
+
+    /** 内网统计服务器 base URL（含协议与端口，不含上报路径）。留空则用代码内默认。 */
+    var statsLanBase: String
+        get() = kv.decodeString(KEY_STATS_LAN_BASE, "") ?: ""
+        set(v) { kv.encode(KEY_STATS_LAN_BASE, v.trim()) }
+
+    /** 外网统计服务器 base URL（回退用）。留空则用代码内默认。 */
+    var statsWanBase: String
+        get() = kv.decodeString(KEY_STATS_WAN_BASE, "") ?: ""
+        set(v) { kv.encode(KEY_STATS_WAN_BASE, v.trim()) }
+
+    /**
+     * 统计上报完整 URL（含路径）。一旦非空即优先于上面两项、不再做回退，
+     * 用于临时指向任意端点做验证。默认留空，走内置的「内网优先 + 外网回退」策略。
+     */
     var statsEndpoint: String
         get() = kv.decodeString(KEY_STATS_ENDPOINT, "") ?: ""
         set(v) { kv.encode(KEY_STATS_ENDPOINT, v.trim()) }
+
+    /**
+     * 统计上报**路径**（不含域名，如 `/api/stats/all`）。
+     *
+     * 与 [statsEndpoint]（完整 URL）的分工：
+     *   - 本项只换路径，域名仍走「内网优先 + 外网回退」策略；
+     *   - 留空 = 用代码内默认 `/api/stats/all`（上报并回全量聚合）。
+     *
+     * 可在不发版的情况下切到 `/moyun/stats/collect`（纯写端点）或服务端新开的其他上报口，
+     * 用于验证服务端版本差异。注意这不是上报开关——任何取值下都仍然每次启动上报一次。
+     */
+    var statsCollectPath: String
+        get() = kv.decodeString(KEY_STATS_COLLECT_PATH, "") ?: ""
+        set(v) { kv.encode(KEY_STATS_COLLECT_PATH, v.trim()) }
+
     val installId: String
         get() {
             var id = kv.decodeString(KEY_INSTALL_ID, "") ?: ""
@@ -382,6 +423,14 @@ class PrefsManager(context: Context) {
         const val PROVIDER_CUSTOM = "custom"
         const val PROVIDER_OPENMETEO = "openmeteo"
 
+        // ---- 统计上报地址模式（配合 DeviceStats 的内网优先/外网回退策略）----
+        /** 内网优先，失败自动回退外网。默认。 */
+        const val STATS_NET_MODE_AUTO = "auto"
+        /** 强制内网：内网开发时避免产生外网穿透流量。 */
+        const val STATS_NET_MODE_LAN = "lan"
+        /** 强制外网：内网不通时省掉等待内网超时的开销。 */
+        const val STATS_NET_MODE_WAN = "wan"
+
         const val THEME_OPPO = "oppo"
         const val THEME_NOTIF = "notif"
         const val THEME_BILIPAI = "bilipai"
@@ -441,6 +490,10 @@ class PrefsManager(context: Context) {
     private const val KEY_GLASS_HIGHLIGHT = "lab_glass_highlight"
         private const val KEY_CARD_ALPHA = "card_alpha"
         private const val KEY_STATS_ENDPOINT = "stats_endpoint"
+        private const val KEY_STATS_NET_MODE = "stats_net_mode"
+        private const val KEY_STATS_LAN_BASE = "stats_lan_base"
+        private const val KEY_STATS_WAN_BASE = "stats_wan_base"
+        private const val KEY_STATS_COLLECT_PATH = "stats_collect_path"
         private const val KEY_INSTALL_ID = "install_id"
 
         private const val KEY_PROVIDER = "provider"
