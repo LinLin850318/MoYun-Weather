@@ -430,6 +430,29 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_W_STYLE, WIDGET_STYLE_CLASSIC) ?: WIDGET_STYLE_CLASSIC
         set(v) { kv.encode(KEY_W_STYLE, v) }
 
+    /**
+     * 小组件快照的**写入时刻**（epoch 毫秒，0=从未写入）。
+     *
+     * 此前小组件没有任何"数据新鲜度"标记，导致两个无法根治的问题：
+     * 1. 20 分钟兜底闹钟只重绘视图、不重新取数，组件可以无限期停留在旧快照上；
+     * 2. 取数失败回退LitePal 离线缓存时，组件无法区分"刚刷新的旧数据"与"实时数据"。
+     * 写入方统一维护该时间戳，读方据此判断是否需要重新取数。
+     */
+    var widgetSnapshotAt: Long
+        get() = kv.decodeLong(KEY_W_SNAPSHOT_AT, 0L)
+        set(v) { kv.encode(KEY_W_SNAPSHOT_AT, v) }
+
+    /**
+     * 小组件「切换城市」的目标城市名（非空表示"正在切换到该城市，数据尚未取回"）。
+     *
+     * 旧实现在[WidgetRefresher.cycleCity] 里直接写 `widgetCity`，
+     * 于是组件会先显示**新城市名 + 上一座城市的温度/AQI**，取数失败时就永久错配。
+     * 改为只登记待切换城市、由快照统一落盘，从根上避免"城市名与数据不同源"。
+     */
+    var widgetPendingCity: String
+        get() = kv.decodeString(KEY_W_PENDING_CITY, "") ?: ""
+        set(v) { kv.encode(KEY_W_PENDING_CITY, v) }
+
     fun featureFlags(): FeatureFlags = FeatureFlags(
         realtime = kv.decodeBool("feat_realtime", true),
         hourly = kv.decodeBool("feat_hourly", true),
@@ -602,6 +625,8 @@ class PrefsManager(context: Context) {
         private const val KEY_W_TYPHOON_POWER = "widget_typhoon_power"
         private const val KEY_W_TYPHOON_PRESSURE = "widget_typhoon_pressure"
         private const val KEY_W_STYLE = "widget_style"
+        private const val KEY_W_SNAPSHOT_AT = "widget_snapshot_at"
+        private const val KEY_W_PENDING_CITY = "widget_pending_city"
         private const val KEY_EARTHQUAKE_ENABLED = "earthquake_enabled"
         private const val KEY_EARTHQUAKE_DAY_INTENSITY = "earthquake_day_intensity"
         private const val KEY_EARTHQUAKE_NIGHT_INTENSITY = "earthquake_night_intensity"

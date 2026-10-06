@@ -63,7 +63,6 @@ class CompareWidget : AppWidgetProvider() {
         v.safeClick(R.id.widget_compare_root, pi)
         v.safeBg(R.id.widget_bg)
         v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-        v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
         v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
         v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(WidgetData.compareWeatherText(context)))
 
@@ -112,7 +111,6 @@ class CompareWidget : AppWidgetProvider() {
             v.safeClick(R.id.widget_compare_root, pi)
             v.safeBg(R.id.widget_bg)
             v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-            v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
             v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
             // 用两城中“更显著”的天气决定动画/背景
             v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(d1?.now?.text ?: d2?.now?.text ?: ""))

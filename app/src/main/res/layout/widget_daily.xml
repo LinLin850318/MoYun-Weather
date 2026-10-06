@@ -39,10 +39,15 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="我的位置"
-                android:textColor="#CCFFFFFF"
+                android:textColor="#F2FFFFFF"
                 android:textSize="12sp"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                android:ellipsize="end"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+            />
 
             <TextView
                 android:id="@+id/widget_temp"
@@ -51,7 +56,12 @@
                 android:text="--°"
                 android:textColor="#FFFFFF"
                 android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+            />
 
             <TextView
                 android:id="@+id/widget_text"
@@ -60,7 +70,12 @@
                 android:text="晴"
                 android:textColor="#D9FFFFFF"
                 android:textSize="12sp"
-                android:layout_marginStart="6dp" />
+                android:layout_marginStart="6dp"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+            />
 
             <ImageView
                 android:id="@+id/widget_icon"
@@ -76,9 +91,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text=""
-            android:textColor="#99FFFFFF"
+            android:textColor="#D9FFFFFF"
             android:textSize="10sp"
-            android:layout_marginTop="2dp" />
+            android:layout_marginTop="2dp"
+            android:shadowColor="#B3000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+        />
 
         <LinearLayout
             android:id="@+id/daily_container"
@@ -90,7 +110,7 @@
             android:layout_marginTop="6dp" />
     </LinearLayout>
 
-    <!-- 小组件交互按钮：切换城市 / 切换样式 / 刷新（RemoteViews 需真实可点击的 View 元素） -->
+    <!-- 小组件交互按钮：切换样式 / 刷新（RemoteViews 需真实可点击的 View 元素） -->
     <LinearLayout
         android:id="@+id/widget_actions"
         android:layout_width="wrap_content"
@@ -99,15 +119,6 @@
         android:layout_margin="4dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
-
-        <ImageView
-            android:id="@+id/widget_switch_city"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:padding="3dp"
-            android:alpha="0.9"
-            android:src="@drawable/ic_widget_city"
-            android:contentDescription="切换城市" />
 
         <ImageView
             android:id="@+id/widget_switch_style"

@@ -24,10 +24,12 @@ class OppoCardWidget : AppWidgetProvider() {
     companion object {
         fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
             try {
+                // 与「实况天气 / 小时天气」共用同一份快照读取，保证三者同源同刻
                 val s = WidgetData.snapshot(context)
                 val views = RemoteViews(context.packageName, R.layout.widget_oppo_card)
                 views.setTextViewText(R.id.oppo_city, s.city)
-                views.setTextViewText(R.id.oppo_temp, s.temp)
+                // 温度统一带"°"（此前此处漏了单位，与其他组件"8°"/"8"不一致）
+                views.setTextViewText(R.id.oppo_temp, "${s.temp}°")
                 views.setTextViewText(R.id.oppo_text, s.text)
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
 
@@ -61,9 +63,8 @@ class OppoCardWidget : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
                 views.setOnClickPendingIntent(R.id.oppo_root, pi)
-                // 刷新 / 切换城市 / 切换样式按钮
+                // 刷新 / 切换样式按钮（「切换城市」按钮已按产品需求移除）
                 views.setOnClickPendingIntent(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                views.setOnClickPendingIntent(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 views.setOnClickPendingIntent(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
 
                 mgr.updateAppWidget(id, views)

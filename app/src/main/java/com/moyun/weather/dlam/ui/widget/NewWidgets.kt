@@ -69,14 +69,14 @@ private fun RemoteViews.safeVisible(viewId: Int, visible: Boolean) {
     try { setViewVisibility(viewId, if (visible) android.view.View.VISIBLE else android.view.View.GONE) } catch (e: Exception) { Log.w("Widget", "safeVisible $viewId failed: ${e.message}") }
 }
 
-/** 安全获取widget数据快照，失败时返回默认值 */
+/** 安全获取widget数据快照，失败时返回默认值（缺数据一律 "--"，不伪造具体数值） */
 private fun safeSnapshot(context: Context): WidgetData.Snapshot {
     return try { WidgetData.snapshot(context) } catch (e: Exception) {
         Log.e("Widget", "snapshot failed: ${e.message}")
         WidgetData.Snapshot(
             city = "我的位置", temp = "--", text = "晴", range = "",
             aqi = "", aqiCategory = "", hourly = emptyList(), daily = emptyList(),
-            sunrise = "06:00", sunset = "18:00", uv = "0", uvLevel = "很弱"
+            sunrise = "--", sunset = "--", uv = "", uvLevel = ""
         )
     }
 }
@@ -138,7 +138,6 @@ class RealtimeSmallWidget : AppWidgetProvider() {
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -176,7 +175,6 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -227,7 +225,6 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -267,7 +264,6 @@ class DailyWidget : AppWidgetProvider() {
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -295,7 +291,6 @@ class SunriseMediumWidget : AppWidgetProvider() {
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -320,7 +315,6 @@ class SunriseSmallWidget : AppWidgetProvider() {
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -342,9 +336,12 @@ class UvWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
-                v.safeText(R.id.widget_uv, "${s.uvLevel} ${s.uv}")
-                val uvVal = s.uv.toIntOrNull() ?: 0
+                v.safeText(R.id.widget_uv, if (s.uv.isBlank()) "--" else "${s.uvLevel} ${s.uv}")
+                // UV 缺失时必须显示"--"：旧实现 `?: 0` 会把"无数据"当成 0，
+                // 从而给出"无需防护"这类**基于不存在数据的确定性建议**
+                val uvVal = s.uv.toIntOrNull()
                 v.safeText(R.id.widget_uv_tip, when {
+                    uvVal == null -> "--"
                     uvVal >= 11 -> "避免外出"
                     uvVal >= 8 -> "防晒必备"
                     uvVal >= 6 -> "注意防晒"
@@ -355,7 +352,6 @@ class UvWidget : AppWidgetProvider() {
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -370,6 +366,8 @@ class UvWidget : AppWidgetProvider() {
 class AlertWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val prefs = MoyunApp.prefs
+        // 背景动画与其它组件共用同一份快照读取，避免同一套天气出现两种背景
+        val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
             try {
@@ -387,11 +385,10 @@ class AlertWidget : AppWidgetProvider() {
                     v.safeVisible(R.id.alert_card, false)
                     v.safeVisible(R.id.widget_alert_empty, true)
                 }
-                WidgetWeatherAnim.applyToWidget(v, prefs.widgetText.ifBlank { "雷阵雨" })
+                WidgetWeatherAnim.applyToWidget(v, s.text.ifBlank { "雷阵雨" })
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -406,6 +403,8 @@ class AlertWidget : AppWidgetProvider() {
 class TyphoonWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val prefs = MoyunApp.prefs
+        // 背景动画与其它组件共用同一份快照读取，避免同一套天气出现两种背景
+        val s = safeSnapshot(context)
         val pi = launchIntent(context)
         for (id in ids) {
             try {
@@ -423,11 +422,10 @@ class TyphoonWidget : AppWidgetProvider() {
                     v.safeVisible(R.id.widget_typhoon_status, false)
                     v.safeVisible(R.id.widget_typhoon_empty, true)
                 }
-                WidgetWeatherAnim.applyToWidget(v, prefs.widgetText.ifBlank { "中雨" })
+                WidgetWeatherAnim.applyToWidget(v, s.text.ifBlank { "中雨" })
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
-                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {

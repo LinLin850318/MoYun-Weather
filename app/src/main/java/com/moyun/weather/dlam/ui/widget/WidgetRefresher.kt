@@ -137,15 +137,10 @@ object WidgetRefresher {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-    /** 小组件上「切换城市」按钮的点击 PendingIntent。 */
-    fun cityPi(context: Context): PendingIntent =
-        PendingIntent.getBroadcast(
-            context, 0xC17D,
-            Intent(context, WidgetAlarmReceiver::class.java).apply {
-                action = ACTION_SWITCH_CITY
-            },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+    // 注：原cityPi()（切换城市按钮的 PendingIntent）已随该按钮一并移除。
+    // 原因：它的唯一用途就是给已删除的 R.id.widget_switch_city 挂点击事件；
+    // 视图没了以后再调用只会凭空创建一个无人引用的 PendingIntent（纯浪费，且误导后来人）。
+    // 下方 cycleCity() / ACTION_SWITCH_CITY 作为「桌面换城市」能力保留，见其注释。
 
     /** 小组件上「切换样式」按钮的点击 PendingIntent。 */
     fun stylePi(context: Context): PendingIntent =
@@ -161,7 +156,22 @@ object WidgetRefresher {
      * 循环切换到「下一个城市」。
      *
      * 候选序列 = [跟随定位] + [已保存城市...]，首项即「当前位置」。
-     * 返回切换后的城市显示名（用于立即写入快照，界面即时反馈）。
+     *
+     * ## 保留原因（按钮已移除，逻辑仍留）
+     * 「切换城市」按钮按产品需求已从所有布局删除，本方法**当前没有 UI 入口**。
+     * 但它承载了「城市切换 → 取数 → 落盘 → 二次刷新」这条链里最易错的一段
+     * （见下方关于 widgetPendingCity 的说明），删除后再接回来需要重新踩一遍坑。
+     * 因此保留为可复用能力：后续若在通知栏动作、组件右键菜单或新组件上做换城市，
+     * 直接 `WidgetRefresher.cycleCity()` + 发 [ACTION_SWITCH_CITY] 即可，无需重写取数时序。
+     *
+     * ## 关键修复：不再直接写`widgetCity`
+     * 旧实现在这里 `prefs.widgetCity = name`，而此时温度/AQI/天气**仍是上一座城市的**，
+     * 于是所有组件立刻显示成「新城市名 + 旧城市天气」，例如"舒兰 11° 阴"配"北京"的名字；
+     * 若后续取数失败（离线/超时），这个错配还会**永久停留**在桌面。
+     * 现在只登记 [PrefsManager.widgetPendingCity]，由 [WidgetData.writeSnapshot]
+     * 在拿到该城市真实数据后统一落盘，保证「城市名与数据同源同刻」。
+     *
+     * @return 切换后的城市显示名（供调用方做日志/提示，不直接写入快照）
      */
     fun cycleCity(): String {
         val cities = CityManager.cities()
@@ -172,7 +182,8 @@ object WidgetRefresher {
         val nextSel = nextPos - 1
         CityManager.setSelected(nextSel)
         val name = cities.getOrNull(nextSel)?.name?.ifBlank { "我的位置" } ?: "我的位置"
-        runCatching { MoyunApp.prefs.widgetCity = name }
+        // 只登记意图，不写city —— 避免"新名字 + 旧数据"
+        runCatching { MoyunApp.prefs.widgetPendingCity = name }
         return name
     }
 

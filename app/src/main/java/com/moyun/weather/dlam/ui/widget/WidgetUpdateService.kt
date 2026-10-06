@@ -57,14 +57,20 @@ class WidgetUpdateService : Service() {
     }
 
     /**
-     * 刷新全部小组件（统一走 WidgetRefresher，覆盖全部13个 Provider + 厂商卡片广播）
+     * 刷新全部小组件（先取数落快照，再统一重绘）。
+     *
+     * 旧实现只调`WidgetRefresher.refreshAll`（纯重绘），数据永远停留在上次 App 打开时的快照，
+     * 这正是「小组件显示和实际天气不对等」的成因之一。
+     * 现在统一走 [WidgetData.ensureFreshSnapshot]：快照过期才取数，失败则沿用旧快照，
+     * 保证组件始终呈现一份**内部自洽**的数据。
      */
     private fun refreshAllWidgets() {
         scope.launch {
             try {
                 AppLogger.info("WidgetUpdateService", "开始刷新全部小组件")
+                val fetched = WidgetData.ensureFreshSnapshot(this@WidgetUpdateService)
                 WidgetRefresher.refreshAll(this@WidgetUpdateService)
-                AppLogger.info("WidgetUpdateService", "全部小组件刷新完成")
+                AppLogger.info("WidgetUpdateService", "全部小组件刷新完成（重新取数=$fetched）")
             } catch (e: Exception) {
                 AppLogger.logErrorWithStack("WidgetUpdateService", "刷新小组件异常", e)
             }
