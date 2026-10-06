@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  oppo · thunder（雷雨） · 1:1 对齐 OPPO 天气 weather_quick_card_big.xml
+  圆角 28dp（OPPO 卡片几何）；双层：天气色 + 暗色 scrim 托白字
+  逆向参数：边距 14/16/2dp、字号 14/30/40dp、图标 30dp@12dp、投影 #26000000 r5
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:startColor="#8A3F4A5C" android:endColor="#8A232B38" android:angle="270" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:startColor="#66000000" android:endColor="#42000000" android:angle="270" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+</layer-list>

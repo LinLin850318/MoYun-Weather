@@ -49,12 +49,26 @@ class WeatherWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_aqi, if (s.aqi.isNotBlank()) "AQI ${s.aqi}" else "AQI --")
                 // 逐小时条（图1 同款：现在 / 20:00 / 21:00 … 图标+温度）
                 // addView 是 RemoteViews 官方支持的动态子视图 API，无需自定义 View
+                //
+                // 【修复显示不全】按组件实际可用高度自适应小时数：
+                // 布局是「大温度顶区(weight=1) + 逐小时条(wrap_content)」纵向堆叠，
+                // 逐小时条约需 46dp（时间 11sp + 图标 24dp + 温度 13sp + 间距）。
+                // 若容器只有 2 行格（约 110dp），塞 6 个小时项会把底栏挤出可视区 → 被裁切。
+                // 故按 minHeight 决定条数：矮容器 3 个（保证完整不裁），正常/大容器 6 个。
+                val opts = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
+                val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+                val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+                val hourCount = when {
+                    maxH > 0 && maxH < 150 -> 3
+                    minH > 0 && minH < 150 -> 3
+                    else -> 6
+                }
                 runCatching { v.removeAllViews(R.id.hourly_container) }
                 val hours = s.hourly.ifEmpty {
                     listOf("现在", "1小时", "2小时", "3小时", "4小时", "5小时")
                         .map { WidgetData.HourItem(it, "--", s.text) }
                 }
-                hours.take(6).forEach { h ->
+                hours.take(hourCount).forEach { h ->
                     runCatching {
                         val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
                         hv.safeText(R.id.h_time, h.time)

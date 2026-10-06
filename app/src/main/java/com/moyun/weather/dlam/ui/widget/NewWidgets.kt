@@ -69,6 +69,32 @@ private fun RemoteViews.safeVisible(viewId: Int, visible: Boolean) {
     try { setViewVisibility(viewId, if (visible) android.view.View.VISIBLE else android.view.View.GONE) } catch (e: Exception) { Log.w("Widget", "safeVisible $viewId failed: ${e.message}") }
 }
 
+/**
+ * 按组件实际可用高度决定「逐小时 / 多日」最多显示几项，**用于修复小组件显示不全**。
+ *
+ * 背景：本工程小组件布局普遍是「主信息区(layout_weight=1) + 底部条(wrap_content)」纵向堆叠。
+ * 底部每个 item 约需 46dp（时间 11sp + 图标 24dp + 温度 13sp + 间距）。当用户把组件缩到
+ * 2 行格（约 110dp）时，若仍按 3 行格设计塞 5~6 项，底部条会被挤出容器 → 内容被裁切（用户反馈）。
+ *
+ * @param manager AppWidgetManager
+ * @param id      组件 id
+ * @param full    空间充足时显示的项数（3 行格）
+ * @param compact 空间紧张时显示的项数（2 行格），保证每项都完整可见而非被裁一半
+ */
+private fun hourCountFor(
+    manager: AppWidgetManager,
+    id: Int,
+    full: Int,
+    compact: Int = 3
+): Int {
+    val opts = try { manager.getAppWidgetOptions(id) } catch (e: Exception) { null }
+    val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+    val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+    val smallest = if (minH > 0) minH else maxH
+    // 2 行格约 110~149dp；低于 150dp 视为紧凑容器
+    return if (smallest > 0 && smallest < 150) compact else full
+}
+
 /** 安全获取widget数据快照，失败时返回默认值（缺数据一律 "--"，不伪造具体数值） */
 private fun safeSnapshot(context: Context): WidgetData.Snapshot {
     return try { WidgetData.snapshot(context) } catch (e: Exception) {
@@ -164,7 +190,8 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                 val hours = s.hourly.ifEmpty {
                     listOf("现在", "1小时", "2小时", "3小时", "4小时", "5小时").map { WidgetData.HourItem(it, "--", "晴") }
                 }
-                hours.take(5).forEach { h ->
+                // 【修复显示不全】按容器高度自适应条数，2 行格时只放 3 项，保证完整不裁
+                hours.take(hourCountFor(manager, id, full = 5)).forEach { h ->
                     val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
                     hv.safeText(R.id.h_time, h.time)
                     hv.safeText(R.id.h_temp, "${h.temp}°")
@@ -202,7 +229,8 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 val hours = s.hourly.ifEmpty {
                     listOf("现在", "1h", "2h", "3h", "4h", "5h").map { WidgetData.HourItem(it, "--", "晴") }
                 }
-                hours.take(6).forEach { h ->
+                // 【修复显示不全】按容器高度自适应条数
+                hours.take(hourCountFor(manager, id, full = 6)).forEach { h ->
                     val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
                     hv.safeText(R.id.h_time, h.time)
                     hv.safeText(R.id.h_temp, "${h.temp}°")
@@ -214,7 +242,7 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 val days = s.daily.ifEmpty {
                     listOf("今天", "明天", "后天", "周四", "周五").map { WidgetData.DayItem(it, "", "晴", "--/--") }
                 }
-                days.take(4).forEach { d ->
+                days.take(hourCountFor(manager, id, full = 4, compact = 2)).forEach { d ->
                     val dv = RemoteViews(context.packageName, R.layout.widget_day_item)
                     dv.safeText(R.id.d_day, if (d.date.isNotBlank()) "${d.day} ${d.date}" else d.day)
                     dv.safeImage(R.id.d_icon, weatherIcon(d.icon))
@@ -253,7 +281,7 @@ class DailyWidget : AppWidgetProvider() {
                 val days = s.daily.ifEmpty {
                     listOf("今天", "明天", "后天", "周四", "周五").map { WidgetData.DayItem(it, "", "晴", "--/--") }
                 }
-                days.take(5).forEach { d ->
+                days.take(hourCountFor(manager, id, full = 5, compact = 3)).forEach { d ->
                     val dv = RemoteViews(context.packageName, R.layout.widget_day_item)
                     dv.safeText(R.id.d_day, if (d.date.isNotBlank()) "${d.day} ${d.date}" else d.day)
                     dv.safeImage(R.id.d_icon, weatherIcon(d.icon))
