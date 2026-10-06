@@ -421,6 +421,15 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_W_TYPHOON_PRESSURE, "") ?: ""
         set(v) { kv.encode(KEY_W_TYPHOON_PRESSURE, v) }
 
+    /**
+     * 桌面小组件样式（卡片底色风格）。
+     * classic=经典渐变；dark=夜幕深色；minimal=极简透明。
+     * 可由小组件上的「切换样式」按钮直接循环切换。
+     */
+    var widgetStyle: String
+        get() = kv.decodeString(KEY_W_STYLE, WIDGET_STYLE_CLASSIC) ?: WIDGET_STYLE_CLASSIC
+        set(v) { kv.encode(KEY_W_STYLE, v) }
+
     fun featureFlags(): FeatureFlags = FeatureFlags(
         realtime = kv.decodeBool("feat_realtime", true),
         hourly = kv.decodeBool("feat_hourly", true),
@@ -466,6 +475,22 @@ class PrefsManager(context: Context) {
         const val NAV_UI_DARK = "dark"
         const val NAV_UI_LIGHT = "light"
         const val NAV_UI_ACCENT = "accent"
+
+        // ---- 桌面小组件卡片样式（可由小组件按钮循环切换）----
+        /** 经典渐变（默认） */
+        const val WIDGET_STYLE_CLASSIC = "classic"
+        /** 夜幕深色 */
+        const val WIDGET_STYLE_DARK = "dark"
+        /** 极简透明 */
+        const val WIDGET_STYLE_MINIMAL = "minimal"
+        /** 小组件样式循环顺序 */
+        val WIDGET_STYLES = listOf(WIDGET_STYLE_CLASSIC, WIDGET_STYLE_DARK, WIDGET_STYLE_MINIMAL)
+        /** 小组件样式的展示名 */
+        fun widgetStyleName(style: String): String = when (style) {
+            WIDGET_STYLE_DARK -> "夜幕深色"
+            WIDGET_STYLE_MINIMAL -> "极简透明"
+            else -> "经典渐变"
+        }
 
         const val THEME_COLOROS = "coloros"
 
@@ -576,6 +601,7 @@ class PrefsManager(context: Context) {
         private const val KEY_W_TYPHOON_SPEED = "widget_typhoon_speed"
         private const val KEY_W_TYPHOON_POWER = "widget_typhoon_power"
         private const val KEY_W_TYPHOON_PRESSURE = "widget_typhoon_pressure"
+        private const val KEY_W_STYLE = "widget_style"
         private const val KEY_EARTHQUAKE_ENABLED = "earthquake_enabled"
         private const val KEY_EARTHQUAKE_DAY_INTENSITY = "earthquake_day_intensity"
         private const val KEY_EARTHQUAKE_NIGHT_INTENSITY = "earthquake_night_intensity"

@@ -2,9 +2,53 @@ package com.moyun.weather.dlam.ui.widget
 
 import android.content.Context
 import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.data.model.WeatherData
 
 /** 小组件共享数据读取：主界面刷新后写入 PrefsManager 快照 */
 object WidgetData {
+
+    /**
+     * 把一次 [WeatherData] 写入小组件快照 prefs。
+     * 主界面（WeatherFragment.render）与后台「切换城市」刷新共用同一份映射，避免逻辑漂移。
+     */
+    fun writeSnapshot(context: Context, data: WeatherData) {
+        val prefs = MoyunApp.prefs
+        val n = data.now
+        val d0 = data.daily.firstOrNull()
+        prefs.widgetCity = data.city.ifBlank { "当前位置" }
+        prefs.widgetTemp = n?.temp?.toString().orEmpty()
+        prefs.widgetText = n?.text.orEmpty()
+        prefs.widgetRange = if (d0 != null) "${d0.tempMin}° ~ ${d0.tempMax}°" else ""
+        prefs.widgetAqi = data.air?.aqi?.toString().orEmpty()
+        prefs.widgetAqiCategory = data.air?.category.orEmpty()
+        prefs.widgetHourly = data.hourly.take(6).joinToString("|") { h ->
+            "${h.time},${h.temp},${h.text}"
+        }
+        prefs.widgetDaily = data.daily.take(5).joinToString("|") { d ->
+            "${d.date},${d.week},${d.dayText},${d.tempMin}°/${d.tempMax}°"
+        }
+        prefs.widgetSunrise = data.astronomy?.sunrise.orEmpty()
+        prefs.widgetSunset = data.astronomy?.sunset.orEmpty()
+        val uv = n?.uvIndex ?: d0?.uvIndex
+        prefs.widgetUv = uv?.let { Math.round(it).toString() }.orEmpty()
+        prefs.widgetUvLevel = when {
+            (uv ?: 0.0) >= 11 -> "极强"
+            (uv ?: 0.0) >= 8 -> "很强"
+            (uv ?: 0.0) >= 6 -> "强"
+            (uv ?: 0.0) >= 3 -> "中等"
+            else -> "很弱"
+        }
+        val alert = data.alerts.firstOrNull()
+        if (alert != null) {
+            prefs.widgetAlertTitle = alert.title
+            prefs.widgetAlertContent = alert.content
+            prefs.widgetAlertLevel = alert.level
+            prefs.widgetAlertTime = alert.time
+            prefs.widgetAlertRegion = data.city
+        } else {
+            prefs.widgetAlertTitle = ""
+        }
+    }
     data class Snapshot(
         val city: String,
         val temp: String,
