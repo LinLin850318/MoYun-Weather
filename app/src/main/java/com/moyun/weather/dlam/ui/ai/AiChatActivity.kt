@@ -169,10 +169,10 @@ class AiChatActivity : BaseActivity() {
         val models = allModels()
         val grouped = models.groupBy { it.category }
         val items = ArrayList<String>()
-        val modelRefs = ArrayList<AiModel>()
+        val modelRefs = ArrayList<AiModel?>()
         for ((cat, catModels) in grouped) {
             items.add("── $cat ──")
-            modelRefs.add(models.first()) // 占位，点击不生效
+            modelRefs.add(null) // 分组标题：不可选，点击直接忽略
             for (m in catModels) {
                 val typeTag = if (m.type == AiModel.ModelType.CLOUD) "☁云端" else "●本地"
                 val ready = if (m.type == AiModel.ModelType.LOCAL) {
@@ -186,8 +186,8 @@ class AiChatActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle("选择 AI 模型（本地 ONNX / 云端 API）")
             .setItems(items.toTypedArray()) { _, which ->
-                val model = modelRefs[which]
-                if (items[which].startsWith("──")) return@setItems
+                // 分组标题（modelRefs[which]==null）或非模型项直接忽略，避免误选
+                val model = modelRefs[which] ?: return@setItems
                 if (model.id == "custom") {
                     showCustomUrlDialog()
                 } else if (model.type == AiModel.ModelType.CLOUD) {

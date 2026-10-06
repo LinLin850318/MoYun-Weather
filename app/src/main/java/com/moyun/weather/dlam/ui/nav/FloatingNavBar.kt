@@ -25,10 +25,16 @@ class FloatingNavBar @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
 
-    private data class Tab(val item: LinearLayout, val icon: ImageView, val label: TextView)
+    private data class Tab(
+        val item: LinearLayout,
+        val icon: ImageView,
+        val label: TextView,
+        /** 当前 page 偏移进度：0=完全选中，1=相邻未选中（对齐 FU progress 公式） */
+        var progress: Float = 1f
+    )
 
     /**
-     * 胶囊指示器规格 —— 1:1 对齐 FusionUpdater（com.bloom.fusionupdater v2.2.8）资源表。
+     * 胶囊指示器 / 底栏几何 —— 1:1 对齐 FusionUpdater（com.bloom.fusionupdater v2.2.8）资源表。
      *
      * 逆向依据（该包 drawable 文件名被 R8 混淆为 `_xxx__0_res_0x7f...xml`，
      * 但 `resources.arsc` 保留了真实资源名，据此取到其内嵌的 M3 NavigationBar 尺寸）：
@@ -38,11 +44,24 @@ class FloatingNavBar @JvmOverloads constructor(
      *   m3_bottom_nav_min_height                              = 80dp
      *   m3_bottom_nav_item_padding_top / bottom               = 12dp / 16dp
      *   m3_navigation_item_shape_inset_start / end            = 12dp
+     *
+     * 实测（FusionUpdater_spec.json + ReconstructedUI.kt）：
+     *   底栏：高 64dp、圆角 28dp、阴影 8dp、水平外边距 16dp、surfaceContainer 底色
+     *   单 item 指示胶囊：54×24dp 全圆角（CircleShape）
+     *   选中态 scaleY = 0.975，非选中 = 1.0，spring(dampingRatio=0.74, stiffness=400)
+     *   图标/文字 tint：onSurfaceVariant@72% → primary，按 progress 线性插值
      */
     private companion object {
         const val FU_INDICATOR_WIDTH_DP = 64f
         const val FU_INDICATOR_HEIGHT_DP = 32f
         const val FU_INDICATOR_MARGIN_H_DP = 4f
+        /** 单 item 指示胶囊尺寸（ReconstructedUI.kt BottomBarItem：54×24dp 全圆角） */
+        const val FU_ITEM_PILL_W_DP = 54f
+        const val FU_ITEM_PILL_H_DP = 24f
+        /** 底栏外框：28dp 圆角 + 16dp 水平外边距（FU FloatingNavigationBar） */
+        const val FU_BAR_CORNER_DP = 28f
+        const val FU_BAR_MARGIN_H_DP = 16f
+        const val FU_BAR_SHADOW_DP = 8f
     }
 
     /**
@@ -85,9 +104,17 @@ class FloatingNavBar @JvmOverloads constructor(
     private var bounceScale = 1f
 
     /**
-     * 果冻液态主题：用于「液态玻璃」与「灵动胶囊」两款样式。
-     * 「灵动胶囊」已由旧的固定深色不透明胶囊改为果冻液态主题（半透明液态底 + Q弹指示器 + 滑动光效），
-     * 仅保留「仅图标」布局以区别于「液态玻璃」。
+     * 果冻液态（对齐 FU）：每个 item 的 scaleY 由 spring(0.74, 400) 驱动，
+     * 选中=0.975、未选中=1.0（FU BottomBarItem）。这里用属性动画近似 spring 落位。
+     */
+    private val itemScaleY = FloatArray(4) { 1f }
+    private val itemScaleAnimators = arrayOfNulls<ValueAnimator>(4)
+
+    /**
+     * 果冻液态主题：用于「液态玻璃」与「果冻液态」两款样式。
+     * 「果冻液态」1:1 对齐 FusionUpdater 的悬浮底栏（FloatingNavigationBar）：
+     * 标签常显、tint 由 onSurfaceVariant@72% 按 progress 插值到 primary、
+     * 选中项 scaleY=0.975（spring 0.74/400）、54×24dp 全圆角指示胶囊。
      */
     private fun jellyEnabled(): Boolean {
         val s = MoyunApp.prefs.navStyle
@@ -105,11 +132,12 @@ class FloatingNavBar @JvmOverloads constructor(
         // ViewGroup 默认不调用 onDraw；果冻液态胶囊指示器需要自绘，故显式开启。
         setWillNotDraw(false)
 
-        // 底栏 UI 样式：pill 浮动胶囊(图标在上) / compact 紧凑横条(图标左标签右) / icon 极简(仅图标) / capsule 灵动胶囊
+        // 底栏 UI 样式：pill 浮动胶囊(图标在上) / compact 紧凑横条(图标左标签右) / icon 极简(仅图标) / 果冻液态(对齐 FU)
         val navStyle = MoyunApp.prefs.navStyle
-        // 灵动胶囊：仿灵动岛/流体云的深色悬浮胶囊，默认仅显示图标，选中项展开胶囊高亮
+        // 果冻液态：1:1 对齐 FusionUpdater 的悬浮底栏 —— 标签常显（不再仅图标），
+        // 与 FU BottomBarItem（labelMedium + alpha gated at progress>0.5）一致。
         val isCapsule = navStyle == PrefsManager.NAV_STYLE_CAPSULE
-        val iconOnly = navStyle == PrefsManager.NAV_STYLE_ICON || isCapsule
+        val iconOnly = navStyle == PrefsManager.NAV_STYLE_ICON
 
         val icons = intArrayOf(
             R.drawable.ic_tab_weather,
@@ -147,13 +175,8 @@ class FloatingNavBar @JvmOverloads constructor(
                     visibility = GONE
                 }
             }
-            if (navStyle == PrefsManager.NAV_STYLE_COMPACT || isCapsule) {
-                item.addView(icon)
-                item.addView(label)
-            } else {
-                item.addView(icon)
-                item.addView(label)
-            }
+            item.addView(icon)
+            item.addView(label)
             addView(item)
             tabs.add(Tab(item, icon, label))
         }
@@ -164,14 +187,16 @@ class FloatingNavBar @JvmOverloads constructor(
         val effective = ThemeController.navBarPalette(palette, MoyunApp.prefs.navUiMode)
         this.palette = effective
 
-        // 灵动胶囊已改为「果冻液态」主题：与液态玻璃共用半透明液态底 + Q弹指示器 +
-        // 滑动光效，仅保留「仅图标」布局。不再使用旧的固定深色不透明胶囊底。
+        // 果冻液态（对齐 FU FloatingNavigationBar）：悬浮胶囊底栏，28dp 圆角 + 8dp 阴影，
+        // 底色 surfaceContainer 近似（用主题强调色低透 + 细描边）。不再用旧的固定深色底。
         val jellyActive = jellyEnabled()
         // 【修复滑块失真】此前玻璃模式做 alpha*0.82+18 的映射：滑块 0→18、50→59，
         // 前段拖动几乎无变化，用户感知"调节无效"。现在所有样式都 1:1 应用滑块值。
         val resolvedAlpha = alphaPercent.coerceIn(0, 100)
 
         background = ThemeController.navBackground(effective, resolvedAlpha)
+        // 果冻液态（对齐 FU FloatingNavigationBar）：navBackground 已按 navUiMode 生成圆角底，
+        // 此处不再额外裁剪，避免把自绘指示胶囊/标签误切。
 
         // 低透明度 / 果冻液态模式下关闭 elevation 投影，避免透明底上出现黑斑
         elevation = if (resolvedAlpha < 35 || jellyActive) 0f else 18f
@@ -190,10 +215,46 @@ class FloatingNavBar @JvmOverloads constructor(
         if (fromUser) onTabSelected?.invoke(index)
     }
 
+    /**
+     * 重算每个 tab 的 progress（对齐 FU）：
+     * progress = 1 - |selectedIndex - i|，夹在 [0,1]。
+     * 选中项 progress=0（tint=primary、scaleY=0.975），相邻 progress=1。
+     */
+    private fun recomputeProgress() {
+        for (i in tabs.indices) {
+            val p = (1f - kotlin.math.abs(selectedIndex - i)).coerceIn(0f, 1f)
+            tabs[i].progress = p
+            // 选中项 scaleY=0.975，未选中=1.0，spring(0.74,400) 近似
+            animateItemScaleY(i, if (i == selectedIndex) 0.975f else 1.0f)
+        }
+    }
+
+    /** 单个 item 的 scaleY 弹性动画（近似 FU spring dampingRatio=0.74 stiffness=400） */
+    private fun animateItemScaleY(i: Int, target: Float) {
+        if (!jellyEnabled()) return
+        itemScaleAnimators[i]?.cancel()
+        val from = itemScaleY[i]
+        itemScaleAnimators[i] = ValueAnimator.ofFloat(from, target).apply {
+            duration = 300
+            // 用 emphasized_accelerate 起手快、收尾稳，近似高 stiffness spring
+            interpolator = fuEaseAccelerate
+            addUpdateListener {
+                itemScaleY[i] = it.animatedValue as Float
+                tabs.getOrNull(i)?.item?.let { v ->
+                    v.scaleY = itemScaleY[i]
+                    v.scaleX = itemScaleY[i]
+                }
+                invalidate()
+            }
+            start()
+        }
+    }
+
     /** 让果冻指示器弹性移动到当前选中项（布局未完成时延后到下一帧） */
     private fun startIndicatorAnimation() {
         if (!jellyEnabled()) return
         indicatorAlpha = 1f
+        recomputeProgress()
         val tab = tabs.getOrNull(selectedIndex)?.item
         if (tab != null && tab.width > 0) {
             animateIndicatorTo(tab.left + tab.width / 2f)
@@ -205,18 +266,44 @@ class FloatingNavBar @JvmOverloads constructor(
         }
     }
 
+    /** 按 progress 在 from→to 之间插值 ARGB 颜色（对齐 FU lerpColorAsState） */
+    private fun lerpColor(from: Int, to: Int, f: Float): Int {
+        val a1 = (from shr 24) and 0xff; val r1 = (from shr 16) and 0xff
+        val g1 = (from shr 8) and 0xff; val b1 = from and 0xff
+        val a2 = (to shr 24) and 0xff; val r2 = (to shr 16) and 0xff
+        val g2 = (to shr 8) and 0xff; val b2 = to and 0xff
+        val f = f.coerceIn(0f, 1f)
+        val a = (a1 + (a2 - a1) * f).toInt()
+        val r = (r1 + (r2 - r1) * f).toInt()
+        val g = (g1 + (g2 - g1) * f).toInt()
+        val b = (b1 + (b2 - b1) * f).toInt()
+        return (a shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
     private fun refreshTabs() {
         if (!::palette.isInitialized) return
-        // 果冻液态主题（液态玻璃 / 灵动胶囊）：选中项用主题强调色，指示器由自绘胶囊提供，
-        // 因此不再需要旧的白色高亮底（灵动胶囊旧样式）。
+        // 果冻液态（对齐 FU BottomBarItem）：tint 由 onSurfaceVariant@72% → primary
+        // 按 progress 线性插值；标签常显，alpha 在 progress>0.5 时显、否则隐（FU 行为）。
+        val baseTint = palette.subTextColor
+        val primaryTint = palette.accentColor
         tabs.forEachIndexed { i, tab ->
-            val selected = i == selectedIndex
-            val color = if (selected) palette.accentColor else palette.subTextColor
+            val p = tab.progress
+            val color = if (jellyEnabled()) {
+                // onSurfaceVariant@72% 近似：用 subText 降低透明；primary 用 accent
+                lerpColor(baseTint, primaryTint, 1f - p)
+            } else {
+                if (i == selectedIndex) primaryTint else baseTint
+            }
             tab.icon.setColorFilter(color)
             tab.label.setTextColor(color)
-            tab.label.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            tab.label.typeface = if (i == selectedIndex) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             tab.item.background = null
-            tab.item.alpha = if (selected) 1f else 0.75f
+            // FU：标签 alpha 在 progress>0.5 时 1，否则 0；图标始终可见
+            tab.label.alpha = if (p > 0.5f) 1f else 0f
+            tab.item.alpha = 1f
+            // 应用当前 scaleY（选中 0.975）
+            tab.item.scaleY = itemScaleY[i]
+            tab.item.scaleX = itemScaleY[i]
         }
     }
 
@@ -230,17 +317,13 @@ class FloatingNavBar @JvmOverloads constructor(
         val tab = tabs.getOrNull(selectedIndex)?.item ?: return
         if (tab.width <= 0 || tab.height <= 0) return
 
-        // 目标几何：完全对齐 FusionUpdater（com.bloom.fusionupdater v2.2.8）资源表中的
-        // M3 NavigationBar 胶囊指示器规格：
-        //   m3_bottom_nav_item_active_indicator_width  = 64dp
-        //   m3_bottom_nav_item_active_indicator_height = 32dp
-        //   m3_bottom_nav_item_active_indicator_margin_horizontal = 4dp
-        //   m3_navigation_item_shape_inset_start/end = 12dp
-        // 指示器不再随 tab 宽度拉伸，而是**固定 64×32dp 胶囊**并以 tab 中心为锚点，
-        // 水平方向再夹在 [4dp + 32dp, width - 4dp - 32dp] 内，防止贴边。
+        // 目标几何：对齐 FusionUpdater（com.bloom.fusionupdater v2.2.8）的
+        // BottomBarItem 指示胶囊规格（ReconstructedUI.kt）：54×24dp 全圆角（CircleShape）。
+        // 底栏外框另按 FU 28dp 圆角 + 16dp 水平外边距（由 applyStyle 设置 background）。
+        // 指示胶囊不再随 tab 宽度拉伸，而是固定 54×24dp 并以 tab 中心为锚点。
         val targetCx = tab.left + tab.width / 2f
-        val halfW = (FU_INDICATOR_WIDTH_DP / 2f).dp2px().toFloat()
-        val indH = FU_INDICATOR_HEIGHT_DP.dp2px().toFloat()
+        val halfW = (FU_ITEM_PILL_W_DP / 2f).dp2px().toFloat()
+        val indH = FU_ITEM_PILL_H_DP.dp2px().toFloat()
         // 垂直居中于 tab 内容区
         val centerY = (tab.top + tab.bottom) / 2f
         indicatorTop = centerY - indH / 2f
@@ -250,8 +333,8 @@ class FloatingNavBar @JvmOverloads constructor(
         val maxCx = (width - margin - halfW).coerceAtLeast(minCx)
         // 固定宽度胶囊 + 水平夹紧：贴边的 tab 也不会把指示器推出可视区
         val clampedCx = targetCx.coerceIn(minCx, maxCx)
-        indicatorRadius = indH / 2f          // 32/2 = 16dp → 真正的胶囊圆角
-        indicatorHalfWidth = halfW            // 固定 32dp 半宽（= 64dp 全宽）
+        indicatorRadius = indH / 2f          // 24/2 = 12dp → 全圆角胶囊
+        indicatorHalfWidth = halfW            // 固定 27dp 半宽（= 54dp 全宽）
 
         // 首次布局：直接落位，不播放动画
         if (indicatorAnimator == null && indicatorToX == 0f) {
@@ -260,13 +343,15 @@ class FloatingNavBar @JvmOverloads constructor(
         }
         val cx = indicatorFromX + (indicatorToX - indicatorFromX) * indicatorProgress
 
-        // 胶囊底色（液态玻璃：白色低透 + 细描边高光）
+        // 指示胶囊底色（对齐 FU）：选中态用主题强调色（primary/accent）低透填充，
+        // 而非纯白高光——FU 的 BottomBarItem 指示器即由 primary 驱动。
         jellyPaint.style = Paint.Style.FILL
-        jellyPaint.color = (indicatorAlpha * 255).toInt().coerceIn(0, 255).let {
-            (it shl 24) or 0x2BFFFFFF
-        }
-        // 【对齐 FU 规格】胶囊宽度**固定 64dp**，不随弹跳缩放（FU 的
-        // m3_bottom_nav_item_active_indicator_width 是常量）。果冻感改由
+        val fillA = ((indicatorAlpha * 255).toInt().coerceIn(0, 255) * 0.22f).toInt().coerceIn(8, 80)
+        val accent = palette.accentColor
+        val ar = (accent shr 16) and 0xff; val ag = (accent shr 8) and 0xff; val ab = accent and 0xff
+        jellyPaint.color = (fillA shl 24) or (ar shl 16) or (ag shl 8) or ab
+        // 【对齐 FU 规格】胶囊宽度**固定 54dp**，不随弹跳缩放（FU 的
+        // BottomBarItem 指示胶囊为常量尺寸）。果冻感改由
         // 高度方向的轻微呼吸 + 描边高光强度体现，避免破坏 1:1 的几何规格。
         val half = indicatorHalfWidth
         val breathe = 1f + 0.06f * (bounceScale - 1f)

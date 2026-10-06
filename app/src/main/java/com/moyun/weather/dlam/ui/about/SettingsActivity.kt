@@ -375,7 +375,7 @@ class SettingsActivity : BaseActivity() {
         PrefsManager.NAV_STYLE_GLASS -> "液态玻璃"
         PrefsManager.NAV_STYLE_COMPACT -> "紧凑横条"
         PrefsManager.NAV_STYLE_ICON -> "极简图标"
-        PrefsManager.NAV_STYLE_CAPSULE -> "灵动胶囊"
+        PrefsManager.NAV_STYLE_CAPSULE -> "果冻液态"
         else -> "浮动胶囊"
     }
 
@@ -456,7 +456,7 @@ class SettingsActivity : BaseActivity() {
 
     private fun showNavStyleDialog() {
         val p = ThemeController.current()
-        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃", "灵动胶囊")
+        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃", "果冻液态")
         val keys = arrayOf(
             PrefsManager.NAV_STYLE_PILL, PrefsManager.NAV_STYLE_COMPACT,
             PrefsManager.NAV_STYLE_ICON, PrefsManager.NAV_STYLE_GLASS,

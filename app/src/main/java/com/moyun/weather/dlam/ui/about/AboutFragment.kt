@@ -25,6 +25,7 @@ import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.data.UpdateChecker
+import com.moyun.weather.dlam.data.InAppDownloader
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.lab.ComposeLabActivity
 import com.moyun.weather.dlam.ui.log.LogViewerActivity
@@ -827,13 +828,13 @@ class AboutFragment : Fragment() {
         PrefsManager.NAV_STYLE_GLASS -> "液态玻璃"
         PrefsManager.NAV_STYLE_COMPACT -> "紧凑横条"
         PrefsManager.NAV_STYLE_ICON -> "极简图标"
-        PrefsManager.NAV_STYLE_CAPSULE -> "灵动胶囊"
+        PrefsManager.NAV_STYLE_CAPSULE -> "果冻液态"
         else -> "浮动胶囊"
     }
 
     private fun showNavStyleDialog() {
-        // 底栏样式：浮动胶囊 / 紧凑横条 / 极简图标 / 液态玻璃 / 灵动胶囊
-        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃", "灵动胶囊")
+        // 底栏样式：浮动胶囊 / 紧凑横条 / 极简图标 / 液态玻璃 / 果冻液态
+        val names = arrayOf("浮动胶囊", "紧凑横条", "极简图标", "液态玻璃", "果冻液态")
         val keys = arrayOf(
             PrefsManager.NAV_STYLE_PILL,
             PrefsManager.NAV_STYLE_COMPACT,
@@ -978,7 +979,7 @@ class AboutFragment : Fragment() {
                     .setTitle("发现新版本")
                     .setMessage(sb.toString())
                     .setPositiveButton("前往下载") { _, _ ->
-                        // 打开第一个下载链接
+                        // 优先使用 Gitee 直链做应用内下载（不跳浏览器）
                         val firstLink = config.downloadLinks.firstOrNull()
                         firstLink?.let { link ->
                             link.password?.let { pwd ->
@@ -986,9 +987,14 @@ class AboutFragment : Fragment() {
                                     .getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cb.setPrimaryClip(ClipData.newPlainText("提取码", pwd))
                             }
-                            try {
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
-                            } catch (_: Exception) { }
+                            val isGitee = link.url.contains("gitee.com")
+                            if (isGitee) {
+                                startInAppUpdate(requireContext(), link.url, config.versionName)
+                            } else {
+                                try {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                                } catch (_: Exception) { }
+                            }
                         }
                     }
                     .setNegativeButton("稍后", null)
@@ -1015,6 +1021,54 @@ class AboutFragment : Fragment() {
                         glassify(this)
                     }
             }
+        }
+    }
+
+    /** 应用内直链下载更新：显示进度，完成后自动唤起安装（不跳浏览器） */
+    private fun startInAppUpdate(ctx: android.content.Context, url: String, versionName: String) {
+        val p = ThemeController.current()
+        val progressTextView = TextView(ctx).apply {
+            text = "正在下载更新包…"
+            setTextColor(p.textColor)
+            textSize = 14f
+            setPadding(UiKit.dp(18f), UiKit.dp(16f), UiKit.dp(18f), UiKit.dp(16f))
+        }
+        val progressBar = android.widget.ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            setPadding(UiKit.dp(18f), 0, UiKit.dp(18f), UiKit.dp(18f))
+        }
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(progressTextView)
+            addView(progressBar)
+        }
+        val dlg = MaterialAlertDialogBuilder(ctx)
+            .setTitle("应用内更新")
+            .setView(container)
+            .setCancelable(false)
+            .setNegativeButton("后台下载") { _, _ -> }
+            .create()
+        dlg.show()
+        glassify(dlg)
+
+        lifecycleScope.launch {
+            val ok = InAppDownloader.download(ctx, url, versionName) { state ->
+                when (state) {
+                    is InAppDownloader.State.Progress -> requireActivity().runOnUiThread {
+                        progressBar.isIndeterminate = false
+                        progressBar.progress = state.percent
+                        progressTextView.text = "正在下载更新包… ${state.percent}%"
+                    }
+                    is InAppDownloader.State.Completed -> requireActivity().runOnUiThread {
+                        progressTextView.text = "下载完成，正在唤起安装…"
+                    }
+                    is InAppDownloader.State.Failed -> requireActivity().runOnUiThread {
+                        progressTextView.text = "下载失败：${state.reason}\n可到「下载渠道」手动获取。"
+                    }
+                    else -> {}
+                }
+            }
+            requireActivity().runOnUiThread { if (ok) dlg.dismiss() }
         }
     }
 
