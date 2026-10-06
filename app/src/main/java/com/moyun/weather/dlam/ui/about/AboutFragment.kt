@@ -719,6 +719,7 @@ class AboutFragment : Fragment() {
         "oppo" -> "OPPO 天气风格"
         "miui" -> "小米天气风格"
         "natural" -> "自然天气背景（新）"
+        "holographic" -> "全息天气动效（新）"
         else -> "经典风格"
     }
 
@@ -727,9 +728,10 @@ class AboutFragment : Fragment() {
             "经典风格（现有）",
             "OPPO 天气风格（鲜艳通透）",
             "小米天气风格（柔和写实）",
-            "自然天气背景（新，逼真天空）"
+            "自然天气背景（新，逼真天空）",
+            "全息天气动效（新，OPPO 极光扫描）"
         )
-        val keys = arrayOf("default", "oppo", "miui", "natural")
+        val keys = arrayOf("default", "oppo", "miui", "natural", "holographic")
         val checked = keys.indexOf(MoyunApp.prefs.dynamicBgStyle).coerceAtLeast(0)
         val p = ThemeController.pagePalette()
         val dialog = MaterialAlertDialogBuilder(requireContext())

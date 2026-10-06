@@ -51,9 +51,12 @@ class WeatherFragment : Fragment() {
             WeatherBackgroundHolder.start()
             refresh?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         } else {
+            // 关闭动态背景：仍保留一张「随时间/天气变化」的静态天空底图（Canvas 静态模式），
+            // 修复关闭后白天背景仍为固定深色、与当前时段不符的问题。
             WeatherBackgroundHolder.setBackgroundEnabled(false)
-            WeatherBackgroundHolder.stop()
-            refresh?.background = ThemeController.background(ThemeController.current())
+            WeatherBackgroundHolder.updateWeather(lastWeatherText)
+            WeatherBackgroundHolder.start()
+            refresh?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
         // 隐藏Fragment内的独立背景（避免重复渲染）
         view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.visibility = android.view.View.GONE
