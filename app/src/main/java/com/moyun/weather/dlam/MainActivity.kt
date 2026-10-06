@@ -557,8 +557,8 @@ class MainActivity : BaseActivity() {
             .setView(scroll)
             .setPositiveButton("立即更新") { _, _ ->
                 val giteeUrl = UpdateChecker.giteeDirectUrl(config.versionName)
-                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(giteeUrl)))
+                // 【修复】不再用 ACTION_VIEW 跳浏览器，改为应用内直链下载（完成后自动安装）
+                startInAppUpdate(ctx, giteeUrl, config.versionName)
             }
         if (!config.force) {
             builder.setNegativeButton("稍后", null)
@@ -566,6 +566,62 @@ class MainActivity : BaseActivity() {
         val dialog = builder.setCancelable(!config.force).create()
         dialog.show()
         com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
+    }
+
+    /** 应用内直链下载更新：显示进度，完成后自动唤起安装（不跳浏览器） */
+    private fun startInAppUpdate(ctx: android.content.Context, url: String, versionName: String) {
+        val p = ThemeController.current()
+        val progressTextView = TextView(ctx).apply {
+            text = "正在下载更新包…"
+            setTextColor(p.textColor)
+            textSize = 14f
+            setPadding(UiKitDp(18f), UiKitDp(16f), UiKitDp(18f), UiKitDp(16f))
+        }
+        val progressBar = android.widget.ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            setPadding(UiKitDp(18f), 0, UiKitDp(18f), UiKitDp(18f))
+        }
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(progressTextView)
+            addView(progressBar)
+        }
+        val dlg = MaterialAlertDialogBuilder(ctx)
+            .setTitle("应用内更新")
+            .setView(container)
+            .setCancelable(false)
+            .setNegativeButton("后台下载") { _, _ -> }
+            .create()
+        dlg.show()
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dlg.window, p)
+
+        lifecycleScope.launch {
+            val ok = com.moyun.weather.dlam.data.InAppDownloader.download(ctx, url, versionName) { state ->
+                when (state) {
+                    is com.moyun.weather.dlam.data.InAppDownloader.State.Progress -> {
+                        runOnUiThread {
+                            progressBar.isIndeterminate = false
+                            progressBar.progress = state.percent
+                            progressTextView.text = "正在下载更新包… ${state.percent}%"
+                        }
+                    }
+                    is com.moyun.weather.dlam.data.InAppDownloader.State.Completed -> {
+                        runOnUiThread {
+                            progressTextView.text = "下载完成，正在唤起安装…"
+                        }
+                    }
+                    is com.moyun.weather.dlam.data.InAppDownloader.State.Failed -> {
+                        runOnUiThread {
+                            progressTextView.text = "下载失败：${state.reason}\n可到「关于→下载渠道」手动获取。"
+                        }
+                    }
+                    else -> {}
+                }
+            }
+            runOnUiThread {
+                if (ok) dlg.dismiss()
+            }
+        }
     }
 
     private val tabNames = arrayOf("天气", "详情", "功能", "关于")

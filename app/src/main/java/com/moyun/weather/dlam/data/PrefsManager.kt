@@ -491,7 +491,7 @@ class PrefsManager(context: Context) {
         const val NAV_STYLE_PILL = "pill"
         const val NAV_STYLE_COMPACT = "compact"
         const val NAV_STYLE_ICON = "icon"
-        /** 灵动胶囊：仿 iPhone 灵动岛/流体云的深色悬浮胶囊底栏 */
+        /** 果冻液态：1:1 对齐 FusionUpdater 悬浮底栏的胶囊样式（标签常显 + 弹性 Q 弹） */
         const val NAV_STYLE_CAPSULE = "capsule"
 
         const val NAV_UI_THEME = "theme"
