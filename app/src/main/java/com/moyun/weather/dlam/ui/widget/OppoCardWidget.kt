@@ -61,8 +61,10 @@ class OppoCardWidget : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
                 views.setOnClickPendingIntent(R.id.oppo_root, pi)
-                // 刷新/切换按钮
+                // 刷新 / 切换城市 / 切换样式按钮
                 views.setOnClickPendingIntent(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
+                views.setOnClickPendingIntent(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
+                views.setOnClickPendingIntent(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
 
                 mgr.updateAppWidget(id, views)
                 AppLogger.logUserAction("Widget", "OppoCardWidget updated ${s.city} ${s.temp}°")

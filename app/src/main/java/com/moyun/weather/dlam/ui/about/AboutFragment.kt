@@ -778,6 +778,30 @@ class AboutFragment : Fragment() {
             }
     }
 
+    private fun widgetStyleName(): String =
+        PrefsManager.widgetStyleName(MoyunApp.prefs.widgetStyle)
+
+    private fun showWidgetStyleDialog() {
+        val keys = PrefsManager.WIDGET_STYLES
+        val names = arrayOf("经典渐变（默认）", "夜幕深色", "极简透明")
+        val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("小组件样式")
+            .setSingleChoiceItems(names, checked) { d, which ->
+                MoyunApp.prefs.widgetStyle = keys[which]
+                d.dismiss()
+                // 立即刷新全部桌面小组件
+                runCatching {
+                    com.moyun.weather.dlam.ui.widget.WidgetRefresher.refreshAll(requireContext())
+                }
+            }
+            .setNegativeButton("取消", null)
+            .create().apply {
+                show()
+                glassify(this)
+            }
+    }
+
     private fun showNavUiDialog() {
         val names = arrayOf("跟随全局主题", "深色玻璃（独立）", "浅色玻璃（独立）", "主题色实心（独立）")
         val keys = arrayOf(

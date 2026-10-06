@@ -62,6 +62,9 @@ class CompareWidget : AppWidgetProvider() {
         val v = RemoteViews(context.packageName, R.layout.widget_compare)
         v.safeClick(R.id.widget_compare_root, pi)
         v.safeBg(R.id.widget_bg)
+        v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
+        v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
+        v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
         v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(WidgetData.compareWeatherText(context)))
 
         val cities = runCatching { CityManager.cities() }.getOrNull() ?: emptyList()
@@ -108,6 +111,9 @@ class CompareWidget : AppWidgetProvider() {
             val v = RemoteViews(context.packageName, R.layout.widget_compare)
             v.safeClick(R.id.widget_compare_root, pi)
             v.safeBg(R.id.widget_bg)
+            v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
+            v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
+            v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
             // 用两城中“更显著”的天气决定动画/背景
             v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(d1?.now?.text ?: d2?.now?.text ?: ""))
             showContent(v)
@@ -177,7 +183,8 @@ private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
 }
 
 private fun RemoteViews.safeBg(viewId: Int) {
-    runCatching { setImageViewResource(viewId, R.drawable.widget_bg_cloudy) }
+    // 跟随当前组件样式换肤（多云底），避免样式切换后双城卡不跟随
+    runCatching { setImageViewResource(viewId, WidgetWeatherAnim.widgetBgFor("多云")) }
 }
 
 /** 设置动画层资源；resId=0 时隐藏动画层 */

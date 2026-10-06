@@ -121,6 +121,9 @@ class SettingsActivity : BaseActivity() {
         card.addView(UiKit.divider(p))
         card.addView(UiKit.actionRow(p, "天气动画样式", animStyleName()) { showAnimStyleDialog() })
         card.addView(UiKit.divider(p))
+        // 桌面小组件卡片样式（经典渐变 / 夜幕深色 / 极简透明）
+        card.addView(UiKit.actionRow(p, "小组件样式", widgetStyleName()) { showWidgetStyleDialog() })
+        card.addView(UiKit.divider(p))
         card.addView(UiKit.actionRow(p, "大字模式",
             if (MoyunApp.prefs.bigFont) "已开启" else "已关闭") {
             MoyunApp.prefs.bigFont = !MoyunApp.prefs.bigFont
@@ -511,6 +514,31 @@ class SettingsActivity : BaseActivity() {
                 WeatherAnimManager.setStyle(keys[which])
                 d.dismiss()
                 restart()
+            }
+            .setNegativeButton("取消", null)
+            .create().apply {
+                show()
+                FrostedGlass.show(this, p)
+            }
+    }
+
+    private fun widgetStyleName(): String =
+        PrefsManager.widgetStyleName(MoyunApp.prefs.widgetStyle)
+
+    /** 桌面小组件卡片样式：经典渐变 / 夜幕深色 / 极简透明（与小组件上的「切换样式」按钮同步） */
+    private fun showWidgetStyleDialog() {
+        val p = ThemeController.current()
+        val keys = PrefsManager.WIDGET_STYLES
+        val names = arrayOf("经典渐变（默认）", "夜幕深色", "极简透明")
+        val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("小组件样式")
+            .setSingleChoiceItems(names, checked) { d, which ->
+                MoyunApp.prefs.widgetStyle = keys[which]
+                d.dismiss()
+                runCatching {
+                    com.moyun.weather.dlam.ui.widget.WidgetRefresher.refreshAll(this@SettingsActivity)
+                }
             }
             .setNegativeButton("取消", null)
             .create().apply {

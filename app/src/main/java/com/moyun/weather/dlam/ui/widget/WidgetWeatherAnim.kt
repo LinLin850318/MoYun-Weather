@@ -1,7 +1,9 @@
 package com.moyun.weather.dlam.ui.widget
 
 import android.widget.RemoteViews
+import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
+import com.moyun.weather.dlam.data.PrefsManager
 
 /**
  * 小组件「随天气动画」渲染辅助。
@@ -11,6 +13,10 @@ import com.moyun.weather.dlam.R
  * 2. **全链路 try/catch**：任一帧资源解析失败时，回退到静态渐变背景 [widgetBgFor]，
  *    绝不抛异常（RemoteViews 抛异常会导致整个组件"载入失败/无法添加"）。
  * 3. **无动画降级也是合法态**：即使动画层完全不可用，底图 + 文本仍完整可见。
+ *
+ * ## 组件样式（换肤）
+ * 底图按 [PrefsManager.widgetStyle] 在「经典渐变 / 夜幕深色 / 极简透明」之间切换，
+ * 可由小组件右上角的「切换样式」按钮循环切换（见 [WidgetRefresher.stylePi]）。
  */
 object WidgetWeatherAnim {
 
@@ -25,7 +31,7 @@ object WidgetWeatherAnim {
     fun apply(views: RemoteViews, animId: Int, bgId: Int, text: String?) {
         val t = text ?: ""
         val animRes = animResFor(t)
-        // 先铺静态底图：即使动画层失败也有可读背景（保证永不"白屏/载入失败"）
+        // 先铺静态底图（按当前组件样式换肤）：即使动画层失败也有可读背景
         runCatching { views.setImageViewResource(bgId, widgetBgFor(t)) }
         if (animRes != 0) {
             runCatching {
@@ -60,17 +66,54 @@ object WidgetWeatherAnim {
         else -> 0
     }
 
+    /** 当前组件样式（读 prefs，失败回退经典）。 */
+    private fun currentStyle(): String = runCatching {
+        MoyunApp.prefs.widgetStyle.ifBlank { PrefsManager.WIDGET_STYLE_CLASSIC }
+    }.getOrDefault(PrefsManager.WIDGET_STYLE_CLASSIC)
+
+    /** 天气文本 → 天气分类键（thunder/snow/rain/cloudy/night/sunny） */
+    private fun keyFor(text: String): String = when {
+        text.contains("雷") -> "thunder"
+        text.contains("雪") || text.contains("霜") -> "snow"
+        text.contains("雨") -> "rain"
+        text.contains("雾") || text.contains("霾") || text.contains("阴") ||
+            text.contains("多云") || text.contains("云") -> "cloudy"
+        text.contains("流星") -> "night"
+        else -> "sunny"
+    }
+
     /**
      * 天气文本 → 静态渐变背景 `@drawable` 资源 id（永远返回一个合法资源，作为兜底）。
+     * 按当前组件样式（[PrefsManager.widgetStyle]）返回对应换肤版本。
      */
-    fun widgetBgFor(text: String): Int = when {
-        text.contains("雷") -> R.drawable.widget_bg_thunder
-        text.contains("雪") || text.contains("霜") -> R.drawable.widget_bg_snow
-        text.contains("雨") -> R.drawable.widget_bg_rain
-        text.contains("雾") || text.contains("霾") || text.contains("阴") ||
-            text.contains("多云") || text.contains("云") -> R.drawable.widget_bg_cloudy
-        text.contains("流星") -> R.drawable.widget_bg_night
-        else -> R.drawable.widget_bg_sunny
+    fun widgetBgFor(text: String, style: String = currentStyle()): Int {
+        val k = keyFor(text)
+        return when (style) {
+            PrefsManager.WIDGET_STYLE_DARK -> when (k) {
+                "thunder" -> R.drawable.widget_bg_dark_thunder
+                "snow" -> R.drawable.widget_bg_dark_snow
+                "rain" -> R.drawable.widget_bg_dark_rain
+                "cloudy" -> R.drawable.widget_bg_dark_cloudy
+                "night" -> R.drawable.widget_bg_dark_night
+                else -> R.drawable.widget_bg_dark_sunny
+            }
+            PrefsManager.WIDGET_STYLE_MINIMAL -> when (k) {
+                "thunder" -> R.drawable.widget_bg_min_thunder
+                "snow" -> R.drawable.widget_bg_min_snow
+                "rain" -> R.drawable.widget_bg_min_rain
+                "cloudy" -> R.drawable.widget_bg_min_cloudy
+                "night" -> R.drawable.widget_bg_min_night
+                else -> R.drawable.widget_bg_min_sunny
+            }
+            else -> when (k) {
+                "thunder" -> R.drawable.widget_bg_thunder
+                "snow" -> R.drawable.widget_bg_snow
+                "rain" -> R.drawable.widget_bg_rain
+                "cloudy" -> R.drawable.widget_bg_cloudy
+                "night" -> R.drawable.widget_bg_night
+                else -> R.drawable.widget_bg_sunny
+            }
+        }
     }
 
     /**

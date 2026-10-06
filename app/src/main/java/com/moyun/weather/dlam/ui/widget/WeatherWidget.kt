@@ -43,6 +43,8 @@ class WeatherWidget : AppWidgetProvider() {
                     .onFailure { v.safeAnimBg(R.id.widget_bg, prefs.widgetText) }
                 v.safeClick(R.id.widget_root, pi)
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
+                v.safeClick(R.id.widget_switch_city, WidgetRefresher.cityPi(context))
+                v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             }
         }
@@ -77,16 +79,8 @@ private fun RemoteViews.safeClick(viewId: Int, pi: PendingIntent) {
     runCatching { setOnClickPendingIntent(viewId, pi) }
 }
 
-/** 根据天气类型返回静态渐变背景 */
-private fun weatherAnimBg(text: String): Int = when {
-    text.contains("雷") -> R.drawable.widget_bg_thunder
-    text.contains("雪") -> R.drawable.widget_bg_snow
-    text.contains("雨") -> R.drawable.widget_bg_rain
-    text.contains("雾") || text.contains("霾") -> R.drawable.widget_bg_cloudy
-    text.contains("阴") -> R.drawable.widget_bg_cloudy
-    text.contains("多云") || text.contains("云") -> R.drawable.widget_bg_cloudy
-    else -> R.drawable.widget_bg_sunny
-}
+/** 根据天气类型返回静态渐变背景（跟随当前组件样式换肤） */
+private fun weatherAnimBg(text: String): Int = WidgetWeatherAnim.widgetBgFor(text)
 
 /** 安全设置天气渐变背景 */
 private fun RemoteViews.safeAnimBg(viewId: Int, text: String) {

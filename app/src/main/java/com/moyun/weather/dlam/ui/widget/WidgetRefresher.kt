@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.data.CityManager
+import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.util.AppLogger
 
 /**
@@ -120,7 +123,7 @@ object WidgetRefresher {
         )
 
     /**
-     * 小组件上「刷新 / 切换」按钮的点击 PendingIntent。
+     * 小组件上「刷新」按钮的点击 PendingIntent。
      *
      * RemoteViews 必须挂载**真实可点击的 View 元素** + PendingIntent 才能响应用户点击；
      * 此前小组件无任何按钮元素，用户无法手动刷新/切换。点击后触发一次全量刷新。
@@ -134,6 +137,57 @@ object WidgetRefresher {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+    /** 小组件上「切换城市」按钮的点击 PendingIntent。 */
+    fun cityPi(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, 0xC17D,
+            Intent(context, WidgetAlarmReceiver::class.java).apply {
+                action = ACTION_SWITCH_CITY
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+    /** 小组件上「切换样式」按钮的点击 PendingIntent。 */
+    fun stylePi(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, 0x57E1,
+            Intent(context, WidgetAlarmReceiver::class.java).apply {
+                action = ACTION_SWITCH_STYLE
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+    /**
+     * 循环切换到「下一个城市」。
+     *
+     * 候选序列 = [跟随定位] + [已保存城市...]，首项即「当前位置」。
+     * 返回切换后的城市显示名（用于立即写入快照，界面即时反馈）。
+     */
+    fun cycleCity(): String {
+        val cities = CityManager.cities()
+        val n = cities.size + 1 // 0 号位 = 跟随定位
+        val cur = CityManager.selectedIndex()
+        val curPos = if (cur < 0) 0 else (cur + 1).coerceAtMost(n - 1)
+        val nextPos = (curPos + 1) % n
+        val nextSel = nextPos - 1
+        CityManager.setSelected(nextSel)
+        val name = cities.getOrNull(nextSel)?.name?.ifBlank { "我的位置" } ?: "我的位置"
+        runCatching { MoyunApp.prefs.widgetCity = name }
+        return name
+    }
+
+    /** 循环切换到「下一个组件样式」，返回新样式键。 */
+    fun cycleStyle(): String {
+        val styles = PrefsManager.WIDGET_STYLES
+        val cur = runCatching { MoyunApp.prefs.widgetStyle }.getOrDefault(PrefsManager.WIDGET_STYLE_CLASSIC)
+        val idx = styles.indexOf(cur).let { if (it < 0) 0 else it }
+        val next = styles[(idx + 1) % styles.size]
+        runCatching { MoyunApp.prefs.widgetStyle = next }
+        return next
+    }
+
     const val ACTION_ALARM_REFRESH = "com.moyun.weather.dlam.widget.ALARM_REFRESH"
     const val ACTION_BUTTON_REFRESH = "com.moyun.weather.dlam.widget.BUTTON_REFRESH"
+    const val ACTION_SWITCH_CITY = "com.moyun.weather.dlam.widget.SWITCH_CITY"
+    const val ACTION_SWITCH_STYLE = "com.moyun.weather.dlam.widget.SWITCH_STYLE"
 }

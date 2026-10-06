@@ -86,15 +86,41 @@
             android:layout_marginTop="6dp" />
     </LinearLayout>
 
-    <!-- 刷新/切换按钮：RemoteViews 需真实可点击元素；点击触发一次小组件刷新 -->
-    <ImageView
-        android:id="@+id/widget_refresh"
-        android:layout_width="26dp"
-        android:layout_height="26dp"
+    <!-- 小组件交互按钮：切换城市 / 切换样式 / 刷新（RemoteViews 需真实可点击的 View 元素） -->
+    <LinearLayout
+        android:id="@+id/widget_actions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_margin="6dp"
-        android:padding="4dp"
-        android:alpha="0.85"
-        android:src="@drawable/ic_refresh"
-        android:contentDescription="刷新" />
+        android:layout_margin="4dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:id="@+id/widget_switch_city"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:padding="3dp"
+            android:alpha="0.9"
+            android:src="@drawable/ic_widget_city"
+            android:contentDescription="切换城市" />
+
+        <ImageView
+            android:id="@+id/widget_switch_style"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:padding="3dp"
+            android:alpha="0.9"
+            android:src="@drawable/ic_widget_style"
+            android:contentDescription="切换样式" />
+
+        <ImageView
+            android:id="@+id/widget_refresh"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:padding="3dp"
+            android:alpha="0.9"
+            android:src="@drawable/ic_refresh"
+            android:contentDescription="刷新" />
+    </LinearLayout>
 </FrameLayout>
