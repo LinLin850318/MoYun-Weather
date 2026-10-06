@@ -26,8 +26,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 122
-        versionName = "1.9.30"
+        versionCode = 123
+        versionName = "1.9.31"
         vectorDrawables { useSupportLibrary = true }
 
         // 【体积优化 · ABI 过滤】
@@ -51,9 +51,14 @@ android {
             // 注意：Kotlin 元数据（@Metadata）由 R8 默认保留，反射/序列化场景由
             // proguard-rules.pro 中的 keep 规则兜底，不会破坏功能。
             isMinifyEnabled = moyunMinify
-            // 【体积优化】资源收缩：移除 res/ 下未被引用的资源。
-            // 工程已开启 viewBinding + Compose，资源引用均可被静态分析到。
-            isShrinkResources = moyunMinify
+            // 【重要】资源收缩（isShrinkResources）已关闭。
+            // 自 v1.9.26 开启后，AGP 资源收缩把大量"看似未被静态引用"的资源
+            // （OPPO 移植 UI 通过 Resources.getIdentifier / 按名加载的 layout、menu、
+            // values、anim、color、xml 等）判定为无用并删除，导致实况天气直链解析、
+            // 列表识图切换等大量功能在 release 包中缺失/不可用。
+            // 关闭后所有资源随包保留（仅多几 MB，仍远小于 100MB 附件上限），功能完整。
+            // 注意：keep.xml 已整目录保留 drawable/mipmap/raw，此处关闭仅恢复其余资源类型。
+            isShrinkResources = false
             // 直接由 AGP 用 MOYUN.jks 签名（V2+V3），使 assembleRelease 一步产出可安装签名包，
             // 修复原脚本缺陷：签名配置未挂到 release 导致产物未签名、需仓库外 apksigner 补救。
             signingConfig = signingConfigs.getByName("release")

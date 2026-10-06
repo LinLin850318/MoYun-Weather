@@ -17,3 +17,7 @@ local.properties
 *.keystore
 /release/
 *.apk
+
+# JVM/构建崩溃日志
+hs_err_pid*.log
+replay_pid*.log

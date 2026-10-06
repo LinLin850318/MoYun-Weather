@@ -42,6 +42,7 @@ class WeatherWidget : AppWidgetProvider() {
                 runCatching { WidgetWeatherAnim.applyToWeatherWidget(v, prefs.widgetText) }
                     .onFailure { v.safeAnimBg(R.id.widget_bg, prefs.widgetText) }
                 v.safeClick(R.id.widget_root, pi)
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             }
         }

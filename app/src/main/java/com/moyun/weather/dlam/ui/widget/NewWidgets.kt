@@ -111,6 +111,8 @@ class RealtimeTinyWidget : AppWidgetProvider() {
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "TinyWidget update failed: ${e.message}")
@@ -135,6 +137,8 @@ class RealtimeSmallWidget : AppWidgetProvider() {
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "SmallWidget update failed: ${e.message}")
@@ -169,6 +173,8 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                 }
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "MediumWidget update failed: ${e.message}")
@@ -216,6 +222,8 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 }
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "LargeWidget update failed: ${e.message}")
@@ -252,6 +260,8 @@ class DailyWidget : AppWidgetProvider() {
                 }
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "DailyWidget update failed: ${e.message}")
@@ -276,6 +286,8 @@ class SunriseMediumWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "SunriseMedium update failed: ${e.message}")
@@ -297,6 +309,8 @@ class SunriseSmallWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "SunriseSmall update failed: ${e.message}")
@@ -328,6 +342,8 @@ class UvWidget : AppWidgetProvider() {
                 })
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "UvWidget update failed: ${e.message}")
@@ -360,6 +376,8 @@ class AlertWidget : AppWidgetProvider() {
                 }
                 WidgetWeatherAnim.applyToWidget(v, prefs.widgetText.ifBlank { "雷阵雨" })
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "AlertWidget update failed: ${e.message}")
@@ -392,6 +410,8 @@ class TyphoonWidget : AppWidgetProvider() {
                 }
                 WidgetWeatherAnim.applyToWidget(v, prefs.widgetText.ifBlank { "中雨" })
                 v.safeClick(R.id.widget_root, pi)
+                // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
+                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
                 Log.e("Widget", "TyphoonWidget update failed: ${e.message}")

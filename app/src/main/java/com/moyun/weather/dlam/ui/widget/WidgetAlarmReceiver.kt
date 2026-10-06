@@ -11,8 +11,12 @@ import android.content.Intent
  */
 class WidgetAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action == WidgetRefresher.ACTION_ALARM_REFRESH) {
-            WidgetRefresher.refreshAll(context)
+        when (intent?.action) {
+            // 计划兜底刷新
+            WidgetRefresher.ACTION_ALARM_REFRESH,
+            // 小组件上的「刷新 / 切换」按钮
+            WidgetRefresher.ACTION_BUTTON_REFRESH
+            -> WidgetRefresher.refreshAll(context)
         }
     }
 }
