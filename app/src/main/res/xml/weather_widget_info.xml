@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  实况天气组件尺寸声明。
+
+  【修复小组件显示不全】
+  原声明 targetCellHeight=2 / minHeight=110dp（约 2 行格），但 widget_weather 布局实际承载
+  「40sp 大温度 + AQI + 天气/温度区间 + 24dp 逐小时图标条」的纵向堆叠，真实高度需求约 180dp。
+  在 110dp 下 layout_weight=1 的顶区被强行压缩、底部逐小时条被挤出容器 → 用户看到的「显示不全」。
+
+  修复：targetCellHeight 提到 3、minHeight 提到 180dp（3 行格），让默认放置即完整显示；
+  布局侧同时做了矮容器降级（见 widget_weather.xml），用户手动缩小到 2 行时逐小时条会自动隐藏，
+  而不是被裁一半。
+-->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
-    android:minHeight="110dp"
+    android:minHeight="180dp"
     android:targetCellWidth="4"
-    android:targetCellHeight="2"
+    android:targetCellHeight="3"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_weather"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_desc_weather"
     android:previewImage="@drawable/widget_preview_weather" />
+

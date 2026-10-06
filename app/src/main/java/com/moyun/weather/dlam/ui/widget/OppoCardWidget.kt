@@ -46,10 +46,16 @@ class OppoCardWidget : AppWidgetProvider() {
                     runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
                 }
 
-                // 逐小时行：最多 6 项；无数据时用占位，避免空白
+                // 逐小时行：空间充足最多 6 项；无数据时用占位，避免空白
+                // 【修复显示不全】2 行格等矮容器下按 3 项收敛，保证每项完整可见而非被裁切
+                val opts = runCatching { mgr.getAppWidgetOptions(id) }.getOrNull()
+                val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+                val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+                val smallest = if (minH > 0) minH else maxH
+                val hourCount = if (smallest > 0 && smallest < 150) 3 else 6
                 val hours = if (s.hourly.isNotEmpty()) s.hourly
-                else List(6) { WidgetData.HourItem(if (it == 0) "现在" else "--", "--", s.text) }
-                hours.take(6).forEach { h ->
+                else List(hourCount) { WidgetData.HourItem(if (it == 0) "现在" else "--", "--", s.text) }
+                hours.take(hourCount).forEach { h ->
                     val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
                     hv.setTextViewText(R.id.h_time, h.time)
                     hv.setTextViewText(R.id.h_temp, h.temp + "°")

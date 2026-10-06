@@ -27,6 +27,24 @@ class FloatingNavBar @JvmOverloads constructor(
 
     private data class Tab(val item: LinearLayout, val icon: ImageView, val label: TextView)
 
+    /**
+     * 胶囊指示器规格 —— 1:1 对齐 FusionUpdater（com.bloom.fusionupdater v2.2.8）资源表。
+     *
+     * 逆向依据（该包 drawable 文件名被 R8 混淆为 `_xxx__0_res_0x7f...xml`，
+     * 但 `resources.arsc` 保留了真实资源名，据此取到其内嵌的 M3 NavigationBar 尺寸）：
+     *   m3_bottom_nav_item_active_indicator_width             = 64dp
+     *   m3_bottom_nav_item_active_indicator_height            = 32dp
+     *   m3_bottom_nav_item_active_indicator_margin_horizontal = 4dp
+     *   m3_bottom_nav_min_height                              = 80dp
+     *   m3_bottom_nav_item_padding_top / bottom               = 12dp / 16dp
+     *   m3_navigation_item_shape_inset_start / end            = 12dp
+     */
+    private companion object {
+        const val FU_INDICATOR_WIDTH_DP = 64f
+        const val FU_INDICATOR_HEIGHT_DP = 32f
+        const val FU_INDICATOR_MARGIN_H_DP = 4f
+    }
+
     private val tabs = ArrayList<Tab>()
     private var selectedIndex = 0
     var onTabSelected: ((Int) -> Unit)? = null
@@ -63,7 +81,10 @@ class FloatingNavBar @JvmOverloads constructor(
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER
-        setPadding(8.dp(), 10.dp(), 8.dp(), 10.dp())
+        // 【对齐 FusionUpdater 规格】底栏最小高度 80dp、item 上内边距 12dp / 下 16dp、
+        // 水平外边距 8dp（item 形状左右内缩各 12dp 由 indicatorInset 承担）。
+        setPadding(8.dp(), 12.dp(), 8.dp(), 16.dp())
+        minimumHeight = 80.dp()
         elevation = 18f
         // ViewGroup 默认不调用 onDraw；果冻液态胶囊指示器需要自绘，故显式开启。
         setWillNotDraw(false)
@@ -193,17 +214,33 @@ class FloatingNavBar @JvmOverloads constructor(
         val tab = tabs.getOrNull(selectedIndex)?.item ?: return
         if (tab.width <= 0 || tab.height <= 0) return
 
-        // 目标几何：跟随选中项，边缘留出呼吸空间
+        // 目标几何：完全对齐 FusionUpdater（com.bloom.fusionupdater v2.2.8）资源表中的
+        // M3 NavigationBar 胶囊指示器规格：
+        //   m3_bottom_nav_item_active_indicator_width  = 64dp
+        //   m3_bottom_nav_item_active_indicator_height = 32dp
+        //   m3_bottom_nav_item_active_indicator_margin_horizontal = 4dp
+        //   m3_navigation_item_shape_inset_start/end = 12dp
+        // 指示器不再随 tab 宽度拉伸，而是**固定 64×32dp 胶囊**并以 tab 中心为锚点，
+        // 水平方向再夹在 [4dp + 32dp, width - 4dp - 32dp] 内，防止贴边。
         val targetCx = tab.left + tab.width / 2f
-        indicatorTop = tab.top.toFloat() + 2.dp2px()
-        indicatorBottom = tab.bottom.toFloat() - 2.dp2px()
-        indicatorRadius = (indicatorBottom - indicatorTop) / 2f
-        indicatorHalfWidth = (tab.width / 2f) - 3.dp2px()
+        val halfW = (FU_INDICATOR_WIDTH_DP / 2f).dp2px().toFloat()
+        val indH = FU_INDICATOR_HEIGHT_DP.dp2px().toFloat()
+        // 垂直居中于 tab 内容区
+        val centerY = (tab.top + tab.bottom) / 2f
+        indicatorTop = centerY - indH / 2f
+        indicatorBottom = centerY + indH / 2f
+        val margin = FU_INDICATOR_MARGIN_H_DP.dp2px().toFloat()
+        val minCx = margin + halfW
+        val maxCx = (width - margin - halfW).coerceAtLeast(minCx)
+        // 固定宽度胶囊 + 水平夹紧：贴边的 tab 也不会把指示器推出可视区
+        val clampedCx = targetCx.coerceIn(minCx, maxCx)
+        indicatorRadius = indH / 2f          // 32/2 = 16dp → 真正的胶囊圆角
+        indicatorHalfWidth = halfW            // 固定 32dp 半宽（= 64dp 全宽）
 
         // 首次布局：直接落位，不播放动画
         if (indicatorAnimator == null && indicatorToX == 0f) {
-            indicatorFromX = targetCx
-            indicatorToX = targetCx
+            indicatorFromX = clampedCx
+            indicatorToX = clampedCx
         }
         val cx = indicatorFromX + (indicatorToX - indicatorFromX) * indicatorProgress
 
@@ -212,9 +249,15 @@ class FloatingNavBar @JvmOverloads constructor(
         jellyPaint.color = (indicatorAlpha * 255).toInt().coerceIn(0, 255).let {
             (it shl 24) or 0x2BFFFFFF
         }
-        val half = indicatorHalfWidth * (0.94f + 0.06f * bounceScale)
+        // 【对齐 FU 规格】胶囊宽度**固定 64dp**，不随弹跳缩放（FU 的
+        // m3_bottom_nav_item_active_indicator_width 是常量）。果冻感改由
+        // 高度方向的轻微呼吸 + 描边高光强度体现，避免破坏 1:1 的几何规格。
+        val half = indicatorHalfWidth
+        val breathe = 1f + 0.06f * (bounceScale - 1f)
+        val topB = indicatorTop + (indicatorBottom - indicatorTop) * (1f - breathe) / 2f
+        val botB = indicatorBottom - (indicatorBottom - indicatorTop) * (1f - breathe) / 2f
         canvas.drawRoundRect(
-            cx - half, indicatorTop, cx + half, indicatorBottom,
+            cx - half, topB, cx + half, botB,
             indicatorRadius, indicatorRadius, jellyPaint
         )
         // 描边
@@ -222,7 +265,7 @@ class FloatingNavBar @JvmOverloads constructor(
         jellyPaint.strokeWidth = 1.dp2px().toFloat().coerceAtLeast(1f)
         jellyPaint.color = 0x40FFFFFF
         canvas.drawRoundRect(
-            cx - half, indicatorTop, cx + half, indicatorBottom,
+            cx - half, topB, cx + half, botB,
             indicatorRadius, indicatorRadius, jellyPaint
         )
 
@@ -232,13 +275,13 @@ class FloatingNavBar @JvmOverloads constructor(
             val travel = half * 2f + sweepW
             val sx = cx - half - sweepW + travel * sweepPhase
             sweepPaint.shader = LinearGradient(
-                sx, indicatorTop, sx + sweepW, indicatorBottom,
+                sx, topB, sx + sweepW, botB,
                 intArrayOf(0x00FFFFFF, 0x59FFFFFF, 0x00FFFFFF),
                 floatArrayOf(0f, 0.5f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.drawRoundRect(
-                cx - half, indicatorTop, cx + half, indicatorBottom,
+                cx - half, topB, cx + half, botB,
                 indicatorRadius, indicatorRadius, sweepPaint
             )
             sweepPaint.shader = null

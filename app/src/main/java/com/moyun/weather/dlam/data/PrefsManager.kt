@@ -506,12 +506,22 @@ class PrefsManager(context: Context) {
         const val WIDGET_STYLE_DARK = "dark"
         /** 极简透明 */
         const val WIDGET_STYLE_MINIMAL = "minimal"
+        /**
+         * OPPO 原生（新增，v1.9.34）：1:1 对齐 com.coloros.weather2 v17.8.2
+         * 的 `weather_quick_card_big.xml` —— 28dp 卡片圆角、OPPO 天空色系、
+         * 边距 14/16/2dp、字号 14/30/40dp、天气图标 30dp@12dp、投影 #26000000 r5。
+         */
+        const val WIDGET_STYLE_OPPO = "oppo"
         /** 小组件样式循环顺序 */
-        val WIDGET_STYLES = listOf(WIDGET_STYLE_CLASSIC, WIDGET_STYLE_DARK, WIDGET_STYLE_MINIMAL)
+        val WIDGET_STYLES = listOf(
+            WIDGET_STYLE_CLASSIC, WIDGET_STYLE_DARK,
+            WIDGET_STYLE_MINIMAL, WIDGET_STYLE_OPPO
+        )
         /** 小组件样式的展示名 */
         fun widgetStyleName(style: String): String = when (style) {
             WIDGET_STYLE_DARK -> "夜幕深色"
             WIDGET_STYLE_MINIMAL -> "极简透明"
+            WIDGET_STYLE_OPPO -> "OPPO 原生"
             else -> "经典渐变"
         }
 
