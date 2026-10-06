@@ -119,5 +119,21 @@ object WidgetRefresher {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+    /**
+     * 小组件上「刷新 / 切换」按钮的点击 PendingIntent。
+     *
+     * RemoteViews 必须挂载**真实可点击的 View 元素** + PendingIntent 才能响应用户点击；
+     * 此前小组件无任何按钮元素，用户无法手动刷新/切换。点击后触发一次全量刷新。
+     */
+    fun buttonPi(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, 0xB0770,
+            Intent(context, WidgetAlarmReceiver::class.java).apply {
+                action = ACTION_BUTTON_REFRESH
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
     const val ACTION_ALARM_REFRESH = "com.moyun.weather.dlam.widget.ALARM_REFRESH"
+    const val ACTION_BUTTON_REFRESH = "com.moyun.weather.dlam.widget.BUTTON_REFRESH"
 }

@@ -50,9 +50,15 @@ class FloatingNavBar @JvmOverloads constructor(
     private var sweepPhase = 0f
     private var bounceScale = 1f
 
-    /** 果冻液态胶囊仅用于「液态玻璃」样式，避免改变其它三款底栏的既定观感。 */
-    private fun jellyEnabled(): Boolean =
-        MoyunApp.prefs.navStyle == PrefsManager.NAV_STYLE_GLASS
+    /**
+     * 果冻液态主题：用于「液态玻璃」与「灵动胶囊」两款样式。
+     * 「灵动胶囊」已由旧的固定深色不透明胶囊改为果冻液态主题（半透明液态底 + Q弹指示器 + 滑动光效），
+     * 仅保留「仅图标」布局以区别于「液态玻璃」。
+     */
+    private fun jellyEnabled(): Boolean {
+        val s = MoyunApp.prefs.navStyle
+        return s == PrefsManager.NAV_STYLE_GLASS || s == PrefsManager.NAV_STYLE_CAPSULE
+    }
 
     init {
         orientation = HORIZONTAL
@@ -121,41 +127,20 @@ class FloatingNavBar @JvmOverloads constructor(
         val effective = ThemeController.navBarPalette(palette, MoyunApp.prefs.navUiMode)
         this.palette = effective
 
-        val isCapsule = MoyunApp.prefs.navStyle == PrefsManager.NAV_STYLE_CAPSULE
-        if (isCapsule) {
-            // 灵动胶囊：固定深色胶囊底（透明度滑块只控底色 alpha），不随全局主题翻色，
-            // 观感对齐 iOS 灵动岛 / OPPO 流体云的常驻深色胶囊。
-            val a = (alphaPercent.coerceIn(0, 100) * 2.55f).toInt().coerceIn(24, 246)
-            val bg = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 999f.dp2px().toFloat()
-                setColor((a shl 24) or 0x0E1013)
-                setStroke(
-                    1.dp2px().coerceAtLeast(1),
-                    android.graphics.Color.parseColor("#33FFFFFF")
-                )
-            }
-            background = bg
-            elevation = 0f
-            refreshTabs()
-            return
-        }
-
-        // 只有「液态玻璃」底栏样式才走玻璃模糊；传统三样式（浮动胶囊/紧凑横条/极简图标）
-        // 直接应用底栏透明度滑块，避免 glassAlpha 默认值劫持导致透明度无法调节。
-        val glassActive = MoyunApp.prefs.navStyle == PrefsManager.NAV_STYLE_GLASS
-        // 【修复滑块失真】此前 glassActive 时做 alpha*0.82+18 的映射：
-        // 滑块 0→18、50→59，前段拖动几乎无变化，用户感知"调节无效"。
-        // 现在所有样式都直接 1:1 应用滑块值（玻璃模式的面板不透明度由
-        // GlassTokens.glassSurfaceAlpha 单独控制，两套参数互不劫持）。
+        // 灵动胶囊已改为「果冻液态」主题：与液态玻璃共用半透明液态底 + Q弹指示器 +
+        // 滑动光效，仅保留「仅图标」布局。不再使用旧的固定深色不透明胶囊底。
+        val jellyActive = jellyEnabled()
+        // 【修复滑块失真】此前玻璃模式做 alpha*0.82+18 的映射：滑块 0→18、50→59，
+        // 前段拖动几乎无变化，用户感知"调节无效"。现在所有样式都 1:1 应用滑块值。
         val resolvedAlpha = alphaPercent.coerceIn(0, 100)
 
         background = ThemeController.navBackground(effective, resolvedAlpha)
 
-        // 低透明度 / 玻璃模式下关闭 elevation 投影，避免透明底上出现黑斑
-        elevation = if (resolvedAlpha < 35 || glassActive) 0f else 18f
+        // 低透明度 / 果冻液态模式下关闭 elevation 投影，避免透明底上出现黑斑
+        elevation = if (resolvedAlpha < 35 || jellyActive) 0f else 18f
 
         // 果冻液态：指示器不透明度随底栏透明度联动，低透明度时几乎隐去
-        indicatorAlpha = if (glassActive) (resolvedAlpha / 100f).coerceIn(0.25f, 1f) else 0f
+        indicatorAlpha = if (jellyActive) (resolvedAlpha / 100f).coerceIn(0.25f, 1f) else 0f
         refreshTabs()
         if (jellyEnabled()) startIndicatorAnimation()
     }
@@ -185,34 +170,16 @@ class FloatingNavBar @JvmOverloads constructor(
 
     private fun refreshTabs() {
         if (!::palette.isInitialized) return
-        val isCapsule = MoyunApp.prefs.navStyle == PrefsManager.NAV_STYLE_CAPSULE
+        // 果冻液态主题（液态玻璃 / 灵动胶囊）：选中项用主题强调色，指示器由自绘胶囊提供，
+        // 因此不再需要旧的白色高亮底（灵动胶囊旧样式）。
         tabs.forEachIndexed { i, tab ->
             val selected = i == selectedIndex
-            if (isCapsule) {
-                // 灵动胶囊：图标恒白，选中项加半透明白胶囊高亮 + 轻微放大观感
-                val color = if (selected) 0xFFFFFFFF.toInt() else 0xB3FFFFFF.toInt()
-                tab.icon.setColorFilter(color)
-                tab.label.setTextColor(color)
-                tab.item.background = if (selected) {
-                    android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = 999f.dp2px().toFloat()
-                        setColor(0x2EFFFFFF)
-                    }
-                } else null
-                tab.item.setPadding(
-                    if (selected) 18.dp2px() else 14.dp2px(),
-                    8.dp2px(),
-                    if (selected) 18.dp2px() else 14.dp2px(),
-                    8.dp2px()
-                )
-                tab.item.alpha = 1f
-            } else {
-                val color = if (selected) palette.accentColor else palette.subTextColor
-                tab.icon.setColorFilter(color)
-                tab.label.setTextColor(color)
-                tab.label.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                tab.item.alpha = if (selected) 1f else 0.75f
-            }
+            val color = if (selected) palette.accentColor else palette.subTextColor
+            tab.icon.setColorFilter(color)
+            tab.label.setTextColor(color)
+            tab.label.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            tab.item.background = null
+            tab.item.alpha = if (selected) 1f else 0.75f
         }
     }
 

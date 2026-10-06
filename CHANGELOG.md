@@ -7,6 +7,17 @@
 
 ---
 
+## [1.9.31] - 2026-10-06
+
+### 修复（v1.9.26 回归，本次彻底修复）
+- **大量功能在 release 包中缺失/不可用（直链解析、列表识图切换等「还有更多」）**：根因为 v1.9.26 开启的 AGP 资源收缩（isShrinkResources），把 OPPO 移植 UI 通过 `Resources.getIdentifier` / 按名加载的 layout、menu、values、anim、color、xml 等资源判定为「未被引用」并删除。已**关闭资源收缩**，所有资源随包保留（仅多几 MB，仍远小于 100MB 附件上限），功能完整恢复。
+- **更新直链 404**：`UpdateChecker.giteeDirectUrl()` 生成的直链文件名（`MoYunWeather-v{版本}-release.apk`）与实际发行版附件名（`MoYun-Weather-v{版本}-signedRelease.apk`）不符，导致跳转下载 404。已统一为正确命名，本地兜底直链与服务器下发的下载链接一致。
+
+### 变更
+- **分发方式调整**：安装包改为 Gitee 发行版「附件」分发，更新仓库不再入库 APK（避免源码压缩包撑爆附件配额）。
+
+---
+
 ## [1.9.30] - 2026-10-06
 
 ### 修复
