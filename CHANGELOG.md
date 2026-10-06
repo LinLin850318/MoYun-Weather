@@ -7,6 +7,21 @@
 
 ---
 
+## [1.9.35] - 2026-10-06
+
+### 优化
+- **灵动胶囊底栏动效对齐 FusionUpdater 实测曲线**：胶囊指示器位移由
+  `OvershootInterpolator(2.2f)`（过冲回弹）改为 Material 3 标准缓动
+  `emphasized_accelerate`，控制点 (0.3, 0.0) → (0.8, 0.2)，时长 420ms
+  （数值取自该 APK `res/values/dimens.xml` 的 `m3_sys_motion_easing_*_control_*` 实测值）。
+  落位更干脆、消除过冲；「Q 弹」手感改由胶囊的高度方向呼吸承担，
+  **保持 64×32dp 指示器的 1:1 几何规格不变**。
+
+### 说明
+- versionCode=127
+
+---
+
 ## [1.9.34] - 2026-10-06
 
 ### 修复
