@@ -75,6 +75,22 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private var isNight = false
     private var timeOfDay = TimeOfDay.NOON
 
+    /**
+     * 静态模式：开启动态背景总开关后仍想保留一张静态天气底图时使用。
+     * 此时只绘制天空渐变与全息/风格化覆盖层，不启动粒子动画循环，避免耗电。
+     */
+    var isStaticMode: Boolean = false
+        set(value) {
+            val changed = field != value
+            field = value
+            if (value) {
+                stop()
+            } else if (isAttachedToWindow) {
+                start()
+            }
+            if (changed) invalidate()
+        }
+
     // 修复：未加载到天气数据（城市未就绪/网络慢）时，也默认按当前时间渲染背景
     // （清晨/正午/黄昏/夜晚色调随时间变化），而不是固定正午晴天。
     // 天气加载成功后 setWeather() 会按天气类型 + 时间重新设置。
@@ -133,6 +149,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val hailPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val holographicPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val flashPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rayPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val splashPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -241,7 +258,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        start()
+        if (!isStaticMode) start()
     }
 
     override fun onDetachedFromWindow() {
@@ -532,6 +549,9 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         // 1. 渐变天空
         drawSky(canvas, w, h)
 
+        // 静态模式：仅保留天空渐变，不绘制粒子动画，避免耗电
+        if (isStaticMode) return
+
         // 2. 星星（夜间）
         if (isNight) drawStars(canvas)
 
@@ -599,6 +619,11 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         // 14. 雾霾覆盖层
         if (weatherType == WeatherType.FOG || weatherType == WeatherType.HAZE || weatherType == WeatherType.SAND) {
             drawFog(canvas, w, h)
+        }
+
+        // 15. 全息天气动效覆盖层（扫描线 + 辉光 + 动态光斑）
+        if (com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle == "holographic") {
+            drawHolographicOverlay(canvas, w, h)
         }
     }
 
@@ -755,6 +780,66 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 全息天气动效覆盖层（OPPO 风格）。
+     * 由三部分叠加而成：
+     *  1. 缓慢漂移的极光光斑（青 / 紫 / 品红 RadialGradient）——全息光感主体；
+     *  2. 竖向扫描线——营造"全息屏幕"扫描质感；
+     *  3. 虹彩斜带——缓慢横向移动，强化色散。
+     * 仅在 dynamicBgStyle == "holographic" 且非静态模式下绘制。
+     */
+    private fun drawHolographicOverlay(canvas: Canvas, w: Float, h: Float) {
+        val t = animTime
+        val base = minOf(w, h)
+
+        // 1) 极光光斑
+        holographicPaint.style = Paint.Style.FILL
+        val blobs = arrayOf(
+            floatArrayOf(0.30f, 0.35f, 0.55f, 0f, 229f, 255f),
+            floatArrayOf(0.72f, 0.28f, 0.50f, 179f, 0f, 255f),
+            floatArrayOf(0.50f, 0.78f, 0.60f, 0f, 255f, 214f)
+        )
+        blobs.forEachIndexed { i, b ->
+            val cx = (b[0] + sin(t * 0.6f + i * 2.1f) * 0.06f) * w
+            val cy = (b[1] + cos(t * 0.5f + i * 1.3f) * 0.05f) * h
+            val r = b[2] * base
+            val ir = (0.16f + 0.06f * sin(t * 0.8f + i)).coerceIn(0.06f, 0.24f) * 255
+            val cr = b[3].toInt(); val cg = b[4].toInt(); val cb = b[5].toInt()
+            holographicPaint.shader = RadialGradient(
+                cx, cy, r,
+                intArrayOf(Color.argb(ir.toInt(), cr, cg, cb), Color.argb(0, cr, cg, cb)),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, r, holographicPaint)
+        }
+
+        // 2) 竖向扫描线
+        holographicPaint.shader = null
+        holographicPaint.color = Color.argb(28, 255, 255, 255)
+        val lineGap = h / 14f
+        var y = -lineGap + (t * 26f) % lineGap
+        while (y < h) {
+            canvas.drawRect(0f, y, w, y + 1.2f, holographicPaint)
+            y += lineGap
+        }
+
+        // 3) 虹彩斜带
+        holographicPaint.shader = LinearGradient(
+            0f, 0f, w, h,
+            intArrayOf(
+                Color.argb(0, 0, 255, 255),
+                Color.argb(22, 180, 0, 255),
+                Color.argb(0, 255, 0, 180)
+            ),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.save()
+        canvas.translate((sin(t * 0.4f)) * w * 0.2f, 0f)
+        canvas.drawRect(-w, 0f, w * 2f, h, holographicPaint)
+        canvas.restore()
+    }
+
     private fun drawSky(canvas: Canvas, w: Float, h: Float) {
         val base = skyColorsFor(weatherType, timeOfDay)
         val colors = applyBgStyle(base)
@@ -764,15 +849,33 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
     /**
      * 按所选背景风格对天空色做风格化处理：
-     *  - OPPO：提升饱和与明度，色彩更通透鲜艳（参考 OPPO 天气全息渐变）
-     *  - 小米：轻微降饱和、提亮，色调更柔和写实（参考小米天气）
+     *  - default：经典原色
+     *  - oppo：提升饱和与明度，色彩更通透鲜艳（参考 OPPO 天气全息渐变）
+     *  - miui：轻微降饱和、提亮，色调更柔和写实（参考小米天气）
+     *  - holographic：全息天气动效，高饱和 + 青紫色调偏移 + 扫描光覆盖层
      */
     private fun applyBgStyle(colors: IntArray): IntArray {
         return when (com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle) {
             "oppo" -> colors.map { adjustColor(it, satMul = 1.22f, brightMul = 1.08f) }.toIntArray()
             "miui" -> colors.map { adjustColor(it, satMul = 0.88f, brightMul = 1.05f) }.toIntArray()
+            "holographic" -> colors.map {
+                // 高饱和 + 轻微青紫色调偏移，营造全息光感
+                val shifted = shiftHue(it, hueShift = 12f)
+                adjustColor(shifted, satMul = 1.35f, brightMul = 1.12f)
+            }.toIntArray()
             else -> colors
         }
+    }
+
+    /**
+     * 色相偏移（ degrees ），用于全息天气动效
+     */
+    private fun shiftHue(color: Int, hueShift: Float): Int {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(color, hsv)
+        hsv[0] = (hsv[0] + hueShift) % 360f
+        return (android.graphics.Color.alpha(color) shl 24) or
+            (android.graphics.Color.HSVToColor(hsv) and 0x00FFFFFF)
     }
 
     private fun adjustColor(c: Int, satMul: Float, brightMul: Float): Int {
