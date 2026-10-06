@@ -31,6 +31,23 @@ class WeatherFragment : Fragment() {
     private lateinit var content: LinearLayout
     private var lastWeatherText: String? = null
 
+    /**
+     * 每次 render 自增，用于作废「上一次 render 期间发起、回调时才返回」的异步加载结果。
+     * 例如附近地标 NearbyPoiProvider.fetch：若用户在结果返回前切换了城市/折线-列表，
+     * 旧回调不应再往已脱离视图树的容器里写内容。
+     */
+    private var renderGeneration = 0
+
+    /** 天气页外层 NestedScrollView，供 render 重绘前后保存/恢复滚动位置。 */
+    private var weatherScroll: androidx.core.widget.NestedScrollView? = null
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        // 释放视图引用，避免视图销毁后 render 仍向已脱离的视图树写入
+        weatherScroll = null
+        renderGeneration++
+    }
+
     override fun onResume() {
         super.onResume()
         // 动态背景开关切换后返回页面时即时生效
@@ -82,6 +99,7 @@ class WeatherFragment : Fragment() {
         // 左右滑动（fling）切换城市：在「定位 + 已保存城市」序列上移动。
         // GestureDetector 只识别水平 fling，onTouch 返回 false 不影响 NestedScrollView 垂直滚动。
         val scrollView = refresh.getChildAt(0) as? androidx.core.widget.NestedScrollView
+        weatherScroll = scrollView
         val flingDetector = android.view.GestureDetector(requireContext(),
             object : android.view.GestureDetector.SimpleOnGestureListener() {
                 // 【修复滑动切城无效】GestureDetector 的约定：onDown 返回 false 时
@@ -457,7 +475,20 @@ class WeatherFragment : Fragment() {
         else -> R.drawable.ic_life_index
     }
 
+    /**
+     * 天气页全量重绘入口（幂等）。
+     *
+     * 本方法用 content.addView(...) 从零构建整棵页面视图树，因此**必须自己先清空 content**，
+     * 否则任何非 state 流的调用方（例如 7 天预报「折线 / 列表」分段开关）都会把整页追加一遍，
+     * 导致城市行、provider 行、AI 卡片、7 天卡片、空气质量、生活指数等全部重复、数量翻倍并持续累积。
+     */
     private fun render(data: WeatherData) {
+        // 全量重绘：先清空，保证幂等（视图已销毁时直接返回，避免 lateinit 崩溃）
+        if (view == null || !isAdded) return
+        // 折线/列表切换时用户正停留在 7 天卡片处，重绘不应把页面弹回顶部，故记录并恢复滚动位置
+        val keepScrollY = weatherScroll?.scrollY ?: 0
+        content.removeAllViews()
+        val generation = ++renderGeneration
         val baseP = ThemeController.current()
         // 动态背景开启时：动态背景为深色/彩色，强制使用白色文字确保可读
         val p = if (MoyunApp.prefs.dynamicBg) baseP.copy(
@@ -520,7 +551,12 @@ class WeatherFragment : Fragment() {
             val coord = currentCoord() ?: return@launch
             val list = com.moyun.weather.dlam.location.NearbyPoiProvider
                 .fetch(coord.first, coord.second)
-            if (list.isNotEmpty() && isAdded) {
+            // 三重校验，避免 render 已重绘/视图已销毁后仍写入已脱离视图树的容器：
+            //  1) generation 必须仍是本次 render 的（说明期间没有再次 render）
+            //  2) isAdded：Fragment 仍附着
+            //  3) nearbyBox.parent != null：容器仍挂在 content 上（未被 removeAllViews 摘掉）
+            if (list.isNotEmpty() && generation == renderGeneration &&
+                isAdded && nearbyBox.parent != null) {
                 nearbyBox.removeAllViews()
                 nearbyBox.addView(UiKit.tv("附近地标 · 道路", 15f, p.textColor, bold = true).apply {
                     setPadding(0, UiKit.dp(2f), 0, UiKit.dp(8f))
@@ -799,49 +835,28 @@ class WeatherFragment : Fragment() {
         }
 
         // ---- 刷新桌面小组件快照 ----
+        // 统一走 WidgetData.writeSnapshot：此前此处内联维护了第二份字段映射，
+        // 与WidgetData 中的那份在 alert / range / aqi 等字段处理上并不一致，
+        // 导致「实况天气」与「小时天气 / 灵动天气卡」可能读到不同来源、不同时刻的字段。
+        // 收敛为单一写入口后，三个组件的温/天/空气质量必然同源同刻。
         runCatching {
-            val prefs = MoyunApp.prefs
-            prefs.widgetCity = data.city.ifBlank { "当前位置" }
-            prefs.widgetTemp = n?.temp?.toString().orEmpty()
-            prefs.widgetText = n?.text.orEmpty()
-            val d0 = data.daily.firstOrNull()
-            prefs.widgetRange = if (d0 != null) "${d0.tempMin}° ~ ${d0.tempMax}°" else ""
-            prefs.widgetAqi = data.air?.aqi?.toString().orEmpty()
-            prefs.widgetAqiCategory = data.air?.category.orEmpty()
-            // 逐小时：time,temp,text 用 | 分隔
-            prefs.widgetHourly = data.hourly.take(6).joinToString("|") { h ->
-                "${h.time},${h.temp},${h.text}"
-            }
-            // 多日：date,week,dayText,min~max 用 | 分隔
-            prefs.widgetDaily = data.daily.take(5).joinToString("|") { d ->
-                "${d.date},${d.week},${d.dayText},${d.tempMin}°/${d.tempMax}°"
-            }
-            prefs.widgetSunrise = data.astronomy?.sunrise.orEmpty()
-            prefs.widgetSunset = data.astronomy?.sunset.orEmpty()
-            val uv = n?.uvIndex ?: d0?.uvIndex
-            prefs.widgetUv = uv?.let { Math.round(it).toString() }.orEmpty()
-            prefs.widgetUvLevel = when {
-                (uv ?: 0.0) >= 11 -> "极强"
-                (uv ?: 0.0) >= 8 -> "很强"
-                (uv ?: 0.0) >= 6 -> "强"
-                (uv ?: 0.0) >= 3 -> "中等"
-                else -> "很弱"
-            }
-            // 预警
-            val alert = data.alerts?.firstOrNull()
-            if (alert != null) {
-                prefs.widgetAlertTitle = alert.title
-                prefs.widgetAlertContent = alert.content
-                prefs.widgetAlertLevel = alert.level
-                prefs.widgetAlertTime = alert.time
-                prefs.widgetAlertRegion = data.city
-            } else {
-                prefs.widgetAlertTitle = ""
-            }
-            // 刷新全部小组件（统一入口：覆盖全部13个 Provider + 厂商卡片广播）
+            com.moyun.weather.dlam.ui.widget.WidgetData.writeSnapshot(requireContext(), data)
+            // 刷新全部小组件（统一入口：覆盖全部 Provider + 厂商卡片广播）
             com.moyun.weather.dlam.ui.widget.WidgetRefresher.refreshAll(requireContext())
             // 注册兜底刷新 Alarm（每20分钟；系统 updatePeriodMillis 常被厂商裁剪）
             com.moyun.weather.dlam.ui.widget.WidgetRefresher.schedule(requireContext())
+        }
+
+        // ---- 重绘后恢复滚动位置 ----
+        // 折线/列表切换时用户视线仍在 7 天卡片附近，若被弹回顶部属于明显体验回退；
+        // post 让 NestedScrollView 在本轮 measure/layout 完成后按新内容高度再定位。
+        if (keepScrollY > 0) {
+            weatherScroll?.post {
+                // 期间可能又发生了 render / 视图已销毁，避免写入失效的 ScrollView
+                if (generation == renderGeneration) {
+                    weatherScroll?.scrollTo(0, keepScrollY)
+                }
+            }
         }
     }
 

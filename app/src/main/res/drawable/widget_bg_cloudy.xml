@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:startColor="#CC78909C" android:endColor="#CC546E7A" android:angle="270"/>
-    <corners android:radius="20dp"/>
-</shape>
+<!--
+  classic · cloudy
+  两层结构：低alpha 天气色（透壁纸） + 暗色 scrim 渐变（保白字可读）
+  a1=5C a2=73->52  有效不透明度≈65~57%  壁纸透出≈35~43%
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:startColor="#5C78909C" android:endColor="#5C546E7A" android:angle="270" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:startColor="#73000000" android:endColor="#52000000" android:angle="270" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+</layer-list>

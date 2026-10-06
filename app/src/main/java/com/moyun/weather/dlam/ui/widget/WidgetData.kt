@@ -2,25 +2,49 @@ package com.moyun.weather.dlam.ui.widget
 
 import android.content.Context
 import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.data.WeatherRepository
 import com.moyun.weather.dlam.data.model.WeatherData
+import com.moyun.weather.dlam.util.AppLogger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-/** 小组件共享数据读取：主界面刷新后写入 PrefsManager 快照 */
+/**
+ * 小组件共享数据读取：主界面刷新后写入 PrefsManager 快照。
+ *
+ * ## 唯一写入口（重要）
+ * 历史上本文件与 `WeatherFragment.render()` 各自维护了一份**字段几乎相同但会漂移**的
+ * 写入逻辑：主界面那份负责常规刷新，本文件那份只在「小组件切换城市」时触发。
+ * 两份逻辑对 `alert`（预警）、`range`（温度区间）等字段的处理并不一致，
+ * 于是组件之间会同时出现"新温度 + 旧 AQI""新城市名 + 旧天气"等半新半旧状态。
+ *
+ * 现在**所有写入都必须经过 [writeSnapshot]**，保证：
+ * 1. 字段语义唯一（温度恒为 `now.temp`，AQI 恒为 `air.aqi`，缺数据写空串而不是 0）；
+ * 2. 每次写入同步刷新 [PrefsManager.widgetSnapshotAt]，读方据此判断新鲜度；
+ * 3. 写入成功后清空「待切换城市」标记，保证城市名与数据同源同刻。
+ */
 object WidgetData {
+
+    /** 快照有效期：超过 [PrefsManager.widgetSnapshotAt] 的年龄即视为陈旧，需重新取数。 */
+    const val SNAPSHOT_TTL_MS = 30 * 60 * 1000L
 
     /**
      * 把一次 [WeatherData] 写入小组件快照 prefs。
-     * 主界面（WeatherFragment.render）与后台「切换城市」刷新共用同一份映射，避免逻辑漂移。
+     * 主界面（WeatherFragment.render）、后台「切换城市」、兜底闹钟三条路径共用这一份映射，避免逻辑漂移。
      */
     fun writeSnapshot(context: Context, data: WeatherData) {
         val prefs = MoyunApp.prefs
         val n = data.now
         val d0 = data.daily.firstOrNull()
         prefs.widgetCity = data.city.ifBlank { "当前位置" }
-        prefs.widgetTemp = n?.temp?.toString().orEmpty()
+        // 温度：恒取实况 now.temp。缺数据写空串（读方会显示 "--"），
+        // 绝不能写 0 或沿用上一次的值，否则组件会显示一个"看似合理的假温度"。
+        prefs.widgetTemp = n?.temp?.toString()?.takeIf { it.isNotBlank() && it != "null" }.orEmpty()
         prefs.widgetText = n?.text.orEmpty()
+        // 区间：min在前 max在后，与 App 内展示顺序一致；缺 daily 时写空串
         prefs.widgetRange = if (d0 != null) "${d0.tempMin}° ~ ${d0.tempMax}°" else ""
-        prefs.widgetAqi = data.air?.aqi?.toString().orEmpty()
-        prefs.widgetAqiCategory = data.air?.category.orEmpty()
+        // AQI：null 一律写空串（读方显示 "--"），不写 0，避免"0 表示无污染"的误读
+        prefs.widgetAqi = data.air?.aqi?.takeIf { it > 0 }?.toString().orEmpty()
+        prefs.widgetAqiCategory = if (prefs.widgetAqi.isBlank()) "" else data.air?.category.orEmpty()
         prefs.widgetHourly = data.hourly.take(6).joinToString("|") { h ->
             "${h.time},${h.temp},${h.text}"
         }
@@ -46,9 +70,52 @@ object WidgetData {
             prefs.widgetAlertTime = alert.time
             prefs.widgetAlertRegion = data.city
         } else {
+            // 必须整体清空：只清 title 会让 AlertWidget 在有title 时仍读到上一次的
+            // content/level/time/region，形成"新标题 + 旧正文"的错配。
             prefs.widgetAlertTitle = ""
+            prefs.widgetAlertContent = ""
+            prefs.widgetAlertLevel = ""
+            prefs.widgetAlertTime = ""
+            prefs.widgetAlertRegion = ""
         }
+        // 标记新鲜度 + 城市名与数据同源（清掉待切换标记）
+        prefs.widgetSnapshotAt = System.currentTimeMillis()
+        prefs.widgetPendingCity = ""
     }
+
+    /** 快照年龄（毫秒）；从未写入时返回 [Long.MAX_VALUE]，即"永远视为陈旧"。 */
+    fun snapshotAgeMs(): Long {
+        val at = MoyunApp.prefs.widgetSnapshotAt
+        return if (at <= 0L) Long.MAX_VALUE else System.currentTimeMillis() - at
+    }
+
+    /** 快照是否已过期（需要重新取数）。 */
+    fun isSnapshotStale(): Boolean = snapshotAgeMs() > SNAPSHOT_TTL_MS
+
+    /**
+     * 统一取数入口：过期（或 [force]）时重新向 [WeatherRepository] 取数并写入快照。
+     *
+     * 由兜底闹钟 / 组件「刷新」按钮 / 「切换城市」共用，确保**任何一次组件刷新都先落快照再重绘**，
+     * 杜绝"重绘了但数据还是旧的"以及"只重绘不取数"两种不一致。
+     *
+     * @return 是否真的重新取数并写入（false = 快照仍新鲜，或取数失败已保留旧快照）
+     */
+    suspend fun ensureFreshSnapshot(context: Context, force: Boolean = false): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!force && !isSnapshotStale()) return@withContext false
+            val appCtx = context.applicationContext
+            try {
+                val data = WeatherRepository.load(appCtx)
+                writeSnapshot(appCtx, data)
+                AppLogger.info("WidgetData", "小组件快照已刷新：${data.city} ${data.now?.temp ?: "--"}℃")
+                true
+            } catch (e: Exception) {
+                // 取数失败：保留旧快照（宁可显示稍旧但自洽的数据，也不显示半新半旧）
+                AppLogger.logErrorWithStack("WidgetData", "小组件快照刷新失败，沿用旧快照", e)
+                false
+            }
+        }
+
     data class Snapshot(
         val city: String,
         val temp: String,
@@ -133,55 +200,73 @@ object WidgetData {
     private const val KEY_CMP_TEMP2 = "cmp_temp2"
     private const val KEY_CMP_TEXT2 = "cmp_text2"
 
+    /**
+     * 读取小组件快照。
+     *
+     * ## 为什么必须"整份同源"
+     * 旧实现对 city / temp / text **逐字段独立兜底**：温度缺失时从 `lastSummary` 解析、
+     * 城市缺失时也从 `lastSummary` 取。于是当 `lastSummary`（某次 load 的产物）与
+     * `widget*` 快照（另一次 load 的产物）时刻不同时，组件会拼出
+     * 「新城市名 + 旧温度 + 旧天气」这种现实中不存在的组合——
+     * 这正是用户看到「同一地点两个组件温度/天气/AQI 各不相同」的直接原因。
+     *
+     * 现在改为**整份同源**：`widget*` 快照三字段齐全才用主源，否则整体回退到
+     * `lastSummary` 解析出的完整三元组，绝不跨源拼装单个字段。
+     */
     fun snapshot(context: Context): Snapshot {
-        val p = MoyunApp.prefs
-        // 从 lastSummary 提取温度的多级正则（℃ / °C / ° / 首个数字）
-        fun parseSummaryTemp(s: String): String {
-            val patterns = listOf(
-                """(-?\d{1,2})\s*℃""",
-                """(-?\d{1,2})\s*°\s*C""",
-                """(-?\d{1,2})\s*°"""
+        val pref = MoyunApp.prefs
+
+        /** 把 "城市 温度℃ 天气" 形式的 lastSummary 解析为一个自洽的三元组 */
+        fun parseSummary(s: String): Triple<String, String, String>? {
+            if (s.isBlank()) return null
+            val m = Regex("""(-?\d{1,2})\s*℃""").find(s) ?: return null
+            val t = m.groupValues[1]
+            val c = s.substring(0, m.range.first).trim()
+            val w = s.substring(m.range.last + 1).trim().ifBlank { "晴" }
+            if (c.isBlank()) return null
+            return Triple(c, t, w)
+        }
+
+        // ---- 主源：widget* 快照（city/temp/text 三字段齐全才可用，保证自洽）----
+        val snapTemp = pref.widgetTemp.trim().takeIf { it.isNotEmpty() && it != "null" }
+        val snapCity = pref.widgetCity.trim()
+        val snapText = pref.widgetText.trim()
+        val usePrimary = snapTemp != null && snapCity.isNotEmpty() && snapText.isNotEmpty()
+
+        val city: String
+        val temp: String
+        val text: String
+        if (usePrimary) {
+            city = snapCity
+            temp = snapTemp!!
+            text = snapText
+        } else {
+            // ---- 兜底源：lastSummary 整体解析（三字段同源，缺一不取）----
+            val fb = parseSummary(pref.lastSummary)
+            city = fb?.first ?: snapCity.ifBlank { "我的位置" }
+            temp = fb?.second ?: "--"
+            text = fb?.third ?: "晴"
+            AppLogger.info(
+                "WidgetData",
+                "小组件快照字段缺失（temp=$snapTemp city=$snapCity text=$snapText），回退 lastSummary"
             )
-            for (pat in patterns) {
-                Regex(pat).find(s)?.groupValues?.get(1)?.let { return it }
-            }
-            // 兜底：城市名后的第一个数字
-            Regex("""[\u4e00-\u9fa5A-Za-z]\s+(-?\d{1,2})""").find(s)
-                ?.groupValues?.get(1)?.let { return it }
-            return "--"
         }
-        // 温度多级兜底：有效widgetTemp → 从lastSummary解析 → "--"
-        val wt = p.widgetTemp.takeIf { it.isNotBlank() && it != "null" }
-        val temp = when {
-            wt != null -> wt
-            p.lastSummary.isNotBlank() -> parseSummaryTemp(p.lastSummary)
-            else -> "--"
-        }
-        // 城市兜底：widgetCity → lastSummary中的城市名 → "我的位置"
-        val city = when {
-            p.widgetCity.isNotBlank() -> p.widgetCity
-            p.lastSummary.isNotBlank() -> p.lastSummary.substringBefore(" ").ifBlank { "我的位置" }
-            else -> "我的位置"
-        }
-        // 天气文本兜底
-        val text = when {
-            p.widgetText.isNotBlank() -> p.widgetText
-            p.lastSummary.isNotBlank() -> p.lastSummary.substringAfter("℃ ").ifBlank { "晴" }
-            else -> "晴"
-        }
+
         return Snapshot(
             city = city,
             temp = temp,
             text = text,
-            range = p.widgetRange,
-            aqi = p.widgetAqi,
-            aqiCategory = p.widgetAqiCategory,
-            hourly = parseHourly(p.widgetHourly),
-            daily = parseDaily(p.widgetDaily),
-            sunrise = p.widgetSunrise.ifBlank { "06:00" },
-            sunset = p.widgetSunset.ifBlank { "18:00" },
-            uv = p.widgetUv.ifBlank { "0" },
-            uvLevel = p.widgetUvLevel.ifBlank { "很弱" }
+            // 以下字段不做跨源兜底：宁可留空让组件显示 "--"，也不拼接别处的旧值
+            range = pref.widgetRange,
+            aqi = pref.widgetAqi,
+            aqiCategory = pref.widgetAqiCategory,
+            hourly = parseHourly(pref.widgetHourly),
+            daily = parseDaily(pref.widgetDaily),
+            // 日出日落无权威兜底源（旧实现硬编码 06:00/18:00 属于伪造数据），缺数据就显示 "--"
+            sunrise = pref.widgetSunrise.ifBlank { "--" },
+            sunset = pref.widgetSunset.ifBlank { "--" },
+            uv = pref.widgetUv,
+            uvLevel = pref.widgetUvLevel
         )
     }
 

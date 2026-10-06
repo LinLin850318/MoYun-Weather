@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--逐小时条目：图1 同款（时间 / 图标 / 温度）。shadow 写在 XML 里，RemoteViews 安全 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
@@ -12,8 +13,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="现在"
-        android:textColor="#B3FFFFFF"
-        android:textSize="10sp" />
+        android:textColor="#E6FFFFFF"
+        android:textSize="10sp"
+        android:maxLines="1"
+        android:shadowColor="#B3000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="3" />
 
     <ImageView
         android:id="@+id/h_icon"
@@ -29,6 +35,11 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="1dp"
         android:text="26°"
-        android:textColor="#FFFFFF"
-        android:textSize="11sp" />
+        android:textColor="#FFFFFFFF"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:shadowColor="#B3000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="3" />
 </LinearLayout>
