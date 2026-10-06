@@ -8,7 +8,7 @@ import android.graphics.Paint
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.animation.ValueAnimator
-import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import android.util.AttributeSet
 import android.view.Gravity
 import android.widget.ImageView
@@ -45,14 +45,30 @@ class FloatingNavBar @JvmOverloads constructor(
         const val FU_INDICATOR_MARGIN_H_DP = 4f
     }
 
+    /**
+     * 胶囊指示器 / item 的动效曲线与时长 —— 取自 FusionUpdater 实测。
+     *
+     * 逆向依据（apk res/values/dimens.xml → m3_sys_motion_easing_*_control_x1/y1/x2/y2）：
+     *  - emphasized_accelerate = (0.3, 0.0) → (0.8, 0.2)   420ms
+     *  - standard_decelerate   = (0.0, 0.0) → (0.0, 1.0)   420ms
+     *  - 指示器位移 duration = 420ms（与 splash_arrow_enter 的 scaleX/Y 420ms 同值）
+     *
+     * 原实现用 OvershootInterpolator(2.2f)（过冲回弹），现改为 M3 标准缓动：
+     * 落位更干脆、无过冲，与 FU 的观感一致；「Q 弹」改由 item 的 scaleY 呼吸承担。
+     */
+    private val fuEaseAccelerate = PathInterpolator(0.3f, 0.0f, 0.8f, 0.2f)
+    private val fuEaseDecelerate = PathInterpolator(0.0f, 0.0f, 0.0f, 1.0f)
+    private val fuIndicatorDurationMs = 420L
+
     private val tabs = ArrayList<Tab>()
     private var selectedIndex = 0
     var onTabSelected: ((Int) -> Unit)? = null
     private lateinit var palette: Palette
 
     // —— 果冻液态动效（滑动光效 + 液态Q弹）——
-    // 胶囊指示器在 Tab 之间以 OvershootInterpolator 弹性位移，落位带轻微过冲回弹；
-    // 同时一道高光沿指示器表面循环扫过，形成"滑动时光效"。
+    // 胶囊指示器在 Tab 之间以 M3 emphasized_accelerate 曲线位移（420ms，实测值）；
+    // 落位无过冲，Q 弹改由高度呼吸承担；同时一道高光沿指示器表面循环扫过，
+    // 形成"滑动时光效"。
     private val jellyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sweepPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var indicatorFromX = 0f
@@ -296,11 +312,12 @@ class FloatingNavBar @JvmOverloads constructor(
         indicatorProgress = 0f
         indicatorAnimator?.cancel()
         indicatorAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 420
-            interpolator = OvershootInterpolator(2.2f)
+            duration = fuIndicatorDurationMs
+            // M3 emphasized_accelerate：起步快、收尾稳（逆向实测值）
+            interpolator = fuEaseAccelerate
             addUpdateListener {
                 indicatorProgress = it.animatedValue as Float
-                // 轻微过冲缩放，强化"Q弹"手感
+                // 「Q 弹」由高度呼吸承担（不再拉伸宽度，保持 64dp 1:1 规格）
                 bounceScale = 1f + 0.10f * kotlin.math.sin(indicatorProgress * Math.PI).toFloat()
                 invalidate()
             }
