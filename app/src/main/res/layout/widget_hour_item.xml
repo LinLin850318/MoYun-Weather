@@ -14,15 +14,14 @@
         android:layout_height="wrap_content"
         android:text="现在"
         android:textColor="#E6FFFFFF"
-        android:textSize="10sp"
+        android:textSize="9sp"
         android:maxLines="1"
         android:includeFontPadding="false" />
 
     <ImageView
         android:id="@+id/h_icon"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:layout_marginTop="1dp"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
         android:src="@drawable/w_clear"
         android:contentDescription="@null" />
 
@@ -33,7 +32,7 @@
         android:layout_marginTop="1dp"
         android:text="26°"
         android:textColor="#FFFFFFFF"
-        android:textSize="12sp"
+        android:textSize="10sp"
         android:textStyle="bold"
         android:maxLines="1"
         android:includeFontPadding="false" />
