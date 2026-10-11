@@ -53,12 +53,13 @@
                 android:maxLines="1"
                 android:ellipsize="end" />
 
-            <!-- OPPO city_weather_type_view：30dp 天气图标（上缘 12dp，右侧 12dp） -->
+            <!-- 图2 OPPO 小时卡(middle_2)：右上为天气文本+区间，无大图标；图标保留供大卡扩展 -->
             <ImageView
                 android:id="@+id/oppo_icon"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:src="@drawable/w_fog"
+                android:visibility="gone"
                 android:contentDescription="@null" />
         </LinearLayout>
 
@@ -136,29 +137,22 @@
             android:gravity="center_vertical"
             android:layout_marginTop="4dp" />
 
-        <!-- OPPO gl_center：1dp #1affffff 分隔线（2x2 高度不足时隐藏，由 spacer 承担） -->
+        <!-- OPPO big 卡 gl_center 分隔线：小时卡(middle_2)无，隐藏 -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="6dp"
-            android:background="#1AFFFFFF" />
+            android:background="#1AFFFFFF"
+            android:visibility="gone" />
 
-        <!-- 垂直 spacer -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:text=""
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:includeFontPadding="false" />
+
 
         <!-- ── 底部标题：实况天气（OPPO 同款居中浅灰小字） ── -->
         <TextView
             android:id="@+id/oppo_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="实况天气"
+            android:text="小时天气"
             android:textColor="#99FFFFFF"
             android:textSize="10sp"
             android:gravity="center"
