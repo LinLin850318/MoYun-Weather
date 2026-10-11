@@ -269,6 +269,9 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private fun initParticles() {
         val w = width.toFloat().takeIf { it > 0 } ?: 1080f
         val h = height.toFloat().takeIf { it > 0 } ?: 1920f
+        // PolarLight：粒子数量按设备质量分级 + 实时掉帧情况自适应缩放
+        val pScale = com.moyun.weather.dlam.engine.PolarLight.particleScale()
+        fun pn(base: Int): Int = (base * pScale).toInt().coerceAtLeast((base / 4).coerceAtLeast(1))
 
         rainDrops.clear()
         snowFlakes.clear()
@@ -283,7 +286,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
         // 星星（夜间）— OPPO风格：密集明亮的小星星
         if (isNight && weatherType != WeatherType.FOG && weatherType != WeatherType.HAZE) {
-            repeat(120) {
+            repeat(pn(120)) {
                 stars.add(Star(
                     x = Random.nextFloat() * w,
                     y = Random.nextFloat() * h * 0.55f,
@@ -296,7 +299,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
         // 晴天：太阳光芒 + 飞鸟
         if (weatherType == WeatherType.SUNNY && !isNight) {
-            repeat(12) {
+            repeat(pn(12)) {
                 sunRays.add(SunRay(
                     angle = it * 30f + Random.nextFloat() * 10f,
                     length = w * 0.3f + Random.nextFloat() * w * 0.2f,
@@ -327,7 +330,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             WeatherType.SMOKE -> 7
             else -> 6
         }
-        repeat(cloudCount) { i ->
+        repeat(pn(cloudCount)) { i ->
             clouds.add(Cloud(
                 x = Random.nextFloat() * w * 1.5f - w * 0.25f,
                 y = h * (0.06f + Random.nextFloat() * 0.3f),
@@ -347,7 +350,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
         // 雨滴
         if (weatherType == WeatherType.RAIN || weatherType == WeatherType.THUNDER) {
-            val count = if (weatherType == WeatherType.THUNDER) 150 else 100
+            val count = pn(if (weatherType == WeatherType.THUNDER) 150 else 100)
             repeat(count) {
                 rainDrops.add(Particle(
                     x = Random.nextFloat() * w,
@@ -361,7 +364,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
         // 雪花
         if (weatherType == WeatherType.SNOW) {
-            repeat(120) {
+            repeat(pn(120)) {
                 snowFlakes.add(Particle(
                     x = Random.nextFloat() * w,
                     y = Random.nextFloat() * h,
@@ -386,7 +389,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
         // 尘埃粒子（霾天）
         if (weatherType == WeatherType.HAZE) {
-            repeat(60) {
+            repeat(pn(60)) {
                 dustParticles.add(DustParticle(
                     x = Random.nextFloat() * w,
                     y = Random.nextFloat() * h,
@@ -399,7 +402,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
         // 大风条纹（大风天）
         if (weatherType == WeatherType.WIND) {
-            repeat(40) {
+            repeat(pn(40)) {
                 windStreaks.add(WindStreak(
                     x = Random.nextFloat() * w,
                     y = Random.nextFloat() * h,
@@ -412,7 +415,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
         // 沙尘粒子（沙尘天）
         if (weatherType == WeatherType.SAND) {
-            repeat(150) {
+            repeat(pn(150)) {
                 sandParticles.add(SandParticle(
                     x = Random.nextFloat() * w,
                     y = Random.nextFloat() * h,

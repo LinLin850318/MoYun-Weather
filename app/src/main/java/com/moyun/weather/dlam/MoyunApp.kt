@@ -98,6 +98,20 @@ class MoyunApp : Application() {
         com.moyun.weather.dlam.data.stats.DeviceStats.reportOnLaunch()
     }
 
+    /**
+     * 系统内存紧张回调：交给 Tidal 潮汐资源调度器分级回收天气资源缓存。
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        com.moyun.weather.dlam.engine.TidalScheduler.trim(level)
+    }
+
+    /** 内存极低：清空全部可回收资源缓存 */
+    override fun onLowMemory() {
+        super.onLowMemory()
+        com.moyun.weather.dlam.engine.TidalScheduler.clear()
+    }
+
     private fun createChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(NotificationManager::class.java)
@@ -253,5 +267,8 @@ class MoyunApp : Application() {
             private set
         lateinit var prefs: PrefsManager
             private set
+
+        /** 供引擎等无 Context 处获取 Application */
+        fun get(): MoyunApp = instance
     }
 }
