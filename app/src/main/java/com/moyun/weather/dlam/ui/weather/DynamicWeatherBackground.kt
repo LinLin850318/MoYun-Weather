@@ -622,9 +622,51 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         }
 
         // 15. 全息天气动效覆盖层（扫描线 + 辉光 + 动态光斑）
-        if (com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle == "holographic") {
+        // ColorOS17 复用全息扫描层，并额外叠加专属鲜艳辉光（更通透、饱和度更高）
+        val bgStyle = com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle
+        if (bgStyle == "holographic" || bgStyle == "coloros17") {
             drawHolographicOverlay(canvas, w, h)
         }
+        if (bgStyle == "coloros17") {
+            drawColorOS17Glow(canvas, w, h)
+        }
+    }
+
+    /**
+     * ColorOS17 专属鲜艳辉光：在全息层之上叠加随时间缓慢流动的青蓝/暖橙双色光晕，
+     * 并整体轻微提亮，呈现 ColorOS17 标志性的通透高饱和天空。
+     */
+    private fun drawColorOS17Glow(canvas: Canvas, w: Float, h: Float) {
+        val t = animTime
+        val base = minOf(w, h)
+        holographicPaint.style = Paint.Style.FILL
+        // 冷色（青蓝）光晕，白天偏上、夜间整体下沉
+        val cool = arrayOf(
+            0.28f + 0.05f * sin(t * 0.4f), 0.30f + 0.04f * cos(t * 0.5f),
+            0.62f, 64f, 156f, 255f
+        )
+        // 暖色（品红/橙）光晕
+        val warm = arrayOf(
+            0.74f + 0.05f * cos(t * 0.45f), 0.66f + 0.04f * sin(t * 0.55f),
+            0.58f, 255f, 122f, 200f
+        )
+        for (b in arrayOf(cool, warm)) {
+            val cx = b[0] * w; val cy = b[1] * h; val r = b[2] * base
+            val cr = b[3].toInt(); val cg = b[4].toInt(); val cb = b[5].toInt()
+            holographicPaint.shader = RadialGradient(
+                cx, cy, r,
+                intArrayOf(Color.argb(46, cr, cg, cb), Color.argb(0, cr, cg, cb)),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, r, holographicPaint)
+        }
+        // 顶部轻微提亮，增强通透感
+        holographicPaint.shader = LinearGradient(
+            0f, 0f, 0f, h * 0.5f,
+            intArrayOf(Color.argb(22, 255, 255, 255), Color.argb(0, 255, 255, 255)),
+            null, Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w, h * 0.5f, holographicPaint)
     }
 
     // ---- 晴天特效：太阳光芒 ----

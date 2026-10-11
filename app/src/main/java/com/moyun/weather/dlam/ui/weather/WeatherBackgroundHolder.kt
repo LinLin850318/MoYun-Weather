@@ -54,7 +54,7 @@ object WeatherBackgroundHolder {
     /** GL 是否是当前应当渲染的路径：非 natural/holographic 风格 + 用户启用 GL 引擎 + 背景总开关开 */
     private fun isGlActive(): Boolean {
         val style = com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle
-        return style != "natural" && style != "holographic" &&
+        return style != "natural" && style != "holographic" && style != "coloros17" &&
             com.moyun.weather.dlam.MoyunApp.prefs.useGLRenderer &&
             bgEnabled
     }
@@ -88,8 +88,9 @@ object WeatherBackgroundHolder {
     fun applyVisibility() {
         val style = com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle
         val natural = style == "natural"
-        // holographic（全息天气动效）在 Canvas 渲染器中实现，强制走 Canvas，忽略 GL 引擎开关。
-        val holographic = style == "holographic"
+        // holographic / coloros17（全息天气动效 + ColorOS17 鲜艳辉光）在 Canvas 渲染器中实现，
+        // 强制走 Canvas，忽略 GL 引擎开关。
+        val holographic = style == "holographic" || style == "coloros17"
         // 引擎开关一律读 prefs：此前的 useGL 字段是死字段（setRenderer 无调用方），
         // 导致用户在设置里切换引擎后背景不跟随变化。
         val useGL = com.moyun.weather.dlam.MoyunApp.prefs.useGLRenderer
