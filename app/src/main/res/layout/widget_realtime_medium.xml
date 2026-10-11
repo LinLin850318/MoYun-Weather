@@ -128,5 +128,15 @@
             android:alpha="0.9"
             android:src="@drawable/ic_refresh"
             android:contentDescription="刷新" />
-    </LinearLayout>
+    
+        <!-- OPPO 1:1 底部标题 -->
+        <TextView
+            android:id="@+id/hourly_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="小时天气"
+            android:textColor="#99FFFFFF"
+            android:textSize="10sp"
+            android:gravity="center"
+            android:letterSpacing="0.3" /></LinearLayout>
 </FrameLayout>

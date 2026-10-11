@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 墨云天气 · 通知上岛卡片（折叠态）：图标 + 城市 + 大温度 + 天气 + 温度区间 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/notif_card_bg"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp">
+
+    <ImageView
+        android:id="@+id/n_icon"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:src="@drawable/w_cloudy"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:layout_marginStart="12dp">
+
+        <TextView
+            android:id="@+id/n_city"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="我的位置"
+            android:textColor="#FFEAF2FF"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/n_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="16°"
+            android:textColor="#FFFFFFFF"
+            android:textSize="40sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="end">
+
+        <TextView
+            android:id="@+id/n_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="多云"
+            android:textColor="#FFFFFFFF"
+            android:textSize="15sp"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/n_range"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="12°~21°"
+            android:textColor="#CCFFFFFF"
+            android:textSize="12sp"
+            android:layout_marginTop="2dp"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/n_aqi"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="AQI 64"
+            android:textColor="#A6FFFFFF"
+            android:textSize="10sp"
+            android:layout_marginTop="2dp"
+            android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout>

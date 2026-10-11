@@ -31,6 +31,10 @@ class OppoCardWidget : AppWidgetProvider() {
                 // 温度统一带"°"（此前此处漏了单位，与其他组件"8°"/"8"不一致）
                 views.setTextViewText(R.id.oppo_temp, "${s.temp}°")
                 views.setTextViewText(R.id.oppo_text, s.text)
+                // 【1:1 OPPO 实况卡】温度区间（如"9°~21°"）+ AQI 行（如"AQI 64"）
+                views.setTextViewText(R.id.oppo_range, s.range.ifBlank { "--" })
+                val aqiText = if (s.aqi.isNotBlank()) "AQI ${s.aqi}" else ""
+                views.setTextViewText(R.id.oppo_aqi, aqiText)
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
 
                 // 随天气动画层（安全降级：异常时仅保留静态底图）
