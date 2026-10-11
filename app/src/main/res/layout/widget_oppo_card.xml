@@ -53,13 +53,12 @@
                 android:maxLines="1"
                 android:ellipsize="end" />
 
-            <!-- 图2 OPPO 小时卡(middle_2)：右上为天气文本+区间，无大图标；图标保留供大卡扩展 -->
+            <!-- OPPO city_weather_type_view + anim_view：右上 30dp 图标，绑定帧动画动效（Lottie 等价） -->
             <ImageView
                 android:id="@+id/oppo_icon"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:src="@drawable/w_fog"
-                android:visibility="gone"
                 android:contentDescription="@null" />
         </LinearLayout>
 
