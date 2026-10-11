@@ -525,11 +525,11 @@ class SettingsActivity : BaseActivity() {
     private fun widgetStyleName(): String =
         PrefsManager.widgetStyleName(MoyunApp.prefs.widgetStyle)
 
-    /** 桌面小组件卡片样式：经典渐变 / 夜幕深色 / 极简透明（与小组件上的「切换样式」按钮同步） */
+    /** 桌面小组件卡片样式：经典渐变 / 夜幕深色 / 极简透明 / 炫彩 OPPO（与小组件上的「切换样式」按钮同步） */
     private fun showWidgetStyleDialog() {
         val p = ThemeController.current()
         val keys = PrefsManager.WIDGET_STYLES
-        val names = arrayOf("经典渐变（默认）", "夜幕深色", "极简透明")
+        val names = arrayOf("经典渐变（默认）", "夜幕深色", "极简透明", "炫彩 OPPO")
         val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
             .setTitle("小组件样式")

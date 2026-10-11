@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--逐小时条目：图1 同款（时间 / 图标 / 温度）。shadow 写在 XML 里，RemoteViews 安全 -->
+<!--逐小时条目：OPPO 紧凑三行（时间 / 图标 / 温度），温度加粗醒目 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_weight="1"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingHorizontal="2dp">
+    android:paddingHorizontal="1dp">
 
     <TextView
         android:id="@+id/h_time"
@@ -16,16 +16,13 @@
         android:textColor="#E6FFFFFF"
         android:textSize="10sp"
         android:maxLines="1"
-        android:shadowColor="#B3000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="3" />
+        android:includeFontPadding="false" />
 
     <ImageView
         android:id="@+id/h_icon"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
-        android:layout_marginTop="2dp"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginTop="1dp"
         android:src="@drawable/w_clear"
         android:contentDescription="@null" />
 
@@ -36,10 +33,8 @@
         android:layout_marginTop="1dp"
         android:text="26°"
         android:textColor="#FFFFFFFF"
-        android:textSize="11sp"
+        android:textSize="12sp"
+        android:textStyle="bold"
         android:maxLines="1"
-        android:shadowColor="#B3000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="3" />
+        android:includeFontPadding="false" />
 </LinearLayout>
