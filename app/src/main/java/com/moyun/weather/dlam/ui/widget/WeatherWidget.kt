@@ -66,9 +66,10 @@ class WeatherWidget : AppWidgetProvider() {
                     else -> 6
                 }
                 runCatching { v.removeAllViews(R.id.hourly_container) }
-                val hours = s.hourly.ifEmpty { WidgetData.hourPlaceholders(6) }
+                // 无论快照逐时几项都补齐到 hourCount 列（修复只显示中间一列）
+                val hours = WidgetData.ensureHours(s, hourCount)
                 // OPPO 1:1：第一列"现在"，其余列绝对时间 HH:00；温度始终加粗显示
-                hours.take(hourCount).forEachIndexed { idx, h ->
+                hours.forEachIndexed { idx, h ->
                     runCatching {
                         val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
                         hv.safeText(R.id.h_time, if (idx == 0) "现在" else WidgetData.widgetHourLabel(h.time))

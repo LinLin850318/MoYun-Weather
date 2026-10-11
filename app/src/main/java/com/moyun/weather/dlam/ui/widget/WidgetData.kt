@@ -176,6 +176,45 @@ object WidgetData {
     }
     data class DayItem(val date: String, val day: String, val icon: String, val range: String)
 
+    /**
+     * 统一把逐时数据补齐/截断到 [count] 列。
+     *
+     * 早期兜底只在快照 hourly「完全为空」时才补 6 项；当快照里只有 1 项（如仅"现在"）时，
+     * 横向容器里只剩一个 weight=1 的条目占满整行并居中，表现为"逐时只显示中间一列"。
+     * 这里无论已有几项都补齐：已有条目原样保留，不足部分用主温度 + 当日高低温插值补全，
+     * 保证桌面组件逐时行永远是完整的 count 列。
+     */
+    fun ensureHours(s: Snapshot, count: Int): List<HourItem> {
+        val out = ArrayList<HourItem>()
+        for (i in 0 until count) {
+            if (i < s.hourly.size) out.add(s.hourly[i]) else break
+        }
+        if (out.size >= count) return out
+        val mainTemp = s.temp.toIntOrNull()
+        val rangeNums = Regex("-?\\d+").findAll(s.range)
+            .map { it.value.toIntOrNull() }.filterNotNull().toList()
+        val rLow = rangeNums.getOrNull(0)
+        val rHigh = rangeNums.getOrNull(1)
+        val hourNow = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        for (idx in out.size until count) {
+            val hh = (hourNow + idx) % 24
+            val timeLabel = (if (hh < 10) "0$hh" else "$hh") + ":00"
+            val fallbackTemp = when {
+                mainTemp != null && rLow != null && rHigh != null -> {
+                    val ratio = idx.toDouble() / (count - 1).coerceAtLeast(1)
+                    // 下午/傍晚向当日低温收敛，上午向当日高温收敛
+                    val target = if (hourNow >= 15) rLow else rHigh
+                    Math.round(mainTemp + (target - mainTemp) * ratio).toString()
+                }
+                mainTemp != null -> (mainTemp - idx).toString()
+                else -> "--"
+            }
+            out.add(HourItem(timeLabel, fallbackTemp, s.text))
+        }
+        return out
+    }
+
+
     /** 双城对比小组件：单侧快照 */
     data class CompareSide(val city: String, val temp: String, val text: String)
 
