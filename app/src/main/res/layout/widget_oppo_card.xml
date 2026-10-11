@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 炫彩天气组件卡：OPPO weather_quick_card_big 1:1 骨架（apktool 反编译迁移）
+     结构：城市顶行(14sp 500) / 右上 30dp 天气图标+动效 / 次行 大温度30sp + 右侧天气文本+温度区间14sp
+           / 逐时行(10sp/24dp/12sp) / 1dp #1affffff 分隔线 / 底部标题 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/oppo_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- OPPO 1:1 天气卡片背景（card_* 整卡背景，随天气/时段动态切换） -->
+    <!-- OPPO 1:1 整卡背景（card_* 随天气/昼夜切换） -->
     <ImageView
         android:id="@+id/oppo_bg"
         android:layout_width="match_parent"
@@ -13,7 +16,7 @@
         android:src="@drawable/card_sunny"
         android:contentDescription="@null" />
 
-    <!-- 随天气动态层：与主天气组件同源，失败自动隐藏 -->
+    <!-- 随天气动态层（帧动画；失败自动隐藏，静态底图兜底） -->
     <ImageView
         android:id="@+id/oppo_anim"
         android:layout_width="match_parent"
@@ -29,9 +32,9 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingTop="14dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="6dp">
 
-        <!-- ── 头行：左 城市名 / 右 天气现象 + 温度区间（OPPO 实况卡同款） ── -->
+        <!-- ── 顶行：左 城市(OPPO 14sp sans-serif-medium 500) / 右 30dp 天气图标 ── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -45,86 +48,82 @@
                 android:layout_height="wrap_content"
                 android:text="我的位置"
                 android:textColor="#FFFFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
-            <TextView
-                android:id="@+id/oppo_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="雾"
-                android:textColor="#FFFFFFFF"
-                android:textSize="14sp"
-                android:fontFamily="sans-serif"
-                android:maxLines="1" />
-
-            <TextView
-                android:id="@+id/oppo_range"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="9°~21°"
-                android:textColor="#E6FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:layout_marginStart="6dp"
-                android:maxLines="1" />
-
-            <!-- OPPO 同款：右上角天气图标 30dp（marginTop12/End12） -->
+            <!-- OPPO city_weather_type_view：30dp 天气图标（上缘 12dp，右侧 12dp） -->
             <ImageView
                 android:id="@+id/oppo_icon"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
-                android:layout_marginTop="2dp"
-                android:layout_marginStart="6dp"
                 android:src="@drawable/w_fog"
                 android:contentDescription="@null" />
         </LinearLayout>
 
-        <!-- ── 中行：左 大温度 + AQI（OPPO 原卡布局：无中间大图标） ── -->
+        <!-- ── 次行：左 大温度30sp / 右 天气文本+温度区间（OPPO weather_type_temp_ll） ── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="4dp">
+            android:layout_marginTop="2dp">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/oppo_temp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:text="22°"
+                android:textColor="#FFFFFFFF"
+                android:textSize="30sp"
+                android:fontFamily="sans-serif-medium"
+                android:textStyle="bold"
+                android:includeFontPadding="false" />
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="bottom">
+            <TextView
+                android:id="@+id/oppo_aqi"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="AQI 121"
+                android:textColor="#CCFFFFFF"
+                android:textSize="10sp"
+                android:layout_marginStart="8dp"
+                android:layout_marginBottom="2dp"
+                android:maxLines="1" />
 
-                    <TextView
-                        android:id="@+id/oppo_temp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="5°"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="40sp"
-                        android:textStyle="bold"
-                        android:includeFontPadding="false" />
-                </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:gravity="end"
+                android:layout_marginStart="8dp">
 
                 <TextView
-                    android:id="@+id/oppo_aqi"
+                    android:id="@+id/oppo_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="AQI 64"
-                    android:textColor="#D9FFFFFF"
-                    android:textSize="10sp"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
+                    android:text="中度霾"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="14sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1" />
 
+                <TextView
+                    android:id="@+id/oppo_range"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="14°~26°"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:layout_marginStart="6dp"
+                    android:maxLines="1" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- ── 逐时行（现在 / 1小时…5小时，OPPO 同款横排 6 项） ── -->
+        <!-- ── 逐时行：OPPO item_hourly 规格（现在/12:00… 图标+温度） ── -->
         <LinearLayout
             android:id="@+id/oppo_hourly"
             android:layout_width="match_parent"
@@ -132,6 +131,13 @@
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:layout_marginTop="6dp" />
+
+        <!-- OPPO gl_center：1dp #1affffff 分隔线（2x2 高度不足时隐藏，由 spacer 承担） -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="10dp"
+            android:background="#1AFFFFFF" />
 
         <!-- 垂直 spacer -->
         <TextView
@@ -155,31 +161,31 @@
             android:letterSpacing="0.3" />
     </LinearLayout>
 
-    <!-- 交互按钮：切换样式 / 刷新（右上角，OPPO 同位置） -->
+    <!-- 交互按钮：切换样式 / 刷新（移至底部右侧，避免遮挡顶部城市/图标区） -->
     <LinearLayout
         android:id="@+id/widget_actions"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_margin="6dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="2dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
         <ImageView
             android:id="@+id/widget_switch_style"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:padding="2dp"
-            android:alpha="0.85"
+            android:alpha="0.7"
             android:src="@drawable/ic_widget_style"
             android:contentDescription="切换样式" />
 
         <ImageView
             android:id="@+id/widget_refresh"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:padding="2dp"
-            android:alpha="0.85"
+            android:alpha="0.7"
             android:src="@drawable/ic_refresh"
             android:contentDescription="刷新" />
     </LinearLayout>

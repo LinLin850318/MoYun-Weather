@@ -130,6 +130,17 @@
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:includeFontPadding="false" />
+
+        <!-- 图4 iOS 同款：底部卡名标题 -->
+        <TextView
+            android:id="@+id/hourly_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="实时天气·小"
+            android:textColor="#99FFFFFF"
+            android:textSize="10sp"
+            android:gravity="center"
+            android:letterSpacing="0.3" />
     </LinearLayout>
 
     <!-- 交互按钮：切换样式 / 刷新 -->
