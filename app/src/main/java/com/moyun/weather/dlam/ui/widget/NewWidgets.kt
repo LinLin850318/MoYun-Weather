@@ -37,6 +37,23 @@ private fun weatherIcon(text: String): Int = when {
  * OPPO 1:1 卡片背景（card_* 整卡背景，随天气 + 昼夜切换）。
  * 完整复制自 OPPO 天气 APK 的 26 张背景；夜间优先使用 *_night 变体，缺省回退日间版。
  */
+fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
+    // OPPO 完整背景体系：按 widget 尺寸(2x2/2x4/4x4) + 天气 + 时段
+    val k = keyForBg(text)
+    val t = when {
+        minH >= 250 && minW >= 250 -> "4x4"
+        minW >= 250 -> "2x4"
+        else -> "2x2"
+    }
+    val time = if (isNight) "night" else when (periodOfDay()) {
+        "morning" -> "morning"; "evening" -> "evening"; else -> "daytime"
+    }
+    val name = "weather_quick_card_${k}_${time}_${t}_bg"
+    val res = runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
+    if (res != null && res != 0) return res
+    return cardBgRes(text, isNight)
+}
+
 fun cardBgRes(text: String, isNight: Boolean): Int {
     val night = if (isNight) "_night" else ""
     return when {
@@ -505,4 +522,39 @@ class TyphoonWidget : AppWidgetProvider() {
         }
     }
     companion object { fun refreshAll(c: Context) = refreshBroadcast(c, TyphoonWidget::class.java) }
+}
+
+
+/** 天气文本 → OPPO 背景资源名前缀 */
+private fun keyForBg(text: String): String = when {
+    text.contains("雷") && text.contains("冰雹") -> "thunderstrom_hail"
+    text.contains("雷") -> "thunder_shower"
+    text.contains("冰雹") -> "hail"
+    text.contains("暴雪") -> "heavy_snow"
+    text.contains("大雪") -> "heavy_snow"
+    text.contains("中雪") -> "middle_snow"
+    text.contains("小雪") || text.contains("雪") -> "light_snow"
+    text.contains("暴雨") -> "heavy_rain"
+    text.contains("大雨") -> "heavy_rain"
+    text.contains("中雨") -> "middle_rain"
+    text.contains("小雨") || text.contains("雨") -> "light_rain"
+    text.contains("冻雨") -> "freezing_rain"
+    text.contains("雨夹雪") -> "sleet"
+    text.contains("沙") || text.contains("尘") -> "sand_dust"
+    text.contains("雾") || text.contains("霾") || text.contains("烟") -> "fog"
+    text.contains("龙卷") -> "tornado"
+    text.contains("风") -> "wind"
+    text.contains("阴") -> "overcast"
+    text.contains("多云") || text.contains("云") -> "cloudy"
+    else -> "sunny"
+}
+
+/** 当前时段：morning/evening/daytime */
+private fun periodOfDay(): String {
+    val h = runCatching { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }.getOrDefault(12)
+    return when {
+        h in 5..8 -> "morning"
+        h in 17..19 -> "evening"
+        else -> "daytime"
+    }
 }
