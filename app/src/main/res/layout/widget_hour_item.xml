@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--逐小时条目：OPPO 紧凑三行（时间 / 图标 / 温度），温度加粗醒目 -->
+<!-- 逐小时条目：OPPO weather_quick_card_item_hourly_oos 1:1 规格
+     时间 10sp(400) / 图标 24dp / 温度 12sp sans-serif-medium -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
@@ -14,14 +15,15 @@
         android:layout_height="wrap_content"
         android:text="现在"
         android:textColor="#E6FFFFFF"
-        android:textSize="9sp"
+        android:textSize="10sp"
         android:maxLines="1"
         android:includeFontPadding="false" />
 
     <ImageView
         android:id="@+id/h_icon"
-        android:layout_width="14dp"
-        android:layout_height="14dp"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginTop="2dp"
         android:src="@drawable/w_clear"
         android:contentDescription="@null" />
 
@@ -29,11 +31,12 @@
         android:id="@+id/h_temp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
+        android:layout_marginTop="2dp"
         android:text="26°"
         android:textColor="#FFFFFFFF"
-        android:textSize="10sp"
+        android:textSize="12sp"
         android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:includeFontPadding="false" />
 </LinearLayout>
