@@ -33,6 +33,11 @@ object WidgetWeatherAnim {
         val animRes = animResFor(t)
         // 先铺静态底图（按当前组件样式换肤）：即使动画层失败也有可读背景
         runCatching { views.setImageViewResource(bgId, widgetBgFor(t)) }
+        // 经典主题（图4 iOS 透明方案）：静态卡片，不挂全幅动画层，避免透明底透出大太阳/云图形遮挡文字
+        if (currentStyle() == PrefsManager.WIDGET_STYLE_CLASSIC) {
+            runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
+            return
+        }
         if (animRes != 0) {
             runCatching {
                 views.setImageViewResource(animId, animRes)
