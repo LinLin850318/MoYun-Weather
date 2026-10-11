@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 多日天气条目：OPPO 1:1（星期 / 日期 / 图标 / 温度区间，竖排两行文字） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
@@ -13,14 +14,19 @@
         android:layout_height="wrap_content"
         android:maxLines="1"
         android:ellipsize="end"
-        android:text="今天"
+        android:text="星期日"
         android:textColor="#E6FFFFFF"
-        android:textSize="10sp"
-        android:shadowColor="#B3000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="3"
-    />
+        android:textSize="10sp" />
+
+    <TextView
+        android:id="@+id/d_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text="10/12"
+        android:textColor="#99FFFFFF"
+        android:textSize="9sp" />
 
     <ImageView
         android:id="@+id/d_icon"
@@ -35,12 +41,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="1dp"
-        android:text="20°/28°"
+        android:text="9°/21°"
         android:textColor="#FFFFFF"
-        android:textSize="10sp"
-        android:shadowColor="#B3000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="3"
-    />
+        android:textSize="10sp" />
 </LinearLayout>

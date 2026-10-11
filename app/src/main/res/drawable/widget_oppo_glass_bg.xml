@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OPPO 1:1 实况卡深色玻璃渐变背景：左上蓝紫→右下红棕，深色半透明 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="28dp" />
+    <gradient
+        android:angle="135"
+        android:startColor="#E8333A6B"
+        android:centerColor="#D91E2A4E"
+        android:endColor="#D94A2F5E" />
+</shape>

@@ -244,7 +244,8 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 }
                 days.take(hourCountFor(manager, id, full = 4, compact = 2)).forEach { d ->
                     val dv = RemoteViews(context.packageName, R.layout.widget_day_item)
-                    dv.safeText(R.id.d_day, if (d.date.isNotBlank()) "${d.day} ${d.date}" else d.day)
+                    dv.safeText(R.id.d_day, d.day.ifBlank { "今天" })
+                    dv.safeText(R.id.d_date, d.date)
                     dv.safeImage(R.id.d_icon, weatherIcon(d.icon))
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
@@ -283,7 +284,8 @@ class DailyWidget : AppWidgetProvider() {
                 }
                 days.take(hourCountFor(manager, id, full = 5, compact = 3)).forEach { d ->
                     val dv = RemoteViews(context.packageName, R.layout.widget_day_item)
-                    dv.safeText(R.id.d_day, if (d.date.isNotBlank()) "${d.day} ${d.date}" else d.day)
+                    dv.safeText(R.id.d_day, d.day.ifBlank { "今天" })
+                    dv.safeText(R.id.d_date, d.date)
                     dv.safeImage(R.id.d_icon, weatherIcon(d.icon))
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)

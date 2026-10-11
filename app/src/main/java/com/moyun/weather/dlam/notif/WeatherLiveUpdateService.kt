@@ -6,6 +6,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import com.moyun.weather.dlam.MainActivity
 import com.moyun.weather.dlam.MoyunApp
@@ -139,6 +140,35 @@ class WeatherLiveUpdateService : Service() {
             .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+
+        // ===== 天气卡片（上岛/通知栏富卡片）：图标 + 城市 + 温度 + 天气 + 区间 + AQI =====
+        runCatching {
+            val snap = com.moyun.weather.dlam.ui.widget.WidgetData.snapshot(this)
+            val card = RemoteViews(packageName, R.layout.notif_weather_card)
+            card.setTextViewText(R.id.n_city, snap.city.ifBlank { "我的位置" })
+            card.setTextViewText(R.id.n_temp, "${snap.temp}°")
+            card.setTextViewText(R.id.n_text, snap.text)
+            card.setTextViewText(R.id.n_range, snap.range.ifBlank { "--" })
+            card.setTextViewText(
+                R.id.n_aqi,
+                if (snap.aqi.isNotBlank()) "AQI ${snap.aqi}" else ""
+            )
+            card.setImageViewResource(
+                R.id.n_icon,
+                when {
+                    snap.text.contains("雷") -> R.drawable.w_thunder
+                    snap.text.contains("雪") -> R.drawable.w_snow
+                    snap.text.contains("雨") -> R.drawable.w_rain
+                    snap.text.contains("雾") || snap.text.contains("霾") -> R.drawable.w_fog
+                    snap.text.contains("阴") -> R.drawable.w_overcast
+                    snap.text.contains("云") -> R.drawable.w_cloudy
+                    else -> R.drawable.w_clear
+                }
+            )
+            builder.setCustomContentView(card)
+            builder.setCustomBigContentView(card)
+            builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
+        }.onFailure { /* 快照缺失时回退文本样式，不阻断通知 */ }
 
         // ===== 全厂商 Live Update / 实时活动 元数据 =====
         // 标准Android Live Update (Android 14+)

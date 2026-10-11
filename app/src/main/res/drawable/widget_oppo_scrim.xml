@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 深色压暗遮罩：提升卡片文字对比度（OPPO 卡片同款效果） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="28dp" />
+    <gradient
+        android:angle="270"
+        android:startColor="#00000000"
+        android:endColor="#4D000000" />
+</shape>
