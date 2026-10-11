@@ -35,6 +35,12 @@ class OppoCardWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.oppo_range, s.range.ifBlank { "--" })
                 val aqiText = if (s.aqi.isNotBlank()) "AQI ${s.aqi}" else ""
                 views.setTextViewText(R.id.oppo_aqi, aqiText)
+                // OPPO 同款：右上角天气图标 + 帧动画动效（失败自动回退静态图标）
+                views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
+                runCatching {
+                    val animRes = WidgetWeatherAnim.animResFor(s.text)
+                    if (animRes != 0) views.setImageViewResource(R.id.oppo_icon, animRes)
+                }.onFailure { }
                 // 整卡背景：跟随组件样式换肤（oppo=炫彩 card_*，minimal=极简透明，classic=经典）
                 views.setImageViewResource(R.id.oppo_bg, WidgetWeatherAnim.widgetBgFor(s.text))
 
