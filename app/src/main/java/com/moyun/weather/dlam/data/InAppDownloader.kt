@@ -9,6 +9,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.Settings
 import android.util.Log
 import com.moyun.weather.dlam.BuildConfig
 import com.moyun.weather.dlam.util.AppLogger
@@ -129,18 +130,65 @@ object InAppDownloader {
         return false
     }
 
-    /** 下载完成后唤起系统安装器（不跳浏览器） */
+    /**
+     * 下载完成后唤起系统安装器（不跳浏览器）。
+     *
+     * 兼容性要点：
+     *  - FileProvider 必须以 content:// 暴露外部下载目录（file_paths.xml 的 external-files-path）
+     *  - 优先 ACTION_INSTALL_PACKAGE；部分 ROM（含 ColorOS）对 ACTION_INSTALL_PACKAGE 无接收者，
+     *    回落 ACTION_VIEW + package-archive
+     *  - 未授予「安装未知应用」时引导到系统授权页，否则系统安装器会被直接拒绝
+     */
     fun promptInstall(ctx: Context, apk: File) {
+        if (!apk.exists() || apk.length() == 0L) {
+            AppLogger.logUserAction(TAG, "唤起安装失败：APK 不存在或为空 ${apk.path}")
+            return
+        }
+        // Android 8+ 未授权「安装未知应用」时系统会静默拒绝，先引导授权
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !ctx.packageManager.canRequestPackageInstalls()
+        ) {
+            AppLogger.logUserAction(TAG, "未授权安装未知应用，引导到系统设置")
+            try {
+                ctx.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + ctx.packageName)
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: Exception) {
+                AppLogger.logErrorWithStack(TAG, "跳转安装授权设置失败", e)
+            }
+            return
+        }
         try {
             val uri = androidx.core.content.FileProvider.getUriForFile(
                 ctx, BuildConfig.APPLICATION_ID + AUTHORITY_SUFFIX, apk
             )
-            val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+            // ① 优先系统标准安装动作
+            val primary = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            ctx.startActivity(intent)
+            if (primary.resolveActivity(ctx.packageManager) != null) {
+                ctx.startActivity(primary)
+                AppLogger.logUserAction(TAG, "已拉起系统安装器 ACTION_INSTALL_PACKAGE")
+                return
+            }
+            // ② 部分 ROM 只响应 ACTION_VIEW
+            val fallback = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            if (fallback.resolveActivity(ctx.packageManager) != null) {
+                ctx.startActivity(fallback)
+                AppLogger.logUserAction(TAG, "已拉起系统安装器 ACTION_VIEW")
+                return
+            }
+            AppLogger.logUserAction(TAG, "系统无可用安装器，APK 位于: ${apk.path}")
         } catch (e: Exception) {
             AppLogger.logErrorWithStack(TAG, "唤起安装失败（可手动在下载目录找到 APK）", e)
         }
