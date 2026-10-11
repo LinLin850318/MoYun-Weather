@@ -16,7 +16,9 @@ internal fun JSONObject?.d(key: String): Double? =
     this?.opt(key)?.let {
         when (it) {
             is Number -> it.toDouble()
+            // 兼容 "12"、"12.5"，也兼容带单位的 "12℃"/"12°C"/"45%"：提取首个数字
             is String -> it.toDoubleOrNull()
+                ?: Regex("-?\\d+(?:\\.\\d+)?").find(it)?.value?.toDoubleOrNull()
             else -> null
         }
     }

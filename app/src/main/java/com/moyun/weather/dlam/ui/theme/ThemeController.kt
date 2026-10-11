@@ -272,8 +272,8 @@ object ThemeController {
         val d = GradientDrawable()
         d.shape = GradientDrawable.RECTANGLE
         d.cornerRadius = p.cardRadiusDp.dp()
-        // 将可能半透明的 cardColor 合成到不透明背景(bgBottom)上，得到不透明等效色
-        d.setColor(compositeOpaque(p.cardColor, p.bgBottom))
+        // 合成不透明等效色后，再强制与文字达到可读对比度，修复部分主题看不清
+        d.setColor(ensureReadable(compositeOpaque(p.cardColor, p.bgBottom), p.textColor))
         return d
     }
 
@@ -285,7 +285,8 @@ object ThemeController {
         val d = GradientDrawable()
         d.shape = GradientDrawable.RECTANGLE
         d.cornerRadius = p.cardRadiusDp.dp()
-        val solid = compositeOpaque(p.cardColor, p.bgBottom)
+        // 同样先做对比度保障，避免半透明玻璃落在鲜艳天空上时白字看不清
+        val solid = ensureReadable(compositeOpaque(p.cardColor, p.bgBottom), p.textColor)
         d.setColor(ColorUtils.setAlphaComponent(solid, alpha.coerceIn(40, 255)))
         // 顶部细高光，强化玻璃质感
         d.setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 40))
@@ -304,6 +305,39 @@ object ThemeController {
         val g = (fgN * a + bgN * (1 - a)).toInt().coerceIn(0, 255)
         val b = (fb * a + bb * (1 - a)).toInt().coerceIn(0, 255)
         return Color.rgb(r, g, b)
+    }
+
+    /** 相对亮度近似（0=黑，1=白），用于判断文字/卡片明暗 */
+    private fun luminanceOf(c: Int): Float =
+        (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
+
+    private fun mix(c1: Int, c2: Int, k: Float): Int = Color.rgb(
+        (Color.red(c1) + (Color.red(c2) - Color.red(c1)) * k).toInt().coerceIn(0, 255),
+        (Color.green(c1) + (Color.green(c2) - Color.green(c1)) * k).toInt().coerceIn(0, 255),
+        (Color.blue(c1) + (Color.blue(c2) - Color.blue(c1)) * k).toInt().coerceIn(0, 255)
+    )
+
+    /**
+     * 对比度保障：根据文字明暗，把卡片色向相反方向调整，直到亮度差足够。
+     * 文字偏亮（白字）→ 卡片压暗到 luminance<=0.2；文字偏暗 → 卡片提亮到 >=0.78。
+     * 用二分求混合比例，保证弹窗在任何主题/天气背景下文字都清晰。
+     */
+    private fun ensureReadable(card: Int, text: Int): Int {
+        val textLight = luminanceOf(text) > 0.5f
+        val target = if (textLight) 0.20f else 0.80f
+        val cur = luminanceOf(card)
+        val ok = if (textLight) cur <= target else cur >= target
+        if (ok) return card
+        val toward = if (textLight) Color.BLACK else Color.WHITE
+        var lo = 0f; var hi = 1f; var best = card
+        repeat(12) {
+            val mid = (lo + hi) / 2f
+            val c = mix(card, toward, mid)
+            val l = luminanceOf(c)
+            val good = if (textLight) l <= target else l >= target
+            if (good) { best = c; hi = mid } else { lo = mid }
+        }
+        return best
     }
 
     fun pill(p: Palette, color: Int = p.chipColor): GradientDrawable {

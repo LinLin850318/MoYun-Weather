@@ -45,7 +45,19 @@ object WidgetData {
         // AQI：null 一律写空串（读方显示 "--"），不写 0，避免"0 表示无污染"的误读
         prefs.widgetAqi = data.air?.aqi?.takeIf { it > 0 }?.toString().orEmpty()
         prefs.widgetAqiCategory = if (prefs.widgetAqi.isBlank()) "" else data.air?.category.orEmpty()
-        prefs.widgetHourly = data.hourly.take(6).joinToString("|") { h ->
+        // 逐时：从「当前小时」起取未来 6 项，不能直接 take(6)
+        // （OpenMeteo 等逐时数组从当天 00:00 开始，take(6) 会取成凌晨时段）
+        val curHour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        fun hourOf(t: String): Int? =
+            Regex("\\d{1,2}").find(t)?.value?.toIntOrNull()?.takeIf { it in 0..23 }
+        val startIdx = data.hourly.indexOfFirst { hourOf(it.time) == curHour }.let { exact ->
+            if (exact >= 0) exact
+            else data.hourly.indexOfFirst { (hourOf(it.time) ?: -1) >= curHour }
+                    .takeIf { it >= 0 } ?: 0
+        }
+        val hourly6 = if (data.hourly.isEmpty()) emptyList()
+            else data.hourly.drop(startIdx).take(6)
+        prefs.widgetHourly = hourly6.joinToString("|") { h ->
             "${h.time},${h.temp},${h.text}"
         }
         prefs.widgetDaily = data.daily.take(5).joinToString("|") { d ->
