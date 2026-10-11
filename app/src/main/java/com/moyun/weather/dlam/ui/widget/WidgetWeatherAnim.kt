@@ -101,14 +101,8 @@ object WidgetWeatherAnim {
                 // OPPO 炫彩：1:1 复制 OPPO 天气 APK 的 26 张 card_* 整卡背景，随天气/昼夜切换
                 cardBgRes(text, isNightNow("", ""))
             }
-            else -> when (k) {
-                "thunder" -> R.drawable.widget_bg_thunder
-                "snow" -> R.drawable.widget_bg_snow
-                "rain" -> R.drawable.widget_bg_rain
-                "cloudy" -> R.drawable.widget_bg_cloudy
-                "night" -> R.drawable.widget_bg_night
-                else -> R.drawable.widget_bg_sunny
-            }
+            // 经典主题（图4 iOS 方案）：透明玻璃底 + 动态动画层，白字浮于壁纸
+            else -> R.drawable.widget_bg_clear
         }
     }
 
