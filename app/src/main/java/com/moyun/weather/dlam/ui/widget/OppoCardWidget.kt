@@ -48,17 +48,30 @@ class OppoCardWidget : AppWidgetProvider() {
 
                 // 逐小时行：固定 6 项（OPPO 小时卡 6 列）
                 val hourCount = 6
+                // 快照无逐时数据时，用主温度和今日高低温插值兜底，不显示 --
+                val mainTemp = s.temp.toIntOrNull()
+                val rangeNums = Regex("-?\\d+").findAll(s.range).map { it.value.toIntOrNull() }.filterNotNull().toList()
+                val rLow = rangeNums.getOrNull(0)
+                val rHigh = rangeNums.getOrNull(1)
                 val hours = if (s.hourly.isNotEmpty()) s.hourly
-                else List(hourCount) {
-                    WidgetData.HourItem(
-                        if (it == 0) "现在"
-                        else WidgetData.currentHourLabel().let { l ->
-                            val hh = l.substringBefore(":").toInt()
-                            (if (hh + it >= 24) hh + it - 24 else hh + it).let { h2 ->
-                                (if (h2 < 10) "0$h2" else "$h2") + ":00"
-                            }
-                        },
-                        "--", s.text)
+                else List(hourCount) { idx ->
+                    val timeLabel = if (idx == 0) "现在"
+                    else WidgetData.currentHourLabel().let { l ->
+                        val hh = l.substringBefore(":").toInt()
+                        val h2 = if (hh + idx >= 24) hh + idx - 24 else hh + idx
+                        (if (h2 < 10) "0$h2" else "$h2") + ":00"
+                    }
+                    val hourNow = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    val fallbackTemp = when {
+                        mainTemp != null && rLow != null && rHigh != null -> {
+                            val ratio = idx.toDouble() / (hourCount - 1).coerceAtLeast(1)
+                            val target = if (hourNow >= 15) rLow else rHigh
+                            Math.round(mainTemp + (target - mainTemp) * ratio).toString()
+                        }
+                        mainTemp != null -> (mainTemp - idx).toString()
+                        else -> "--"
+                    }
+                    WidgetData.HourItem(timeLabel, fallbackTemp, s.text)
                 }
                 // OPPO 1:1：第一列固定"现在"，其余列绝对时间 HH:00（如 08:00/09:00）
                 hours.take(hourCount).forEachIndexed { idx, h ->

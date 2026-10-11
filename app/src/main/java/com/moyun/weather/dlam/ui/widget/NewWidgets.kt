@@ -38,34 +38,69 @@ private fun weatherIcon(text: String): Int = when {
  * 完整复制自 OPPO 天气 APK 的 26 张背景；夜间优先使用 *_night 变体，缺省回退日间版。
  */
 fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
-    // OPPO 完整背景体系：按 widget 尺寸(2x2/2x4/4x4) + 天气 + 时段
     val k = keyForBg(text)
-    val t = when {
-        minH >= 250 && minW >= 250 -> "4x4"
-        minW >= 250 -> "2x4"
-        else -> "2x2"
+    val isWide = minW >= 250
+    val isBig = minH >= 250 && minW >= 250
+    val size = when { isBig -> "4x4"; isWide -> "2x4"; else -> "2x2" }
+    val period = if (isNight) "night" else periodOfDay()
+    val dayFallbacks = when (period) {
+        "morning" -> listOf("morning", "daytime")
+        "evening" -> listOf("evening", "daytime")
+        else -> listOf("daytime")
     }
-    val time = if (isNight) "night" else when (periodOfDay()) {
-        "morning" -> "morning"; "evening" -> "evening"; else -> "daytime"
+
+    // 反射取资源，命中即返回
+    fun tryRes(name: String): Int? {
+        val v = runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
+        return if (v != null && v != 0) v else null
     }
-    // 文件名规律：weather_quick_card_{天气}[_dark]_{时段}_{尺寸}（无 _bg 后缀）
-    val variants = listOf(
-        "weather_quick_card_${k}_${time}_${t}",
-        "weather_quick_card_${k}_dark_${time}_${t}"
-    )
-    for (name in variants) {
-        val res = runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
-        if (res != null && res != 0) return res
+
+    // ① 宽卡（4x2 实况/小时卡）：优先 OPPO middle 专用完整背景（图1同款紫色天空，944x444，整卡深色不透壁纸）
+    if (isWide && !isBig) {
+        middleDarkRes(k, period)?.let { n -> tryRes(n)?.let { return it } }
     }
-    // 找不到 OPPO 原版背景图时，fallback 到不透明渐变（绝不用半透明 card_* 瓦片，那会透出壁纸）
-    return when {
-        text.contains("雷") -> R.drawable.widget_bg_thunder
-        text.contains("雪") || text.contains("霜") -> R.drawable.widget_bg_snow
-        text.contains("雨") -> R.drawable.widget_bg_rain
-        text.contains("雾") || text.contains("霾") || text.contains("阴") ||
-            text.contains("多云") || text.contains("云") -> R.drawable.widget_bg_cloudy
+
+    // ② 按尺寸 + dark（白天深色版，白字清晰）→ night 夜间普通版（本身深色）→ 普通版
+    val cand = mutableListOf<String>()
+    if (isNight) {
+        cand.add("weather_quick_card_${k}_night_${size}")
+        cand.add("weather_quick_card_${k}_dark_daytime_${size}")
+    } else {
+        for (tm in dayFallbacks) cand.add("weather_quick_card_${k}_dark_${tm}_${size}")
+        for (tm in dayFallbacks) cand.add("weather_quick_card_${k}_${tm}_${size}")
+        cand.add("weather_quick_card_${k}_night_${size}")
+    }
+    for (n in cand) { tryRes(n)?.let { return it } }
+
+    // ③ 兜底：经典全彩不透明渐变（绝不透壁纸）
+    return when (k) {
+        "thunder", "storms", "hailstone" -> R.drawable.widget_bg_thunder
+        "snow", "sleet" -> R.drawable.widget_bg_snow
+        "drizzle" -> R.drawable.widget_bg_drizzle
+        "fog" -> R.drawable.widget_bg_fog
+        "haze" -> R.drawable.widget_bg_haze
+        "sandstorm" -> R.drawable.widget_bg_sandstorm
+        "wind" -> R.drawable.widget_bg_wind
+        "overcast" -> R.drawable.widget_bg_overcast
+        "cloudy" -> R.drawable.widget_bg_cloudy
+        "night" -> R.drawable.widget_bg_night
         else -> R.drawable.widget_bg_sunny
     }
+}
+
+/** 宽卡 middle 专用完整背景（OPPO 4x2 小时/实况卡，特殊命名），无此资源返回 null */
+private fun middleDarkRes(k: String, period: String): String? = when (k) {
+    "sunny" -> if (period == "evening" || period == "morning")
+        "weather_quick_card_sunning_evening_middle_dark_bg" else null
+    "cloudy" -> when (period) {
+        "evening" -> "weather_quick_card_cloudy_evening_middle_dark_bg"
+        "morning" -> "weather_quick_card_cloudy_morning_middle_dark_bg"
+        else -> "weather_quick_card_cloudy_evening_middle_dark_bg"
+    }
+    "fog" -> "weather_quick_card_fog_middle_dark_bg"
+    "snow", "sleet" -> "weather_quick_card_snow_middle_dark_bg"
+    "thunder", "storms", "hailstone" -> "weather_quick_card_thunder_middle_dark_bg"
+    else -> null
 }
 
 fun cardBgRes(text: String, isNight: Boolean): Int {
@@ -545,22 +580,15 @@ class TyphoonWidget : AppWidgetProvider() {
 
 /** 天气文本 → OPPO 背景资源名前缀 */
 private fun keyForBg(text: String): String = when {
-    text.contains("雷") && text.contains("冰雹") -> "thunderstrom_hail"
-    text.contains("雷") -> "thunder_shower"
-    text.contains("冰雹") -> "hail"
-    text.contains("暴雪") -> "heavy_snow"
-    text.contains("大雪") -> "heavy_snow"
-    text.contains("中雪") -> "middle_snow"
-    text.contains("小雪") || text.contains("雪") -> "light_snow"
-    text.contains("暴雨") -> "heavy_rain"
-    text.contains("大雨") -> "heavy_rain"
-    text.contains("中雨") -> "middle_rain"
-    text.contains("小雨") || text.contains("雨") -> "light_rain"
-    text.contains("冻雨") -> "freezing_rain"
-    text.contains("雨夹雪") -> "sleet"
-    text.contains("沙") || text.contains("尘") -> "sand_dust"
-    text.contains("雾") || text.contains("霾") || text.contains("烟") -> "fog"
-    text.contains("龙卷") -> "tornado"
+    text.contains("雷") -> "thunder"
+    text.contains("冰雹") -> "hailstone"
+    text.contains("雨夹雪") || text.contains("冻雨") -> "sleet"
+    text.contains("雪") || text.contains("霜") -> "snow"
+    text.contains("暴雨") || text.contains("大雨") || text.contains("风暴") -> "storms"
+    text.contains("雨") || text.contains("毛毛雨") -> "drizzle"
+    text.contains("沙") || text.contains("尘") -> "sandstorm"
+    text.contains("霾") || text.contains("烟") -> "haze"
+    text.contains("雾") -> "fog"
     text.contains("风") -> "wind"
     text.contains("阴") -> "overcast"
     text.contains("多云") || text.contains("云") -> "cloudy"

@@ -1,0 +1,26 @@
+OPPO 天气（com.coloros.weather2）组件与动态背景资源提取包
+说明：以下资源均从 OPPO 天气安装包解包提取，按原始资源名命名（未混淆）。
+
+一、组件卡背景/（368 张 webp）
+   桌面小组件静态背景全套，命名规律：
+   weather_quick_card_{天气}[_dark]_{时段}_{尺寸}.webp
+   - 天气：sunny晴 cloudy多云 overcast阴 drizzle小雨 storms暴雨 thunder雷
+           snow雪 sleet雨夹雪 hailstone冰雹 fog雾 haze霾 sandstorm沙尘暴 wind风
+   - 时段：morning清晨 daytime白天 evening傍晚 night夜间
+   - 尺寸：2x2 方卡 / 2x4 宽卡 / 4x4 大卡
+   - _dark：深色版（整卡深色不透壁纸，配白色文字）
+   - _middle_bg / _middle_dark_bg：4x2 宽卡（小时天气/实况）专用完整背景，948x444
+   - _1_2_：1x2 小卡背景；middle_16：动效叠加遮罩层（黑白，非背景）
+
+二、应用内动态背景/assets天气场景/
+   APP 主界面实时天气天空，按天气分目录（OpenGL 渲染素材）：
+   sunny晴 cloudy多云 overcast阴 rain雨 storm暴雨 thunder雷 snow雪 fog雾
+   haze/smog霾 sanddust沙尘 hail冰雹 breeze微风 holographic全息天空
+   postprocess后处理 gradient渐变 bg通用底
+   内含纹理(.pkm/.png)、着色器(.frag/.vert/.fs/.vs)、配置(.json/.data)
+
+三、应用内动态背景/gdxlite着色器/
+   OPPO gdxlite 图形引擎通用着色器（bg/blur/quad/video）
+
+四、应用内动态背景/组件Lottie动画/
+   桌面组件天气动效 Lottie JSON（17 个，按天气/昼夜）
