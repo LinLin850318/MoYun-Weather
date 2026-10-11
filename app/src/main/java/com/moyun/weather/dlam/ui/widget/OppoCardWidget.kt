@@ -44,18 +44,8 @@ class OppoCardWidget : AppWidgetProvider() {
                 // 整卡背景：跟随组件样式换肤（oppo=炫彩 card_*，minimal=极简透明，classic=经典）
                 views.setImageViewResource(R.id.oppo_bg, WidgetWeatherAnim.widgetBgFor(s.text))
 
-                // 随天气动画层（安全降级：异常时仅保留静态底图）
-                runCatching {
-                    val animRes = WidgetWeatherAnim.animResFor(s.text)
-                    if (animRes != 0) {
-                        views.setImageViewResource(R.id.oppo_anim, animRes)
-                        views.setViewVisibility(R.id.oppo_anim, android.view.View.VISIBLE)
-                    } else {
-                        views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE)
-                    }
-                }.onFailure {
-                    runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
-                }
+                // 动效由右上 30dp 图标帧动画承担（OPPO 原卡 Lottie 等价）；全幅动画层隐藏防遮挡
+                runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
 
                 // 逐小时行：空间充足最多 6 项；无数据时用占位，避免空白
                 // 【修复显示不全】2 行格等矮容器下按 3 项收敛，保证每项完整可见而非被裁切

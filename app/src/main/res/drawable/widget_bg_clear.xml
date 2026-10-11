@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 经典主题（图4 iOS 方案）：全透明玻璃底，白字浮于壁纸，动态动画层叠加其上 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:startColor="#1AFFFFFF" android:endColor="#00FFFFFF" android:angle="270"/>
+    <gradient android:startColor="#26FFFFFF" android:endColor="#00FFFFFF" android:angle="270"/>
     <corners android:radius="20dp"/>
 </shape>
