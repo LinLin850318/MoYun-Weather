@@ -36,6 +36,8 @@ class OppoCardWidget : AppWidgetProvider() {
                 val aqiText = if (s.aqi.isNotBlank()) "AQI ${s.aqi}" else ""
                 views.setTextViewText(R.id.oppo_aqi, aqiText)
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
+                // OPPO 1:1 整卡背景（card_*，随天气/昼夜切换）
+                views.setImageViewResource(R.id.oppo_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
 
                 // 随天气动画层（安全降级：异常时仅保留静态底图）
                 runCatching {

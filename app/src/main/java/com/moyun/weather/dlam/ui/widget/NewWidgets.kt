@@ -33,6 +33,47 @@ private fun weatherIcon(text: String): Int = when {
     else -> R.drawable.w_clear
 }
 
+/**
+ * OPPO 1:1 卡片背景（card_* 整卡背景，随天气 + 昼夜切换）。
+ * 完整复制自 OPPO 天气 APK 的 26 张背景；夜间优先使用 *_night 变体，缺省回退日间版。
+ */
+fun cardBgRes(text: String, isNight: Boolean): Int {
+    val night = if (isNight) "_night" else ""
+    return when {
+        text.contains("冰雹") -> if (isNight) R.drawable.card_hail else R.drawable.card_hail
+        text.contains("雷") -> if (isNight) R.drawable.card_thunder_storm else R.drawable.card_thunder_shower
+        text.contains("雪") -> when {
+            text.contains("暴雪") -> R.drawable.card_heavy_snow
+            text.contains("大雪") -> R.drawable.card_heavy_snow
+            text.contains("中雪") -> R.drawable.card_middle_snow
+            else -> if (isNight) R.drawable.card_light_snow else R.drawable.card_light_snow
+        }
+        text.contains("雨") -> when {
+            text.contains("暴雨") || text.contains("大雨") -> R.drawable.card_heavy_rain
+            text.contains("中雨") -> R.drawable.card_middle_rain
+            text.contains("冻雨") -> R.drawable.card_freezing_rain
+            text.contains("雨夹雪") -> R.drawable.card_sleet
+            else -> if (isNight) R.drawable.card_light_rain else R.drawable.card_light_rain
+        }
+        text.contains("霾") -> R.drawable.card_smog
+        text.contains("沙") || text.contains("尘") || text.contains("浮尘") -> R.drawable.card_sand_dust
+        text.contains("雾") -> R.drawable.card_fog
+        text.contains("阴") -> if (isNight) R.drawable.card_overcast else R.drawable.card_overcast
+        text.contains("多云") -> if (isNight) R.drawable.card_cloudy_night else R.drawable.card_cloudy
+        text.contains("风") -> R.drawable.card_wind
+        text.contains("晴") || text.contains("云") -> if (isNight) R.drawable.card_sunny_night else R.drawable.card_sunny
+        else -> if (isNight) R.drawable.card_sunny_night else R.drawable.card_sunny
+    }
+}
+
+/** 由快照的 sunrise/sunset（HH:mm）判断当前是否为夜间 */
+fun isNightNow(sunrise: String, sunset: String): Boolean {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    fun parse(s: String): Int = runCatching { s.split(":")[0].toInt() }.getOrDefault(6)
+    val sh = parse(sunrise); val eh = parse(sunset)
+    return if (sh >= eh) hour >= sh || hour < eh else hour < sh || hour >= eh
+}
+
 private fun refreshBroadcast(context: Context, cls: Class<*>) {
     runCatching {
         val mgr = AppWidgetManager.getInstance(context)
@@ -136,6 +177,7 @@ class RealtimeTinyWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 WidgetWeatherAnim.applyToWidget(v, s.text)
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 1x1 尺寸过小，不放置切换/刷新按钮（点击整卡进入应用）
                 manager.updateAppWidget(id, v)
@@ -161,6 +203,7 @@ class RealtimeSmallWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_range, s.range)
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 WidgetWeatherAnim.applyToWidget(v, s.text)
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
@@ -199,6 +242,7 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                     v.safeAdd(R.id.hourly_container, hv)
                 }
                 WidgetWeatherAnim.applyToWidget(v, s.text)
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
@@ -251,6 +295,7 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                     v.safeAdd(R.id.daily_container, dv)
                 }
                 WidgetWeatherAnim.applyToWidget(v, s.text)
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
@@ -291,6 +336,7 @@ class DailyWidget : AppWidgetProvider() {
                     v.safeAdd(R.id.daily_container, dv)
                 }
                 WidgetWeatherAnim.applyToWidget(v, s.text)
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
@@ -318,6 +364,7 @@ class SunriseMediumWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
                 WidgetWeatherAnim.applyToWidget(v, s.text)
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
@@ -342,6 +389,7 @@ class SunriseSmallWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
                 WidgetWeatherAnim.applyToWidget(v, s.text)
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
@@ -379,6 +427,7 @@ class UvWidget : AppWidgetProvider() {
                     else -> "无需防护"
                 })
                 WidgetWeatherAnim.applyToWidget(v, s.text)
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
@@ -416,6 +465,7 @@ class AlertWidget : AppWidgetProvider() {
                     v.safeVisible(R.id.widget_alert_empty, true)
                 }
                 WidgetWeatherAnim.applyToWidget(v, s.text.ifBlank { "雷阵雨" })
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
@@ -453,6 +503,7 @@ class TyphoonWidget : AppWidgetProvider() {
                     v.safeVisible(R.id.widget_typhoon_empty, true)
                 }
                 WidgetWeatherAnim.applyToWidget(v, s.text.ifBlank { "中雨" })
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))

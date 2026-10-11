@@ -4,12 +4,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- OPPO 1:1 深色半透明玻璃渐变背景（随天气动态层在下） -->
+    <!-- OPPO 1:1 天气卡片背景（card_* 整卡背景，随天气/时段动态切换） -->
     <ImageView
+        android:id="@+id/oppo_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_oppo_glass_bg"
+        android:src="@drawable/card_sunny"
         android:contentDescription="@null" />
 
     <!-- 随天气动态层：与主天气组件同源，失败自动隐藏 -->
@@ -19,14 +20,6 @@
         android:layout_height="match_parent"
         android:scaleType="fitXY"
         android:visibility="gone"
-        android:contentDescription="@null" />
-
-    <!-- 深色遮罩：压暗背景保证文字对比度（OPPO 卡片同款半透明黑） -->
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_oppo_scrim"
         android:contentDescription="@null" />
 
     <LinearLayout
