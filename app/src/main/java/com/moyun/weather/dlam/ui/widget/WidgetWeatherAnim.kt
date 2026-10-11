@@ -30,21 +30,9 @@ object WidgetWeatherAnim {
      */
     fun apply(views: RemoteViews, animId: Int, bgId: Int, text: String?) {
         val t = text ?: ""
-        // 经典主题默认静态：只铺不透明渐变底，动画层隐藏（用户明确要求静态而非动态）
+        // 所有样式一律静态：动画层永远隐藏（用户明确要求不要动态效果，大太阳遮挡是 bug）
         runCatching { views.setImageViewResource(bgId, widgetBgFor(t)) }
         runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
-        val animRes = animResFor(t)
-        if (animRes != 0 && currentStyle() != PrefsManager.WIDGET_STYLE_CLASSIC) {
-            runCatching {
-                views.setImageViewResource(animId, animRes)
-                views.setViewVisibility(animId, android.view.View.VISIBLE)
-            }.onFailure {
-                // 动画资源异常 → 隐藏动画层，只用静态底图（合法降级）
-                runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
-            }
-        } else {
-            runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
-        }
     }
 
     /**
@@ -99,8 +87,10 @@ object WidgetWeatherAnim {
                 else -> R.drawable.widget_bg_min_sunny
             }
             PrefsManager.WIDGET_STYLE_OPPO -> {
-                // OPPO 炫彩：1:1 复制 OPPO 天气 APK 的 26 张 card_* 整卡背景，随天气/昼夜切换
-                cardBgRes(text, isNightNow("", ""))
+                // 炫彩天气：用 OPPO 原版完全不透明背景（weather_quick_card_*_bg，alpha=255），
+                // 不再用半透明 card_* 瓦片（那是渐变叠加层，会透出壁纸）。
+                // 经典卡布局不知道 widget 尺寸，默认按 2x2 选图；fallback 到不透明渐变。
+                cardBgResSized(text, isNightNow("", ""), 0, 0)
             }
             // 经典主题：不透明渐变（22de0538 方案色值），不透壁纸
             else -> when (k) {
