@@ -37,8 +37,12 @@ class OppoCardWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.oppo_aqi, aqiText)
                 // OPPO 图标动效以静态清晰优先：30dp 图标不拉伸不扭曲（全幅帧动画已隐藏）
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
-                // 整卡背景：跟随组件样式换肤（oppo=炫彩 card_*，minimal=极简透明，classic=经典）
-                views.setImageViewResource(R.id.oppo_bg, WidgetWeatherAnim.widgetBgFor(s.text))
+                // 整卡背景：OPPO 完整体系按尺寸+天气+时段（2x2/2x4/4x4），fallback card_*
+                val opts2 = runCatching { mgr.getAppWidgetOptions(id) }.getOrNull()
+                val mW = opts2?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+                val mH = opts2?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+                val night = isNightNow(s.city, s.text)
+                views.setImageViewResource(R.id.oppo_bg, cardBgResSized(s.text, night, mW, mH))
                 // 全幅动画层隐藏防遮挡
                 runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
 
