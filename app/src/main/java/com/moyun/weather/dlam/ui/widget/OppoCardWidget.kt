@@ -35,7 +35,6 @@ class OppoCardWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.oppo_range, s.range.ifBlank { "--" })
                 val aqiText = if (s.aqi.isNotBlank()) "AQI ${s.aqi}" else ""
                 views.setTextViewText(R.id.oppo_aqi, aqiText)
-                views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
                 // 整卡背景：跟随组件样式换肤（oppo=炫彩 card_*，minimal=极简透明，classic=经典）
                 views.setImageViewResource(R.id.oppo_bg, WidgetWeatherAnim.widgetBgFor(s.text))
 
@@ -60,10 +59,21 @@ class OppoCardWidget : AppWidgetProvider() {
                 val smallest = if (minH > 0) minH else maxH
                 val hourCount = if (smallest > 0 && smallest < 150) 3 else 6
                 val hours = if (s.hourly.isNotEmpty()) s.hourly
-                else List(hourCount) { WidgetData.HourItem(if (it == 0) "现在" else "--", "--", s.text) }
-                hours.take(hourCount).forEach { h ->
+                else List(hourCount) {
+                    WidgetData.HourItem(
+                        if (it == 0) "现在"
+                        else WidgetData.currentHourLabel().let { l ->
+                            val hh = l.substringBefore(":").toInt()
+                            (if (hh + it >= 24) hh + it - 24 else hh + it).let { h2 ->
+                                (if (h2 < 10) "0$h2" else "$h2") + ":00"
+                            }
+                        },
+                        "--", s.text)
+                }
+                // OPPO 1:1：第一列固定"现在"，其余列绝对时间 HH:00（如 08:00/09:00）
+                hours.take(hourCount).forEachIndexed { idx, h ->
                     val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
-                    hv.setTextViewText(R.id.h_time, h.time)
+                    hv.setTextViewText(R.id.h_time, if (idx == 0) "现在" else WidgetData.widgetHourLabel(h.time))
                     hv.setTextViewText(R.id.h_temp, h.temp + "°")
                     hv.setImageViewResource(R.id.h_icon, weatherIcon(h.icon))
                     views.addView(R.id.oppo_hourly, hv)

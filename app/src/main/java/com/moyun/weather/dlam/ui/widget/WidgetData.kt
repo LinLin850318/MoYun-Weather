@@ -131,6 +131,37 @@ object WidgetData {
         val uvLevel: String
     )
     data class HourItem(val time: String, val temp: String, val icon: String)
+
+    /**
+     * OPPO 组件卡逐时时间格式：第一列"现在"，其余转为绝对时间 "HH:00"
+     * （"14时"→"14:00"、"14:00"→"14:00"、已是"现在"→"现在"、其余原样）。
+     */
+    fun widgetHourLabel(time: String): String = when {
+        time.isBlank() -> "--"
+        time == "现在" -> "现在"
+        time.contains("时") -> time.substringBefore("时").let { if (it.length == 1) "0$it" else it } + ":00"
+        time.contains(":") -> time.take(5)
+        time.length == 2 && time.all { it.isDigit() } -> time + ":00"
+        else -> time
+    }
+
+    /** 当前小时 "HH:00"（用于无逐时数据时的真实时间占位） */
+    fun currentHourLabel(): String {
+        val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        return (if (h < 10) "0$h" else "$h") + ":00"
+    }
+
+    /** 无逐时数据时的占位：第一列"现在"，其后为当前小时起的真实时刻 HH:00 */
+    fun hourPlaceholders(count: Int): List<HourItem> {
+        val base = currentHourLabel().substringBefore(":").toInt()
+        return List(count) { i ->
+            if (i == 0) HourItem("现在", "--", "晴")
+            else {
+                val h = (base + i) % 24
+                HourItem((if (h < 10) "0$h" else "$h") + ":00", "--", "晴")
+            }
+        }
+    }
     data class DayItem(val date: String, val day: String, val icon: String, val range: String)
 
     /** 双城对比小组件：单侧快照 */

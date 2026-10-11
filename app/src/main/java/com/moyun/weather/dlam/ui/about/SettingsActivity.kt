@@ -529,7 +529,7 @@ class SettingsActivity : BaseActivity() {
     private fun showWidgetStyleDialog() {
         val p = ThemeController.current()
         val keys = PrefsManager.WIDGET_STYLES
-        val names = arrayOf("经典渐变（默认）", "夜幕深色", "极简透明", "炫彩 OPPO")
+        val names = arrayOf("经典渐变（默认）", "夜幕深色", "极简透明", "炫彩天气")
         val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
             .setTitle("小组件样式")

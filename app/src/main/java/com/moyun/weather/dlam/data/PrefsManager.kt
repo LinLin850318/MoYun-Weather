@@ -521,7 +521,7 @@ class PrefsManager(context: Context) {
         fun widgetStyleName(style: String): String = when (style) {
             WIDGET_STYLE_DARK -> "夜幕深色"
             WIDGET_STYLE_MINIMAL -> "极简透明"
-            WIDGET_STYLE_OPPO -> "OPPO 原生"
+            WIDGET_STYLE_OPPO -> "炫彩天气"
             else -> "经典渐变"
         }
 
