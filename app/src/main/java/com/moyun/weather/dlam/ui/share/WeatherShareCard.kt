@@ -44,14 +44,19 @@ object WeatherShareCard {
         val isNight = isNight(data)
         val (topColor, bottomColor) = skyColors(data, isNight)
 
-        // 1. 背景渐变
-        c.drawRect(0f, 0f, 720f, height / scale, Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, height / scale,
-                intArrayOf(topColor, bottomColor), null, android.graphics.Shader.TileMode.CLAMP)
+        // 1. 背景：OPPO 真实天气位图 centerCrop 铺底（随天气/时段变化，替代旧纯色+灰椭圆）
+        val bgResId = com.moyun.weather.dlam.ui.widget.cardBgResSized(
+            data.now?.text.orEmpty(), isNight, 400, 400)
+        android.graphics.BitmapFactory.decodeResource(context.resources, bgResId)?.let { bg ->
+            drawCenterCrop(c, bg, 720f, height / scale)
+            bg.recycle()
+        }
+        // 底部柔和压暗，保证曲线 / 列表区域白色文字清晰
+        c.drawRect(0f, (height / scale) * 0.42f, 720f, height / scale, Paint().apply {
+            shader = LinearGradient(0f, (height / scale) * 0.42f, 0f, height / scale,
+                intArrayOf(0x00000000, 0x73000000.toInt()), null,
+                android.graphics.Shader.TileMode.CLAMP)
         })
-
-        // 柔光云
-        drawSoftClouds(c, isNight)
 
         // 2. 城市 / 时间
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
@@ -160,6 +165,15 @@ object WeatherShareCard {
                 c.drawLine(40f, y + 34f, 680f, y + 34f,
                     Paint().apply { color = 0x22FFFFFF.toInt(); strokeWidth = 1f })
         }
+    }
+
+    /** 把位图按 centerCrop（等比放大铺满、居中裁剪）绘制到目标矩形 */
+    private fun drawCenterCrop(c: Canvas, bmp: Bitmap, vw: Float, vh: Float) {
+        val s = maxOf(vw / bmp.width, vh / bmp.height)
+        val dw = bmp.width * s; val dh = bmp.height * s
+        val dx = (vw - dw) / 2f; val dy = (vh - dh) / 2f
+        c.drawBitmap(bmp, null, android.graphics.RectF(dx, dy, dx + dw, dy + dh),
+            Paint(Paint.FILTER_BITMAP_FLAG))
     }
 
     private fun drawSoftClouds(c: Canvas, isNight: Boolean) {

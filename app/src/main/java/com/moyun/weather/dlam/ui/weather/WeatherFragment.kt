@@ -278,6 +278,47 @@ class WeatherFragment : Fragment() {
             dialog.dismiss()
             startActivity(com.moyun.weather.dlam.ui.city.CityManageActivity.addIntent(ctx))
         })
+        root.addView(menuRow("动态背景特效（当前：${bgStyleName(MoyunApp.prefs.dynamicBgStyle)}）") {
+            dialog.dismiss(); showBgStyleSheet()
+        })
+        dialog.setContentView(root); dialog.show()
+        runCatching { dialog.window?.let {
+            com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(it, p)
+        } }
+    }
+
+    private fun bgStyleName(k: String): String = when (k) {
+        "coloros17" -> "ColorOS17 动态天空"
+        "holographic" -> "全息天气动效"
+        "oppo" -> "OPPO 天气风格"
+        "natural" -> "自然天气背景"
+        "miui" -> "小米天气风格"
+        else -> "经典风格"
+    }
+
+    /** 主界面「更多 → 动态背景特效」：直接在天气页切换动态背景，不必进设置 */
+    private fun showBgStyleSheet() {
+        val ctx = requireContext()
+        val p = ThemeController.current()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(20f))
+            background = ThemeController.dialogCard(p)
+        }
+        root.addView(UiKit.tv("动态天气背景", 18f, p.textColor, bold = true).apply {
+            setPadding(UiKit.dp(14f), 0, UiKit.dp(14f), UiKit.dp(8f))
+        })
+        val keys = listOf("coloros17", "holographic", "oppo", "natural", "miui", "default")
+        val cur = MoyunApp.prefs.dynamicBgStyle
+        keys.forEach { k ->
+            val mark = if (k == cur) "● " else "○ "
+            root.addView(menuRow(mark + bgStyleName(k)) {
+                MoyunApp.prefs.dynamicBgStyle = k
+                dialog.dismiss()
+                activity?.recreate()
+            })
+        }
         dialog.setContentView(root); dialog.show()
         runCatching { dialog.window?.let {
             com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(it, p)
