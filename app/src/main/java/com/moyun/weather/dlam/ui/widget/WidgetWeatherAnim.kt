@@ -60,15 +60,22 @@ object WidgetWeatherAnim {
         MoyunApp.prefs.widgetStyle.ifBlank { PrefsManager.WIDGET_STYLE_CLASSIC }
     }.getOrDefault(PrefsManager.WIDGET_STYLE_CLASSIC)
 
-    /** 天气文本 → 天气分类键（thunder/snow/rain/cloudy/night/sunny） */
+    /** 天气文本 → 细分天气键（13 种 + 晴夜），用于全彩背景映射 */
     private fun keyFor(text: String): String = when {
         text.contains("雷") -> "thunder"
+        text.contains("冰雹") -> "hailstone"
+        text.contains("雨夹雪") || text.contains("冻雨") -> "sleet"
         text.contains("雪") || text.contains("霜") -> "snow"
-        text.contains("雨") -> "rain"
-        text.contains("雾") || text.contains("霾") || text.contains("阴") ||
-            text.contains("多云") || text.contains("云") -> "cloudy"
+        text.contains("暴雨") || text.contains("大雨") || text.contains("风暴") -> "storms"
+        text.contains("雨") || text.contains("毛毛雨") -> "drizzle"
+        text.contains("沙") || text.contains("尘") -> "sandstorm"
+        text.contains("霾") || text.contains("烟") -> "haze"
+        text.contains("雾") -> "fog"
+        text.contains("风") -> "wind"
+        text.contains("阴") -> "overcast"
+        text.contains("多云") || text.contains("云") -> "cloudy"
         text.contains("流星") -> "night"
-        else -> "sunny"
+        else -> if (isNightNow("", "")) "night" else "sunny"
     }
 
     /**
@@ -79,24 +86,31 @@ object WidgetWeatherAnim {
         val k = keyFor(text)
         return when (style) {
             PrefsManager.WIDGET_STYLE_MINIMAL -> when (k) {
-                "thunder" -> R.drawable.widget_bg_min_thunder
-                "snow" -> R.drawable.widget_bg_min_snow
-                "rain" -> R.drawable.widget_bg_min_rain
-                "cloudy" -> R.drawable.widget_bg_min_cloudy
+                "thunder", "storms", "hailstone" -> R.drawable.widget_bg_min_thunder
+                "snow", "sleet" -> R.drawable.widget_bg_min_snow
+                "drizzle" -> R.drawable.widget_bg_min_rain
                 "night" -> R.drawable.widget_bg_min_night
-                else -> R.drawable.widget_bg_min_sunny
+                "sunny" -> R.drawable.widget_bg_min_sunny
+                else -> R.drawable.widget_bg_min_cloudy
             }
             PrefsManager.WIDGET_STYLE_OPPO -> {
-                // 炫彩天气：用 OPPO 原版完全不透明背景（weather_quick_card_*_bg，alpha=255），
-                // 不再用半透明 card_* 瓦片（那是渐变叠加层，会透出壁纸）。
-                // 经典卡布局不知道 widget 尺寸，默认按 2x2 选图；fallback 到不透明渐变。
-                cardBgResSized(text, isNightNow("", ""), 0, 0)
+                // 炫彩天气：OPPO 原版背景（dark 版优先，整卡深色不透壁纸、白字清晰）
+                // 经典实况卡是 4x2 宽形，按 2x4 宽背景选图，避免 2x2 方图拉伸变形
+                cardBgResSized(text, isNightNow("", ""), 320, 180)
             }
-            // 经典主题：不透明渐变（22de0538 方案色值），不透壁纸
+            // 经典标准版：全彩色天气背景，每种天气独立三色渐变，整卡静态渲染不留白
             else -> when (k) {
                 "thunder" -> R.drawable.widget_bg_thunder
+                "hailstone" -> R.drawable.widget_bg_hailstone
+                "sleet" -> R.drawable.widget_bg_sleet
                 "snow" -> R.drawable.widget_bg_snow
-                "rain" -> R.drawable.widget_bg_rain
+                "storms" -> R.drawable.widget_bg_storms
+                "drizzle" -> R.drawable.widget_bg_drizzle
+                "sandstorm" -> R.drawable.widget_bg_sandstorm
+                "haze" -> R.drawable.widget_bg_haze
+                "fog" -> R.drawable.widget_bg_fog
+                "wind" -> R.drawable.widget_bg_wind
+                "overcast" -> R.drawable.widget_bg_overcast
                 "cloudy" -> R.drawable.widget_bg_cloudy
                 "night" -> R.drawable.widget_bg_night
                 else -> R.drawable.widget_bg_sunny

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- classic 全彩色天气背景：三色渐变整卡渲染，全不透明，白字清晰 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="270"
+        android:startColor="#697A85"
+        android:centerColor="#83929C"
+        android:endColor="#AEBCC4" />
+    <corners android:radius="22dp" />
+</shape>
