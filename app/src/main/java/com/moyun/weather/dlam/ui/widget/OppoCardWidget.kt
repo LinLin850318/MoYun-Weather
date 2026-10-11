@@ -35,24 +35,14 @@ class OppoCardWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.oppo_range, s.range.ifBlank { "--" })
                 val aqiText = if (s.aqi.isNotBlank()) "AQI ${s.aqi}" else ""
                 views.setTextViewText(R.id.oppo_aqi, aqiText)
-                // OPPO 同款：右上角天气图标 + 帧动画动效（失败自动回退静态图标）
+                // OPPO 图标动效以静态清晰优先：30dp 图标不拉伸不扭曲（全幅帧动画已隐藏）
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
-                runCatching {
-                    val animRes = WidgetWeatherAnim.animResFor(s.text)
-                    if (animRes != 0) views.setImageViewResource(R.id.oppo_icon, animRes)
-                }.onFailure { }
                 // 整卡背景：跟随组件样式换肤（oppo=炫彩 card_*，minimal=极简透明，classic=经典）
                 views.setImageViewResource(R.id.oppo_bg, WidgetWeatherAnim.widgetBgFor(s.text))
-
-                // 动效由右上 30dp 图标帧动画承担（OPPO 原卡 Lottie 等价）；全幅动画层隐藏防遮挡
+                // 全幅动画层隐藏防遮挡
                 runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
 
-                // 逐小时行：空间充足最多 6 项；无数据时用占位，避免空白
-                // 【修复显示不全】2 行格等矮容器下按 3 项收敛，保证每项完整可见而非被裁切
-                val opts = runCatching { mgr.getAppWidgetOptions(id) }.getOrNull()
-                val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-                val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
-                val smallest = if (minH > 0) minH else maxH
+                // 逐小时行：固定 6 项（OPPO 小时卡 6 列）
                 val hourCount = 6
                 val hours = if (s.hourly.isNotEmpty()) s.hourly
                 else List(hourCount) {

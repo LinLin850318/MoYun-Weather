@@ -7,6 +7,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- 不透明底座（card_* 半透明，叠底座后整卡不透明） -->
+    <ImageView
+        android:id="@+id/oppo_base"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/oppo_card_base"
+        android:contentDescription="@null" />
+
     <!-- OPPO 1:1 整卡背景（card_* 随天气/昼夜切换） -->
     <ImageView
         android:id="@+id/oppo_bg"

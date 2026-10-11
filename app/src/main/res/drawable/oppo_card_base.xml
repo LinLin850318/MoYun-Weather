@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 炫彩卡不透明底座：card_* 半透明背景叠在其上，卡片整体不透明（不露壁纸） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:startColor="#FF26354A" android:endColor="#FF0D1B2A" android:angle="270"/>
+    <corners android:radius="24dp"/>
+</shape>
