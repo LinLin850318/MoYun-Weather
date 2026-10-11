@@ -30,10 +30,11 @@ object WidgetWeatherAnim {
      */
     fun apply(views: RemoteViews, animId: Int, bgId: Int, text: String?) {
         val t = text ?: ""
-        val animRes = animResFor(t)
-        // 先铺静态底图（按当前组件样式换肤）：即使动画层失败也有可读背景
+        // 经典主题默认静态：只铺不透明渐变底，动画层隐藏（用户明确要求静态而非动态）
         runCatching { views.setImageViewResource(bgId, widgetBgFor(t)) }
-        if (animRes != 0) {
+        runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
+        val animRes = animResFor(t)
+        if (animRes != 0 && currentStyle() != PrefsManager.WIDGET_STYLE_CLASSIC) {
             runCatching {
                 views.setImageViewResource(animId, animRes)
                 views.setViewVisibility(animId, android.view.View.VISIBLE)

@@ -48,9 +48,15 @@ fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
     val time = if (isNight) "night" else when (periodOfDay()) {
         "morning" -> "morning"; "evening" -> "evening"; else -> "daytime"
     }
-    val name = "weather_quick_card_${k}_${time}_${t}_bg"
-    val res = runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
-    if (res != null && res != 0) return res
+    // 文件名规律：weather_quick_card_{天气}[_dark]_{时段}_{尺寸}（无 _bg 后缀）
+    val variants = listOf(
+        "weather_quick_card_${k}_${time}_${t}",
+        "weather_quick_card_${k}_dark_${time}_${t}"
+    )
+    for (name in variants) {
+        val res = runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
+        if (res != null && res != 0) return res
+    }
     return cardBgRes(text, isNight)
 }
 
