@@ -525,6 +525,8 @@ class GLWeatherRenderer(
         val dt = if (lastFrameTime > 0) (now - lastFrameTime) / 1000f else 0.016f
         lastFrameTime = now
         animTime += dt * speedMultiplier
+        // PolarLight：上报帧间隔（毫秒），持续掉帧时自动降低粒子密度
+        com.moyun.weather.dlam.engine.PolarLight.reportFrame(dt * 1000f)
 
         // 天气类型过渡
         if (currentWeatherType != targetWeatherType) {

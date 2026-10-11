@@ -43,6 +43,18 @@ class CelestialLayer {
 
     private val meteors = ArrayList<Meteor>()
 
+    /** 下一场「自动流星雨」的触发时刻（秒）；-1 表示尚未初始化 */
+    private var nextAutoShower = -1f
+
+    /** 夜间自动偶发流星雨（仿 OPPO 天气，无需手动），每隔 22~46 秒随机来一波 */
+    private fun maybeAutoShower(time: Float) {
+        if (nextAutoShower < 0f) nextAutoShower = time + 8f + Random.nextFloat() * 14f
+        if (time >= nextAutoShower) {
+            triggerMeteorShower()
+            nextAutoShower = time + 22f + Random.nextFloat() * 24f
+        }
+    }
+
     fun init() {
         programBody = buildProgram(BODY_VERTEX, BODY_FRAGMENT)
         programFlash = buildProgram(FLASH_VERTEX, FLASH_FRAGMENT)
@@ -126,6 +138,8 @@ class CelestialLayer {
         GLES20.glUniform2f(uRes, width, height)
 
         if (isNight) {
+            // 夜间自动偶发流星雨（手动长按也可随时触发）
+            maybeAutoShower(time)
             // 星星
             drawBodies(starBuffer, starCount)
             // 晴/多云夜间显示月亮

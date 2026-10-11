@@ -105,8 +105,12 @@ class MainActivity : BaseActivity() {
         // 先声明为可空 var，供上面的 GL 致命错误回调引用（回调运行时机晚于本声明，安全）。
         var canvasBg: DynamicWeatherBackground? = null
 
-        // 全局随天气动态背景：优先OpenGL ES，初始化失败自动降级Canvas
-        val useGL = MoyunApp.prefs.useGLRenderer && MoyunApp.prefs.dynamicBg && GLWeatherView.isSupported(this)
+        // 全局随天气动态背景：由 Aurora 极光融合渲染引擎统一决策后端（GL/Canvas/Natural），
+        // GL 初始化失败自动降级 Canvas
+        val useGL = MoyunApp.prefs.dynamicBg &&
+            com.moyun.weather.dlam.engine.AuroraRenderer.selectBackend(
+                glSupported = com.moyun.weather.dlam.engine.AuroraRenderer.glAvailable(this)
+            ) == com.moyun.weather.dlam.engine.AuroraRenderer.Backend.GL
         var glBg: GLWeatherView? = null
         if (useGL) {
             try {
