@@ -62,12 +62,13 @@
                 android:maxLines="1"
                 android:ellipsize="end" />
 
-            <!-- OPPO city_weather_type_view + anim_view：右上 30dp 图标，绑定帧动画动效（Lottie 等价） -->
+            <!-- OPPO middle 小时卡无右上图标（big OOS 卡才有），隐藏 -->
             <ImageView
                 android:id="@+id/oppo_icon"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:src="@drawable/w_fog"
+                android:visibility="gone"
                 android:contentDescription="@null" />
         </LinearLayout>
 
@@ -85,7 +86,7 @@
                 android:layout_height="wrap_content"
                 android:text="22°"
                 android:textColor="#FFFFFFFF"
-                android:textSize="30sp"
+                android:textSize="32sp"
                 android:fontFamily="sans-serif-medium"
                 android:textStyle="bold"
                 android:includeFontPadding="false" />
