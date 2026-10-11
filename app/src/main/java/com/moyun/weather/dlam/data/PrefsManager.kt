@@ -423,7 +423,7 @@ class PrefsManager(context: Context) {
 
     /**
      * 桌面小组件样式（卡片底色风格）。
-     * classic=经典渐变；dark=夜幕深色；minimal=极简透明。
+     * classic=经典渐变；minimal=极简透明；oppo=炫彩天气。
      * 可由小组件上的「切换样式」按钮直接循环切换。
      */
     var widgetStyle: String
@@ -502,8 +502,6 @@ class PrefsManager(context: Context) {
         // ---- 桌面小组件卡片样式（可由小组件按钮循环切换）----
         /** 经典渐变（默认） */
         const val WIDGET_STYLE_CLASSIC = "classic"
-        /** 夜幕深色 */
-        const val WIDGET_STYLE_DARK = "dark"
         /** 极简透明 */
         const val WIDGET_STYLE_MINIMAL = "minimal"
         /**
@@ -514,12 +512,10 @@ class PrefsManager(context: Context) {
         const val WIDGET_STYLE_OPPO = "oppo"
         /** 小组件样式循环顺序 */
         val WIDGET_STYLES = listOf(
-            WIDGET_STYLE_CLASSIC, WIDGET_STYLE_DARK,
-            WIDGET_STYLE_MINIMAL, WIDGET_STYLE_OPPO
+            WIDGET_STYLE_CLASSIC, WIDGET_STYLE_MINIMAL, WIDGET_STYLE_OPPO
         )
         /** 小组件样式的展示名 */
         fun widgetStyleName(style: String): String = when (style) {
-            WIDGET_STYLE_DARK -> "夜幕深色"
             WIDGET_STYLE_MINIMAL -> "极简透明"
             WIDGET_STYLE_OPPO -> "炫彩天气"
             else -> "经典渐变"

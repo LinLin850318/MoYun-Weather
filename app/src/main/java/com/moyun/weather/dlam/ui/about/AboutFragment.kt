@@ -784,7 +784,7 @@ class AboutFragment : Fragment() {
 
     private fun showWidgetStyleDialog() {
         val keys = PrefsManager.WIDGET_STYLES
-        val names = arrayOf("经典渐变（默认）", "夜幕深色", "极简透明", "炫彩天气")
+        val names = arrayOf("经典渐变（默认）", "极简透明", "炫彩天气")
         val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("小组件样式")

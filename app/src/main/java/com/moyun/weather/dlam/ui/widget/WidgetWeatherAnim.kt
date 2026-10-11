@@ -15,7 +15,7 @@ import com.moyun.weather.dlam.data.PrefsManager
  * 3. **无动画降级也是合法态**：即使动画层完全不可用，底图 + 文本仍完整可见。
  *
  * ## 组件样式（换肤）
- * 底图按 [PrefsManager.widgetStyle] 在「经典渐变 / 夜幕深色 / 极简透明」之间切换，
+ * 底图按 [PrefsManager.widgetStyle] 在「经典渐变 / 极简透明 / 炫彩天气」之间切换，
  * 可由小组件右上角的「切换样式」按钮循环切换（见 [WidgetRefresher.stylePi]）。
  */
 object WidgetWeatherAnim {
@@ -89,14 +89,6 @@ object WidgetWeatherAnim {
     fun widgetBgFor(text: String, style: String = currentStyle()): Int {
         val k = keyFor(text)
         return when (style) {
-            PrefsManager.WIDGET_STYLE_DARK -> when (k) {
-                "thunder" -> R.drawable.widget_bg_dark_thunder
-                "snow" -> R.drawable.widget_bg_dark_snow
-                "rain" -> R.drawable.widget_bg_dark_rain
-                "cloudy" -> R.drawable.widget_bg_dark_cloudy
-                "night" -> R.drawable.widget_bg_dark_night
-                else -> R.drawable.widget_bg_dark_sunny
-            }
             PrefsManager.WIDGET_STYLE_MINIMAL -> when (k) {
                 "thunder" -> R.drawable.widget_bg_min_thunder
                 "snow" -> R.drawable.widget_bg_min_snow

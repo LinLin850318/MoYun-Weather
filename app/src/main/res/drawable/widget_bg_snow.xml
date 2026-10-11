@@ -7,14 +7,14 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient android:startColor="#5CB3E5FC" android:endColor="#5C81D4FA" android:angle="270" />
-            <corners android:radius="28dp" />
+            <gradient android:startColor="#FF81D4FA" android:endColor="#FF4FC3F7" android:angle="270"/>
+            <corners android:radius="20dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <gradient android:startColor="#73000000" android:endColor="#52000000" android:angle="270" />
-            <corners android:radius="28dp" />
+            <gradient android:startColor="#FF81D4FA" android:endColor="#FF4FC3F7" android:angle="270"/>
+            <corners android:radius="20dp" />
         </shape>
     </item>
 </layer-list>

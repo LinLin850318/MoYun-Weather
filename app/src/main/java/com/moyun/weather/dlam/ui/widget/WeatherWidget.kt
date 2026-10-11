@@ -64,14 +64,12 @@ class WeatherWidget : AppWidgetProvider() {
                     else -> 6
                 }
                 runCatching { v.removeAllViews(R.id.hourly_container) }
-                val hours = s.hourly.ifEmpty {
-                    listOf("现在", "1小时", "2小时", "3小时", "4小时", "5小时")
-                        .map { WidgetData.HourItem(it, "--", s.text) }
-                }
-                hours.take(hourCount).forEach { h ->
+                val hours = s.hourly.ifEmpty { WidgetData.hourPlaceholders(6) }
+                // OPPO 1:1：第一列"现在"，其余列绝对时间 HH:00；温度始终加粗显示
+                hours.take(hourCount).forEachIndexed { idx, h ->
                     runCatching {
                         val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
-                        hv.safeText(R.id.h_time, h.time)
+                        hv.safeText(R.id.h_time, if (idx == 0) "现在" else WidgetData.widgetHourLabel(h.time))
                         hv.safeText(R.id.h_temp, "${h.temp}°")
                         hv.safeImage(R.id.h_icon, weatherIconRes(h.icon))
                         v.addView(R.id.hourly_container, hv)
