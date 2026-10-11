@@ -121,7 +121,7 @@ class SettingsActivity : BaseActivity() {
         card.addView(UiKit.divider(p))
         card.addView(UiKit.actionRow(p, "天气动画样式", animStyleName()) { showAnimStyleDialog() })
         card.addView(UiKit.divider(p))
-        // 桌面小组件卡片样式（经典渐变 / 夜幕深色 / 极简透明）
+        // 桌面小组件卡片样式（经典渐变 / 极简透明 / 炫彩天气）
         card.addView(UiKit.actionRow(p, "小组件样式", widgetStyleName()) { showWidgetStyleDialog() })
         card.addView(UiKit.divider(p))
         card.addView(UiKit.actionRow(p, "大字模式",
@@ -525,11 +525,11 @@ class SettingsActivity : BaseActivity() {
     private fun widgetStyleName(): String =
         PrefsManager.widgetStyleName(MoyunApp.prefs.widgetStyle)
 
-    /** 桌面小组件卡片样式：经典渐变 / 夜幕深色 / 极简透明 / 炫彩 OPPO（与小组件上的「切换样式」按钮同步） */
+    /** 桌面小组件卡片样式：经典渐变 / 极简透明 / 炫彩天气（与小组件上的「切换样式」按钮同步） */
     private fun showWidgetStyleDialog() {
         val p = ThemeController.current()
         val keys = PrefsManager.WIDGET_STYLES
-        val names = arrayOf("经典渐变（默认）", "夜幕深色", "极简透明", "炫彩天气")
+        val names = arrayOf("经典渐变（默认）", "极简透明", "炫彩天气")
         val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
             .setTitle("小组件样式")
