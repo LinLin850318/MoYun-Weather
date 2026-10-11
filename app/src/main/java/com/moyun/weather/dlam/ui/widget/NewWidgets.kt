@@ -209,6 +209,10 @@ class RealtimeTinyWidget : AppWidgetProvider() {
 class RealtimeSmallWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val s = safeSnapshot(context)
+        // 快照无温度时触发后台取数（新装/清数据后避免一直显示 --°）
+        if (s.temp == "--") runCatching {
+            context.startService(android.content.Intent(context, WidgetUpdateService::class.java))
+        }
         val pi = launchIntent(context)
         for (id in ids) {
             try {
