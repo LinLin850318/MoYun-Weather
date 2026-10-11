@@ -80,6 +80,8 @@ class WeatherWidget : AppWidgetProvider() {
                 // 随天气动画（含安全降级：动画不可用时自动回退静态渐变背景）
                 runCatching { WidgetWeatherAnim.applyToWeatherWidget(v, s.text) }
                     .onFailure { v.safeAnimBg(R.id.widget_bg, s.text) }
+                // OPPO 1:1 整卡背景（card_*，随天气/昼夜切换）
+                v.setImageViewResource(R.id.widget_bg, cardBgRes(s.text, isNightNow(s.sunrise, s.sunset)))
                 v.safeClick(R.id.widget_root, pi)
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))

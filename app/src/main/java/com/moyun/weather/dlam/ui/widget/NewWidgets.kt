@@ -66,11 +66,11 @@ fun cardBgRes(text: String, isNight: Boolean): Int {
     }
 }
 
-/** 由快照的 sunrise/sunset（HH:mm）判断当前是否为夜间 */
+/** 由快照的 sunrise/sunset（HH:mm）判断当前是否为夜间；缺数据按 日出6点/日落18点 兜底 */
 fun isNightNow(sunrise: String, sunset: String): Boolean {
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-    fun parse(s: String): Int = runCatching { s.split(":")[0].toInt() }.getOrDefault(6)
-    val sh = parse(sunrise); val eh = parse(sunset)
+    fun parse(s: String, def: Int): Int = runCatching { s.split(":")[0].toInt() }.getOrDefault(def)
+    val sh = parse(sunrise, 6); val eh = parse(sunset, 18)
     return if (sh >= eh) hour >= sh || hour < eh else hour < sh || hour >= eh
 }
 
