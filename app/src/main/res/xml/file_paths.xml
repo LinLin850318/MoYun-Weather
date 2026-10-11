@@ -2,4 +2,7 @@
 <paths>
     <files-path name="logs" path="." />
     <cache-path name="cache" path="." />
+    <!-- 应用内下载的 APK 在 getExternalFilesDir(Download) 下（外部存储 Android/data/<pkg>/files/Download）。
+         此前漏配该项，FileProvider 找不到根目录导致拉起安装器失败（下载完"没反应"） -->
+    <external-files-path name="downloads" path="Download/" />
 </paths>
