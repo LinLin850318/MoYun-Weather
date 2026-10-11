@@ -43,6 +43,8 @@ class WeatherWidget : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_weather)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
+                // 10月1日版：36dp 大天气图标
+                v.safeImage(R.id.widget_icon, weatherIconRes(s.text))
                 v.safeText(R.id.widget_text, s.text)
                 v.safeText(R.id.widget_range, s.range)
                 // AQI 缺失时显示 "--"（与「多日天气」一致），不再留空导致同一组件内空缺
