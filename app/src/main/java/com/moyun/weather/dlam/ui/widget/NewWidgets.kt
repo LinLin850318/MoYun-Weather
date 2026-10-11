@@ -229,12 +229,12 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 v.safeRemove(R.id.hourly_container)
                 val hours = s.hourly.ifEmpty {
-                    listOf("现在", "1小时", "2小时", "3小时", "4小时", "5小时").map { WidgetData.HourItem(it, "--", "晴") }
+                    WidgetData.hourPlaceholders(6)
                 }
                 // 【修复显示不全】按容器高度自适应条数，2 行格时只放 3 项，保证完整不裁
                 hours.take(hourCountFor(manager, id, full = 5)).forEach { h ->
                     val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
-                    hv.safeText(R.id.h_time, h.time)
+                    hv.safeText(R.id.h_time, WidgetData.widgetHourLabel(h.time))
                     hv.safeText(R.id.h_temp, "${h.temp}°")
                     hv.safeImage(R.id.h_icon, weatherIcon(h.icon))
                     v.safeAdd(R.id.hourly_container, hv)
@@ -268,12 +268,12 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 // 逐小时
                 v.safeRemove(R.id.hourly_container)
                 val hours = s.hourly.ifEmpty {
-                    listOf("现在", "1h", "2h", "3h", "4h", "5h").map { WidgetData.HourItem(it, "--", "晴") }
+                    WidgetData.hourPlaceholders(6)
                 }
                 // 【修复显示不全】按容器高度自适应条数
                 hours.take(hourCountFor(manager, id, full = 6)).forEach { h ->
                     val hv = RemoteViews(context.packageName, R.layout.widget_hour_item)
-                    hv.safeText(R.id.h_time, h.time)
+                    hv.safeText(R.id.h_time, WidgetData.widgetHourLabel(h.time))
                     hv.safeText(R.id.h_temp, "${h.temp}°")
                     hv.safeImage(R.id.h_icon, weatherIcon(h.icon))
                     v.safeAdd(R.id.hourly_container, hv)
