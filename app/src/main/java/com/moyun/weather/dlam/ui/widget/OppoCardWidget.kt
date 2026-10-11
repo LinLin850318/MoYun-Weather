@@ -53,7 +53,7 @@ class OppoCardWidget : AppWidgetProvider() {
                 val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
                 val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
                 val smallest = if (minH > 0) minH else maxH
-                val hourCount = if (smallest > 0 && smallest < 150) 3 else 6
+                val hourCount = if (smallest > 0 && smallest < 250) 3 else 6
                 val hours = if (s.hourly.isNotEmpty()) s.hourly
                 else List(hourCount) {
                     WidgetData.HourItem(
