@@ -62,6 +62,10 @@ class CompareWidget : AppWidgetProvider() {
         val v = RemoteViews(context.packageName, R.layout.widget_compare)
         v.safeClick(R.id.widget_compare_root, pi)
         v.safeBg(R.id.widget_bg)
+        v.setImageViewResource(
+            R.id.widget_bg,
+            cardBgRes(WidgetData.compareWeatherText(context), isNightNow("", ""))
+        )
         v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
         v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
         v.safeAnimBg(R.id.widget_anim, WidgetWeatherAnim.animResFor(WidgetData.compareWeatherText(context)))
@@ -110,6 +114,10 @@ class CompareWidget : AppWidgetProvider() {
             val v = RemoteViews(context.packageName, R.layout.widget_compare)
             v.safeClick(R.id.widget_compare_root, pi)
             v.safeBg(R.id.widget_bg)
+        v.setImageViewResource(
+            R.id.widget_bg,
+            cardBgRes(WidgetData.compareWeatherText(context), isNightNow("", ""))
+        )
             v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
             v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
             // 用两城中“更显著”的天气决定动画/背景
