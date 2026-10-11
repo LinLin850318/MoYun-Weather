@@ -57,6 +57,7 @@
                 android:text="雾"
                 android:textColor="#FFFFFFFF"
                 android:textSize="14sp"
+                android:fontFamily="sans-serif"
                 android:maxLines="1" />
 
             <TextView
@@ -65,9 +66,20 @@
                 android:layout_height="wrap_content"
                 android:text="9°~21°"
                 android:textColor="#E6FFFFFF"
-                android:textSize="12sp"
+                android:textSize="14sp"
+                android:textStyle="bold"
                 android:layout_marginStart="6dp"
                 android:maxLines="1" />
+
+            <!-- OPPO 同款：右上角天气图标 30dp（marginTop12/End12） -->
+            <ImageView
+                android:id="@+id/oppo_icon"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginStart="6dp"
+                android:src="@drawable/w_fog"
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <!-- ── 中行：左 大温度 + AQI（OPPO 原卡布局：无中间大图标） ── -->
