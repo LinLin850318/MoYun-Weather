@@ -105,14 +105,9 @@ object WidgetWeatherAnim {
                 "night" -> R.drawable.widget_bg_min_night
                 else -> R.drawable.widget_bg_min_sunny
             }
-            PrefsManager.WIDGET_STYLE_OPPO -> when (k) {
-                // OPPO 原生：1:1 对齐 com.coloros.weather2 v17.8.2 weather_quick_card_big.xml
-                "thunder" -> R.drawable.widget_bg_oppo_thunder
-                "snow" -> R.drawable.widget_bg_oppo_snow
-                "rain" -> R.drawable.widget_bg_oppo_rain
-                "cloudy" -> R.drawable.widget_bg_oppo_cloudy
-                "night" -> R.drawable.widget_bg_oppo_night
-                else -> R.drawable.widget_bg_oppo_sunny
+            PrefsManager.WIDGET_STYLE_OPPO -> {
+                // OPPO 炫彩：1:1 复制 OPPO 天气 APK 的 26 张 card_* 整卡背景，随天气/昼夜切换
+                cardBgRes(text, isNightNow("", ""))
             }
             else -> when (k) {
                 "thunder" -> R.drawable.widget_bg_thunder
