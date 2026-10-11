@@ -57,7 +57,15 @@ fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
         val res = runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
         if (res != null && res != 0) return res
     }
-    return cardBgRes(text, isNight)
+    // 找不到 OPPO 原版背景图时，fallback 到不透明渐变（绝不用半透明 card_* 瓦片，那会透出壁纸）
+    return when {
+        text.contains("雷") -> R.drawable.widget_bg_thunder
+        text.contains("雪") || text.contains("霜") -> R.drawable.widget_bg_snow
+        text.contains("雨") -> R.drawable.widget_bg_rain
+        text.contains("雾") || text.contains("霾") || text.contains("阴") ||
+            text.contains("多云") || text.contains("云") -> R.drawable.widget_bg_cloudy
+        else -> R.drawable.widget_bg_sunny
+    }
 }
 
 fun cardBgRes(text: String, isNight: Boolean): Int {
