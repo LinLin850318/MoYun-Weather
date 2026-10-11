@@ -33,11 +33,6 @@ object WidgetWeatherAnim {
         val animRes = animResFor(t)
         // 先铺静态底图（按当前组件样式换肤）：即使动画层失败也有可读背景
         runCatching { views.setImageViewResource(bgId, widgetBgFor(t)) }
-        // 经典主题（图4 iOS 透明方案）：静态卡片，不挂全幅动画层，避免透明底透出大太阳/云图形遮挡文字
-        if (currentStyle() == PrefsManager.WIDGET_STYLE_CLASSIC) {
-            runCatching { views.setViewVisibility(animId, android.view.View.GONE) }
-            return
-        }
         if (animRes != 0) {
             runCatching {
                 views.setImageViewResource(animId, animRes)
@@ -106,8 +101,15 @@ object WidgetWeatherAnim {
                 // OPPO 炫彩：1:1 复制 OPPO 天气 APK 的 26 张 card_* 整卡背景，随天气/昼夜切换
                 cardBgRes(text, isNightNow("", ""))
             }
-            // 经典主题（图4 iOS 方案）：透明玻璃底 + 动态动画层，白字浮于壁纸
-            else -> R.drawable.widget_bg_clear
+            // 经典主题：不透明渐变（22de0538 10.1 方案色值）
+            else -> when (k) {
+                "thunder" -> R.drawable.widget_bg_thunder
+                "snow" -> R.drawable.widget_bg_snow
+                "rain" -> R.drawable.widget_bg_rain
+                "cloudy" -> R.drawable.widget_bg_cloudy
+                "night" -> R.drawable.widget_bg_night
+                else -> R.drawable.widget_bg_sunny
+            }
         }
     }
 
