@@ -12,6 +12,7 @@ object WeatherBackgroundHolder {
     var glView: GLWeatherView? = null
     var canvasView: DynamicWeatherBackground? = null
     var naturalView: NaturalWeatherBackground? = null
+    var oppoView: OppoDynamicBgView? = null
     var currentWeatherText: String? = null
     var currentWeatherType: DynamicWeatherBackground.WeatherType = DynamicWeatherBackground.WeatherType.SUNNY
     var bgEnabled: Boolean = true
@@ -23,6 +24,7 @@ object WeatherBackgroundHolder {
         glView?.post { glView?.setWeatherType(type) }
         canvasView?.post { canvasView?.setWeather(weatherText) }
         naturalView?.post { naturalView?.setWeather(weatherText) }
+        oppoView?.post { oppoView?.setWeather(weatherText) }
     }
 
     fun setBackgroundEnabled(enabled: Boolean) {
@@ -30,31 +32,41 @@ object WeatherBackgroundHolder {
         applyVisibility()
     }
 
+    /** coloros17 / oppo 样式：OPPO 真实素材动态背景 */
+    private fun isOppoActive(): Boolean {
+        val style = com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle
+        return (style == "coloros17" || style == "oppo") && bgEnabled
+    }
+    private fun isNaturalActive(): Boolean =
+        com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle == "natural" && bgEnabled
+    /** Canvas 程序化背景是否当前活跃（default/holographic/miui 等且非 GL） */
+    private fun isCanvasActive(): Boolean =
+        bgEnabled && !isNaturalActive() && !isOppoActive() &&
+            !com.moyun.weather.dlam.MoyunApp.prefs.useGLRenderer
+
     fun start() {
-        // 仅当 GL 确实是当前生效的背景路径时才启动渲染线程。
-        // 选 natural 风格（或引擎切到 Canvas）时 GL 虽已创建但不可见，
-        // 若仍 onResume，GLSurfaceView 会以 RENDERMODE_CONTINUOUSLY 全速空转耗电。
+        // 按当前真正可见的路径启停渲染，避免不可见背景空转耗电
         if (isGlActive()) glView?.onResume() else glView?.onPause()
-        if (isStaticActive()) {
-            // 静态模式：只保留一张随时间变化的底图，不跑粒子动画循环。
+        if (isStaticActive() || !isCanvasActive()) {
             canvasView?.stop()
-            canvasView?.invalidate()
-        } else {
-            canvasView?.start()
-        }
-        naturalView?.start()
+            if (isStaticActive()) canvasView?.invalidate()
+        } else canvasView?.start()
+        if (isNaturalActive()) naturalView?.start() else naturalView?.stop()
+        if (isOppoActive()) oppoView?.start() else oppoView?.stop()
     }
 
     fun stop() {
         glView?.onPause()
         canvasView?.stop()
         naturalView?.stop()
+        oppoView?.stop()
     }
 
     /** GL 是否是当前应当渲染的路径：非 natural/holographic 风格 + 用户启用 GL 引擎 + 背景总开关开 */
     private fun isGlActive(): Boolean {
         val style = com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle
         return style != "natural" && style != "holographic" && style != "coloros17" &&
+            style != "oppo" &&
             com.moyun.weather.dlam.MoyunApp.prefs.useGLRenderer &&
             bgEnabled
     }
@@ -88,16 +100,16 @@ object WeatherBackgroundHolder {
     fun applyVisibility() {
         val style = com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle
         val natural = style == "natural"
-        // holographic / coloros17（全息天气动效 + ColorOS17 鲜艳辉光）在 Canvas 渲染器中实现，
-        // 强制走 Canvas，忽略 GL 引擎开关。
-        val holographic = style == "holographic" || style == "coloros17"
-        // 引擎开关一律读 prefs：此前的 useGL 字段是死字段（setRenderer 无调用方），
-        // 导致用户在设置里切换引擎后背景不跟随变化。
+        val oppo = style == "coloros17" || style == "oppo"
+        // holographic 在 Canvas 渲染器中实现；coloros17/oppo 走 OPPO 真实素材视图
+        val holographic = style == "holographic"
         val useGL = com.moyun.weather.dlam.MoyunApp.prefs.useGLRenderer
 
-        // 总开关关闭：隐藏 GL / 自然背景，Canvas 进入静态模式只画天空渐变（随时间变化）。
+        // 总开关关闭：隐藏所有动态背景，Canvas 进入静态模式只画天空渐变（随时间变化）。
         if (!bgEnabled) {
             naturalView?.visibility = View.GONE
+            oppoView?.visibility = View.GONE
+            oppoView?.stop()
             glView?.visibility = View.GONE
             glView?.onPause()
             canvasView?.isStaticMode = true
@@ -106,20 +118,30 @@ object WeatherBackgroundHolder {
             return
         }
 
-        // 总开关开启：退出静态模式，按风格/引擎选择渲染路径。
         canvasView?.isStaticMode = false
         naturalView?.visibility = if (natural) View.VISIBLE else View.GONE
-        if (natural) {
-            glView?.visibility = View.GONE
-            canvasView?.visibility = View.GONE
-            // 选 natural 风格时 GL 不参与渲染，停掉渲染线程：
-            // MainActivity 无条件创建了 glBg，若不暂停则以
-            // RENDERMODE_CONTINUOUSLY 全速空转、白耗电。
-            glView?.onPause()
-        } else {
-            val glActive = useGL && !holographic
-            glView?.visibility = if (glActive) View.VISIBLE else View.GONE
-            canvasView?.visibility = if (!glActive) View.VISIBLE else View.GONE
+        oppoView?.visibility = if (oppo) View.VISIBLE else View.GONE
+
+        when {
+            natural -> {
+                glView?.visibility = View.GONE; glView?.onPause()
+                canvasView?.visibility = View.GONE
+                naturalView?.start(); oppoView?.stop()
+            }
+            oppo -> {
+                // OPPO 真实素材动态背景
+                glView?.visibility = View.GONE; glView?.onPause()
+                canvasView?.visibility = View.GONE; canvasView?.stop()
+                naturalView?.stop(); oppoView?.start()
+            }
+            else -> {
+                val glActive = useGL && !holographic
+                glView?.visibility = if (glActive) View.VISIBLE else View.GONE
+                if (glActive) glView?.onResume() else glView?.onPause()
+                canvasView?.visibility = if (!glActive) View.VISIBLE else View.GONE
+                if (!glActive) canvasView?.start() else canvasView?.stop()
+                naturalView?.stop(); oppoView?.stop()
+            }
         }
     }
 
