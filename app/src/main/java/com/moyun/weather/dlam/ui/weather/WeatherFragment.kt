@@ -315,6 +315,8 @@ class WeatherFragment : Fragment() {
             val mark = if (k == cur) "● " else "○ "
             root.addView(menuRow(mark + bgStyleName(k)) {
                 MoyunApp.prefs.dynamicBgStyle = k
+                // 经典风格=静态全彩背景；其余均为动态天气背景，选中即打开总开关
+                MoyunApp.prefs.dynamicBg = k != "default"
                 dialog.dismiss()
                 activity?.recreate()
             })
@@ -420,6 +422,10 @@ class WeatherFragment : Fragment() {
                 RecyclerView.HORIZONTAL, false)
             overScrollMode = View.OVER_SCROLL_NEVER
             isNestedScrollingEnabled = false
+            // 水平 RecyclerView 高度需显式给定，否则在垂直卡片里按内容测量塌陷/显示不全
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, UiKit.dp(104f))
+            setHasFixedSize(true)
         }
         val snap = androidx.recyclerview.widget.PagerSnapHelper()
         snap.attachToRecyclerView(rv)
@@ -450,6 +456,10 @@ class WeatherFragment : Fragment() {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(UiKit.dp(18f), UiKit.dp(16f), UiKit.dp(18f), UiKit.dp(14f))
+                    // 每页占满轮播宽度，PagerSnapHelper 才能整页吸附
+                    layoutParams = RecyclerView.LayoutParams(
+                        RecyclerView.LayoutParams.MATCH_PARENT,
+                        RecyclerView.LayoutParams.MATCH_PARENT)
                 }
                 val texts = LinearLayout(parent.context).apply {
                     orientation = LinearLayout.VERTICAL
@@ -485,16 +495,48 @@ class WeatherFragment : Fragment() {
             }
         }
 
+        fun updateDots(pos: Int) = dotViews.forEachIndexed { i, v ->
+            (v.background as android.graphics.drawable.GradientDrawable)
+                .setColor(if (i == pos) p.accentColor else p.dividerColor)
+        }
+        var userDragging = false
         rv.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(r: RecyclerView, dx: Int, dy: Int) {
                 val snapView = snap.findSnapView(r.layoutManager) ?: return
-                val pos = r.layoutManager?.getPosition(snapView) ?: 0
-                dotViews.forEachIndexed { i, v ->
-                    (v.background as android.graphics.drawable.GradientDrawable)
-                        .setColor(if (i == pos) p.accentColor else p.dividerColor)
-                }
+                updateDots(r.layoutManager?.getPosition(snapView) ?: 0)
+            }
+            override fun onScrollStateChanged(r: RecyclerView, newState: Int) {
+                // 用户手动拖动时暂停自动翻页，松手空闲后由定时任务恢复
+                userDragging = newState == RecyclerView.SCROLL_STATE_DRAGGING
+                val sv = snap.findSnapView(r.layoutManager)
+                if (newState == RecyclerView.SCROLL_STATE_IDLE && sv != null)
+                    updateDots(r.layoutManager?.getPosition(sv) ?: 0)
             }
         })
+
+        // 自动轮播（多于 1 页时）
+        if (items.size > 1) {
+            val interval = 4000L
+            val auto = object : Runnable {
+                override fun run() {
+                    if (rv.isAttachedToWindow && !userDragging) {
+                        val lm = rv.layoutManager as? LinearLayoutManager
+                        val cur = lm?.let { snap.findSnapView(it) }
+                            ?.let { lm.getPosition(it) } ?: 0
+                        rv.smoothScrollToPosition((cur + 1) % items.size)
+                    }
+                    rv.postDelayed(this, interval)
+                }
+            }
+            rv.postDelayed(auto, interval)
+            // 依附/分离时自动启停，避免离开页面后仍空跑或泄漏
+            rv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    rv.removeCallbacks(auto); rv.postDelayed(auto, interval)
+                }
+                override fun onViewDetachedFromWindow(v: View) { rv.removeCallbacks(auto) }
+            })
+        }
 
         card.addView(rv)
         card.addView(dots)

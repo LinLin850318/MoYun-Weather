@@ -82,7 +82,7 @@ object WidgetWeatherAnim {
      * 天气文本 → 静态渐变背景 `@drawable` 资源 id（永远返回一个合法资源，作为兜底）。
      * 按当前组件样式（[PrefsManager.widgetStyle]）返回对应换肤版本。
      */
-    fun widgetBgFor(text: String, style: String = currentStyle()): Int {
+    fun widgetBgFor(text: String, style: String = currentStyle(), minW: Int = 320, minH: Int = 180): Int {
         val k = keyFor(text)
         return when (style) {
             PrefsManager.WIDGET_STYLE_MINIMAL -> when (k) {
@@ -94,9 +94,9 @@ object WidgetWeatherAnim {
                 else -> R.drawable.widget_bg_min_cloudy
             }
             PrefsManager.WIDGET_STYLE_OPPO -> {
-                // 炫彩天气：OPPO 原版背景（dark 版优先，整卡深色不透壁纸、白字清晰）
-                // 经典实况卡是 4x2 宽形，按 2x4 宽背景选图，避免 2x2 方图拉伸变形
-                cardBgResSized(text, isNightNow("", ""), 320, 180)
+                // 炫彩天气：按组件真实尺寸选 OPPO 原版完整背景（2x2/2x4/4x4），
+                // 整卡不透明、不透壁纸；尺寸由调用方按 AppWidgetOptions 传入，避免拉伸变形
+                cardBgResSized(text, isNightNow("", ""), minW, minH)
             }
             // 经典标准版：全彩色天气背景，每种天气独立三色渐变，整卡静态渲染不留白
             else -> when (k) {
@@ -122,8 +122,10 @@ object WidgetWeatherAnim {
      * 供 `WeatherWidget` 等直接调用的便捷方法：一次设好动画层 + 静态底图。
      * 组件布局固定为 `widget_weather.xml`（内含 `widget_anim` 动画层），因此无需探测。
      */
-    fun applyToWeatherWidget(views: RemoteViews, text: String?) {
-        apply(views, R.id.widget_anim, R.id.widget_bg, text ?: "")
+    fun applyToWeatherWidget(views: RemoteViews, text: String?, minW: Int = 320, minH: Int = 180) {
+        val t = text ?: ""
+        runCatching { views.setImageViewResource(R.id.widget_bg, widgetBgFor(t, currentStyle(), minW, minH)) }
+        runCatching { views.setViewVisibility(R.id.widget_anim, android.view.View.GONE) }
     }
 
     /**

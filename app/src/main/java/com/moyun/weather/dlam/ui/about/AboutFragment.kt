@@ -740,7 +740,10 @@ class AboutFragment : Fragment() {
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("动态天气背景样式")
             .setSingleChoiceItems(names, checked) { d, which ->
-                MoyunApp.prefs.dynamicBgStyle = keys[which]
+                val k = keys[which]
+                MoyunApp.prefs.dynamicBgStyle = k
+                // 经典风格=静态全彩；其余动态样式联动打开总开关
+                MoyunApp.prefs.dynamicBg = k != "default"
                 d.dismiss()
                 activity?.recreate()
             }

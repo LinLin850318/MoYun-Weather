@@ -21,6 +21,13 @@ class OppoCardWidget : AppWidgetProvider() {
         for (id in ids) updateOne(context, mgr, id)
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context, mgr: AppWidgetManager, id: Int, newOptions: android.os.Bundle?
+    ) {
+        super.onAppWidgetOptionsChanged(context, mgr, id, newOptions)
+        runCatching { updateOne(context, mgr, id) }
+    }
+
     companion object {
         fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
             try {
@@ -39,8 +46,12 @@ class OppoCardWidget : AppWidgetProvider() {
                 views.setImageViewResource(R.id.oppo_icon, weatherIcon(s.text))
                 // 整卡背景：OPPO 完整体系按尺寸+天气+时段（2x2/2x4/4x4），fallback card_*
                 val opts2 = runCatching { mgr.getAppWidgetOptions(id) }.getOrNull()
-                val mW = opts2?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
-                val mH = opts2?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+                val mW0 = opts2?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+                val mH0 = opts2?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+                // 灵动天气卡默认 4x2 扁横卡：首次 options 尚未就绪时按 250x110 选 middle 背景，
+                // 避免落到 2x2 方图被横向拉伸
+                val mW = if (mW0 > 0) mW0 else 250
+                val mH = if (mH0 > 0) mH0 else 110
                 val night = isNightNow(s.city, s.text)
                 views.setImageViewResource(R.id.oppo_bg, cardBgResSized(s.text, night, mW, mH))
                 // 全幅动画层隐藏防遮挡

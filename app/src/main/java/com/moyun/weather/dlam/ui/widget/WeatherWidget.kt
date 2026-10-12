@@ -58,12 +58,21 @@ class WeatherWidget : AppWidgetProvider() {
                 // 若容器只有 2 行格（约 110dp），塞 6 个小时项会把底栏挤出可视区 → 被裁切。
                 // 故按 minHeight 决定条数：矮容器 3 个（保证完整不裁），正常/大容器 6 个。
                 val opts = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
+                val minW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
                 val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-                val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
-                val hourCount = when {
-                    maxH > 0 && maxH < 150 -> 3
-                    minH > 0 && minH < 150 -> 3
-                    else -> 6
+                // 窄卡（2x2/竖条）逐时 3 列；宽卡（2x4 横条 / 4x3 / 4x4）6 列
+                val narrow = minW in 1..229
+                val compact = minH in 1..149   // 矮横条（OPPO 2x4）
+                val hourCount = if (narrow) 3 else 6
+                // 矮横条紧凑布局：隐藏 AQI 与底部卡名、收小大温度，整卡一行式，
+                // 避免竖向内容在 ~110dp 高里被裁空（此前缩放成 2x4 后像“卡片消失”）
+                if (compact) {
+                    runCatching { v.setViewVisibility(R.id.widget_aqi, android.view.View.GONE) }
+                    runCatching { v.setViewVisibility(R.id.hourly_title, android.view.View.GONE) }
+                    runCatching {
+                        v.setTextViewTextSize(R.id.widget_temp,
+                            android.util.TypedValue.COMPLEX_UNIT_SP, 30f)
+                    }
                 }
                 runCatching { v.removeAllViews(R.id.hourly_container) }
                 // 无论快照逐时几项都补齐到 hourCount 列（修复只显示中间一列）
@@ -79,14 +88,25 @@ class WeatherWidget : AppWidgetProvider() {
                     }
                 }
                 // 随天气动画（含安全降级：动画不可用时自动回退静态渐变背景）
-                runCatching { WidgetWeatherAnim.applyToWeatherWidget(v, s.text) }
-                    .onFailure { v.safeAnimBg(R.id.widget_bg, s.text) }
+                runCatching {
+                    WidgetWeatherAnim.applyToWeatherWidget(
+                        v, s.text, if (minW > 0) minW else 320, if (minH > 0) minH else 180)
+                }.onFailure { v.safeAnimBg(R.id.widget_bg, s.text) }
                 v.safeClick(R.id.widget_root, pi)
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             }
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, appWidgetManager: AppWidgetManager,
+        appWidgetId: Int, newOptions: android.os.Bundle?
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        // 关键：用户把卡片拖成 2x4 / 4x4 等尺寸后，立刻按新尺寸重绘，否则停在旧布局
+        runCatching { onUpdate(context, appWidgetManager, intArrayOf(appWidgetId)) }
     }
 
     companion object {

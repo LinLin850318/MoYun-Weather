@@ -45,6 +45,7 @@ import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
 import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.NaturalWeatherBackground
+import com.moyun.weather.dlam.ui.weather.OppoDynamicBgView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
 // `launch` 是 CoroutineScope 的扩展函数：`GlobalScope.launch` / `lifecycleScope.launch`
@@ -175,6 +176,17 @@ class MainActivity : BaseActivity() {
         }
         WeatherBackgroundHolder.naturalView = naturalBg
         WeatherBackgroundHolder.currentWeatherText?.let { naturalBg.setWeather(it) }
+
+        // OPPO / ColorOS17 真实素材动态背景（coloros17 / oppo 样式使用）
+        val oppoBg = OppoDynamicBgView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+        }
+        WeatherBackgroundHolder.oppoView = oppoBg
+        WeatherBackgroundHolder.currentWeatherText?.let { oppoBg.setWeather(it) }
         WeatherBackgroundHolder.applyVisibility()
 
         val container = createGlassContentHost(this).apply {
@@ -257,7 +269,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, oppoBg)
                         )
                     }
                 } else {
@@ -267,6 +279,7 @@ class MainActivity : BaseActivity() {
                     }
                     AndroidView(factory = { canvasBg!! }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { naturalBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { oppoBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     AndroidView(
                         factory = { legacyNavBar },

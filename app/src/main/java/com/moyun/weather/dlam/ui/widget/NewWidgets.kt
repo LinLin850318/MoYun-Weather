@@ -39,9 +39,15 @@ private fun weatherIcon(text: String): Int = when {
  */
 fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
     val k = keyForBg(text)
-    val isWide = minW >= 250
-    val isBig = minH >= 250 && minW >= 250
-    val size = when { isBig -> "4x4"; isWide -> "2x4"; else -> "2x2" }
+    // 按真实宽高比匹配 OPPO 原版背景，避免错用比例导致拉伸变形：
+    //  4x4 大方卡(≈250x250, 比1.0)        -> 4x4(0.94)
+    //  4x2 扁横条(≈250x110, 比2.3)        -> middle 专用(2.14)
+    //  4x3 横卡  (≈250x180, 比1.39)       -> 标准 2x4(1.87)
+    //  2x2 小方卡(≈110x110, 比1.0)        -> 2x2(0.94)
+    val isBig = minW >= 240 && minH >= 240
+    val isMiddle = !isBig && minW >= 240 && minH in 1..140   // 很扁的横条
+    val isWide = !isBig && !isMiddle && minW >= 240          // 普通横卡
+    val size = when { isBig -> "4x4"; (isWide || isMiddle) -> "2x4"; else -> "2x2" }
     val period = if (isNight) "night" else periodOfDay()
     val dayFallbacks = when (period) {
         "morning" -> listOf("morning", "daytime")
@@ -56,7 +62,9 @@ fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
     }
 
     // ① 宽卡（4x2 实况/小时卡）：优先 OPPO middle 专用完整背景（图1同款紫色天空，944x444，整卡深色不透壁纸）
-    if (isWide && !isBig) {
+    if (isMiddle) {
+        // 仅很扁的 4x2 横条才用 OPPO middle 专用背景（比例 2.14）；
+        // 4x3 横卡若误用会被纵向拉长，故只在此处走 middle
         middleDarkRes(k, period)?.let { n -> tryRes(n)?.let { return it } }
     }
 
