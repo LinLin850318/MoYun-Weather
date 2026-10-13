@@ -61,6 +61,14 @@ class WeatherFragment : Fragment() {
 
     private fun applyDynamicBg() {
         val refresh = view?.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
+        // 终末地主题：纯白背景，不要任何天空动画
+        if (ThemeController.current().key == com.moyun.weather.dlam.data.PrefsManager.THEME_ENDFIELD) {
+            WeatherBackgroundHolder.setBackgroundEnabled(false)
+            WeatherBackgroundHolder.stop()
+            refresh?.setBackgroundColor(0xFFF5F5F2.toInt())
+            view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.visibility = android.view.View.GONE
+            return
+        }
         if (MoyunApp.prefs.dynamicBg) {
             // 使用全局背景（MainActivity中共享，切换页面不中断）
             WeatherBackgroundHolder.setBackgroundEnabled(true)
