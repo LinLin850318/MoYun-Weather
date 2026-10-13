@@ -21,8 +21,8 @@ object WeatherRepository {
 
     suspend fun load(context: Context): WeatherData = withContext(Dispatchers.IO) {
         val prefs = MoyunApp.prefs
-        // 未配置数据源时默认使用免 Key 的 Open-Meteo，保证开箱即用
-        val providerId = prefs.providerId.ifBlank { PrefsManager.PROVIDER_OPENMETEO }
+        // 未配置数据源时默认使用免 Key 的中国气象局，保证开箱即用
+        val providerId = prefs.providerId.ifBlank { PrefsManager.PROVIDER_CMA }
         val provider = ProviderFactory.get(providerId)
 
         var geo = resolveGeo(context)

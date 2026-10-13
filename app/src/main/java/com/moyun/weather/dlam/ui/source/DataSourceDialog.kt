@@ -33,8 +33,13 @@ object DataSourceDialog {
 
     val metas = listOf(
         Meta(
-            PrefsManager.PROVIDER_OPENMETEO, "Open-Meteo（推荐·免费免Key）",
-            "开源全球天气，无需 API Key，含实况/逐小时/逐日/空气质量/日出日落，开箱即用",
+            PrefsManager.PROVIDER_CMA, "中国气象局（推荐·免费免Key）",
+            "基于中国天气网公开数据，无需 API Key",
+            false, false, "", ""
+        ),
+        Meta(
+            PrefsManager.PROVIDER_OPENMETEO, "Open-Meteo",
+            "开源全球天气，无需 API Key，含实况/逐小时/逐日/空气质量/日出日落",
             false, false, "", ""
         ),
         Meta(
@@ -54,11 +59,6 @@ object DataSourceDialog {
             "墨迹无公开开放 API，请填写你自己的中转接口地址（需返回墨云统一 JSON）",
             false, true,
             "接口 Token（如需要）", "接口 Base URL（必填）"
-        ),
-        Meta(
-            PrefsManager.PROVIDER_CMA, "中国气象局",
-            "基于中国天气网公开数据，无需 API Key",
-            false, false, "", ""
         ),
         Meta(
             PrefsManager.PROVIDER_CUSTOM, "自定义服务",
