@@ -132,28 +132,28 @@ object ThemeController {
     )
 
     /**
-     * 终末地（ENDFIELD）主题：白底浅灰、柠檬荧光黄强调、黑色粗体字。
-     * 参考明日方舟终末地 UI 语言。
+     * 终末地（ENDFIELD）主题：白底、纯柠檬黄 #FFF200 强调、黑色粗体字、直角工业感。
+     * 参考明日方舟终末地启动页/宣传视觉。
      */
     val endfield = Palette(
         key = PrefsManager.THEME_ENDFIELD,
-        bgTop = 0xFFEDECE6.toInt(),
-        bgBottom = 0xFFE5E4DE.toInt(),
+        bgTop = 0xFFF5F5F2.toInt(),
+        bgBottom = 0xFFEDEDE8.toInt(),
         gradientOrientation = GradientDrawable.Orientation.TOP_BOTTOM,
         cardColor = 0xFFFFFFFF.toInt(),
-        cardStroke = 0xFFD8D7D2.toInt(),
+        cardStroke = 0xFFCCCCCC.toInt(),
         cardStrokeWidthPx = 1,
-        cardRadiusDp = 4f,
+        cardRadiusDp = 0f,
         cardElevationDp = 0f,
-        textColor = 0xFF111111.toInt(),
-        subTextColor = 0xFF888888.toInt(),
-        accentColor = 0xFFE8FF00.toInt(),
+        textColor = 0xFF0A0A0A.toInt(),
+        subTextColor = 0xFF777777.toInt(),
+        accentColor = 0xFFFFF200.toInt(),
         lightStatusBarIcons = true,
-        navColor = 0xFFF5F5F0.toInt(),
-        dividerColor = 0xFFD8D7D2.toInt(),
-        bigIconBg = 0x1AE8FF00,
-        bigIconTint = 0xFF111111.toInt(),
-        chipColor = 0xFFE8FF00.toInt()
+        navColor = 0xFFFAFAF7.toInt(),
+        dividerColor = 0xFFCCCCCC.toInt(),
+        bigIconBg = 0x1AFFF200,
+        bigIconTint = 0xFF0A0A0A.toInt(),
+        chipColor = 0xFFFFF200.toInt()
     )
 
     /** 当前圆角风格（由组件实验室 shapeMode 驱动），Compose 层使用 */
