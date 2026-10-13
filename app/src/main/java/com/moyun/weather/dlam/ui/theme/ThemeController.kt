@@ -131,6 +131,31 @@ object ThemeController {
         chipColor = 0x33FFFFFF
     )
 
+    /**
+     * 终末地（ENDFIELD）主题：白底浅灰、柠檬荧光黄强调、黑色粗体字。
+     * 参考明日方舟终末地 UI 语言。
+     */
+    val endfield = Palette(
+        key = PrefsManager.THEME_ENDFIELD,
+        bgTop = 0xFFEDECE6.toInt(),
+        bgBottom = 0xFFE5E4DE.toInt(),
+        gradientOrientation = GradientDrawable.Orientation.TOP_BOTTOM,
+        cardColor = 0xFFFFFFFF.toInt(),
+        cardStroke = 0xFFD8D7D2.toInt(),
+        cardStrokeWidthPx = 1,
+        cardRadiusDp = 4f,
+        cardElevationDp = 0f,
+        textColor = 0xFF111111.toInt(),
+        subTextColor = 0xFF888888.toInt(),
+        accentColor = 0xFFE8FF00.toInt(),
+        lightStatusBarIcons = true,
+        navColor = 0xFFF5F5F0.toInt(),
+        dividerColor = 0xFFD8D7D2.toInt(),
+        bigIconBg = 0x1AE8FF00,
+        bigIconTint = 0xFF111111.toInt(),
+        chipColor = 0xFFE8FF00.toInt()
+    )
+
     /** 当前圆角风格（由组件实验室 shapeMode 驱动），Compose 层使用 */
     var cornerStyle: RoundedCornerStyle = RoundedCornerStyle.Circular
         private set
@@ -147,11 +172,9 @@ object ThemeController {
             PrefsManager.THEME_NOTIF -> PrefsManager.THEME_NOTIF
             PrefsManager.THEME_BILIPAI -> PrefsManager.THEME_BILIPAI
             PrefsManager.THEME_COLOROS -> PrefsManager.THEME_COLOROS
-            else -> PrefsManager.THEME_OPPO
+            PrefsManager.THEME_ENDFIELD -> PrefsManager.THEME_ENDFIELD
+            else -> PrefsManager.THEME_ENDFIELD
         }
-        // 【跟随系统深浅色】开启后，明/暗双主题对（BiliPai 原生 ↔ 实况通知）
-        // 按系统日夜模式自动切换；OPPO/ColorOS 为全天候深蓝设计，不参与翻转。
-        // 底栏主题与 UI 主题同源于这里返回的 Palette，因此自动一起跟随。
         if (prefs.followSystemDark &&
             (key == PrefsManager.THEME_BILIPAI || key == PrefsManager.THEME_NOTIF)
         ) {
@@ -164,7 +187,8 @@ object ThemeController {
             PrefsManager.THEME_NOTIF -> notif
             PrefsManager.THEME_BILIPAI -> biliPai
             PrefsManager.THEME_COLOROS -> coloros
-            else -> oppo
+            PrefsManager.THEME_ENDFIELD -> endfield
+            else -> endfield
         }
         // 组件实验室的可调项在全 App 生效
         if (prefs.dynamicSeed != 0) {

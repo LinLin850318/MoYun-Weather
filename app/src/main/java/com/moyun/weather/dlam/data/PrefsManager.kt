@@ -486,6 +486,7 @@ class PrefsManager(context: Context) {
         const val THEME_OPPO = "oppo"
         const val THEME_NOTIF = "notif"
         const val THEME_BILIPAI = "bilipai"
+        const val THEME_ENDFIELD = "endfield"
 
         const val NAV_STYLE_GLASS = "glass"
         const val NAV_STYLE_PILL = "pill"
