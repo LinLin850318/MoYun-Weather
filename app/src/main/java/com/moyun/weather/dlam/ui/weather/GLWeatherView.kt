@@ -264,33 +264,58 @@ class GLWeatherRenderer(
             uniform float u_blend;
             uniform float u_time;
             uniform float u_isNight;
+
+            // 小米风格 ring 光晕
+            vec3 ring(vec2 uv, vec2 pos, float dist) {
+                vec2 uvd = uv * length(uv);
+                float r = max(2.0 / (1.0 + 32.0 * pow(length(uvd + (dist - 0.05) * pos), 2.0)), 0.0) * 0.25;
+                float g = max(2.0 / (1.0 + 32.0 * pow(length(uvd + dist * pos), 2.0)), 0.0) * 0.23;
+                float b = max(2.0 / (1.0 + 32.0 * pow(length(uvd + (dist + 0.05) * pos), 2.0)), 0.0) * 0.21;
+                return vec3(r, g, b);
+            }
+
+            // 小米风格 lensflare
+            vec3 lensflare(vec2 uv, vec2 pos, float brightness, float size) {
+                vec3 c = ring(uv, pos, -1.0) * 0.5 * size;
+                c += ring(uv, pos, 1.0) * 0.5 * size;
+                return c * brightness;
+            }
+
             void main() {
                 vec3 c1 = mix(u_bottomColor, u_topColor, smoothstep(0.0, 1.0, v_uv.y));
                 vec3 c2 = mix(u_bottomColor2, u_topColor2, smoothstep(0.0, 1.0, v_uv.y));
                 vec3 color = mix(c1, c2, u_blend);
 
-                //  subtle noise
+                // subtle noise
                 float n = sin(v_uv.x * 30.0 + u_time * 0.1) * sin(v_uv.y * 20.0) * 0.01;
                 color += n;
 
-                // 小米风格多层太阳光晕（白天）
+                // 小米风格太阳光晕（白天）
                 if (u_isNight < 0.5) {
-                    vec2 sunPos = vec2(0.25, 0.75);
-                    float dist = length(v_uv - sunPos);
-                    // 核心亮斑
-                    float core = smoothstep(0.05, 0.0, dist);
-                    // 内层暖黄光晕
-                    float inner = smoothstep(0.2, 0.0, dist) * 0.45;
-                    // 中层淡金光晕
-                    float mid = smoothstep(0.45, 0.0, dist) * 0.2;
-                    // 外层大气散射光晕
-                    float outer = smoothstep(0.8, 0.0, dist) * 0.1;
-                    // 脉动
-                    float pulse = 1.0 + 0.03 * sin(u_time * 0.5);
-                    color += vec3(1.0, 0.98, 0.92) * core * pulse
-                           + vec3(1.0, 0.9, 0.55) * inner * pulse
-                           + vec3(1.0, 0.82, 0.35) * mid
-                           + vec3(0.65, 0.78, 1.0) * outer;
+                    vec2 sunPos = vec2(-0.5, 0.5);  // 左上角（归一化坐标，原点在中心）
+                    vec2 uv = v_uv * 2.0 - 1.0;     // 转换到中心坐标
+                    uv.x *= 16.0 / 9.0;              // 宽高比校正
+
+                    vec2 diff = uv - sunPos;
+                    float dist = length(diff);
+
+                    // 太阳核心
+                    float core = smoothstep(0.08, 0.0, dist);
+                    color += vec3(1.0, 0.98, 0.92) * core * 1.5;
+
+                    // 小米风格 ring 光晕
+                    color += ring(uv, sunPos, -1.0) * 0.5;
+                    color += ring(uv, sunPos, 1.0) * 0.5;
+
+                    // 小米风格 lensflare
+                    color += lensflare(uv * 4.0, sunPos * 1.5, 0.6, 4.0) * vec3(1.4, 1.2, 1.0);
+
+                    // 太阳周围暖黄辉光（小米 glow 效果）
+                    float glow = exp(-dist * dist * 2.0);
+                    color += vec3(0.85, 0.60, 0.35) * glow * 0.5;
+
+                    // 亮度衰减（小米风格）
+                    color *= exp(1.0 - dist) / 6.0 + 0.5;
                 }
 
                 fragColor = vec4(color, 1.0);
