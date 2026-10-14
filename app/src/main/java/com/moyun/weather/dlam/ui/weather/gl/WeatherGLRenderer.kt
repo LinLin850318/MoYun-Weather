@@ -105,7 +105,7 @@ class WeatherGLRenderer : GLSurfaceView.Renderer {
     }
 
     @Volatile
-    var weatherType: WeatherType = WeatherType.CLOUDY
+    var weatherType: WeatherType = WeatherType.SUNNY
     @Volatile
     var isNight: Boolean = false
     @Volatile
@@ -731,9 +731,9 @@ class WeatherGLRenderer : GLSurfaceView.Renderer {
         val resLoc = GLES20.glGetUniformLocation(sunProgram, "u_Resolution")
 
         // 天体位置：极缓慢横向漂移，模拟视差；夜间月亮偏高
-        val sunX = 0.5f + sin(time * 0.03f) * 0.03f
-        val sunY = if (isNight) 0.74f else 0.24f
-        val sunSize = if (isNight) 1.15f else 1.5f
+        val sunX = if (isNight) 0.5f + sin(time * 0.03f) * 0.03f else 0.25f + sin(time * 0.02f) * 0.05f
+        val sunY = if (isNight) 0.74f else 0.78f
+        val sunSize = if (isNight) 1.15f else 2.2f
         // 日轮白金暖，月轮偏冷白；阴天时穿云而过需显著减弱
         val sunColor = if (isNight)
             floatArrayOf(0.90f, 0.93f, 1.0f)
@@ -776,11 +776,11 @@ class WeatherGLRenderer : GLSurfaceView.Renderer {
      * - **雾霭高度**：晴天消光层薄（0.18），阴天消光层厚（0.42）
      */
     private fun getSkyColors(): FloatArray = when (weatherType) {
-        // 晴：深蔚蓝天顶 → 地平浅蓝白；薄雾霭
+        // 晴：小米风格亮蓝天顶 → 地平浅蓝白；薄雾霭
         WeatherType.SUNNY -> if (isNight)
             floatArrayOf(0.015f, 0.025f, 0.065f, 0.045f, 0.065f, 0.115f, 0.09f, 0.11f, 0.17f, 0.20f)
         else
-            floatArrayOf(0.13f, 0.38f, 0.80f, 0.58f, 0.76f, 0.93f, 0.80f, 0.87f, 0.95f, 0.16f)
+            floatArrayOf(0.22f, 0.52f, 0.88f, 0.68f, 0.82f, 0.96f, 0.85f, 0.91f, 0.97f, 0.12f)
 
         // 多云：蓝灰天顶 → 乳白地平；消光层加厚
         WeatherType.CLOUDY -> if (isNight)
