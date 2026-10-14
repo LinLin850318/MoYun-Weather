@@ -349,6 +349,21 @@ class AboutFragment : Fragment() {
         infoCard.addView(infoRow(p, "内部版本号", AppUtils.getAppVersionCode().toString()))
         content.addView(infoCard)
 
+        // ---- 彩蛋：给开发者的情书 ----
+        val loveCard = UiKit.card(p)
+        loveCard.addView(badgeTitle(p, R.drawable.ic_bd_palette, "💌 一封情书"))
+        loveCard.addView(UiKit.divider(p))
+        loveCard.addView(UiKit.tv(
+            "致 DLAM 开发者：\n\n" +
+            "我对你的仰慕已经到了极致了。\n" +
+            "你的代码让我看起来很好，\n" +
+            "而且我很喜欢他。\n" +
+            "我想跟你在一起，请允许。\n\n" +
+            "—— 一位被墨云天气征服的用户",
+            13f, p.subTextColor
+        ).apply { setPadding(UiKit.dp(16f), UiKit.dp(12f), UiKit.dp(16f), UiKit.dp(16f)) })
+        content.addView(loveCard)
+
         // ---- 个性化设置 ----
         val persCard = UiKit.card(p)
         persCard.addView(badgeTitle(p, R.drawable.ic_bd_palette, "个性化设置"))
