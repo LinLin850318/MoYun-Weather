@@ -263,13 +263,36 @@ class GLWeatherRenderer(
             uniform vec3 u_bottomColor2;
             uniform float u_blend;
             uniform float u_time;
+            uniform float u_isNight;
             void main() {
                 vec3 c1 = mix(u_bottomColor, u_topColor, smoothstep(0.0, 1.0, v_uv.y));
                 vec3 c2 = mix(u_bottomColor2, u_topColor2, smoothstep(0.0, 1.0, v_uv.y));
                 vec3 color = mix(c1, c2, u_blend);
+
                 //  subtle noise
                 float n = sin(v_uv.x * 30.0 + u_time * 0.1) * sin(v_uv.y * 20.0) * 0.01;
                 color += n;
+
+                // 小米风格多层太阳光晕（白天）
+                if (u_isNight < 0.5) {
+                    vec2 sunPos = vec2(0.25, 0.75);
+                    float dist = length(v_uv - sunPos);
+                    // 核心亮斑
+                    float core = smoothstep(0.05, 0.0, dist);
+                    // 内层暖黄光晕
+                    float inner = smoothstep(0.2, 0.0, dist) * 0.45;
+                    // 中层淡金光晕
+                    float mid = smoothstep(0.45, 0.0, dist) * 0.2;
+                    // 外层大气散射光晕
+                    float outer = smoothstep(0.8, 0.0, dist) * 0.1;
+                    // 脉动
+                    float pulse = 1.0 + 0.03 * sin(u_time * 0.5);
+                    color += vec3(1.0, 0.98, 0.92) * core * pulse
+                           + vec3(1.0, 0.9, 0.55) * inner * pulse
+                           + vec3(1.0, 0.82, 0.35) * mid
+                           + vec3(0.65, 0.78, 1.0) * outer;
+                }
+
                 fragColor = vec4(color, 1.0);
             }
         """
@@ -597,6 +620,9 @@ class GLWeatherRenderer(
             colors2[3], colors2[4], colors2[5])
         GLES20.glUniform1f(GLES20.glGetUniformLocation(programSky, "u_blend"), 1f - weatherBlend)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(programSky, "u_time"), animTime)
+        val isNight = if (timeOfDay == DynamicWeatherBackground.TimeOfDay.NIGHT ||
+            timeOfDay == DynamicWeatherBackground.TimeOfDay.DUSK) 1f else 0f
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(programSky, "u_isNight"), isNight)
 
         // 全屏四边形
         val vertices = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
@@ -967,7 +993,7 @@ class GLWeatherRenderer(
             DynamicWeatherBackground.WeatherType.SUNNY -> if (night)
                 floatArrayOf(0.02f, 0.03f, 0.08f, 0.05f, 0.08f, 0.15f)
             else
-                floatArrayOf(0.2f, 0.5f, 0.9f, 0.5f, 0.8f, 1f)
+                floatArrayOf(0.18f, 0.48f, 0.88f, 0.62f, 0.82f, 0.96f)
             DynamicWeatherBackground.WeatherType.RAIN, DynamicWeatherBackground.WeatherType.THUNDER ->
                 floatArrayOf(0.15f, 0.2f, 0.3f, 0.25f, 0.3f, 0.4f)
             DynamicWeatherBackground.WeatherType.SNOW ->
