@@ -313,10 +313,10 @@ class PrefsManager(context: Context) {
         get() = kv.decodeBool(KEY_BIG_FONT, false)
         set(v) { kv.encode(KEY_BIG_FONT, v) }
     var dynamicBg: Boolean
-        get() = kv.decodeBool(KEY_DYNAMIC_BG, false)
+        get() = kv.decodeBool(KEY_DYNAMIC_BG, true)
         set(v) { kv.encode(KEY_DYNAMIC_BG, v) }
     var useGLRenderer: Boolean
-        get() = kv.decodeBool(KEY_USE_GL, false)
+        get() = kv.decodeBool(KEY_USE_GL, true)
         set(v) { kv.encode(KEY_USE_GL, v) }
     var keepAlive: Boolean
         get() = kv.decodeBool(KEY_KEEP_ALIVE, true)

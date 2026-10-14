@@ -173,7 +173,7 @@ object ThemeController {
             PrefsManager.THEME_BILIPAI -> PrefsManager.THEME_BILIPAI
             PrefsManager.THEME_COLOROS -> PrefsManager.THEME_COLOROS
             PrefsManager.THEME_ENDFIELD -> PrefsManager.THEME_ENDFIELD
-            else -> PrefsManager.THEME_ENDFIELD
+            else -> PrefsManager.THEME_OPPO
         }
         if (prefs.followSystemDark &&
             (key == PrefsManager.THEME_BILIPAI || key == PrefsManager.THEME_NOTIF)
@@ -188,7 +188,7 @@ object ThemeController {
             PrefsManager.THEME_BILIPAI -> biliPai
             PrefsManager.THEME_COLOROS -> coloros
             PrefsManager.THEME_ENDFIELD -> endfield
-            else -> endfield
+            else -> oppo
         }
         // 组件实验室的可调项在全 App 生效
         if (prefs.dynamicSeed != 0) {
