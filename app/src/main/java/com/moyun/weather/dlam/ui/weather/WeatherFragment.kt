@@ -61,14 +61,6 @@ class WeatherFragment : Fragment() {
 
     private fun applyDynamicBg() {
         val refresh = view?.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.refresh)
-        // 终末地主题：纯白背景，不要任何天空动画
-        if (ThemeController.current().key == com.moyun.weather.dlam.data.PrefsManager.THEME_ENDFIELD) {
-            WeatherBackgroundHolder.setBackgroundEnabled(false)
-            WeatherBackgroundHolder.stop()
-            refresh?.setBackgroundColor(0xFFF5F5F2.toInt())
-            view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.visibility = android.view.View.GONE
-            return
-        }
         if (MoyunApp.prefs.dynamicBg) {
             // 使用全局背景（MainActivity中共享，切换页面不中断）
             WeatherBackgroundHolder.setBackgroundEnabled(true)
@@ -664,29 +656,6 @@ class WeatherFragment : Fragment() {
         }
 
         val n = data.now
-        // ---- 终末地风格装饰头 ----
-        if (p.key == com.moyun.weather.dlam.data.PrefsManager.THEME_ENDFIELD) {
-            val endfieldHeader = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, UiKit.dp(8f), 0, UiKit.dp(12f))
-            }
-            // 黄色竖条
-            val yellowBar = View(requireContext()).apply {
-                setBackgroundColor(0xFFFFF200.toInt())
-                layoutParams = LinearLayout.LayoutParams(UiKit.dp(10f), UiKit.dp(72f))
-                    .apply { marginEnd = UiKit.dp(12f) }
-            }
-            endfieldHeader.addView(yellowBar)
-            // 右侧文字区
-            val textCol = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.VERTICAL
-            }
-            textCol.addView(UiKit.tv("[ WEATHER TERMINAL ]", 11f, p.textColor, bold = true))
-            textCol.addView(UiKit.tv("// SECTOR-07 · OUTPOST", 10f, p.subTextColor))
-            endfieldHeader.addView(textCol)
-            content.addView(endfieldHeader)
-        }
         // ---- 大温度块 ----
         if (n != null) {
             val head = LinearLayout(requireContext()).apply {
@@ -742,34 +711,6 @@ class WeatherFragment : Fragment() {
             n.pressure?.let { chips.addView(UiKit.chip("气压 ${Math.round(it)}hPa", p)) }
             n.visibility?.let { chips.addView(UiKit.chip("能见度 ${Math.round(it)}km", p)) }
             content.addView(chips)
-
-            // ---- 终末地角色占位卡 ----
-            if (p.key == com.moyun.weather.dlam.data.PrefsManager.THEME_ENDFIELD) {
-                val charCard = android.widget.FrameLayout(requireContext()).apply {
-                    setBackgroundColor(0xFFF5F5F2.toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, UiKit.dp(120f)
-                    ).apply { topMargin = UiKit.dp(16f) }
-                }
-                val charRow = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(UiKit.dp(12f), UiKit.dp(8f), UiKit.dp(12f), UiKit.dp(8f))
-                }
-                val charImg = View(requireContext()).apply {
-                    setBackgroundColor(0xFFFFF200.toInt())
-                    layoutParams = LinearLayout.LayoutParams(UiKit.dp(64f), UiKit.dp(100f))
-                        .apply { marginEnd = UiKit.dp(12f) }
-                }
-                charRow.addView(charImg)
-                val charText = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-                charText.addView(UiKit.tv("YMIR", 16f, p.textColor, bold = true))
-                charText.addView(UiKit.tv("// HOLO-MODEL UNIT", 10f, p.subTextColor))
-                charText.addView(UiKit.tv("暂无通知，请自由探索世界", 11f, p.subTextColor))
-                charRow.addView(charText)
-                charCard.addView(charRow)
-                content.addView(charCard)
-            }
         }
 
         // ---- 预警 ----
