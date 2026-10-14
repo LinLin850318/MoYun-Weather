@@ -687,7 +687,7 @@ class WeatherFragment : Fragment() {
             }
             temps.addView(UiKit.tv(
                 if (n.temp != null) "${n.temp}°" else "--°",
-                62f * fs, p.textColor, bold = true))
+                80f * fs, p.textColor, bold = false))
             temps.addView(UiKit.tv(
                 buildString {
                     append(n.text)
