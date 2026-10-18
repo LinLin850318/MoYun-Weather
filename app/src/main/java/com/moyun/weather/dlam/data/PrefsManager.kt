@@ -318,6 +318,14 @@ class PrefsManager(context: Context) {
     var useGLRenderer: Boolean
         get() = kv.decodeBool(KEY_USE_GL, true)
         set(v) { kv.encode(KEY_USE_GL, v) }
+    /** 天气振动反馈（v1.9.68）：雨/雷/冰雹/沙尘等天气动效触发仿真振动 */
+    var weatherVibration: Boolean
+        get() = kv.decodeBool(KEY_WEATHER_VIBRATION, false)
+        set(v) { kv.encode(KEY_WEATHER_VIBRATION, v) }
+    /** 天气音效（v1.9.68）：与振动节奏同步的程序化合成天气声（雨/雷/风/雪/雹），默认关 */
+    var weatherSound: Boolean
+        get() = kv.decodeBool(KEY_WEATHER_SOUND, false)
+        set(v) { kv.encode(KEY_WEATHER_SOUND, v) }
     var keepAlive: Boolean
         get() = kv.decodeBool(KEY_KEEP_ALIVE, true)
         set(v) { kv.encode(KEY_KEEP_ALIVE, v) }
@@ -606,6 +614,8 @@ class PrefsManager(context: Context) {
         private const val KEY_BIG_FONT = "big_font"
         private const val KEY_DYNAMIC_BG = "dynamic_bg"
         private const val KEY_USE_GL = "use_gl_renderer"
+        private const val KEY_WEATHER_VIBRATION = "weather_vibration"
+        private const val KEY_WEATHER_SOUND = "weather_sound"
         private const val KEY_KEEP_ALIVE = "keep_alive"
         private const val KEY_DAILY_NOTIFY = "daily_notify"
         private const val KEY_W_CITY = "widget_city"

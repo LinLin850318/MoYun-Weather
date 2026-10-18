@@ -142,6 +142,38 @@ class SettingsActivity : BaseActivity() {
             restart()
         })
         card.addView(UiKit.divider(p))
+        // 天气振动反馈（v1.9.68）：雨/雷/冰雹/沙尘等天气动效触发仿真振动
+        card.addView(UiKit.switchRow(
+            p, "天气振动反馈",
+            "雨滴、雷电、冰雹、沙尘等天气动效触发仿真振动（默认关闭）",
+            MoyunApp.prefs.weatherVibration
+        ) { enabled ->
+            MoyunApp.prefs.weatherVibration = enabled
+        })
+        card.addView(UiKit.divider(p))
+        // 天气音效（v1.9.68）：程序化合成的天气声，与振动节奏同步
+        card.addView(UiKit.switchRow(
+            p, "天气音效",
+            "程序化合成的雨声/雷声/风声/雪声，与振动节奏同步（默认关闭）",
+            MoyunApp.prefs.weatherSound
+        ) { enabled ->
+            MoyunApp.prefs.weatherSound = enabled
+            if (!enabled) {
+                // 关闭音效立即静音
+                WeatherBackgroundHolder.fxController?.let {
+                    // 音效在下一个 tick 不播放；重启控制器以立即生效
+                    val type = WeatherBackgroundHolder.currentWeatherType
+                    it.stop()
+                    if (WeatherBackgroundHolder.bgEnabled) it.start(type)
+                }
+            } else {
+                WeatherBackgroundHolder.fxController?.let {
+                    it.stop()
+                    it.start(WeatherBackgroundHolder.currentWeatherType)
+                }
+            }
+        })
+        card.addView(UiKit.divider(p))
 
         // 卡片背景透明度
         val alphaRow = LinearLayout(this).apply {
