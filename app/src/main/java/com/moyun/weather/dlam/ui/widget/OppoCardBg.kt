@@ -13,52 +13,56 @@ import android.graphics.Shader
 import com.moyun.weather.dlam.R
 
 /**
- * OPPO 炫彩小组件背景真实渲染方案（v1.9.65 逐字移植）
+ * OPPO 炫彩小组件背景真实渲染方案（v1.9.66 对齐 ColorOS16/17 OOS 路径）
  *
- * 依据 OPPO 天气 APK 反编译：
- * - 资源：CardBackgroundRes.WeatherCardBg 各天气类的 getCardBg / getCardDarkBg / getCardNightBg
- *   —— 主题背景位图按「尺寸 small/middle/big + 时段 morning/evening + dark 深色版 + night 夜间版」命名。
- * - 渲染：CardBackgroundImageView.handleBitmap ——
- *   1) 主题背景位图（porterDuffDstOver 绘制）
- *   2) LinearGradient(StartColor→EndColor 垂直, CLAMP) 以 DST_OVER 补全透明区
- *   3) 夜间/dark 模式再以 SRC_OVER 盖 darkCoverColor（半透明深色，如 #990A314D）
- *   4) 右上角 30x30 LottieAnimationView 叠加天气动画（RemoteViews 无法播 Lottie，图标层保留静态）
- * 色值逐字提取自 CardBackgroundRes.java。
+ * 依据 OPPO 天气 APK 反编译（com.oplus.weather.quickcard）：
+ * - OOS（ColorOS16/17）小组件走 CardBackgroundRes.WeatherCardBg 的 OOS 子类：
+ *   SunnyBackgroundResOOS / CloudyBackgroundResOOS / OvercastBackgroundResOOS /
+ *   RainBackgroundResOOS / SnowBackgroundResOOS / ThunderBackgroundResOOS /
+ *   FogBackgroundResOOS / HazeBackgroundResOOS / SandStormBackgroundResOOS /
+ *   SleetBackgroundResOOS / WindBackgroundResOOS / StormsBackgroundResOOS /
+ *   HailstoneBackgroundResOOS —— 各尺寸×天气×时段选择「云层整卡」：
+ *   weather_quick_card_{type}[_dark]_{period}_{size}（period∈morning/evening/daytime，
+ *   size∈2x2/2x4/4x4，夜间另用 _night_{size}）。
+ * - OOS 子类仅 override getCardBg/getCardDarkBg/getCardNightBg/getWeatherType，
+ *   继承 WeatherCardBg 默认（getCardBgNeedCover=false / StartEnd=-1 / DarkCover=-1），
+ *   因此 ColorOS16/17 渲染 = 云层整卡直接使用（图内已含天空+云层+光影），无需再合成。
+ * - 回退链：本实现仍保留 15UI 的 _bg 合成路径（半透明底图 + LinearGradient +
+ *   darkCoverColor SRC_OVER 罩）作为兜底，保证资源缺失时绝不出纯色/透壁纸。
  */
 object OppoCardBg {
 
-    /** OPPO 各天气族的渐变罩色板（getCardBgStartColor/EndColor/darkCoverColor） */
+    /** OPPO 各天气族的渐变罩色板（15UI 兜底路径用，值逐字提取自 CardBackgroundRes.java） */
     data class Palette(val start: Int, val end: Int, val darkCover: Int)
 
     val CLOUDY = Palette(Color.parseColor("#096ECC"), Color.parseColor("#62A2DB"), Color.parseColor("#990A314D"))
     val SUNNY = Palette(Color.parseColor("#295AD9"), Color.parseColor("#698CE7"), Color.parseColor("#990B1465"))
     val OVERCAST = Palette(Color.parseColor("#495262"), Color.parseColor("#6B7788"), Color.parseColor("#99222E3F"))
     val RAIN = Palette(Color.parseColor("#303A4D"), Color.parseColor("#6A7788"), Color.parseColor("#99222E3F"))
-    // Snow/Thunder 的 Start/End 与 Sunny 同族（反编译确认），darkCover 与 Rain 同族
 
-    /** 天气文本 → 色板（与 OPPO WeatherCardBg 类一一对应） */
+    /** 天气文本 → 15UI 色板 */
     fun paletteFor(text: String): Palette = when {
-        text.contains("雷") -> RAIN          // Thunder 未 override 色值 → 默认族
+        text.contains("雷") -> RAIN
         text.contains("冰雹") -> RAIN
         text.contains("雨") || text.contains("毛毛雨") -> RAIN
-        text.contains("雪") || text.contains("霜") || text.contains("雨夹雪") -> SUNNY // Snow 族
-        text.contains("雾") -> OVERCAST      // Fog 族（与 Overcast 同色）
+        text.contains("雪") || text.contains("霜") || text.contains("雨夹雪") -> SUNNY
+        text.contains("雾") -> OVERCAST
         text.contains("霾") || text.contains("烟") || text.contains("沙") -> OVERCAST
         text.contains("阴") -> OVERCAST
         text.contains("多云") || text.contains("云") -> CLOUDY
-        else -> SUNNY                        // Sunny 族
+        else -> SUNNY
     }
 
-    /** OPPO 原版主题背景资源名前缀（keyForBg → OPPO 资源 type 名） */
+    /** 墨云天气文本 → OPPO OOS 云层资源族名（对齐 OPPO OOS 子类实际映射：Rain 族=drizzle 等） */
     private fun oppoType(text: String): String = when {
         text.contains("雷") -> "thunder"
-        text.contains("冰雹") -> "thunder"
-        text.contains("雨夹雪") || text.contains("冻雨") -> "sleeting"
+        text.contains("冰雹") -> "hailstone"
+        text.contains("大雨") || text.contains("暴雨") || text.contains("风暴") || text.contains("狂风") -> "storms"
+        text.contains("雨夹雪") || text.contains("冻雨") -> "sleet"
         text.contains("雪") || text.contains("霜") -> "snow"
-        text.contains("暴雨") || text.contains("大雨") || text.contains("风暴") -> "storm"
-        text.contains("雨") || text.contains("毛毛雨") -> "rain"
-        text.contains("沙") || text.contains("尘") -> "sand_dust"
-        text.contains("霾") || text.contains("烟") -> "smog"
+        text.contains("雨") || text.contains("毛毛雨") -> "drizzle"
+        text.contains("沙") || text.contains("尘") || text.contains("浮尘") || text.contains("扬沙") -> "sandstorm"
+        text.contains("霾") || text.contains("烟") -> "haze"
         text.contains("雾") -> "fog"
         text.contains("风") -> "wind"
         text.contains("阴") -> "overcast"
@@ -66,32 +70,7 @@ object OppoCardBg {
         else -> "sunny"
     }
 
-    private fun resName(type: String, size: String, period: String, dark: Boolean, night: Boolean): String? {
-        // OPPO getCardNightBg：{type}_{size}_night_bg
-        if (night) return "weather_quick_card_${type}_${size}_night_bg"
-        // OPPO getCardDarkBg：morning/evening 用 _dark 变体，普通时段回退普通版
-        if (dark) {
-            return when (period) {
-                "morning" -> "weather_quick_card_${type}_morning_${size}_dark_bg"
-                "evening" -> "weather_quick_card_${type}_evening_${size}_dark_bg"
-                else -> "weather_quick_card_${type}_${size}_bg"
-            }
-        }
-        // OPPO getCardBg：period 0=morning / 2=evening 专用变体，其余普通版
-        return when (period) {
-            "morning" -> "weather_quick_card_${type}_morning_${size}_bg"
-            "evening" -> "weather_quick_card_${type}_evening_${size}_bg"
-            else -> "weather_quick_card_${type}_${size}_bg"
-        }
-    }
-
-    /** 反射取资源 id，命中返回 */
-    private fun tryRes(name: String): Int? {
-        val v = runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
-        return if (v != null && v != 0) v else null
-    }
-
-    /** 时段：morning 5-8 / evening 17-19 / 其余普通 */
+    /** 时段：OPPO period 0=morning(5-8) / 2=evening(17-19) / 其余 daytime */
     private fun periodNow(): String {
         val h = runCatching { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }.getOrDefault(12)
         return when {
@@ -101,20 +80,83 @@ object OppoCardBg {
         }
     }
 
-    /** 按真实宽高选 OPPO 卡型（2x2→small / 横卡→middle / 4x4→big） */
+    /** 是否系统深色模式（uiMode & 48 == 32），对应 OPPO getCardDarkBg 的 darkMode 参数 */
+    private fun systemDark(context: Context): Boolean =
+        (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    /** 按真实宽高选 OPPO OOS 卡型：2x2 / 2x4（横条）/ 4x4（大方卡） */
     fun cardSize(minW: Int, minH: Int): String {
         val isBig = minW >= 240 && minH >= 240
         val isMiddle = !isBig && minW >= 240
-        return when { isBig -> "big"; isMiddle -> "middle"; else -> "small" }
+        return when { isBig -> "4x4"; isMiddle -> "2x4"; else -> "2x2" }
+    }
+
+    /** 反射取资源 id，命中返回 */
+    private fun tryRes(name: String): Int? {
+        val v = runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
+        return if (v != null && v != 0) v else null
     }
 
     /**
-     * 选 OPPO 原版主题背景（含 dark/夜间回退链）。
-     * 夜间优先 _night_bg，无则 _dark_bg 兜底；白天 dark 优先 _dark_bg，无则普通版。
+     * OOS 云层整卡资源名。
+     * night：{type}_night_{size}；dark：{type}_dark_{period}_{size}；普通：{type}_{period}_{size}。
      */
-    fun oppoBgRes(text: String, isNight: Boolean, minW: Int, minH: Int): Int? {
+    private fun oosResName(type: String, period: String, dark: Boolean, night: Boolean, size: String): String? {
+        if (night) return "weather_quick_card_${type}_night_${size}"
+        if (dark) return "weather_quick_card_${type}_dark_${period}_${size}"
+        return "weather_quick_card_${type}_${period}_${size}"
+    }
+
+    /**
+     * OOS 优先选云层整卡（不同尺寸×天气×时段×深色自动切换 = OPPO「云层叠加动态调整」），
+     * 含完整回退链：night→dark→daytime→尺寸降级→15UI _bg 合成。
+     */
+    fun oosBgRes(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Int? {
         val type = oppoType(text)
         val size = cardSize(minW, minH)
+        val period = periodNow()
+        val dark = systemDark(context)
+        val cand = mutableListOf<String>()
+        val sizeChain = if (size == "4x4") listOf("4x4", "2x4", "2x2")
+        else if (size == "2x4") listOf("2x4", "2x2", "4x4")
+        else listOf("2x2", "2x4", "4x4")
+        val periodChain = if (period == "morning") listOf("morning", "daytime", "evening")
+        else if (period == "evening") listOf("evening", "daytime", "morning")
+        else listOf("daytime", "morning", "evening")
+        for (s in sizeChain) {
+            for (p in periodChain) {
+                cand.add("weather_quick_card_${type}_night_${s}")
+                if (dark) cand.add("weather_quick_card_${type}_dark_${p}_${s}")
+                cand.add("weather_quick_card_${type}_${p}_${s}")
+            }
+        }
+        for (n in cand.distinct()) { tryRes(n)?.let { return it } }
+        // 兜底：15UI _bg 合成路径
+        return cardBgResSized(text, isNight, minW, minH)
+    }
+
+    /** OPPO 15UI 主题背景资源名（_bg 系列，含 dark/夜间回退链） */
+    private fun resName(type: String, size: String, period: String, dark: Boolean, night: Boolean): String? {
+        if (night) return "weather_quick_card_${type}_${size}_night_bg"
+        if (dark) {
+            return when (period) {
+                "morning" -> "weather_quick_card_${type}_morning_${size}_dark_bg"
+                "evening" -> "weather_quick_card_${type}_evening_${size}_dark_bg"
+                else -> "weather_quick_card_${type}_${size}_bg"
+            }
+        }
+        return when (period) {
+            "morning" -> "weather_quick_card_${type}_morning_${size}_bg"
+            "evening" -> "weather_quick_card_${type}_evening_${size}_bg"
+            else -> "weather_quick_card_${type}_${size}_bg"
+        }
+    }
+
+    /** 15UI 兜底：_bg 资源选择 */
+    fun oppoBgRes(text: String, isNight: Boolean, minW: Int, minH: Int): Int? {
+        val type = oppoType(text)
+        val size = when (cardSize(minW, minH)) { "4x4" -> "big"; "2x4" -> "middle"; else -> "small" }
         val period = periodNow()
         val cand = mutableListOf<String>()
         if (isNight) {
@@ -127,35 +169,37 @@ object OppoCardBg {
             }
         }
         for (n in cand.distinct()) { tryRes(n)?.let { return it } }
-        // 最后兜底：经典全彩不透明渐变（绝不透壁纸）
         return cardBgResSized(text, isNight, minW, minH)
     }
 
     /**
-     * 忠实移植 OPPO handleBitmap：主题背景位图 + LinearGradient(DST_OVER 补透明区)
-     * + 夜间 darkCoverColor(SRC_OVER 半透明深色罩)。返回合成位图（RemoteViews.setImageViewBitmap 使用）。
+     * 合成入口：OOS 云层整卡为不透明 RGB 图，直接返回（无需合成）；
+     * 仅当回退到 15UI _bg 半透明底图时才执行 handleBitmap 合成（渐变 DST_OVER + 夜间罩 SRC_OVER）。
      */
     fun compose(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
-        val resId = oppoBgRes(text, isNight, minW, minH) ?: return null
+        val oos = oosBgRes(context, text, isNight, minW, minH) ?: return null
+        val bmp = runCatching { android.graphics.BitmapFactory.decodeResource(context.resources, oos) }.getOrNull()
+            ?: return null
+        // OOS 云层整卡（RGB 不透明）直接使用；只有 _bg 半透明底图才需要合成
+        val isOosCard = bmp.isOpaque || bmp.getPixel(0, 0) shr 24 != 0
+        if (isOosCard) return bmp
+        // 15UI 合成：忠实移植 OPPO handleBitmap
         return runCatching {
-            val source = android.graphics.BitmapFactory.decodeResource(context.resources, resId) ?: return null
             val palette = paletteFor(text)
-            val w = source.width
-            val h = source.height
+            val w = bmp.width
+            val h = bmp.height
             val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(out)
             val paint = Paint().apply { isAntiAlias = true }
             val porter = PorterDuffXfermode(PorterDuff.Mode.DST_OVER)
             val saved = canvas.saveLayer(null, null)
             paint.xfermode = porter
-            canvas.drawBitmap(source, 0f, 0f, paint)
-            // LinearGradient 补透明区（与 OPPO 一致：DST_OVER）
+            canvas.drawBitmap(bmp, 0f, 0f, paint)
             paint.alpha = 255
             paint.isFilterBitmap = true
             paint.isDither = true
             paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), palette.start, palette.end, Shader.TileMode.CLAMP)
             canvas.drawRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), paint)
-            // 夜间 darkCoverColor（SRC_OVER 半透明深色罩，白字清晰）
             if (isNight) {
                 paint.shader = null
                 paint.style = Paint.Style.FILL_AND_STROKE
@@ -167,10 +211,10 @@ object OppoCardBg {
             paint.xfermode = null
             canvas.restoreToCount(saved)
             out
-        }.getOrNull()
+        }.getOrNull() ?: bmp
     }
 
-    /** 便捷：OPPO 合成背景 → RemoteViews.setImageViewBitmap */
+    /** 便捷：合成背景 → RemoteViews.setImageViewBitmap（失败回退资源） */
     fun composeInto(context: Context, views: android.widget.RemoteViews, viewId: Int, text: String, isNight: Boolean, minW: Int, minH: Int) {
         val bmp = compose(context, text, isNight, minW, minH)
         if (bmp != null) {
@@ -178,5 +222,19 @@ object OppoCardBg {
         } else {
             runCatching { views.setImageViewResource(viewId, cardBgResSized(text, isNight, minW, minH)) }
         }
+    }
+
+    /** 兜底：经典全彩不透明渐变（绝不透壁纸） */
+    fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
+        // _bg 系列命名用 big/middle/small
+        val size = when (cardSize(minW, minH)) { "4x4" -> "big"; "2x4" -> "middle"; else -> "small" }
+        val type = oppoType(text)
+        val cand = mutableListOf<String>()
+        cand.add("weather_quick_card_${type}_${size}_bg")
+        if (isNight) cand.add("weather_quick_card_${type}_${size}_night_bg")
+        cand.add("weather_quick_card_${type}_night_${size}")
+        cand.add("weather_quick_card_${type}_daytime_${size}")
+        for (n in cand.distinct()) { tryRes(n)?.let { return it } }
+        return R.drawable.weather_quick_card_cloudy_daytime_2x2
     }
 }
