@@ -15,20 +15,25 @@ object WeatherBackgroundHolder {
     var oppoView: OppoEngineBgView? = null
     var sunriseText: String? = null
     var sunsetText: String? = null
+    var windDirText: String? = null   // v1.9.68：风力联动（引擎粒子强度/倾斜随风级变化）
+    var windScaleText: String? = null
     var currentWeatherText: String? = null
     var currentWeatherType: DynamicWeatherBackground.WeatherType = DynamicWeatherBackground.WeatherType.SUNNY
     var bgEnabled: Boolean = true
 
-    fun updateWeather(weatherText: String?, sunrise: String? = null, sunset: String? = null) {
+    fun updateWeather(weatherText: String?, sunrise: String? = null, sunset: String? = null,
+                      windDir: String? = null, windScale: String? = null) {
         if (sunrise != null) sunriseText = sunrise
         if (sunset != null) sunsetText = sunset
+        if (windDir != null) windDirText = windDir
+        if (windScale != null) windScaleText = windScale
         currentWeatherText = weatherText
         val type = parseWeatherType(weatherText)
         currentWeatherType = type
         glView?.post { glView?.setWeatherType(type) }
         canvasView?.post { canvasView?.setWeather(weatherText) }
         naturalView?.post { naturalView?.setWeather(weatherText) }
-        oppoView?.post { oppoView?.setWeather(weatherText, sunriseText, sunsetText) }
+        oppoView?.post { oppoView?.setWeather(weatherText, sunriseText, sunsetText, windDirText, windScaleText) }
     }
 
     fun setBackgroundEnabled(enabled: Boolean) {

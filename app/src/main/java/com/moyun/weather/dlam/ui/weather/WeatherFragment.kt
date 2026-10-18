@@ -582,8 +582,14 @@ class WeatherFragment : Fragment() {
         ) else baseP
         // 应用随天气动态背景（底层DynamicWeatherBackground）
         lastWeatherText = data.now?.text
-        // 同步更新全局背景（所有页面共享）；v1.9.65 OPPO 引擎需要日出日落时刻驱动昼夜渐变
-        WeatherBackgroundHolder.updateWeather(lastWeatherText, data.astronomy?.sunrise, data.astronomy?.sunset)
+        // 同步更新全局背景（所有页面共享）；v1.9.68 传入风向/风力驱动引擎粒子强度与倾斜
+        WeatherBackgroundHolder.updateWeather(
+            lastWeatherText,
+            data.astronomy?.sunrise,
+            data.astronomy?.sunset,
+            data.now?.windDir,
+            data.now?.windScale
+        )
         view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.setWeather(lastWeatherText)
         // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
         val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f

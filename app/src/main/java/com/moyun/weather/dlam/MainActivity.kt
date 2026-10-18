@@ -188,7 +188,13 @@ class MainActivity : BaseActivity() {
         }
         WeatherBackgroundHolder.oppoView = oppoBg
         WeatherBackgroundHolder.currentWeatherText?.let {
-            oppoBg.setWeather(it, WeatherBackgroundHolder.sunriseText, WeatherBackgroundHolder.sunsetText)
+            oppoBg.setWeather(
+                it,
+                WeatherBackgroundHolder.sunriseText,
+                WeatherBackgroundHolder.sunsetText,
+                WeatherBackgroundHolder.windDirText,
+                WeatherBackgroundHolder.windScaleText
+            )
         }
         WeatherBackgroundHolder.applyVisibility()
 
