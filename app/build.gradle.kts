@@ -26,8 +26,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 158
-        versionName = "1.9.66"
+        versionCode = 159
+        versionName = "1.9.67"
         vectorDrawables { useSupportLibrary = true }
 
         // 【体积优化 · ABI 过滤】

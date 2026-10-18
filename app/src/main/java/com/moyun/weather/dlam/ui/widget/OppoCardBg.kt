@@ -180,8 +180,9 @@ object OppoCardBg {
         val oos = oosBgRes(context, text, isNight, minW, minH) ?: return null
         val bmp = runCatching { android.graphics.BitmapFactory.decodeResource(context.resources, oos) }.getOrNull()
             ?: return null
-        // OOS 云层整卡（RGB 不透明）直接使用；只有 _bg 半透明底图才需要合成
-        val isOosCard = bmp.isOpaque || bmp.getPixel(0, 0) shr 24 != 0
+        // OOS 云层整卡（资源名无 _bg 后缀）直接使用；只有 _bg 半透明底图才需要合成
+        val entry = runCatching { context.resources.getResourceEntryName(oos) }.getOrNull() ?: ""
+        val isOosCard = !entry.endsWith("_bg")
         if (isOosCard) return bmp
         // 15UI 合成：忠实移植 OPPO handleBitmap
         return runCatching {

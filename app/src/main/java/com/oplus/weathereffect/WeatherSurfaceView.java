@@ -285,10 +285,23 @@ public class WeatherSurfaceView extends GLSurfaceView implements GLSurfaceView.R
         }
         int checkDarkMode = Period.checkDarkMode(Period.getPeriod(m127clone.getTimeInfo()), this.mIsDarkMode);
         int checkDarkMode2 = Period.checkDarkMode(Period.getPeriod(m127clone2.getTimeInfo()), this.mIsDarkMode);
-        this.mSrcForeEffect = getEffectHelperByIndex(i).switchEffect(this, m127clone, i3, checkDarkMode);
+        // 墨云 v1.9.67：switchEffect 异常拦截（GL 线程最后防线）。
+        // OPPO 原版不做保护，引擎/资源/native 任一异常都会从 GLThread 抛出杀掉整个进程
+        // （v1.9.66 线上 libETC2Loader 缺失事故）。捕获后清空前景效果，仅保留背景渐变渲染。
+        try {
+            this.mSrcForeEffect = getEffectHelperByIndex(i).switchEffect(this, m127clone, i3, checkDarkMode);
+        } catch (Throwable t) {
+            Debugger.e("WeatherSurfaceView", "switchEffect src fail: " + t);
+            this.mSrcForeEffect = null;
+        }
         int i5 = 1;
         if (z) {
-            this.mDstForeEffect = getEffectHelperByIndex(i2).switchEffect(this, m127clone2, i4, checkDarkMode2);
+            try {
+                this.mDstForeEffect = getEffectHelperByIndex(i2).switchEffect(this, m127clone2, i4, checkDarkMode2);
+            } catch (Throwable t2) {
+                Debugger.e("WeatherSurfaceView", "switchEffect dst fail: " + t2);
+                this.mDstForeEffect = null;
+            }
         } else if (this.mDstForeEffect != null) {
             this.mDstForeEffect = null;
             getEffectHelperByIndex(i2).clear();
