@@ -66,12 +66,18 @@ class OppoEngineBgView @JvmOverloads constructor(
         if (engineView != null) return
         // 引擎全局初始化（幂等）：设置 AssetManager，注册日志开关观察者
         runCatching { GdxLite.init(context.applicationContext) }
-        val view = WeatherSurfaceView(context).apply {
-            layoutParams = LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
+        // 防御：OPPO 引擎构造/资源初始化任何异常都不允许向上抛——
+        // 一旦抛到主线程就是 Resources$NotFoundException 类致命崩溃（v1.9.65 事故）。
+        // 构造失败时保持 engineView=null，外层调用（start/applyVisibility）走空安全，
+        // 自动降级为墨云静态动态背景，绝不闪退。
+        val view = runCatching {
+            WeatherSurfaceView(context).apply {
+                layoutParams = LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            }
+        }.getOrNull() ?: return
         // 先于 surface 创建设置天气参数（onSurfaceCreated 会读取 AdditionInfo 建背景）
         pushToEngine(view)
         addView(view)
