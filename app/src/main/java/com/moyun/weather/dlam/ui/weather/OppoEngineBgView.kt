@@ -34,6 +34,8 @@ class OppoEngineBgView @JvmOverloads constructor(
     private var lastText: String? = null
     private var lastSunrise: String? = null   // "HH:mm"
     private var lastSunset: String? = null    // "HH:mm"
+    private var lastWindDir: String? = null   // 如 "东北风"
+    private var lastWindScale: String? = null // 如 "3级" / "5-6级"
 
     /** 墨云 13 类 → OPPO WeatherBgType 索引（0..25，配合 EFFECT_DAYTIME/NIGHT_TABLE） */
     private fun oppoTypeId(type: DynamicWeatherBackground.WeatherType): Int = when (type) {
@@ -50,6 +52,27 @@ class OppoEngineBgView @JvmOverloads constructor(
         DynamicWeatherBackground.WeatherType.HAIL -> 2
         DynamicWeatherBackground.WeatherType.SLEET -> 17
         DynamicWeatherBackground.WeatherType.SMOKE -> 15
+    }
+
+    /** 风力文本（"3级"/"5-6级"/"8级"）→ OPPO WindLevel：1-2级 LIGHT、3-5级 MIDDLE、6+ HEAVY */
+    private fun parseWindLevel(scale: String?): com.oplus.weathereffect.WindLevel {
+        val m = Regex("(\\d+)").find(scale ?: "") ?: return com.oplus.weathereffect.WindLevel.LIGHT
+        val lv = m.groupValues[1].toIntOrNull() ?: return com.oplus.weathereffect.WindLevel.LIGHT
+        return when {
+            lv <= 2 -> com.oplus.weathereffect.WindLevel.LIGHT
+            lv <= 5 -> com.oplus.weathereffect.WindLevel.MIDDLE
+            else -> com.oplus.weathereffect.WindLevel.HEAVY
+        }
+    }
+
+    /** 风向文本 → OPPO WindDirection：含"北/西"→ LEFTWIND，含"南/东"→ RIGHTWIND */
+    private fun parseWindDirection(dir: String?): com.oplus.weathereffect.AdditionInfo.WindDirection {
+        val d = dir ?: ""
+        return if (d.contains("南") || d.contains("东")) {
+            com.oplus.weathereffect.AdditionInfo.WindDirection.RIGHTWIND
+        } else {
+            com.oplus.weathereffect.AdditionInfo.WindDirection.LEFTWIND
+        }
     }
 
     /** "HH:mm" / "HH:mm:ss" → 当日分钟数（0..1439） */
@@ -99,6 +122,9 @@ class OppoEngineBgView @JvmOverloads constructor(
         val addition = AdditionInfo()
         addition.mTimeInfo = info
         addition.mPMValue = 0
+        // v1.9.68：风力联动——OPPO 引擎雨丝倾斜/云速/雾浓度/帧率都按 WindLevel 分级
+        addition.mWindLevel = parseWindLevel(lastWindScale)
+        addition.mWindDirection = parseWindDirection(lastWindDir)
         view.setSrcEffectType(typeId)
         view.setDstEffectType(typeId)
         view.setSrcAdditionInfo(addition)
@@ -110,11 +136,14 @@ class OppoEngineBgView @JvmOverloads constructor(
         val period = Period.getPeriod(info)
     }
 
-    /** 墨云天气文本 + 日出日落 → 更新引擎效果 */
-    fun setWeather(text: String?, sunrise: String? = null, sunset: String? = null) {
+    /** 墨云天气文本 + 日出日落 + 风力 → 更新引擎效果 */
+    fun setWeather(text: String?, sunrise: String? = null, sunset: String? = null,
+                   windDir: String? = null, windScale: String? = null) {
         lastText = text
         if (sunrise != null) lastSunrise = sunrise
         if (sunset != null) lastSunset = sunset
+        if (windDir != null) lastWindDir = windDir
+        if (windScale != null) lastWindScale = windScale
         val v = engineView ?: return
         v.post { pushToEngine(v) }
     }
