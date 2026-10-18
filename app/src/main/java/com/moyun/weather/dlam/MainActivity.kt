@@ -47,7 +47,9 @@ import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.NaturalWeatherBackground
 import com.moyun.weather.dlam.ui.weather.OppoEngineBgView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
+import com.moyun.weather.dlam.ui.weather.WeatherFxController
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
+import com.moyun.weather.dlam.ui.weather.WeatherOverlayFxView
 // `launch` 是 CoroutineScope 的扩展函数：`GlobalScope.launch` / `lifecycleScope.launch`
 // 只限定了**接收者**，函数本身仍需这个导入，不能删。
 import kotlinx.coroutines.launch
@@ -196,6 +198,16 @@ class MainActivity : BaseActivity() {
                 WeatherBackgroundHolder.windScaleText
             )
         }
+        // v1.9.68：雨滴击打控件卡片的粒子覆盖层（叠加在 UI 之上，触摸穿透）
+        val overlayFx = WeatherOverlayFxView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        WeatherBackgroundHolder.overlayFx = overlayFx
+        // v1.9.68：天气振动 + 程序化天气音效（可选开启，默认关）
+        WeatherBackgroundHolder.fxController = WeatherFxController(applicationContext)
         WeatherBackgroundHolder.applyVisibility()
 
         val container = createGlassContentHost(this).apply {
@@ -281,6 +293,8 @@ class MainActivity : BaseActivity() {
                             backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, oppoBg)
                         )
                     }
+                    // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
+                    AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())
                 } else {
                     // 传统模式：动态背景 + container 全屏内容 + 底部 View 底栏
                     if (glBg != null) {
@@ -290,6 +304,8 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { naturalBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { oppoBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
+                    // v1.9.68：雨滴击打卡片粒子层（最顶层、透明、触摸穿透）
+                    AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())
                     AndroidView(
                         factory = { legacyNavBar },
                         modifier = Modifier

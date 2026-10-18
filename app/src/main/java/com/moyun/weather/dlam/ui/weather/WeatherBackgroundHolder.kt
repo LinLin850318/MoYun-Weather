@@ -13,6 +13,10 @@ object WeatherBackgroundHolder {
     var canvasView: DynamicWeatherBackground? = null
     var naturalView: NaturalWeatherBackground? = null
     var oppoView: OppoEngineBgView? = null
+    /** v1.9.68：叠加在 UI 之上的天气粒子覆盖层（雨滴击打控件卡片效果） */
+    var overlayFx: WeatherOverlayFxView? = null
+    /** v1.9.68：天气振动 + 程序化天气音效控制器（可选开启） */
+    var fxController: WeatherFxController? = null
     var sunriseText: String? = null
     var sunsetText: String? = null
     var windDirText: String? = null   // v1.9.68：风力联动（引擎粒子强度/倾斜随风级变化）
@@ -34,6 +38,8 @@ object WeatherBackgroundHolder {
         canvasView?.post { canvasView?.setWeather(weatherText) }
         naturalView?.post { naturalView?.setWeather(weatherText) }
         oppoView?.post { oppoView?.setWeather(weatherText, sunriseText, sunsetText, windDirText, windScaleText) }
+        overlayFx?.setType(type)
+        fxController?.updateType(type)
     }
 
     fun setBackgroundEnabled(enabled: Boolean) {
@@ -62,6 +68,15 @@ object WeatherBackgroundHolder {
         } else canvasView?.start()
         if (isNaturalActive()) naturalView?.start() else naturalView?.stop()
         if (isOppoActive()) oppoView?.start() else oppoView?.stop()
+        // v1.9.68：动态背景开启时运行粒子覆盖层 + 振动/音效反馈（切走即停）
+        if (bgEnabled) {
+            overlayFx?.setType(currentWeatherType)
+            overlayFx?.start()
+            fxController?.start(currentWeatherType)
+        } else {
+            overlayFx?.stop()
+            fxController?.stop()
+        }
     }
 
     fun stop() {
@@ -69,6 +84,8 @@ object WeatherBackgroundHolder {
         canvasView?.stop()
         naturalView?.stop()
         oppoView?.stop()
+        overlayFx?.stop()
+        fxController?.stop()
     }
 
     /** GL 是否是当前应当渲染的路径：非 natural/holographic 风格 + 用户启用 GL 引擎 + 背景总开关开 */
