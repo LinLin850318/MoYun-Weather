@@ -107,7 +107,7 @@ public class WeatherTextureView extends GLTextureView implements GLTextureView.R
         setPreserveEGLContextOnPause(true);
         setRenderer(this);
         setRenderMode(0);
-        this.mPageHeight = getResources().getDimensionPixelSize(R$dimen.weather_page_inflate_view_no_nav_height);
+        this.mPageHeight = (int) (248.0f * getResources().getDisplayMetrics().density + 0.5f);
         this.mFSMManager = new FSMManager(this);
         this.mLongTouchController = new LongTouchController(this, this);
         this.mFPSThrottler = new TFPSThrottler();
