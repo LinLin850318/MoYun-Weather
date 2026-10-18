@@ -53,7 +53,8 @@ class OppoCardWidget : AppWidgetProvider() {
                 val mW = if (mW0 > 0) mW0 else 250
                 val mH = if (mH0 > 0) mH0 else 110
                 val night = isNightNow(s.city, s.text)
-                views.setImageViewResource(R.id.oppo_bg, cardBgResSized(s.text, night, mW, mH))
+                // v1.9.65：OPPO 真实渲染方案——主题背景位图+渐变罩+夜间深色罩合成（RemoteViews 预合成）
+                OppoCardBg.composeInto(context, views, R.id.oppo_bg, s.text, night, mW, mH)
                 // 全幅动画层隐藏防遮挡
                 runCatching { views.setViewVisibility(R.id.oppo_anim, android.view.View.GONE) }
 

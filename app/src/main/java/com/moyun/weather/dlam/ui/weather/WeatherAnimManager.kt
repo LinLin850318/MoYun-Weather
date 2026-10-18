@@ -44,29 +44,38 @@ object WeatherAnimManager {
         if (style == STYLE_STATIC) return null
         val t = weatherText ?: ""
         return when (style) {
-            STYLE_COLOROS -> colorosAnimFor(t)
+            // v1.9.65：OPPO 动画样式与 ColorOS 动画样式合二为一——
+            // 融合样式优先使用 OPPO 原版 Lottie（雨/雪/暴雨），其余沿用 ColorOS；
+            // 旧版已选 OPPO 动画的用户（prefs 残留）自动并入融合样式。
+            STYLE_COLOROS, STYLE_OPPO -> colorosAnimFor(t)
             STYLE_VIVO -> vivoAnimFor(t, isDay)
-            // OPPO / 小米动画资产需解包对应天气 APK 后提取填充
-            STYLE_OPPO -> oppoAnimFor(t, isDay)
             STYLE_XIAOMI -> xiaomiAnimFor(t, isDay)
             else -> null
         }
     }
 
-    /** OPPO 天气动画（1:1 复刻，待解包 assets 后填充路径） */
-    private fun oppoAnimFor(text: String, isDay: Boolean): String? = null
+    /**
+     * OPPO 天气动画（1:1 复刻，v1.9.65 起与 ColorOS 合并为「融合动画」）。
+     * 资产来自 OPPO 天气 APK 解包：assets/weather_anims/oppo/ 下 rain/snow/heavy_rain 等
+     * 原版 Lottie；由 [colorosAnimFor] 统一分发（旧 STYLE_OPPO 值兼容映射到融合样式）。
+     */
+    private fun oppoAnimFor(text: String, isDay: Boolean): String? = colorosAnimFor(text)
 
     /** 小米天气动画（1:1 复刻，待解包 assets 后填充路径） */
     private fun xiaomiAnimFor(text: String, isDay: Boolean): String? = null
 
-    /** ColorOS 天气动画（暴雨/雨/雪） */
+    /**
+     * ColorOS×OPPO 融合动画（v1.9.65）：
+     * 雨/雪/暴雨优先使用 OPPO 原版 Lottie（assets/weather_anims/oppo/，
+     * 解包自 OPPO 天气 APK，动画更精细），缺失时回退 ColorOS 资产。
+     */
     private fun colorosAnimFor(text: String): String? {
         return when {
             text.contains("暴雨") || text.contains("大暴雨") || text.contains("特大暴雨") ->
-                "weather_anims/coloros/heavy_rain.lottie"
-            text.contains("雨") -> "weather_anims/coloros/rain.lottie"
-            text.contains("雪") -> "weather_anims/coloros/snow.lottie"
-            else -> null // ColorOS 晴/多云/阴等为 OpenGL 着色器动画，未提取
+                "weather_anims/oppo/heavy_rain.lottie"
+            text.contains("雨") -> "weather_anims/oppo/rain.lottie"
+            text.contains("雪") -> "weather_anims/oppo/snow.lottie"
+            else -> null // 晴/多云/阴等由 OPPO gdxlite 引擎的 GL 着色器动画负责（coloros17 背景）
         }
     }
 

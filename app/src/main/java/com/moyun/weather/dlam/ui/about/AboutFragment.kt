@@ -717,8 +717,7 @@ class AboutFragment : Fragment() {
     }
 
     private fun bgStyleName(): String = when (MoyunApp.prefs.dynamicBgStyle) {
-        "coloros17" -> "ColorOS17 动态天空"
-        "oppo" -> "OPPO 天气风格"
+        "coloros17" -> "ColorOS17 动态天空（OPPO 真引擎）"
         "miui" -> "小米天气风格"
         "natural" -> "自然天气背景（新）"
         "holographic" -> "全息天气动效（新）"
@@ -727,14 +726,13 @@ class AboutFragment : Fragment() {
 
     private fun showBgStyleDialog() {
         val names = arrayOf(
-            "ColorOS17 动态天空（最新，鲜艳通透+极光辉光）",
+            "ColorOS17 动态天空（OPPO 原版引擎，鲜艳通透+极光辉光）",
             "全息天气动效（OPPO 极光扫描）",
-            "OPPO 天气风格（鲜艳通透）",
             "自然天气背景（逼真天空）",
             "小米天气风格（柔和写实）",
             "经典风格（现有）"
         )
-        val keys = arrayOf("coloros17", "holographic", "oppo", "natural", "miui", "default")
+        val keys = arrayOf("coloros17", "holographic", "natural", "miui", "default")
         val checked = keys.indexOf(MoyunApp.prefs.dynamicBgStyle).coerceAtLeast(0)
         val p = ThemeController.pagePalette()
         val dialog = MaterialAlertDialogBuilder(requireContext())
@@ -753,20 +751,18 @@ class AboutFragment : Fragment() {
     }
 
     private fun animStyleName(): String = when (WeatherAnimManager.currentStyle()) {
-        WeatherAnimManager.STYLE_COLOROS -> "ColorOS 天气动画"
+        WeatherAnimManager.STYLE_COLOROS -> "ColorOS×OPPO 融合动画"
         WeatherAnimManager.STYLE_VIVO -> "vivo 天气动画"
-        WeatherAnimManager.STYLE_OPPO -> "OPPO 天气动画"
         WeatherAnimManager.STYLE_XIAOMI -> "小米天气动画"
         else -> "静态图标"
     }
 
     private fun showAnimStyleDialog() {
-        val names = arrayOf("静态图标", "ColorOS 天气动画（雨/雪/暴雨）", "vivo 天气动画（晴/夜间/雾/霾/沙尘/台风）", "OPPO 天气动画", "小米天气动画")
+        val names = arrayOf("静态图标", "ColorOS×OPPO 融合动画（雨/雪/暴雨，OPPO 原版 Lottie）", "vivo 天气动画（晴/夜间/雾/霾/沙尘/台风）", "小米天气动画")
         val keys = arrayOf(
             WeatherAnimManager.STYLE_STATIC,
             WeatherAnimManager.STYLE_COLOROS,
             WeatherAnimManager.STYLE_VIVO,
-            WeatherAnimManager.STYLE_OPPO,
             WeatherAnimManager.STYLE_XIAOMI
         )
         val checked = keys.indexOf(WeatherAnimManager.currentStyle()).coerceAtLeast(0)
