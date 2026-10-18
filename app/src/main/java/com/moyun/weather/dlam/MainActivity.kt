@@ -45,7 +45,7 @@ import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
 import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.NaturalWeatherBackground
-import com.moyun.weather.dlam.ui.weather.OppoDynamicBgView
+import com.moyun.weather.dlam.ui.weather.OppoEngineBgView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
 // `launch` 是 CoroutineScope 的扩展函数：`GlobalScope.launch` / `lifecycleScope.launch`
@@ -177,8 +177,9 @@ class MainActivity : BaseActivity() {
         WeatherBackgroundHolder.naturalView = naturalBg
         WeatherBackgroundHolder.currentWeatherText?.let { naturalBg.setWeather(it) }
 
-        // OPPO / ColorOS17 真实素材动态背景（coloros17 / oppo 样式使用）
-        val oppoBg = OppoDynamicBgView(this).apply {
+        // OPPO / ColorOS17 真实素材动态背景（coloros17 样式使用）
+        // v1.9.65：由 Canvas 等效层升级为 OPPO 原版 gdxlite + weathereffect 真引擎
+        val oppoBg = OppoEngineBgView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -186,7 +187,9 @@ class MainActivity : BaseActivity() {
             visibility = android.view.View.GONE
         }
         WeatherBackgroundHolder.oppoView = oppoBg
-        WeatherBackgroundHolder.currentWeatherText?.let { oppoBg.setWeather(it) }
+        WeatherBackgroundHolder.currentWeatherText?.let {
+            oppoBg.setWeather(it, WeatherBackgroundHolder.sunriseText, WeatherBackgroundHolder.sunsetText)
+        }
         WeatherBackgroundHolder.applyVisibility()
 
         val container = createGlassContentHost(this).apply {

@@ -288,9 +288,8 @@ class WeatherFragment : Fragment() {
     }
 
     private fun bgStyleName(k: String): String = when (k) {
-        "coloros17" -> "ColorOS17 动态天空"
+        "coloros17" -> "ColorOS17 动态天空（OPPO 真引擎）"
         "holographic" -> "全息天气动效"
-        "oppo" -> "OPPO 天气风格"
         "natural" -> "自然天气背景"
         "miui" -> "小米天气风格"
         else -> "经典风格"
@@ -309,7 +308,7 @@ class WeatherFragment : Fragment() {
         root.addView(UiKit.tv("动态天气背景", 18f, p.textColor, bold = true).apply {
             setPadding(UiKit.dp(14f), 0, UiKit.dp(14f), UiKit.dp(8f))
         })
-        val keys = listOf("coloros17", "holographic", "oppo", "natural", "miui", "default")
+        val keys = listOf("coloros17", "holographic", "natural", "miui", "default")
         val cur = MoyunApp.prefs.dynamicBgStyle
         keys.forEach { k ->
             val mark = if (k == cur) "● " else "○ "
@@ -583,8 +582,8 @@ class WeatherFragment : Fragment() {
         ) else baseP
         // 应用随天气动态背景（底层DynamicWeatherBackground）
         lastWeatherText = data.now?.text
-        // 同步更新全局背景（所有页面共享）
-        WeatherBackgroundHolder.updateWeather(lastWeatherText)
+        // 同步更新全局背景（所有页面共享）；v1.9.65 OPPO 引擎需要日出日落时刻驱动昼夜渐变
+        WeatherBackgroundHolder.updateWeather(lastWeatherText, data.astronomy?.sunrise, data.astronomy?.sunset)
         view?.findViewById<DynamicWeatherBackground>(R.id.dynamicBg)?.setWeather(lastWeatherText)
         // 大字模式：整体放大头部关键文字（参考准雨天气大字版）
         val fs = if (MoyunApp.prefs.bigFont) 1.35f else 1f

@@ -12,19 +12,23 @@ object WeatherBackgroundHolder {
     var glView: GLWeatherView? = null
     var canvasView: DynamicWeatherBackground? = null
     var naturalView: NaturalWeatherBackground? = null
-    var oppoView: OppoDynamicBgView? = null
+    var oppoView: OppoEngineBgView? = null
+    var sunriseText: String? = null
+    var sunsetText: String? = null
     var currentWeatherText: String? = null
     var currentWeatherType: DynamicWeatherBackground.WeatherType = DynamicWeatherBackground.WeatherType.SUNNY
     var bgEnabled: Boolean = true
 
-    fun updateWeather(weatherText: String?) {
+    fun updateWeather(weatherText: String?, sunrise: String? = null, sunset: String? = null) {
+        if (sunrise != null) sunriseText = sunrise
+        if (sunset != null) sunsetText = sunset
         currentWeatherText = weatherText
         val type = parseWeatherType(weatherText)
         currentWeatherType = type
         glView?.post { glView?.setWeatherType(type) }
         canvasView?.post { canvasView?.setWeather(weatherText) }
         naturalView?.post { naturalView?.setWeather(weatherText) }
-        oppoView?.post { oppoView?.setWeather(weatherText) }
+        oppoView?.post { oppoView?.setWeather(weatherText, sunriseText, sunsetText) }
     }
 
     fun setBackgroundEnabled(enabled: Boolean) {
@@ -149,7 +153,12 @@ object WeatherBackgroundHolder {
      * 当前动态背景的「天空顶部色」，供液态玻璃工具条按真实背景明暗取色。
      * Canvas 渲染器的天气/时段状态始终跟随 [updateWeather] 更新，因此这里读它是可靠的。
      */
-    fun currentSkyTopColor(): Int? = canvasView?.skyTopColorNow()
+    fun currentSkyTopColor(): Int? {
+        if (isOppoActive()) {
+            oppoView?.skyTopColorNow()?.let { return it }
+        }
+        return canvasView?.skyTopColorNow()
+    }
 
     private fun parseWeatherType(text: String?): DynamicWeatherBackground.WeatherType =
         DynamicWeatherBackground.parseWeatherType(text)
