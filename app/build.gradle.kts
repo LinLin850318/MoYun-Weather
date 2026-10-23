@@ -147,7 +147,12 @@ dependencies {
     implementation("com.github.getActivity:XXPermissions:28.3")
 
     // ---- AndroidUtilCode 工具集合 ----
-    implementation("com.blankj:utilcode:1.30.7")
+    // 排除其传递带入的 kotlin-android-extensions-runtime(1.3.72)：与 noticeflow-sdk
+    // parcelize 插件引入的 kotlin-parcelize-runtime(2.3.10) 存在重复类冲突
+    // （kotlinx.android.parcel.* 由后者提供，排除旧版无副作用）
+    implementation("com.blankj:utilcode:1.30.7") {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
+    }
 
     // ---- LitePal 数据库 ORM ----
     implementation("org.litepal.guolindev:core:3.2.3")
@@ -171,6 +176,9 @@ dependencies {
 
     // ---- ONNX Runtime：本地轻量 AI 模型推理（模型运行时从魔搭下载，不打包进APK） ----
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+
+    // ---- 实况通知（NoticeFlow）对外 SDK：上岛能力桥接 ----
+    implementation(project(":noticeflow-sdk"))
 
     // ---- Lottie 动画（天气动画/UI动画，从 ColorOS/vivo天气APK提取） ----
     implementation("com.airbnb.android:lottie:6.5.2")
