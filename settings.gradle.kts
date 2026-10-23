@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "MoYun Weather"
 include(":app")
+include(":noticeflow-sdk")
