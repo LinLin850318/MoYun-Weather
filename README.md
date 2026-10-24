@@ -10,7 +10,7 @@
 ![MinSdk](https://img.shields.io/badge/minSdk-26-6DB33F)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.12-4285F4?logo=jetpackcompose&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.0.7-blue)
+![Version](https://img.shields.io/badge/version-1.9.70-blue)
 ![License](https://img.shields.io/badge/License-Apache--2.0-green)
 
 </div>
@@ -129,7 +129,7 @@ app/build/outputs/apk/release/app-release.apk
 
 完整更新日志请查看：[CHANGELOG.md](./CHANGELOG.md)
 
-最新版本 **v1.0.4（2026-09-19）**：集成 ACRA、XXPermissions、AndroidUtilCode、LitePal、MMKV、Net、Shapes、AndroidLiquidGlass、MaterialKolor 等开源库；修复桌面图标不一致；补全更新日志与仓库文档。
+最新版本 **v1.9.70（2026-10-24）**：接入实况通知上岛能力，天气实况（当前天气/温度/预警）启动时推送到系统通知岛；雨滴击打卡片粒子覆盖层、天气仿真振动、程序化天气音效保留。完整更新日志见 [CHANGELOG.md](./CHANGELOG.md)。
 
 ## 许可证
 
