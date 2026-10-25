@@ -7,8 +7,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.FrameLayout
-import com.airbnb.lottie.LottieAnimationView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -661,52 +659,41 @@ class WeatherFragment : Fragment() {
         }
 
         val n = data.now
-        // ---- 大温度块 ----
+        // ---- 大温度块（ColorOS 风格：居中超大温度 + 描述行；动态背景本身就是天气画面，不再放巨大图标）----
         if (n != null) {
             val head = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val iconSize = UiKit.dp((104f * fs).coerceAtLeast(104f))
-            val iconContainer = FrameLayout(requireContext()).apply {
-                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
-                    .apply { marginEnd = UiKit.dp(10f) }
-            }
-            val staticIcon = ImageView(requireContext()).apply {
-                setImageResource(WeatherUtils.iconFor(n.text, n.isDay))
-                p.bigIconTint?.let { setColorFilter(it) }
-                layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-            }
-            val lottieIcon = LottieAnimationView(requireContext()).apply {
-                layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-                visibility = View.GONE
-            }
-            iconContainer.addView(staticIcon)
-            iconContainer.addView(lottieIcon)
-            // 异步加载天气动画；仅在真正加载成功后隐藏静态图标（避免加载失败导致空白）
-            WeatherAnimManager.loadInto(lottieIcon, n.text, n.isDay) {
-                staticIcon.visibility = View.GONE
-            }
-            val temps = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, UiKit.dp(16f * fs), 0, UiKit.dp(4f))
             }
-            temps.addView(UiKit.tv(
+            head.addView(UiKit.tv(
                 if (n.temp != null) "${n.temp}°" else "--°",
-                80f * fs, p.textColor, bold = false))
-            temps.addView(UiKit.tv(
-                buildString {
-                    append(n.text)
-                    n.feelsLike?.let { append(" · 体感 $it°") }
-                },
-                14f * fs, p.subTextColor
-            ))
-            head.addView(iconContainer)
-            head.addView(temps)
+                128f * fs, p.textColor, bold = false
+            ).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            // 描述行：天气 + 今日高低温 + 空气质量（对齐：晴 0°/12° 空气优 22）
+            val desc = buildString {
+                append(n.text.orEmpty())
+                val today = data.daily.firstOrNull()
+                if (today != null) append("  ${today.tempMin}°/${today.tempMax}°")
+                val air = data.air
+                if (air != null && (air.aqi != null || air.category.isNotBlank())) {
+                    append("  空气")
+                    if (air.category.isNotBlank()) append(air.category)
+                    air.aqi?.let { append(" $it") }
+                }
+            }
+            if (desc.isNotBlank()) {
+                head.addView(UiKit.tv(desc, 16f * fs, p.subTextColor).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(0, UiKit.dp(2f), 0, 0)
+                })
+            }
             content.addView(head)
 
             // ---- 信息 chips ----（语音播报已移至右上角玻璃按钮）
             val chips = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(0, UiKit.dp(16f), 0, UiKit.dp(2f))
             }
             n.windDir?.let {
@@ -781,6 +768,13 @@ class WeatherFragment : Fragment() {
             setPadding(0, UiKit.dp(6f), 0, 0)
         })
         content.addView(aiCard)
+
+        // ---- 生活指数 / 生活服务：水平滑动卡片轮播（ColorOS 布局，紧贴大温度，可左右滑动，含圆点指示）----
+        val extraIndices = com.moyun.weather.dlam.data.life.LifeIndexService.supplementaryIndices(data, data.city)
+        val allLife = data.indices + extraIndices
+        if (allLife.isNotEmpty()) {
+            content.addView(lifeIndexCarousel(allLife, p))
+        }
 
         // ---- 24 小时 ----
         if (data.hourly.isNotEmpty()) {
@@ -895,14 +889,6 @@ class WeatherFragment : Fragment() {
             components.addView(airComp(p, "NO₂", air.no2))
             c.addView(components)
             content.addView(c)
-        }
-
-        // ---- 生活指数 / 生活服务：水平滑动卡片轮播（仿 OPPO 天气，可左右滑动，含圆点指示）----
-        val extraIndices = com.moyun.weather.dlam.data.life.LifeIndexService.supplementaryIndices(data, data.city)
-        val allLife = data.indices + extraIndices
-        if (allLife.isNotEmpty()) {
-            content.addView(UiKit.sectionTitle("生活指数", p))
-            content.addView(lifeIndexCarousel(allLife, p))
         }
 
         // ---- 日出日落 ----
