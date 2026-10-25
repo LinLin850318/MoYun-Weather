@@ -95,9 +95,10 @@ class PrefsManager(context: Context) {
         get() = kv.decodeInt(KEY_GLASS_HIGHLIGHT, 22)
         set(v) { kv.encode(KEY_GLASS_HIGHLIGHT, v) }
 
-    /** 液态玻璃总开关：true=液态玻璃顶栏+底栏（LiquidGlassHost），false=传统 View 底栏（FloatingNavBar） */
+    /** 液态玻璃总开关：新版默认关闭（去除顶栏/底栏动态模糊，让动态天气背景清晰透出）；
+     *  需要旧版液态玻璃观感时可在「设置-主题相关设置」手动开启。 */
     var liquidGlassEnabled: Boolean
-        get() = kv.decodeBool(KEY_LIQUID_GLASS_ENABLED, true)
+        get() = kv.decodeBool(KEY_LIQUID_GLASS_ENABLED, false)
         set(v) { kv.encode(KEY_LIQUID_GLASS_ENABLED, v) }
 
     /** 卡片背景透明度（0-100，百分比），0=完全透明，100=完全不透明 */
@@ -239,7 +240,7 @@ class PrefsManager(context: Context) {
 
     /** 随天气动态背景风格：default=经典 / oppo=OPPO天气风格 / miui=小米天气风格 */
     var dynamicBgStyle: String
-        get() = kv.decodeString("dynamic_bg_style", "default") ?: "default"
+        get() = kv.decodeString("dynamic_bg_style", "coloros17") ?: "coloros17"
         set(v) { kv.encode("dynamic_bg_style", v) }
 
     /** 本地 AI 模型 id */

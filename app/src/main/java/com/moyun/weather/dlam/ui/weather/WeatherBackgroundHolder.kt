@@ -13,6 +13,20 @@ object WeatherBackgroundHolder {
     var canvasView: DynamicWeatherBackground? = null
     var naturalView: NaturalWeatherBackground? = null
     var oppoView: OppoEngineBgView? = null
+    /** v1.9.71：COE 原生引擎真渲染（weather.coz2），coloros17 样式主路径 */
+    var coeView: OppoCoeBgView? = null
+    /** COE 引擎初始化失败时置位，运行时回退到 Canvas 全彩动态背景，避免白屏 */
+    @Volatile var coeFallback = false
+
+    /** 由 OppoCoeBgView 在致命失败时回调：切到 Canvas 动态背景。 */
+    fun fallbackFromCoe() {
+        if (coeFallback) return
+        coeFallback = true
+        coeView?.visibility = View.GONE
+        coeView?.stop()
+        android.util.Log.w("WeatherBg", "COE unavailable, fallback to Canvas dynamic bg")
+        applyVisibility()
+    }
     /** v1.9.68：叠加在 UI 之上的天气粒子覆盖层（雨滴击打控件卡片效果） */
     var overlayFx: WeatherOverlayFxView? = null
     /** v1.9.68：天气振动 + 程序化天气音效控制器（可选开启） */
@@ -38,6 +52,7 @@ object WeatherBackgroundHolder {
         canvasView?.post { canvasView?.setWeather(weatherText) }
         naturalView?.post { naturalView?.setWeather(weatherText) }
         oppoView?.post { oppoView?.setWeather(weatherText, sunriseText, sunsetText, windDirText, windScaleText) }
+        coeView?.post { coeView?.setWeather(weatherText, sunriseText, sunsetText) }
         overlayFx?.setType(type)
         fxController?.updateType(type)
     }
@@ -67,7 +82,17 @@ object WeatherBackgroundHolder {
             if (isStaticActive()) canvasView?.invalidate()
         } else canvasView?.start()
         if (isNaturalActive()) naturalView?.start() else naturalView?.stop()
-        if (isOppoActive()) oppoView?.start() else oppoView?.stop()
+        if (isNaturalActive()) naturalView?.start() else naturalView?.stop()
+        if (isOppoActive()) {
+            if (coeFallback) {
+                coeView?.stop()
+                canvasView?.isStaticMode = false
+                canvasView?.start()
+            } else {
+                coeView?.start(); coeView?.onForeground(true)
+            }
+            oppoView?.stop()
+        } else { coeView?.stop(); oppoView?.stop() }
         // v1.9.68：动态背景开启时运行粒子覆盖层 + 振动/音效反馈（切走即停）
         if (bgEnabled) {
             overlayFx?.setType(currentWeatherType)
@@ -84,6 +109,8 @@ object WeatherBackgroundHolder {
         canvasView?.stop()
         naturalView?.stop()
         oppoView?.stop()
+        coeView?.onForeground(false)
+        coeView?.stop()
         overlayFx?.stop()
         fxController?.stop()
     }
@@ -136,6 +163,8 @@ object WeatherBackgroundHolder {
             naturalView?.visibility = View.GONE
             oppoView?.visibility = View.GONE
             oppoView?.stop()
+            coeView?.visibility = View.GONE
+            coeView?.stop()
             glView?.visibility = View.GONE
             glView?.onPause()
             canvasView?.isStaticMode = true
@@ -146,19 +175,30 @@ object WeatherBackgroundHolder {
 
         canvasView?.isStaticMode = false
         naturalView?.visibility = if (natural) View.VISIBLE else View.GONE
-        oppoView?.visibility = if (oppo) View.VISIBLE else View.GONE
+        // v1.9.71：coloros17/oppo 走 COE 原生引擎，旧 shader 方案常驻隐藏（仅作后备）
+        coeView?.visibility = if (oppo && !coeFallback) View.VISIBLE else View.GONE
+        oppoView?.visibility = View.GONE
 
         when {
             natural -> {
                 glView?.visibility = View.GONE; glView?.onPause()
                 canvasView?.visibility = View.GONE
-                naturalView?.start(); oppoView?.stop()
+                naturalView?.start(); oppoView?.stop(); coeView?.stop()
             }
             oppo -> {
-                // OPPO 真实素材动态背景
                 glView?.visibility = View.GONE; glView?.onPause()
-                canvasView?.visibility = View.GONE; canvasView?.stop()
-                naturalView?.stop(); oppoView?.start()
+                naturalView?.stop(); oppoView?.stop()
+                if (coeFallback) {
+                    // COE 不可用：回退 Canvas 全彩动态，保证背景不白屏
+                    coeView?.stop()
+                    canvasView?.isStaticMode = false
+                    canvasView?.visibility = View.VISIBLE
+                    canvasView?.start()
+                } else {
+                    // COE 原生引擎动态背景（流星雨/云/雨雪/雾/冰雹/风沙/晚霞）
+                    canvasView?.visibility = View.GONE; canvasView?.stop()
+                    coeView?.start()
+                }
             }
             else -> {
                 val glActive = useGL && !holographic
@@ -166,7 +206,7 @@ object WeatherBackgroundHolder {
                 if (glActive) glView?.onResume() else glView?.onPause()
                 canvasView?.visibility = if (!glActive) View.VISIBLE else View.GONE
                 if (!glActive) canvasView?.start() else canvasView?.stop()
-                naturalView?.stop(); oppoView?.stop()
+                naturalView?.stop(); oppoView?.stop(); coeView?.stop()
             }
         }
     }
@@ -176,9 +216,8 @@ object WeatherBackgroundHolder {
      * Canvas 渲染器的天气/时段状态始终跟随 [updateWeather] 更新，因此这里读它是可靠的。
      */
     fun currentSkyTopColor(): Int? {
-        if (isOppoActive()) {
-            oppoView?.skyTopColorNow()?.let { return it }
-        }
+        // v1.9.71：COE 原生引擎不直接暴露天空色，Canvas 渲染器状态始终跟随
+        // updateWeather 更新（即使隐藏），统一用它取色，避免玻璃取色失真。
         return canvasView?.skyTopColorNow()
     }
 

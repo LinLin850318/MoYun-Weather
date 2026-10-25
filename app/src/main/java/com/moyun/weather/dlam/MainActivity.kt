@@ -198,6 +198,22 @@ class MainActivity : BaseActivity() {
                 WeatherBackgroundHolder.windScaleText
             )
         }
+
+        // v1.9.71 内核级重构：COE 原生引擎真渲染（weather.coz2 全量天气 prefab，
+        // 流星雨/云/雨/雪/雾/冰雹/风沙/晚霞），coloros17 样式优先走此路径，
+        // 旧 weathereffect shader 方案作为后备。
+        val coeBg = OppoCoeBgView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+        }
+        WeatherBackgroundHolder.coeView = coeBg
+        coeBg.onFatal = { WeatherBackgroundHolder.fallbackFromCoe() }
+        WeatherBackgroundHolder.currentWeatherText?.let {
+            coeBg.setWeather(it, WeatherBackgroundHolder.sunriseText, WeatherBackgroundHolder.sunsetText)
+        }
         // v1.9.68：雨滴击打控件卡片的粒子覆盖层（叠加在 UI 之上，触摸穿透）
         val overlayFx = WeatherOverlayFxView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -290,7 +306,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, oppoBg)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, oppoBg)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -302,6 +318,7 @@ class MainActivity : BaseActivity() {
                     }
                     AndroidView(factory = { canvasBg!! }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { naturalBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { coeBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { oppoBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     // v1.9.68：雨滴击打卡片粒子层（最顶层、透明、触摸穿透）
