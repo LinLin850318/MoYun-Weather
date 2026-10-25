@@ -43,6 +43,7 @@ public class Texture extends GLTexture {
         public int getGLEnum() {
             return this.glEnum;
         }
+
     }
 
     public Texture(String str) {
