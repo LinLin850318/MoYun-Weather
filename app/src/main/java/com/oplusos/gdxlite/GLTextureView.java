@@ -632,6 +632,10 @@ public abstract class GLTextureView extends TextureView implements TextureView.S
         public boolean mWantRenderNotification = false;
         public int mRenderMode = 1;
 
+        public int getRenderMode() {
+            return this.mRenderMode;
+        }
+
         public GLThread(WeakReference weakReference) {
             this.mGLTextureViewWeakRef = weakReference;
         }
@@ -941,13 +945,6 @@ public abstract class GLTextureView extends TextureView implements TextureView.S
             throw new IllegalArgumentException("renderMode");
         }
 
-        public final int getRenderMode() {
-            int i;
-            synchronized (GLTextureView.sGLThreadManager) {
-                i = this.mRenderMode;
-            }
-            return i;
-        }
 
         public final void requestRender() {
             synchronized (GLTextureView.sGLThreadManager) {

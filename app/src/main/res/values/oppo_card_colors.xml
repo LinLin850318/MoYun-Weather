@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer-array name="cloudy_afternoon_colors">
+        <item>-2634313</item>
+        <item>-9391651</item>
+        <item>-11102239</item>
+        <item>-12678940</item>
+    </integer-array>
+    <integer-array name="cloudy_morning_colors">
+        <item>-1001808</item>
+        <item>-3627834</item>
+        <item>-7437619</item>
+        <item>-10394446</item>
+    </integer-array>
+    <integer-array name="cloudy_night_colors">
+        <item>-14601380</item>
+        <item>-15522729</item>
+        <item>-15918265</item>
+        <item>-16182467</item>
+    </integer-array>
+    <integer-array name="cloudy_nightfall_colors">
+        <item>-3633016</item>
+        <item>-5601640</item>
+        <item>-8096858</item>
+        <item>-10264927</item>
+    </integer-array>
+    <integer-array name="cloudy_noon_colors">
+        <item>-7683601</item>
+        <item>-10643233</item>
+        <item>-11894066</item>
+        <item>-12882497</item>
+    </integer-array>
+    <integer-array name="fog_night_colors">
+        <item>-15131615</item>
+        <item>-15263201</item>
+        <item>-15526372</item>
+        <item>-15724006</item>
+    </integer-array>
+    <integer-array name="fog_noon_colors">
+        <item>-4209721</item>
+        <item>-4735290</item>
+        <item>-5195841</item>
+        <item>-6182733</item>
+    </integer-array>
+    <integer-array name="hail_night_colors">
+        <item>-12958112</item>
+        <item>-13681836</item>
+        <item>-14734783</item>
+        <item>-15327178</item>
+    </integer-array>
+    <integer-array name="hail_noon_colors">
+        <item>-7100482</item>
+        <item>-8415311</item>
+        <item>-9732203</item>
+        <item>-10850684</item>
+    </integer-array>
+    <integer-array name="heavy_rain_night_colors">
+        <item>-14273457</item>
+        <item>-14997437</item>
+        <item>-15984590</item>
+        <item>-16510677</item>
+    </integer-array>
+    <integer-array name="heavy_rain_noon_colors">
+        <item>-8876891</item>
+        <item>-10060393</item>
+        <item>-11113854</item>
+        <item>-12561299</item>
+    </integer-array>
+    <integer-array name="light_snow_night_colors">
+        <item>-13354685</item>
+        <item>-13749444</item>
+        <item>-14276045</item>
+        <item>-14802389</item>
+    </integer-array>
+    <integer-array name="light_snow_noon_colors">
+        <item>-6312514</item>
+        <item>-7101771</item>
+        <item>-7562321</item>
+        <item>-8219992</item>
+    </integer-array>
+    <integer-array name="middle_snow_night_colors">
+        <item>-14144717</item>
+        <item>-14341840</item>
+        <item>-14868442</item>
+        <item>-15263199</item>
+    </integer-array>
+    <integer-array name="middle_snow_noon_colors">
+        <item>-6313287</item>
+        <item>-7891804</item>
+        <item>-8878440</item>
+        <item>-9602934</item>
+    </integer-array>
+    <integer-array name="overcast_morning_colors">
+        <item>-4936273</item>
+        <item>-7233875</item>
+        <item>-8943977</item>
+        <item>-9865079</item>
+    </integer-array>
+    <integer-array name="overcast_night_colors">
+        <item>-12958112</item>
+        <item>-13681836</item>
+        <item>-14734783</item>
+        <item>-15327178</item>
+    </integer-array>
+    <integer-array name="overcast_nightfall_colors">
+        <item>-4938588</item>
+        <item>-7233875</item>
+        <item>-8943977</item>
+        <item>-9865079</item>
+    </integer-array>
+    <integer-array name="overcast_noon_colors">
+        <item>-4075817</item>
+        <item>-5720896</item>
+        <item>-8418147</item>
+        <item>-9799542</item>
+    </integer-array>
+    <integer-array name="rain_night_colors">
+        <item>-12958112</item>
+        <item>-13681836</item>
+        <item>-14734783</item>
+        <item>-15327178</item>
+    </integer-array>
+    <integer-array name="rain_noon_colors">
+        <item>-7100482</item>
+        <item>-8415311</item>
+        <item>-9732203</item>
+        <item>-10850684</item>
+    </integer-array>
+    <integer-array name="sand_dust_night_colors">
+        <item>-12568274</item>
+        <item>-12765395</item>
+        <item>-13423324</item>
+        <item>-14738410</item>
+    </integer-array>
+    <integer-array name="sand_dust_noon_colors">
+        <item>-4478328</item>
+        <item>-5333633</item>
+        <item>-6715283</item>
+        <item>-8030111</item>
+    </integer-array>
+    <integer-array name="sleeting_night_colors">
+        <item>-13354685</item>
+        <item>-13749444</item>
+        <item>-14276045</item>
+        <item>-14802389</item>
+    </integer-array>
+    <integer-array name="sleeting_noon_colors">
+        <item>-6312514</item>
+        <item>-7101771</item>
+        <item>-7562321</item>
+        <item>-8219992</item>
+    </integer-array>
+    <integer-array name="smog_night_colors">
+        <item>-15197409</item>
+        <item>-15394788</item>
+        <item>-15592166</item>
+        <item>-15657958</item>
+    </integer-array>
+    <integer-array name="smog_noon_colors">
+        <item>-7630444</item>
+        <item>-8354937</item>
+        <item>-9604747</item>
+        <item>-11381415</item>
+    </integer-array>
+    <integer-array name="storm_night_colors">
+        <item>-14732966</item>
+        <item>-15720884</item>
+        <item>-16182981</item>
+        <item>-16316370</item>
+    </integer-array>
+    <integer-array name="storm_noon_colors">
+        <item>-9990221</item>
+        <item>-10908742</item>
+        <item>-12749133</item>
+        <item>-15638355</item>
+    </integer-array>
+    <integer-array name="sunday_afternoon_colors">
+        <item>-2634313</item>
+        <item>-9391651</item>
+        <item>-11102239</item>
+        <item>-12678940</item>
+    </integer-array>
+    <integer-array name="sunday_dawn_colors">
+        <item>-6719065</item>
+        <item>-9741159</item>
+        <item>-12631675</item>
+        <item>-14404754</item>
+    </integer-array>
+    <integer-array name="sunday_evening_colors">
+        <item>-8892293</item>
+        <item>-10204541</item>
+        <item>-12435834</item>
+        <item>-14013077</item>
+    </integer-array>
+    <integer-array name="sunday_morning_colors">
+        <item>-1399394</item>
+        <item>-4811340</item>
+        <item>-8816948</item>
+        <item>-12038243</item>
+    </integer-array>
+    <integer-array name="sunday_night_colors">
+        <item>-14601380</item>
+        <item>-15522729</item>
+        <item>-15918265</item>
+        <item>-16182467</item>
+    </integer-array>
+    <integer-array name="sunday_nightfall_colors">
+        <item>-2912909</item>
+        <item>-8690266</item>
+        <item>-10988651</item>
+        <item>-12501115</item>
+    </integer-array>
+    <integer-array name="sunday_noon_colors">
+        <item>-7683601</item>
+        <item>-10643233</item>
+        <item>-11894066</item>
+        <item>-12882497</item>
+    </integer-array>
+    <integer-array name="thundershower_hail_night_colors">
+        <item>-12958112</item>
+        <item>-13681836</item>
+        <item>-14734783</item>
+        <item>-15327178</item>
+    </integer-array>
+    <integer-array name="thundershower_hail_noon_colors">
+        <item>-7100482</item>
+        <item>-8415311</item>
+        <item>-9732203</item>
+        <item>-10850684</item>
+    </integer-array>
+    <integer-array name="thundershower_night_colors">
+        <item>-15326399</item>
+        <item>-16049604</item>
+        <item>-16313546</item>
+        <item>-16118227</item>
+    </integer-array>
+    <integer-array name="thundershower_noon_colors">
+        <item>-10192492</item>
+        <item>-11376248</item>
+        <item>-12561297</item>
+        <item>-14140328</item>
+    </integer-array>
+    <integer-array name="thunderstorm_night_colors">
+        <item>-12958112</item>
+        <item>-13681836</item>
+        <item>-14734783</item>
+        <item>-15327178</item>
+    </integer-array>
+    <integer-array name="thunderstorm_noon_colors">
+        <item>-8876891</item>
+        <item>-9599324</item>
+        <item>-11113854</item>
+        <item>-12561299</item>
+    </integer-array>
+    <integer-array name="wind_night_colors">
+        <item>-14732966</item>
+        <item>-15720884</item>
+        <item>-16182981</item>
+        <item>-16381906</item>
+    </integer-array>
+    <integer-array name="wind_noon_colors">
+        <item>-6695195</item>
+        <item>-8072718</item>
+        <item>-9585685</item>
+        <item>-16152355</item>
+    </integer-array>
+    <integer-array name="golden_sun_light">
+        <item>-9905</item>
+        <item>-2175835</item>
+        <item>-5064256</item>
+        <item>-8351321</item>
+    </integer-array>
+    <integer-array name="glow_sunrise">
+        <item>-932670</item>
+        <item>-1656625</item>
+        <item>-7693850</item>
+        <item>-10059817</item>
+    </integer-array>
+    <integer-array name="glow_sunset">
+        <item>-2129825</item>
+        <item>-2525854</item>
+        <item>-3707805</item>
+        <item>-10469248</item>
+    </integer-array>
+    <integer-array name="sunset_glow_clouds">
+        <item>-36596</item>
+        <item>-1278417</item>
+        <item>-8418153</item>
+        <item>-11113084</item>
+    </integer-array>
+</resources>
