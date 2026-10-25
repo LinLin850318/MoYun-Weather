@@ -113,12 +113,8 @@ class FeaturesFragment : Fragment() {
             startActivity(Intent(requireContext(), CompareActivity::class.java))
         })
         mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "全球雷达降水图", "RainViewer 雷达回波动画 + 临近预报（免 Key）") {
+        mapCard.addView(UiKit.actionRow(p, "降水雷达图", "雷达回波动画 + 临近预报，可在「地图图源管理」切换多数据源") {
             startActivity(Intent(requireContext(), RadarMapActivity::class.java))
-        })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "彩云雷达图", "彩云天气v1雷达API：实况+预报动画，单站/拼图切换（需企业Token）") {
-            startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.caiyun.CaiyunRadarActivity::class.java))
         })
         mapCard.addView(UiKit.divider(p))
         mapCard.addView(UiKit.actionRow(p, "台风路径图", "中央气象台官方：实测路径 + BABJ 预报（免 Key）") {

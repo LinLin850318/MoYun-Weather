@@ -46,6 +46,7 @@ import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
 import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.NaturalWeatherBackground
 import com.moyun.weather.dlam.ui.weather.OppoEngineBgView
+import com.moyun.weather.dlam.ui.weather.OppoCoeBgView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.weather.WeatherFxController
 import com.moyun.weather.dlam.ui.weather.WeatherFragment

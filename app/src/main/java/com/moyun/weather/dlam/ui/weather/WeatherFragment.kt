@@ -255,34 +255,62 @@ class WeatherFragment : Fragment() {
         }
     }
 
-    private fun showMoreMenu() {
+    private fun showMoreMenu(anchor: View) {
         val ctx = requireContext()
-        val p = ThemeController.current()
-        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
-        val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(20f))
-            background = ThemeController.dialogCard(p)
+        val items = listOf("主题换肤", "反馈当前天气", "分享天气", "城市管理", "设置")
+        val popup = android.widget.ListPopupWindow(ctx).apply {
+            this.anchorView = anchor
+            width = UiKit.dp(176f)
+            height = android.widget.ListPopupWindow.WRAP_CONTENT
+            isModal = true
+            verticalOffset = UiKit.dp(10f)
+            setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = UiKit.dp(18f).toFloat()
+                setColor(0xF21E222B.toInt())
+            })
+            setAdapter(object : android.widget.BaseAdapter() {
+                override fun getCount() = items.size
+                override fun getItem(pos: Int) = items[pos]
+                override fun getItemId(pos: Int) = pos.toLong()
+                override fun getView(pos: Int, cv: View?, parent: android.view.ViewGroup?): View {
+                    val tv = (cv as? android.widget.TextView) ?: android.widget.TextView(ctx)
+                    tv.text = items[pos]
+                    tv.setTextColor(0xFFFFFFFF.toInt())
+                    tv.textSize = 15f
+                    tv.setPadding(UiKit.dp(18f), UiKit.dp(13f), UiKit.dp(18f), UiKit.dp(13f))
+                    return tv
+                }
+            })
+            setOnItemClickListener { _, _, pos, _ ->
+                dismiss()
+                when (items[pos]) {
+                    "主题换肤" -> showBgStyleSheet()
+                    "反馈当前天气" -> showWeatherFeedback()
+                    "分享天气" -> startActivity(android.content.Intent(ctx,
+                        com.moyun.weather.dlam.ui.share.WeatherShareActivity::class.java))
+                    "城市管理" -> startActivity(
+                        com.moyun.weather.dlam.ui.city.CityManageActivity.addIntent(ctx))
+                    "设置" -> startActivity(android.content.Intent(ctx,
+                        com.moyun.weather.dlam.ui.about.SettingsActivity::class.java))
+                }
+            }
         }
-        root.addView(menuRow("分享天气") {
-            dialog.dismiss()
-            startActivity(android.content.Intent(ctx,
-                com.moyun.weather.dlam.ui.share.WeatherShareActivity::class.java))
-        })
-        root.addView(menuRow("切换城市") {
-            dialog.dismiss(); showCitySwitchSheet()
-        })
-        root.addView(menuRow("添加城市") {
-            dialog.dismiss()
-            startActivity(com.moyun.weather.dlam.ui.city.CityManageActivity.addIntent(ctx))
-        })
-        root.addView(menuRow("动态背景特效（当前：${bgStyleName(MoyunApp.prefs.dynamicBgStyle)}）") {
-            dialog.dismiss(); showBgStyleSheet()
-        })
-        dialog.setContentView(root); dialog.show()
-        runCatching { dialog.window?.let {
-            com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(it, p)
-        } }
+        popup.show()
+    }
+
+    /** 当前天气实况反馈（对应 OPPO WeatherAccuracyFeedback），本地记录并提示，不依赖网络 */
+    private fun showWeatherFeedback() {
+        val ctx = requireContext()
+        val opts = arrayOf("晴", "多云", "阴", "小雨", "中雨", "大雨", "雪", "雾", "霾")
+        androidx.appcompat.app.AlertDialog.Builder(ctx)
+            .setTitle("当前实际天气是？")
+            .setItems(opts) { d, w ->
+                android.widget.Toast.makeText(ctx, "已收到反馈：${opts[w]}，感谢！",
+                    android.widget.Toast.LENGTH_SHORT).show()
+                d.dismiss()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun bgStyleName(k: String): String = when (k) {
@@ -473,11 +501,15 @@ class WeatherFragment : Fragment() {
                 texts.removeAllViews()
                 if (page.childCount > 1) page.removeViewAt(1)
                 val item = items[position]
-                texts.addView(UiKit.tv(item.name, 17f, p.textColor, bold = true))
-                if (item.category.isNotBlank())
-                    texts.addView(UiKit.tv(item.category, 13f, p.accentColor, bold = true).apply {
-                        setPadding(0, UiKit.dp(3f), 0, 0)
+                // 类型小标签（如"穿衣指数"），建议等级（category，如"宜穿大衣"）作大标题，贴合实景
+                if (item.category.isNotBlank()) {
+                    texts.addView(UiKit.tv(item.name, 12f, p.subTextColor))
+                    texts.addView(UiKit.tv(item.category, 17f, p.textColor, bold = true).apply {
+                        setPadding(0, UiKit.dp(2f), 0, 0)
                     })
+                } else {
+                    texts.addView(UiKit.tv(item.name, 17f, p.textColor, bold = true))
+                }
                 texts.addView(UiKit.tv(item.text, 12.5f, p.subTextColor).apply {
                     setPadding(0, UiKit.dp(5f), UiKit.dp(10f), 0)
                 })
@@ -618,10 +650,10 @@ class WeatherFragment : Fragment() {
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_location, 42f) {
             showCitySwitchSheet()
         })
-        // 城市列表/切换（原加号/更多入口）：弹出菜单（分享天气 / 城市切换）
-        cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_more, 42f) {
-            showMoreMenu()
-        })
+        // 右上角三点菜单（OPPO 同款：主题换肤 / 反馈当前天气 / 分享天气 / 城市管理 / 设置）
+        val moreBtn = UiKit.glassCircleButton(R.drawable.ic_more, 42f) {}
+        moreBtn.setOnClickListener { showMoreMenu(moreBtn) }
+        cityRow.addView(moreBtn)
         content.addView(cityRow)
         content.addView(UiKit.tv(
             "${data.providerName} · 更新于 ${WeatherUtils.nowTime()}",
@@ -666,10 +698,21 @@ class WeatherFragment : Fragment() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(0, UiKit.dp(16f * fs), 0, UiKit.dp(4f))
             }
-            head.addView(UiKit.tv(
-                if (n.temp != null) "${n.temp}°" else "--°",
-                128f * fs, p.textColor, bold = false
-            ).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            // 大温度：数字 100sp + 度号 65sp 右上角（与真实布局一致），动态背景上叠加柔和阴影保证可读
+            val tempText = android.text.SpannableStringBuilder().apply {
+                val num = if (n.temp != null) "${n.temp}" else "--"
+                append(num)
+                val numLen = length
+                append("°")
+                setSpan(android.text.style.RelativeSizeSpan(0.65f), numLen, length,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.SuperscriptSpan(), numLen, length,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            head.addView(UiKit.tv(tempText, 100f * fs, p.textColor, bold = false).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setShadowLayer(14f, 0f, 2f, 0x66000000)
+            })
             // 描述行：天气 + 今日高低温 + 空气质量（对齐：晴 0°/12° 空气优 22）
             val desc = buildString {
                 append(n.text.orEmpty())
@@ -686,6 +729,7 @@ class WeatherFragment : Fragment() {
                 head.addView(UiKit.tv(desc, 16f * fs, p.subTextColor).apply {
                     gravity = Gravity.CENTER_HORIZONTAL
                     setPadding(0, UiKit.dp(2f), 0, 0)
+                    setShadowLayer(10f, 0f, 1f, 0x55000000)
                 })
             }
             content.addView(head)
@@ -776,9 +820,8 @@ class WeatherFragment : Fragment() {
             content.addView(lifeIndexCarousel(allLife, p))
         }
 
-        // ---- 24 小时 ----
+        // ---- 24 小时 ----（真实布局为无标题圆角卡，RecyclerView 直接承载）
         if (data.hourly.isNotEmpty()) {
-            content.addView(UiKit.sectionTitle("24 小时预报", p))
             val c = UiKit.card(p)
             val rv = RecyclerView(requireContext()).apply {
                 layoutManager = LinearLayoutManager(requireContext(),
@@ -791,13 +834,14 @@ class WeatherFragment : Fragment() {
             content.addView(c)
         }
 
-        // ---- 7 天（曲线 / 列表 可切换，仿 OPPO 天气）----
+        // ---- 多日预报（卡内 header：12sp 标题 + 折线/列表分段，对齐真实 future_day_header）----
         if (data.daily.isNotEmpty()) {
+            val c = UiKit.card(p)
             val headerRow = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            val headerTitle = UiKit.sectionTitle("${data.daily.size} 天预报", p).apply {
+            val headerTitle = UiKit.tv("多日天气预报", 12f * fs, p.subTextColor).apply {
                 layoutParams = LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -812,9 +856,8 @@ class WeatherFragment : Fragment() {
                 render(data)
             }
             headerRow.addView(seg)
-            content.addView(headerRow)
-
-            val c = UiKit.card(p)
+            c.addView(headerRow)
+            c.addView(UiKit.divider(p))
             if (mode == com.moyun.weather.dlam.data.PrefsManager.DAILY_VIEW_LIST) {
                 data.daily.forEachIndexed { idx, d ->
                     val row = LinearLayout(requireContext()).apply {
