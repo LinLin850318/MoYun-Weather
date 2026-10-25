@@ -28,6 +28,18 @@ class WeatherOverlayFxView @JvmOverloads constructor(
     private var active = false
     private var lastFrameNanos = 0L
 
+    /**
+     * 仅水花模式：当原生 COE 全彩动态背景已在底层完整绘制雨/雪/雾/沙粒子时，
+     * 覆盖层不再重复绘制一套粒子（避免双重粒子叠加导致"眼花缭乱"），
+     * 只保留"雨滴击中卡片上沿"的克制水花涟漪（与参考系统一致）。
+     */
+    private var splashOnly = false
+    fun setSplashOnly(only: Boolean) {
+        if (splashOnly == only) return
+        splashOnly = only
+        if (active) { drops.clear(); flakes.clear(); dusts.clear(); fogBands.clear(); splashes.clear() }
+    }
+
     private data class Drop(var x: Float, var y: Float, var vy: Float, var len: Float, var alpha: Int, var angle: Float)
     private data class Flake(var x: Float, var y: Float, var vx: Float, var vy: Float, var size: Float, var phase: Float)
     private data class Dust(var x: Float, var y: Float, var vx: Float, var vy: Float, var size: Float, var alpha: Int)
@@ -81,6 +93,8 @@ class WeatherOverlayFxView @JvmOverloads constructor(
         val w = width.toFloat().takeIf { it > 0 } ?: 1080f
         val h = height.toFloat().takeIf { it > 0 } ?: 1920f
         drops.clear(); flakes.clear(); dusts.clear(); fogBands.clear(); splashes.clear()
+        // 仅水花模式：底层 COE 已绘制完整天气粒子，这里不重复生成任何下落粒子
+        if (splashOnly) return
         val rnd = Random(System.nanoTime())
         when (type) {
             WeatherType.RAIN -> repeat(42) {
@@ -116,6 +130,16 @@ class WeatherOverlayFxView @JvmOverloads constructor(
         // 卡片带：模拟控件卡片区域（下半屏 55%-92%），粒子落到此处击打水花
         val cardTop = h * 0.55f
         val cardBottom = h * 0.92f
+
+        // 仅水花模式：底层 COE 已画好雨/雹粒子，这里只按克制节奏在卡片上沿生成击打水花
+        if (splashOnly) {
+            val rainy = type == WeatherType.RAIN || type == WeatherType.HAIL
+            if (rainy && splashes.size < 12 &&
+                Random.nextFloat() < (if (type == WeatherType.HAIL) 0.10f else 0.15f)) {
+                splashAt(Random.nextFloat() * w,
+                    cardTop + Random.nextFloat() * (cardBottom - cardTop) * 0.7f)
+            }
+        }
 
         // 雨/雹（倾斜丝 + 击打水花）
         dropPaint.style = Paint.Style.FILL
@@ -167,6 +191,7 @@ class WeatherOverlayFxView @JvmOverloads constructor(
 
         // 水花涟漪
         splashPaint.style = Paint.Style.STROKE
+        splashPaint.color = 0xFFFFFFFF.toInt()
         val it = splashes.iterator()
         while (it.hasNext()) {
             val s = it.next()

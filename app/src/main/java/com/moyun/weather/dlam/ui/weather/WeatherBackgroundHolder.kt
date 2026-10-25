@@ -24,6 +24,7 @@ object WeatherBackgroundHolder {
         coeFallback = true
         coeView?.visibility = View.GONE
         coeView?.stop()
+        overlayFx?.setSplashOnly(false)
         android.util.Log.w("WeatherBg", "COE unavailable, fallback to Canvas dynamic bg")
         applyVisibility()
     }
@@ -95,6 +96,8 @@ object WeatherBackgroundHolder {
         } else { coeView?.stop(); oppoView?.stop() }
         // v1.9.68：动态背景开启时运行粒子覆盖层 + 振动/音效反馈（切走即停）
         if (bgEnabled) {
+            // COE 原生背景已绘制完整天气粒子时，覆盖层只保留雨滴击打水花，避免双重粒子叠加
+            overlayFx?.setSplashOnly(isOppoActive() && !coeFallback)
             overlayFx?.setType(currentWeatherType)
             overlayFx?.start()
             fxController?.start(currentWeatherType)

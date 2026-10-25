@@ -44,10 +44,10 @@ object WeatherShareCard {
         val isNight = isNight(data)
         val (topColor, bottomColor) = skyColors(data, isNight)
 
-        // 1. 背景：OPPO 真实天气位图 centerCrop 铺底（随天气/时段变化，替代旧纯色+灰椭圆）
-        val bgResId = com.moyun.weather.dlam.ui.widget.cardBgResSized(
-            data.now?.text.orEmpty(), isNight, 400, 400)
-        android.graphics.BitmapFactory.decodeResource(context.resources, bgResId)?.let { bg ->
+        // 1. 背景：与桌面炫彩卡同源的天气云层整卡 centerCrop 铺底（随天气/时段变化，不透明）
+        val bgBmp = com.moyun.weather.dlam.ui.widget.OppoCardBg.compose(
+            context, data.now?.text.orEmpty(), isNight, 400, 400)
+        bgBmp?.let { bg ->
             drawCenterCrop(c, bg, 720f, height / scale)
             bg.recycle()
         }

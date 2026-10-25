@@ -210,6 +210,29 @@ private fun hourCountFor(
     return if (smallest > 0 && smallest < 150) compact else full
 }
 
+/**
+ * 实时天气系列统一背景：按 尺寸(2x2/2x4/4x4) × 天气 × 昼夜 预合成炫彩不透明云层整卡，
+ * 修复早期固定 widget_bg_sunny 不随天气变化、以及 _bg 半透明图透壁纸的问题。
+ * 任何失败都回退到不透明经典渐变，保证组件绝不透明/绝不空白。
+ */
+private fun RemoteViews.applyRealtimeBg(
+    context: Context, manager: AppWidgetManager, id: Int, s: WidgetData.Snapshot
+) {
+    try {
+        val opts = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
+        var mW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+        var mH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+        // options 未就绪时按方卡兜底，避免落到错误比例
+        if (mW <= 0) mW = 180
+        if (mH <= 0) mH = 180
+        val night = isNightNow(s.sunrise, s.sunset)
+        OppoCardBg.composeInto(context, this, R.id.widget_bg, s.text, night, mW, mH)
+    } catch (e: Exception) {
+        Log.w("Widget", "applyRealtimeBg failed: ${e.message}")
+        runCatching { setImageViewResource(R.id.widget_bg, cardBgResSized(s.text, false, 180, 180)) }
+    }
+}
+
 /** 安全获取widget数据快照，失败时返回默认值（缺数据一律 "--"，不伪造具体数值） */
 private fun safeSnapshot(context: Context): WidgetData.Snapshot {
     return try { WidgetData.snapshot(context) } catch (e: Exception) {
@@ -248,6 +271,7 @@ class RealtimeTinyWidget : AppWidgetProvider() {
         for (id in ids) {
             try {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_tiny)
+                v.applyRealtimeBg(context, manager, id, s)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
                 WidgetWeatherAnim.applyToWidget(v, s.text)
@@ -274,6 +298,7 @@ class RealtimeSmallWidget : AppWidgetProvider() {
         for (id in ids) {
             try {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_small)
+                v.applyRealtimeBg(context, manager, id, s)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeText(R.id.widget_text, s.text)
@@ -301,6 +326,7 @@ class RealtimeMediumWidget : AppWidgetProvider() {
         for (id in ids) {
             try {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_medium)
+                v.applyRealtimeBg(context, manager, id, s)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
@@ -339,6 +365,7 @@ class RealtimeLargeWidget : AppWidgetProvider() {
         for (id in ids) {
             try {
                 val v = RemoteViews(context.packageName, R.layout.widget_realtime_large)
+                v.applyRealtimeBg(context, manager, id, s)
                 v.safeText(R.id.widget_city, s.city)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
