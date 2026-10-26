@@ -1,0 +1,22 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:2:1-12:12
+INJECTED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:2:1-12:12
+	package
+		INJECTED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:2:11-69
+uses-permission#com.spark.noticeflow.sdk.permission.ACCESS
+ADDED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:8:5-82
+	android:name
+		ADDED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:8:22-79
+application
+ADDED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:10:5-20
+uses-sdk
+INJECTED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml
+INJECTED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml

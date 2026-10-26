@@ -397,10 +397,11 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun themeName(): String = when (MoyunApp.prefs.theme) {
-        PrefsManager.THEME_COLOROS -> "ColorOS 17（参考·#0066FF）"
-        PrefsManager.THEME_NOTIF -> "实况通知（深色通知卡）"
-        PrefsManager.THEME_BILIPAI -> "BiliPai 原生（Material 粉）"
-        else -> "OPPO 天气（蓝白渐变）"
+        PrefsManager.THEME_NEBULA -> "星云"
+        PrefsManager.THEME_FLOW -> "流光"
+        PrefsManager.THEME_DAWN -> "晨曦"
+        PrefsManager.THEME_DUSK -> "暮霭"
+        else -> "经典"
     }
 
     private fun navStyleName(): String = when (MoyunApp.prefs.navStyle) {
@@ -419,10 +420,10 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun animStyleName(): String = when (WeatherAnimManager.currentStyle()) {
-        WeatherAnimManager.STYLE_COLOROS -> "ColorOS 天气动画"
-        WeatherAnimManager.STYLE_VIVO -> "vivo 天气动画"
-        WeatherAnimManager.STYLE_OPPO -> "OPPO 天气动画"
-        WeatherAnimManager.STYLE_XIAOMI -> "小米天气动画"
+        WeatherAnimManager.STYLE_COLOROS -> "极光动画"
+        WeatherAnimManager.STYLE_VIVO -> "暮色动画"
+        WeatherAnimManager.STYLE_OPPO -> "云澜动画"
+        WeatherAnimManager.STYLE_XIAOMI -> "晨曦动画"
         else -> "静态图标"
     }
 
@@ -431,10 +432,10 @@ class SettingsActivity : BaseActivity() {
 
     private fun showThemeDialog() {
         val p = ThemeController.current()
-        val names = arrayOf("OPPO 天气（蓝白渐变）", "ColorOS 17（参考·#0066FF）", "实况通知（深色通知卡）", "BiliPai 原生（Material 粉）")
+        val names = arrayOf("经典", "星云", "流光", "晨曦", "暮霭")
         val keys = arrayOf(
-            PrefsManager.THEME_OPPO, PrefsManager.THEME_COLOROS,
-            PrefsManager.THEME_NOTIF, PrefsManager.THEME_BILIPAI
+            PrefsManager.THEME_CLASSIC, PrefsManager.THEME_NEBULA,
+            PrefsManager.THEME_FLOW, PrefsManager.THEME_DAWN, PrefsManager.THEME_DUSK
         )
         val checked = keys.indexOf(MoyunApp.prefs.theme).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
@@ -533,7 +534,7 @@ class SettingsActivity : BaseActivity() {
 
     private fun showAnimStyleDialog() {
         val p = ThemeController.current()
-        val names = arrayOf("静态图标", "ColorOS 天气动画（雨/雪/暴雨）", "vivo 天气动画（晴/夜间/雾/霾/沙尘/台风）", "OPPO 天气动画", "小米天气动画")
+        val names = arrayOf("静态图标", "极光动画（雨/雪/暴雨）", "暮色动画（晴/夜间/雾/霾/沙尘/台风）", "云澜动画", "晨曦动画")
         val keys = arrayOf(
             WeatherAnimManager.STYLE_STATIC, WeatherAnimManager.STYLE_COLOROS,
             WeatherAnimManager.STYLE_VIVO, WeatherAnimManager.STYLE_OPPO,

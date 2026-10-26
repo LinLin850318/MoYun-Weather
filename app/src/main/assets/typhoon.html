@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <title>台风路径</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="lib/leaflet/leaflet.css"/>
 <style>
   html,body{margin:0;height:100%;background:#0b1220;font-family:sans-serif}
   #map{position:absolute;inset:0}
@@ -26,8 +26,13 @@
   <span class="lg" style="background:#9e9e9e"></span>低压
   <br><span style="color:#ffd54f">┄┄ 中央气象台预报路径</span>
 </div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="lib/leaflet/leaflet.js"></script>
 <script>
+L.Icon.Default.mergeOptions({
+  iconUrl:'lib/leaflet/images/marker-icon.png',
+  iconRetinaUrl:'lib/leaflet/images/marker-icon-2x.png',
+  shadowUrl:'lib/leaflet/images/marker-shadow.png'
+});
 var map = L.map('map',{zoomControl:true}).setView([24,132],4);
 L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
   {subdomains:['1','2','3','4'],maxZoom:10,minZoom:2,attribution:'© 高德地图 · 路径 © 中央气象台'}).addTo(map);

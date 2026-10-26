@@ -19,6 +19,8 @@ import org.json.JSONObject
 class TyphoonActivity : BaseActivity() {
 
     private lateinit var web: WebView
+    private var pageReady = false
+    private var pendingPayload: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +34,17 @@ class TyphoonActivity : BaseActivity() {
             settings.domStorageEnabled = true
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                // 必须等本地页面 Leaflet 与 renderTyphoon 就绪后再注入数据，
+                // 否则网络快于页面加载时 evaluateJavascript 会找不到函数，台风不显示。
+                override fun onPageFinished(view: WebView, url: String?) {
+                    pageReady = true
+                    pendingPayload?.let { p ->
+                        view.evaluateJavascript("javascript:renderTyphoon($p)", null)
+                        pendingPayload = null
+                    }
+                }
+            }
             webChromeClient = WebChromeClient()
             loadUrl("file:///android_asset/typhoon.html")
         }
@@ -72,8 +84,13 @@ class TyphoonActivity : BaseActivity() {
                 o.put("points", pts); arr.put(o)
             }
             payload.put("storms", arr)
-            val js = "javascript:renderTyphoon(${payload.toString()})"
-            web.evaluateJavascript(js, null)
+            val p = payload.toString()
+            if (pageReady) {
+                web.evaluateJavascript("javascript:renderTyphoon($p)", null)
+            } else {
+                // 页面尚未加载完成，缓存待 onPageFinished 后注入
+                pendingPayload = p
+            }
         }
     }
 

@@ -31,6 +31,7 @@ data class WeatherData(
     val alerts: List<WeatherAlert> = emptyList(),
     val minutely: Minutely? = null,
     val astronomy: Astronomy? = null,
+    val sunGlow: SunGlow? = null,
     val providerName: String = ""
 ) {
     val isEmpty: Boolean get() = now == null && hourly.isEmpty() && daily.isEmpty()
@@ -113,4 +114,17 @@ data class Astronomy(
     val moonrise: String?,
     val moonset: String?,
     val moonPhase: String?
+)
+
+/**
+ * 朝霞 / 晚霞预告：基于日出日落前后中低云量的经验模型。
+ * type：sunset=晚霞、sunrise=朝霞；eventTime 为日出/日落时刻（HH:mm）；
+ * probability 为观赏概率（0-100）。
+ */
+data class SunGlow(
+    val type: String,
+    val eventTime: String,
+    val probability: Int,
+    val level: String,
+    val tip: String
 )

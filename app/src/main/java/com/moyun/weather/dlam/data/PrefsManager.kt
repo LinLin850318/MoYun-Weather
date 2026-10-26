@@ -181,8 +181,13 @@ class PrefsManager(context: Context) {
         set(v) { kv.encode(KEY_GL_CRASHED_LAST_TIME, v) }
 
     // ---- 主题 ----
+    /**
+     * 当前主题 key（自动做旧值迁移）：
+     * 旧 key（oppo/notif/bilipai/coloros/endfield）按规则映射到新五套皮肤之一；
+     * 未知/空值回退到 [THEME_CLASSIC]。
+     */
     var theme: String
-        get() = kv.decodeString(KEY_THEME, THEME_OPPO) ?: THEME_OPPO
+        get() = migrateTheme(kv.decodeString(KEY_THEME, THEME_CLASSIC) ?: THEME_CLASSIC)
         set(v) { kv.encode(KEY_THEME, v) }
 
     /**
@@ -496,6 +501,34 @@ class PrefsManager(context: Context) {
         const val THEME_NOTIF = "notif"
         const val THEME_BILIPAI = "bilipai"
         const val THEME_ENDFIELD = "endfield"
+
+        // ---- v2.0.0 五套皮肤体系（新 key）----
+        /** 经典（深蓝渐变，原 oppo 配色） */
+        const val THEME_CLASSIC = "classic"
+        /** 星云（深蓝极光，原 coloros 配色） */
+        const val THEME_NEBULA = "nebula"
+        /** 流光（青紫极光） */
+        const val THEME_FLOW = "flow"
+        /** 晨曦（暖金日出） */
+        const val THEME_DAWN = "dawn"
+        /** 暮霭（紫橙暮色） */
+        const val THEME_DUSK = "dusk"
+
+        /**
+         * 旧主题 key → 新主题 key 迁移：
+         *  - coloros → nebula
+         *  - oppo     → classic
+         *  - notif / bilipai / endfield → classic
+         *  - 其他未知 → classic
+         * 已经是新 key 的原样返回。
+         */
+        fun migrateTheme(raw: String): String = when (raw) {
+            THEME_COLOROS -> THEME_NEBULA
+            THEME_OPPO -> THEME_CLASSIC
+            THEME_NOTIF, THEME_BILIPAI, THEME_ENDFIELD -> THEME_CLASSIC
+            THEME_CLASSIC, THEME_NEBULA, THEME_FLOW, THEME_DAWN, THEME_DUSK -> raw
+            else -> THEME_CLASSIC
+        }
 
         const val NAV_STYLE_GLASS = "glass"
         const val NAV_STYLE_PILL = "pill"
