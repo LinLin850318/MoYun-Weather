@@ -2,6 +2,8 @@ package com.moyun.weather.dlam.ui.weather
 
 import android.content.Context
 import android.graphics.SurfaceTexture
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.view.Surface
 import android.view.TextureView
@@ -17,18 +19,20 @@ import java.io.InputStream
 import java.util.zip.ZipInputStream
 
 /**
- * ColorOS 风格动态天气背景 —— 原生 COE 引擎真渲染（v1.9.71 内核级重构）。
+ * ColorOS 风格动态天气背景 —— 原生 COE 引擎真渲染。
  *
  * 渲染链：TextureView(Surface) → [COEEngine] native 引擎 → 加载 weather.coz2
  * （MainScene + 天气 prefab + 粒子/材质/shader + Lua 天气状态机）。
  *
  * 天气切换：向全局 [EventCenter] 发送 type=20001(ANIM_SCENE) 事件，
- * args[0] 为 "{天气编号}_{时段编号}_{过渡状态}"，Lua 侧 WeatherModule 按
- * 编号匹配 prefab 并做交叉淡入淡出。昼夜由日出日落时间决定（白天 _2 / 夜间 _6，
- * 这两个时段覆盖全部天气 prefab，避免缺资源白屏）。
+ * args[0] 为 "{天气编号}_{时段编号}_{过渡状态}"，Lua 侧匹配 prefab 并交叉淡入淡出。
+ * 昼夜由日出日落时间决定（白天 _2 / 夜间 _6，覆盖全部天气 prefab，避免缺资源白屏）。
  *
- * 任何 native / 资源异常都被捕获，不向上抛出；初始化失败时保持透明，由外层
- * 背景栈自动降级到 Canvas 动态背景，绝不闪退。
+ * 健壮性（不依赖抛异常）：
+ *  - 初始化 / 资源异常 → 立即降级；
+ *  - 【渲染看门狗】start + 绑定 Surface 后，若在 [WATCHDOG_MS] 内没有收到 onRenderStart，
+ *    且引擎也未处于 isPlaying，说明 native 运行期黑屏（初始化返回成功但画面不出），
+ *    主动降级到 Canvas 全彩动态背景，绝不把黑屏留给用户。
  */
 class OppoCoeBgView @JvmOverloads constructor(
     context: Context,
@@ -44,6 +48,7 @@ class OppoCoeBgView @JvmOverloads constructor(
         private const val EVT_BACKGROUND = 40000
         private const val ANIM_FADE = "0"      // 过渡动画
         private const val ANIM_CUT = "1"       // 一帧切
+        private const val WATCHDOG_MS = 8000L  // 渲染启动看门狗超时
 
         /** 引擎全局单例，跨页面复用，避免反复初始化 native 引擎 */
         @Volatile private var engine: COEEngine? = null
@@ -80,13 +85,26 @@ class OppoCoeBgView @JvmOverloads constructor(
     private var surfaceH = 0
     @Volatile private var attached = false
     @Volatile private var running = false
+    @Volatile private var renderStarted = false
+    @Volatile private var manualStop = false
 
     private var lastType: DynamicWeatherBackground.WeatherType? = null
     private var lastAnim: String? = null
     private var sunriseMin = -1
     private var sunsetMin = -1
 
-    /** 引擎初始化/加载彻底失败时回调（主线程，仅触发一次），由背景栈回退到 Canvas 动态背景。 */
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val watchdog = Runnable {
+        val eng = engine
+        val playing = eng != null && runCatching { eng.isPlaying }.getOrDefault(false)
+        if (renderStarted || playing) {
+            // 已确认在渲染（含 Activity 重建后复用旧引擎的情况），无需处理
+            return@Runnable
+        }
+        reportFatal("COE render did not start within ${WATCHDOG_MS}ms")
+    }
+
+    /** 引擎初始化/加载彻底失败、或渲染看门狗超时时回调（主线程，仅一次），由背景栈降级 Canvas。 */
     var onFatal: (() -> Unit)? = null
     @Volatile private var fatalReported = false
 
@@ -101,6 +119,7 @@ class OppoCoeBgView @JvmOverloads constructor(
         engine?.let { if (engineReady) { onReady(it); return } }
         if (initInFlight) return
         initInFlight = true
+        manualStop = false
         Thread({
             runCatching {
                 val app = context.applicationContext
@@ -116,11 +135,21 @@ class OppoCoeBgView @JvmOverloads constructor(
                 val eng = engine ?: synchronized(this) {
                     engine ?: COEEngine(app, COEOptions(0, TAG)).also { ce ->
                         ce.setEngineListener(object : ICOEEngineListener {
-                            override fun onDestroyed() { engine = null; engineReady = false }
+                            override fun onDestroyed() {
+                                engine = null; engineReady = false
+                            }
                             override fun onInit() {}
                             override fun onLoaded() {}
-                            override fun onRenderQuit() {}
-                            override fun onRenderStart() {}
+                            override fun onRenderQuit() {
+                                // 非主动停止下渲染退出，视为运行期失败，降级兜底
+                                if (!manualStop && running) {
+                                    post { reportFatal("COE render quit unexpectedly") }
+                                }
+                            }
+                            override fun onRenderStart() {
+                                renderStarted = true
+                                cancelWatchdog()
+                            }
                             override fun onStart() {}
                             override fun onSurfaceChange() {}
                         })
@@ -133,6 +162,8 @@ class OppoCoeBgView @JvmOverloads constructor(
                 // 若 surface 已就绪，补绑
                 bindSurfaceIfReady(eng)
                 if (running) runCatching { if (!eng.isPlaying) eng.start() }
+                // 启动渲染看门狗：在等待 native 出画面期间兜底
+                armWatchdog()
                 // 资源就绪后补一次当前天气
                 lastAnim = null
                 applyWeatherInternal(eng)
@@ -140,15 +171,12 @@ class OppoCoeBgView @JvmOverloads constructor(
             }.onFailure {
                 initInFlight = false
                 android.util.Log.e(TAG, "COE engine init failed, fallback", it)
-                if (!fatalReported) {
-                    fatalReported = true
-                    post { onFatal?.invoke() }
-                }
+                reportFatal("COE init exception: ${it.message}")
             }
         }, "moyun-coe-init").start()
     }
 
-    /** 解压 coz2（store/zip）到目标目录，按目录结构还原。 */
+    /** 解压 coz2（标准 zip）到目标目录，按目录结构还原。 */
     private fun extractZip(input: InputStream, dest: File) {
         ZipInputStream(input.buffered()).use { zis ->
             var e = zis.nextEntry
@@ -172,6 +200,31 @@ class OppoCoeBgView @JvmOverloads constructor(
         if (surfaceW > 0 && surfaceH > 0) {
             runCatching { eng.onSurfaceAvailable(s, surfaceW, surfaceH, false) }
         }
+    }
+
+    // ---------- 看门狗 ----------
+
+    private fun armWatchdog() {
+        if (fatalReported) return
+        post {
+            if (fatalReported) return@post
+            if (renderStarted) return@post
+            uiHandler.removeCallbacks(watchdog)
+            uiHandler.postDelayed(watchdog, WATCHDOG_MS)
+        }
+    }
+
+    private fun cancelWatchdog() {
+        uiHandler.removeCallbacks(watchdog)
+    }
+
+    private fun reportFatal(reason: String) {
+        if (fatalReported) return
+        fatalReported = true
+        cancelWatchdog()
+        android.util.Log.w(TAG, "COE unavailable → fallback Canvas: $reason")
+        initInFlight = false
+        post { onFatal?.invoke() }
     }
 
     // ---------- 天气事件 ----------
@@ -212,13 +265,17 @@ class OppoCoeBgView @JvmOverloads constructor(
 
     fun start() {
         running = true
+        manualStop = false
         ensureEngine { eng ->
             if (running) runCatching { if (!eng.isPlaying) eng.start() }
+            armWatchdog()
         }
     }
 
     fun stop() {
         running = false
+        manualStop = true
+        cancelWatchdog()
         runCatching { engine?.let { if (it.isPlaying) it.stop() } }
     }
 
@@ -235,7 +292,10 @@ class OppoCoeBgView @JvmOverloads constructor(
         surfaceW = width; surfaceH = height
         curSurface = Surface(surface)
         attached = true
-        ensureEngine { bindSurfaceIfReady(it) }
+        ensureEngine {
+            bindSurfaceIfReady(it)
+            armWatchdog()
+        }
     }
 
     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
@@ -257,6 +317,8 @@ class OppoCoeBgView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         running = false
+        manualStop = true
+        cancelWatchdog()
         runCatching { engine?.let { if (it.isPlaying) it.stop() } }
         super.onDetachedFromWindow()
     }

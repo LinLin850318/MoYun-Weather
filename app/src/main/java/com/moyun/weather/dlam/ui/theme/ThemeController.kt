@@ -43,8 +43,12 @@ data class Palette(
 
 object ThemeController {
 
-    val oppo = Palette(
-        key = PrefsManager.THEME_OPPO,
+    /**
+     * 经典皮肤（v2.0.0）：深蓝渐变，白字半透明玻璃卡。
+     * 配色沿用原 oppo palette（bgTop #1a2a4a → bgBottom #2a4a6a）。
+     */
+    val classic = Palette(
+        key = PrefsManager.THEME_CLASSIC,
         bgTop = 0xFF1a2a4a.toInt(),
         bgBottom = 0xFF2a4a6a.toInt(),
         gradientOrientation = GradientDrawable.Orientation.TL_BR,
@@ -107,11 +111,11 @@ object ThemeController {
     )
 
     /**
-     * ColorOS 17 天气（参考反编译 com.coloros.weather2 v17.7.4）：
-     * 主色 #0066FF（夜间 #1875F5），白色磨砂卡片、24dp 大圆角。
+     * 星云皮肤（v2.0.0）：深蓝极光，白磨砂卡、24dp 大圆角。
+     * 配色沿用原 coloros palette（bgTop #0066FF → bgBottom #4DA3FF）。
      */
-    val coloros = Palette(
-        key = PrefsManager.THEME_COLOROS,
+    val nebula = Palette(
+        key = PrefsManager.THEME_NEBULA,
         bgTop = 0xFF0066FF.toInt(),
         bgBottom = 0xFF4DA3FF.toInt(),
         gradientOrientation = GradientDrawable.Orientation.TOP_BOTTOM,
@@ -130,6 +134,15 @@ object ThemeController {
         bigIconTint = null,
         chipColor = 0x33FFFFFF
     )
+
+    /** 流光皮肤（v2.0.0）：青紫极光渐变，引用 FlowTheme.palette。 */
+    val flow: Palette get() = FlowTheme.palette
+
+    /** 晨曦皮肤（v2.0.0）：暖金日出，引用 DawnTheme.palette。 */
+    val dawn: Palette get() = DawnTheme.palette
+
+    /** 暮霭皮肤（v2.0.0）：紫橙暮色，引用 DuskTheme.palette。 */
+    val dusk: Palette get() = DuskTheme.palette
 
     /**
      * 终末地（ENDFIELD）主题：白底、纯柠檬黄 #FFF200 强调、黑色粗体字、直角工业感。
@@ -168,27 +181,19 @@ object ThemeController {
 
     fun current(): Palette {
         val prefs = MoyunApp.prefs
-        var key = when (prefs.theme) {
-            PrefsManager.THEME_NOTIF -> PrefsManager.THEME_NOTIF
-            PrefsManager.THEME_BILIPAI -> PrefsManager.THEME_BILIPAI
-            PrefsManager.THEME_COLOROS -> PrefsManager.THEME_COLOROS
-            PrefsManager.THEME_ENDFIELD -> PrefsManager.THEME_ENDFIELD
-            else -> PrefsManager.THEME_OPPO
-        }
-        if (prefs.followSystemDark &&
-            (key == PrefsManager.THEME_BILIPAI || key == PrefsManager.THEME_NOTIF)
-        ) {
-            val sysDark = (MoyunApp.instance.resources.configuration.uiMode and
-                    android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                    android.content.res.Configuration.UI_MODE_NIGHT_YES
-            key = if (sysDark) PrefsManager.THEME_NOTIF else PrefsManager.THEME_BILIPAI
-        }
+        // prefs.theme 已经做过旧值迁移（coloros→nebula, oppo→classic, notif/bilipai/endfield→classic）。
+        val key = prefs.theme
+        // followSystemDark：本版本五套皮肤均为固定设计，不再做明/暗双版本；
+        // 若用户是从旧 biliPai/notif 迁移而来，prefs.theme 已落到 classic，直接返回 classic。
         var p = when (key) {
+            PrefsManager.THEME_NEBULA -> nebula
+            PrefsManager.THEME_FLOW -> flow
+            PrefsManager.THEME_DAWN -> dawn
+            PrefsManager.THEME_DUSK -> dusk
             PrefsManager.THEME_NOTIF -> notif
             PrefsManager.THEME_BILIPAI -> biliPai
-            PrefsManager.THEME_COLOROS -> coloros
             PrefsManager.THEME_ENDFIELD -> endfield
-            else -> oppo
+            else -> classic
         }
         // 组件实验室的可调项在全 App 生效
         if (prefs.dynamicSeed != 0) {

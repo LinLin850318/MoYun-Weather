@@ -23,6 +23,7 @@ object WeatherNotifier {
     private const val NID_WEATHER = 1001
     private const val NID_ALERT_BASE = 2000
     private const val NID_ISLAND_BASE = 3000
+    private const val NID_FAVORITE_BASE = 4000
 
     fun postWeather(context: Context, data: WeatherData) {
         if (ContextCompat.checkSelfPermission(
@@ -143,6 +144,42 @@ object WeatherNotifier {
                 nm?.notify(NID_ALERT_BASE + index, n)
             }
         }
+    }
+
+    /**
+     * 特别关注城市的预警通知：独立通知 id 段（按城市名取模），避免与当前城市预警相互覆盖。
+     * 标题前缀城市名，24 小时后自动消失。
+     */
+    fun postFavoriteAlert(
+        context: Context,
+        cityName: String,
+        title: String,
+        level: String,
+        content: String
+    ) {
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val nid = NID_FAVORITE_BASE + (cityName.hashCode() and 0x7FFFFFFF) % 200
+        val intent = Intent(context, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(
+            context, nid, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val head = "【$cityName】${title.ifBlank { "气象预警" }}"
+        val body = "$level ${content.ifBlank { "" }}".trim()
+        val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_ALERT)
+            .setSmallIcon(R.drawable.ic_warning)
+            .setContentTitle(head)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$head\n$body"))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setTimeoutAfter(86400000L)
+            .build()
+        ContextCompat.getSystemService(context, NotificationManager::class.java)?.notify(nid, n)
     }
 
     /**

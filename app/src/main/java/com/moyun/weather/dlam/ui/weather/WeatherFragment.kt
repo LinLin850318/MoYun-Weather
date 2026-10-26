@@ -813,6 +813,20 @@ class WeatherFragment : Fragment() {
         })
         content.addView(aiCard)
 
+        // ---- 朝霞 / 晚霞预告（基于日出日落与云量，仅在临近时段出现）----
+        data.sunGlow?.let { glow ->
+            val c = UiKit.card(p)
+            val icon = if (glow.type == "sunset") "🌇" else "🌅"
+            val name = if (glow.type == "sunset") "晚霞预告" else "朝霞预告"
+            c.addView(UiKit.tv(
+                "$icon $name · ${glow.level}（${glow.probability}%）",
+                15f, p.textColor, bold = true))
+            c.addView(UiKit.tv(glow.tip, 13f, p.subTextColor).apply {
+                setPadding(0, UiKit.dp(6f), 0, 0)
+            })
+            content.addView(c)
+        }
+
         // ---- 生活指数 / 生活服务：水平滑动卡片轮播（ColorOS 布局，紧贴大温度，可左右滑动，含圆点指示）----
         val extraIndices = com.moyun.weather.dlam.data.life.LifeIndexService.supplementaryIndices(data, data.city)
         val allLife = data.indices + extraIndices

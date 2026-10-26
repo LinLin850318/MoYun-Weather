@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <title>天气地图</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="lib/leaflet/leaflet.css"/>
 <style>
   html,body{margin:0;height:100%;background:#0b1220;font-family:sans-serif}
   #map{position:absolute;inset:0}
@@ -44,7 +44,7 @@
 <div id="legend" class="hidden"><div id="legendTitle">降水量 mm/h</div><div id="bar"></div>
   <div style="display:flex;justify-content:space-between;margin-top:2px"><span>0</span><span>弱</span><span>强</span></div></div>
 <div id="msg"><div id="msgtext"></div></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="lib/leaflet/leaflet.js"></script>
 <script>
 var Q = new URLSearchParams(location.search);
 function p(name, d){ var v=Q.get(name); return v===null||v===''?d:v; }

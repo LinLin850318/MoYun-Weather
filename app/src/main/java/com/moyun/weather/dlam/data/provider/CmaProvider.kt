@@ -6,6 +6,7 @@ import com.moyun.weather.dlam.data.model.CurrentWeather
 import com.moyun.weather.dlam.data.model.DailyItem
 import com.moyun.weather.dlam.data.model.FeatureFlags
 import com.moyun.weather.dlam.data.model.GeoPoint
+import com.moyun.weather.dlam.data.model.LifeIndex
 import com.moyun.weather.dlam.data.model.WeatherAlert
 import com.moyun.weather.dlam.data.model.WeatherData
 import com.moyun.weather.dlam.data.net.Http
@@ -94,7 +95,9 @@ object CmaProvider : WeatherProvider {
             val arr = extractJsonArray(fcJs, "fc40")
             var firstSun: Pair<String?, String?>? = null
             arr?.let {
-                for (idx in 0 until minOf(it.length(), 7)) {
+                // wap_40d 实测返回 40 天，前 15 天含完整天气码/高低温/日出日落/星期，
+                // 直接取 15 天官方预报（比用境外源补充更准）。
+                for (idx in 0 until minOf(it.length(), 15)) {
                     val o = it.optJSONObject(idx) ?: continue
                     val ymd = o.s("009").orEmpty()
                     val date = if (ymd.length == 8)
@@ -164,11 +167,46 @@ object CmaProvider : WeatherProvider {
             }
         }
 
+        // 6) 生活指数：dataZS.zs 内每项为 {前缀}_name / _hint / _des_s
+        val indices = ArrayList<LifeIndex>()
+        if (flags.indices) {
+            val zs = extractJsonObject(indexJs, "dataZS")?.optJSONObject("zs")
+            if (zs != null) {
+                val itKeys = zs.keys()
+                val handled = HashSet<String>()
+                while (itKeys.hasNext()) {
+                    val key = itKeys.next()
+                    if (!key.endsWith("_name")) continue
+                    val prefix = key.removeSuffix("_name")
+                    if (!handled.add(prefix)) continue
+                    val name = zs.optString(key)
+                    val category = zs.optString("${prefix}_hint")
+                    val desc = zs.optString("${prefix}_des_s")
+                    if (name.isNotBlank()) {
+                        indices.add(
+                            LifeIndex(
+                                name = name,
+                                category = category,
+                                text = desc
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        // 7) 体感温度：weather_index 无独立体感字段，用温度近似（供详情页非空展示）
+        val nowSnapshot = now
+        if (nowSnapshot != null && nowSnapshot.feelsLike == null) {
+            now = nowSnapshot.copy(feelsLike = nowSnapshot.temp)
+        }
+
         return WeatherData(
             city = cityName,
             now = now,
             daily = daily,
             air = air,
+            indices = indices,
             alerts = alerts,
             astronomy = astronomy,
             providerName = displayName

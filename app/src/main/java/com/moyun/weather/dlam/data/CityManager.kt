@@ -14,7 +14,9 @@ data class SavedCity(
     val lat: Double,
     val lng: Double,
     val region: String = "",
-    val type: CityType = CityType.DEFAULT
+    val type: CityType = CityType.DEFAULT,
+    /** 特别关注：该城市出现异常天气/预警时会推送通知。 */
+    val favorite: Boolean = false
 ) {
     fun geo(): GeoPoint = GeoPoint(lat = lat, lng = lng, city = name, district = region)
     val display: String
@@ -131,6 +133,37 @@ object CityManager {
             sel > index -> setSelected(sel - 1)
         }
         persist(list)
+    }
+
+    /** 与某城市匹配：同名且坐标接近（用于在当前列表中重新定位，避免外部缓存 index 失效）。 */
+    private fun indexOfCity(list: List<SavedCity>, city: SavedCity): Int =
+        list.indexOfFirst { it.name == city.name && kotlin.math.abs(it.lat - city.lat) < 0.05 }
+
+    /** 按城市对象选中（内部按当前列表定位 index，外部无需持有易变 index）。 */
+    fun setSelectedCity(city: SavedCity) {
+        val list = cities()
+        val idx = indexOfCity(list, city)
+        if (idx >= 0) setSelected(idx)
+    }
+
+    /** 按城市对象删除（内部按当前列表定位 index）。 */
+    fun removeCity(city: SavedCity) {
+        val list = cities()
+        val idx = indexOfCity(list, city)
+        if (idx >= 0) removeAt(idx)
+    }
+
+    /** 特别关注的城市列表。 */
+    fun favorites(): List<SavedCity> = cities().filter { it.favorite }
+
+    /** 切换某城市的特别关注状态，返回切换后是否为关注。 */
+    fun toggleFavorite(city: SavedCity): Boolean {
+        val list = cities()
+        val idx = indexOfCity(list, city)
+        if (idx < 0) return false
+        list[idx] = list[idx].copy(favorite = !list[idx].favorite)
+        persist(list)
+        return list[idx].favorite
     }
 
     /**

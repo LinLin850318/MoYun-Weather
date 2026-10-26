@@ -298,7 +298,7 @@ class AboutFragment : Fragment() {
         val options = listOf(
             "auto" to "自动（系统优先，离线兜底）",
             "system" to "仅系统TTS",
-            "offline" to "仅离线TTS（内置OPPO引擎）"
+            "offline" to "仅离线语音（内置离线引擎）"
         )
         val current = MoyunApp.prefs.ttsModelSource
         val items = options.map { (_, label) -> label }.toTypedArray()
@@ -703,10 +703,11 @@ class AboutFragment : Fragment() {
     }
 
     private fun themeName() = when (MoyunApp.prefs.theme) {
-        PrefsManager.THEME_NOTIF -> "实况通知"
-        PrefsManager.THEME_BILIPAI -> "BiliPai 原生"
-        PrefsManager.THEME_COLOROS -> "ColorOS 17（参考）"
-        else -> "OPPO 天气"
+        PrefsManager.THEME_NEBULA -> "星云"
+        PrefsManager.THEME_FLOW -> "流光"
+        PrefsManager.THEME_DAWN -> "晨曦"
+        PrefsManager.THEME_DUSK -> "暮霭"
+        else -> "经典"
     }
 
     private fun navUiName(): String = when (MoyunApp.prefs.navUiMode) {
@@ -717,8 +718,8 @@ class AboutFragment : Fragment() {
     }
 
     private fun bgStyleName(): String = when (MoyunApp.prefs.dynamicBgStyle) {
-        "coloros17" -> "ColorOS17 动态天空（OPPO 真引擎）"
-        "miui" -> "小米天气风格"
+        "coloros17" -> "动态天空（极光引擎）"
+        "miui" -> "柔写天气风格"
         "natural" -> "自然天气背景（新）"
         "holographic" -> "全息天气动效（新）"
         else -> "经典风格"
@@ -726,10 +727,10 @@ class AboutFragment : Fragment() {
 
     private fun showBgStyleDialog() {
         val names = arrayOf(
-            "ColorOS17 动态天空（OPPO 原版引擎，鲜艳通透+极光辉光）",
-            "全息天气动效（OPPO 极光扫描）",
+            "动态天空（极光引擎，鲜艳通透+极光辉光）",
+            "全息天气动效（极光扫描）",
             "自然天气背景（逼真天空）",
-            "小米天气风格（柔和写实）",
+            "柔写天气风格（柔和写实）",
             "经典风格（现有）"
         )
         val keys = arrayOf("coloros17", "holographic", "natural", "miui", "default")
@@ -751,14 +752,14 @@ class AboutFragment : Fragment() {
     }
 
     private fun animStyleName(): String = when (WeatherAnimManager.currentStyle()) {
-        WeatherAnimManager.STYLE_COLOROS -> "ColorOS×OPPO 融合动画"
-        WeatherAnimManager.STYLE_VIVO -> "vivo 天气动画"
-        WeatherAnimManager.STYLE_XIAOMI -> "小米天气动画"
+        WeatherAnimManager.STYLE_COLOROS -> "极光动画"
+        WeatherAnimManager.STYLE_VIVO -> "暮色动画"
+        WeatherAnimManager.STYLE_XIAOMI -> "晨曦动画"
         else -> "静态图标"
     }
 
     private fun showAnimStyleDialog() {
-        val names = arrayOf("静态图标", "ColorOS×OPPO 融合动画（雨/雪/暴雨，OPPO 原版 Lottie）", "vivo 天气动画（晴/夜间/雾/霾/沙尘/台风）", "小米天气动画")
+        val names = arrayOf("静态图标", "极光动画（雨/雪/暴雨）", "暮色动画（晴/夜间/雾/霾/沙尘/台风）", "晨曦动画")
         val keys = arrayOf(
             WeatherAnimManager.STYLE_STATIC,
             WeatherAnimManager.STYLE_COLOROS,
@@ -862,10 +863,10 @@ class AboutFragment : Fragment() {
         DataSourceDialog.providerName(MoyunApp.prefs.providerId)
 
     private fun showThemeDialog() {
-        val names = arrayOf("OPPO 天气（蓝白渐变）", "ColorOS 17（参考·#0066FF）", "实况通知（深色通知卡）", "BiliPai 原生（Material 粉）")
+        val names = arrayOf("经典", "星云", "流光", "晨曦", "暮霭")
         val keys = arrayOf(
-            PrefsManager.THEME_OPPO, PrefsManager.THEME_COLOROS,
-            PrefsManager.THEME_NOTIF, PrefsManager.THEME_BILIPAI
+            PrefsManager.THEME_CLASSIC, PrefsManager.THEME_NEBULA,
+            PrefsManager.THEME_FLOW, PrefsManager.THEME_DAWN, PrefsManager.THEME_DUSK
         )
         val checked = keys.indexOf(MoyunApp.prefs.theme).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
@@ -1011,7 +1012,7 @@ class AboutFragment : Fragment() {
                 sb.append("墨云天气 MoYun Weather 为免费天气客户端，")
                 sb.append("天气数据来自用户自行配置的服务提供商，")
                 sb.append("数据版权归原服务商所有。\n\n")
-                sb.append("UI 风格参考 OPPO 天气、实况通知及 BiliPai。")
+                sb.append("UI 为墨云天气自研五套皮肤体系。\n")
 
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle("检查更新")
@@ -1093,7 +1094,7 @@ class AboutFragment : Fragment() {
                     "Kotlin Coroutines · Apache 2.0\n" +
                     "Gson · Apache 2.0\n\n" +
                     "天气数据版权归各服务商所有。\n" +
-                    "BiliPai UI 风格灵感源自 github.com/jay3-yy/BiliPai"
+                    "界面视觉由墨云天气团队原创设计"
             )
             .setPositiveButton("确定", null)
             .create().apply {

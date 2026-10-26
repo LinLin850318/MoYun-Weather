@@ -45,7 +45,6 @@ import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
 import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.NaturalWeatherBackground
-import com.moyun.weather.dlam.ui.weather.OppoEngineBgView
 import com.moyun.weather.dlam.ui.weather.OppoCoeBgView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 import com.moyun.weather.dlam.ui.weather.WeatherFxController
@@ -104,6 +103,12 @@ class MainActivity : BaseActivity() {
 
         val p = ThemeController.current()
         ThemeController.applySystemBars(this, p)
+
+        // Holder 是全局单例：Activity 重建（切换样式）后，先清掉上一实例按需创建的旧层引用，
+        // 避免本实例未创建某层时仍误操作已销毁的旧 TextureView。
+        WeatherBackgroundHolder.glView = null
+        WeatherBackgroundHolder.naturalView = null
+        WeatherBackgroundHolder.coeView = null
 
         // Canvas 背景（GL 不可用或用户选择 Canvas 时使用）。
         // 先声明为可空 var，供上面的 GL 致命错误回调引用（回调运行时机晚于本声明，安全）。
@@ -169,52 +174,48 @@ class MainActivity : BaseActivity() {
         WeatherBackgroundHolder.currentWeatherText?.let { canvasBg?.setWeather(it) }
         if (glBg == null && MoyunApp.prefs.dynamicBg) canvasBg?.start()
 
-        // 自然天气背景（v1.9.18 新增，严格对照 OPPO 视频）
-        val naturalBg = NaturalWeatherBackground(this).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            visibility = android.view.View.GONE
-        }
-        WeatherBackgroundHolder.naturalView = naturalBg
-        WeatherBackgroundHolder.currentWeatherText?.let { naturalBg.setWeather(it) }
+        // 自然天气背景：仅 natural 样式创建（切换样式会 recreate，未创建的层 Holder 字段为 null）
+        val naturalBg: NaturalWeatherBackground? = if (MoyunApp.prefs.dynamicBg &&
+            MoyunApp.prefs.dynamicBgStyle == "natural"
+        ) {
+            NaturalWeatherBackground(this).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                visibility = android.view.View.GONE
+            }.also { nb ->
+                WeatherBackgroundHolder.naturalView = nb
+                WeatherBackgroundHolder.currentWeatherText?.let { nb.setWeather(it) }
+            }
+        } else null
 
-        // OPPO / ColorOS17 真实素材动态背景（coloros17 样式使用）
-        // v1.9.65：由 Canvas 等效层升级为 OPPO 原版 gdxlite + weathereffect 真引擎
-        val oppoBg = OppoEngineBgView(this).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            visibility = android.view.View.GONE
-        }
-        WeatherBackgroundHolder.oppoView = oppoBg
-        WeatherBackgroundHolder.currentWeatherText?.let {
-            oppoBg.setWeather(
-                it,
-                WeatherBackgroundHolder.sunriseText,
-                WeatherBackgroundHolder.sunsetText,
-                WeatherBackgroundHolder.windDirText,
-                WeatherBackgroundHolder.windScaleText
-            )
-        }
+        // 旧 shader 后备层（OppoEngineBgView）已移除：COE 不可用时统一回退 Canvas 全彩动态
+        // 背景，链路更短、不再有一层永远 GONE 的视图。
 
         // v1.9.71 内核级重构：COE 原生引擎真渲染（weather.coz2 全量天气 prefab，
         // 流星雨/云/雨/雪/雾/冰雹/风沙/晚霞），coloros17 样式优先走此路径，
         // 旧 weathereffect shader 方案作为后备。
-        val coeBg = OppoCoeBgView(this).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            visibility = android.view.View.GONE
-        }
-        WeatherBackgroundHolder.coeView = coeBg
-        coeBg.onFatal = { WeatherBackgroundHolder.fallbackFromCoe() }
-        WeatherBackgroundHolder.currentWeatherText?.let {
-            coeBg.setWeather(it, WeatherBackgroundHolder.sunriseText, WeatherBackgroundHolder.sunsetText)
-        }
+        val coeBg: OppoCoeBgView? = if (MoyunApp.prefs.dynamicBg &&
+            (MoyunApp.prefs.dynamicBgStyle == "coloros17" ||
+                MoyunApp.prefs.dynamicBgStyle == "oppo")
+        ) {
+            OppoCoeBgView(this).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                visibility = android.view.View.GONE
+            }.also { cb ->
+                WeatherBackgroundHolder.coeView = cb
+                cb.onFatal = { WeatherBackgroundHolder.fallbackFromCoe() }
+                WeatherBackgroundHolder.currentWeatherText?.let {
+                    cb.setWeather(it,
+                        WeatherBackgroundHolder.sunriseText,
+                        WeatherBackgroundHolder.sunsetText)
+                }
+            }
+        } else null
         // v1.9.68：雨滴击打控件卡片的粒子覆盖层（叠加在 UI 之上，触摸穿透）
         val overlayFx = WeatherOverlayFxView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -307,7 +308,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, oppoBg)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -318,9 +319,8 @@ class MainActivity : BaseActivity() {
                         AndroidView(factory = { glBg!! }, modifier = Modifier.fillMaxSize())
                     }
                     AndroidView(factory = { canvasBg!! }, modifier = Modifier.fillMaxSize())
-                    AndroidView(factory = { naturalBg }, modifier = Modifier.fillMaxSize())
-                    AndroidView(factory = { coeBg }, modifier = Modifier.fillMaxSize())
-                    AndroidView(factory = { oppoBg }, modifier = Modifier.fillMaxSize())
+                    naturalBg?.let { nb -> AndroidView(factory = { nb }, modifier = Modifier.fillMaxSize()) }
+                    coeBg?.let { cb -> AndroidView(factory = { cb }, modifier = Modifier.fillMaxSize()) }
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     // v1.9.68：雨滴击打卡片粒子层（最顶层、透明、触摸穿透）
                     AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())

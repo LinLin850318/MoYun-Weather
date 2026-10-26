@@ -22,10 +22,10 @@ import com.moyun.weather.dlam.data.CityManager
 import com.moyun.weather.dlam.data.CityType
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.data.SavedCity
-import com.moyun.weather.dlam.data.db.WeatherCacheStore
 import com.moyun.weather.dlam.data.model.WeatherData
 import com.moyun.weather.dlam.data.provider.Credentials
 import com.moyun.weather.dlam.data.provider.ProviderFactory
+import com.moyun.weather.dlam.location.LocationHelper
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import kotlinx.coroutines.Dispatchers
@@ -160,8 +160,7 @@ class CityManageActivity : BaseActivity() {
         }
         setContentView(frame)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF0E1220.toInt()))
-
-        refresh()
+        // 首次数据加载统一由 onResume 触发，避免 onCreate + onResume 各拉一次造成并发竞态
     }
 
     override fun onResume() {
@@ -169,8 +168,12 @@ class CityManageActivity : BaseActivity() {
         if (::savedBox.isInitialized) refresh()
     }
 
-    /** 拉取各城市天气并渲染渐变卡（跟随定位卡 + 已收藏城市） */
+    /** 每次 refresh 自增，作废上一次尚未返回的异步结果，防止快速连续刷新时竞态/重复卡。 */
+    private var refreshVersion = 0
+
+    /** 拉取各城市天气并渲染渐变卡（跟随定位卡 + 已收藏城市）。 */
     private fun refresh() {
+        val ver = ++refreshVersion
         resultBox.removeAllViews()
         savedBox.removeAllViews()
         val sel = CityManager.selectedIndex()
@@ -178,28 +181,51 @@ class CityManageActivity : BaseActivity() {
 
         // 先渲染骨架卡（温度占位 --），网络返回后整体刷新
         renderLocatedCard(null, sel == -1)
-        cities.forEachIndexed { i, c -> renderCityCard(c, null, i == sel, i) }
+        cities.forEachIndexed { i, c -> renderCityCard(c, null, i == sel) }
 
         lifecycleScope.launch {
-            // 跟随定位：用最近一次定位/当前城市缓存
+            // 跟随定位：实时设备定位后独立拉取（不再用可能属于其它城市的全局缓存）
             val located = withContext(Dispatchers.IO) {
-                runCatching {
-                    WeatherCacheStore.latest()?.payload?.let {
-                        com.google.gson.Gson().fromJson(it, WeatherData::class.java)
-                    }
-                }.getOrNull()
+                runCatching { fetchLocatedWeather() }.getOrNull()
             }
             // 各城市按坐标独立拉取
             val result = cities.map { c ->
                 async(Dispatchers.IO) { c to runCatching { fetchCityWeather(c) }.getOrNull() }
             }.awaitAll()
 
+            // 已有更新的 refresh 发起，本次结果作废，避免写乱
+            if (ver != refreshVersion) return@launch
+            val curSel = CityManager.selectedIndex()
+            val curCities = CityManager.cities()
             savedBox.removeAllViews()
-            renderLocatedCard(located, sel == -1)
-            result.forEachIndexed { i, (c, w) ->
-                renderCityCard(c, w, i == sel, i)
+            renderLocatedCard(located, curSel == -1)
+            result.forEach { (c, w) ->
+                // 按城市对象在当前列表重新定位 index，避免删除/添加后闭包 index 错位
+                val idx = curCities.indexOfFirst {
+                    it.name == c.name && kotlin.math.abs(it.lat - c.lat) < 0.05
+                }
+                if (idx >= 0) renderCityCard(c, w, idx == curSel)
             }
         }
+    }
+
+    /** 实时设备定位并拉取该位置天气；定位失败返回 null（卡片提示点击使用当前位置）。 */
+    private suspend fun fetchLocatedWeather(): WeatherData? {
+        val geo = LocationHelper.current(this) ?: return null
+        val prefs = MoyunApp.prefs
+        val providerId = prefs.providerId.ifBlank { PrefsManager.PROVIDER_CMA }
+        val provider = ProviderFactory.get(providerId)
+        val effectiveKey = if (providerId == PrefsManager.PROVIDER_QWEATHER && prefs.apiKey.isBlank())
+            PrefsManager.BUILTIN_QWEATHER_KEY else prefs.apiKey
+        val cred = Credentials(
+            key = effectiveKey,
+            baseUrl = prefs.baseUrl,
+            user = prefs.apiUser,
+            customName = prefs.customName
+        )
+        val data = provider.fetch(geo, prefs.featureFlags(), cred)
+        val name = geo.city.ifBlank { geo.district }
+        return if (data.city.isBlank() && name.isNotBlank()) data.copy(city = name) else data
     }
 
     /** 按坐标拉取某城市天气，不改变全局选中城市 */
@@ -237,20 +263,31 @@ class CityManageActivity : BaseActivity() {
     }
 
     /** 已收藏城市渐变卡 */
-    private fun renderCityCard(c: SavedCity, w: WeatherData?, selected: Boolean, index: Int) {
+    private fun renderCityCard(c: SavedCity, w: WeatherData?, selected: Boolean) {
         savedBox.addView(gradientCityCard(
             title = c.display,
-            mark = if (selected) "❤️" else "",
+            mark = if (selected) "📍" else "",
             temp = w?.now?.temp,
             sub = airSub(w),
             weather = w?.now?.text,
             selected = selected,
+            fav = c.favorite,
+            onToggleFavorite = {
+                CityManager.toggleFavorite(c)
+                val on = CityManager.favorites().any { it.name == c.name }
+                android.widget.Toast.makeText(
+                    this,
+                    if (on) "已特别关注「${c.name}」，异常天气将提醒" else "已取消关注「${c.name}」",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                refresh()
+            },
             deletable = mode == MODE_ADD,
             onClick = {
-                CityManager.setSelected(index); setResultAndFinish()
+                CityManager.setSelectedCity(c); setResultAndFinish()
             },
             onDelete = {
-                CityManager.removeAt(index); refresh()
+                CityManager.removeCity(c); refresh()
             }
         ))
     }
@@ -280,7 +317,9 @@ class CityManageActivity : BaseActivity() {
         selected: Boolean,
         deletable: Boolean,
         onClick: () -> Unit,
-        onDelete: (() -> Unit)?
+        onDelete: (() -> Unit)?,
+        fav: Boolean = false,
+        onToggleFavorite: (() -> Unit)? = null
     ): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -354,13 +393,26 @@ class CityManageActivity : BaseActivity() {
         })
         card.addView(right)
 
+        // 特别关注按钮（♥ 关注 / ♡ 未关注；独立点击，不触发卡片整体的选中）
+        if (onToggleFavorite != null) {
+            card.addView(TextView(this).apply {
+                text = if (fav) "♥" else "♡"
+                setTextColor(if (fav) 0xFFFF5A7E.toInt() else 0xDDFFFFFF.toInt())
+                textSize = 22f
+                setPadding(UiKit.dp(10f), UiKit.dp(8f), UiKit.dp(2f), UiKit.dp(8f))
+                isClickable = true
+                contentDescription = if (fav) "取消特别关注" else "特别关注该城市"
+                setOnClickListener { onToggleFavorite() }
+            })
+        }
+
         // 删除按钮（添加模式）
         if (deletable && onDelete != null) {
             card.addView(TextView(this).apply {
                 text = "✕"
                 setTextColor(0xDDFFFFFF.toInt())
                 textSize = 15f
-                setPadding(UiKit.dp(12f), UiKit.dp(8f), UiKit.dp(4f), UiKit.dp(8f))
+                setPadding(UiKit.dp(10f), UiKit.dp(8f), UiKit.dp(4f), UiKit.dp(8f))
                 isClickable = true
                 setOnClickListener { onDelete() }
             })
