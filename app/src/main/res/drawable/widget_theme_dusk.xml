@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 暮霭主题小组件卡片背景：紫橙暮色渐变，全不透明 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="270"
+        android:startColor="#FF443372"
+        android:endColor="#FFB5997C" />
+    <corners android:radius="22dp" />
+</shape>

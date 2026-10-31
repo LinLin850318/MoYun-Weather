@@ -107,10 +107,12 @@ object CmaProvider : WeatherProvider {
                     val nightText = CODE_MAP[o.s("002")] ?: "晴"
                     if (idx == 0) firstSun = o.s("014") to o.s("015")
                     if (flags.daily) {
+                        // 016 字段实测可能只回 "星期" 残串或缺字段，导致多日卡星期列渲染错乱；
+                        // 统一改为按日期推导 "周X"（与其它 provider 一致）。
                         daily.add(
                             DailyItem(
                                 date = date,
-                                week = o.s("016").orEmpty(),
+                                week = com.moyun.weather.dlam.util.WeatherUtils.dateLabel(date).second,
                                 dayText = dayText,
                                 nightText = nightText,
                                 tempMax = Math.round(o.d("003") ?: 0.0).toInt(),

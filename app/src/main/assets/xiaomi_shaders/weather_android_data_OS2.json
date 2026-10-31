@@ -1,0 +1,7066 @@
+{
+  "skies": [
+    {
+      "id": "SKY_CLOUDY_L",
+      "cloudSpeed": 40
+    },
+    {
+      "id": "SKY_SNOWY",
+      "cloudSpeed": 30
+    },
+    {
+      "id": "SKY_RAINY",
+      "cloudSpeed": 100
+    },
+    {
+      "id": "SKY_SANDY",
+      "cloudSpeed": 60
+    },
+    {
+      "id": "SKY_OVERCAST",
+      "cloudSpeed": 30
+    },
+    {
+      "id": "SKY_SMOGGY",
+      "cloudSpeed": 100
+    },
+    {
+      "id": "SKY_FOGGY",
+      "cloudSpeed": 20
+    },
+    {
+      "id": "SKY_SUNNY_N",
+      "cloudSpeed": 40
+    }
+  ],
+  "weathers": [
+    {
+      "weatherType": "WEATHER_SUNNY_N",
+      "cloudLayouts": [
+        "cirrostratus_s",
+        "cirrostratus_s",
+        "cirrostratus_s",
+        "cirrus_m",
+        "cirrus_m",
+        "cirrus_m"
+      ],
+      "times": [
+        {
+          "time": 0,
+          "pos": [
+            -0.58,
+            0.57,
+            -0.58,
+            -0.48,
+            -0.26,
+            -0.84,
+            -0.15,
+            0.5,
+            0.85
+          ],
+          "col": [
+            0.16,
+            0.24,
+            0.36,
+            0.08,
+            0.08,
+            0.16,
+            0.33,
+            0.42,
+            0.53
+          ],
+          "atmos": {
+            "sunAngleY": 0.02,
+            "cameraYaw": 4,
+            "densityRayLeigh": 3,
+            "oZoneThickness": 8,
+            "sunIntensity": 8,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                4,
+                2
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 4,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 1,
+          "pos": [
+            -0.66,
+            0.34,
+            -0.66,
+            -0.42,
+            -0.17,
+            -0.89,
+            0.64,
+            0.71,
+            0.3
+          ],
+          "col": [
+            0.15,
+            0.19,
+            0.32,
+            0.35,
+            0.4,
+            0.59,
+            0.21,
+            0.26,
+            0.39
+          ],
+          "atmos": {
+            "sunAngleY": 0.02,
+            "cameraYaw": 4,
+            "densityRayLeigh": 3,
+            "oZoneThickness": 10,
+            "sunIntensity": 11,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                4,
+                2
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 4,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 2,
+          "pos": [
+            -0.69,
+            0.32,
+            -0.64,
+            -0.66,
+            -0.34,
+            -0.66,
+            0.53,
+            0.57,
+            0.63
+          ],
+          "col": [
+            0.3,
+            0.3,
+            0.52,
+            0.27,
+            0.24,
+            0.45,
+            0.21,
+            0.23,
+            0.39
+          ],
+          "atmos": {
+            "sunAngleY": 0.03,
+            "cameraYaw": 3,
+            "densityRayLeigh": 6,
+            "oZoneThickness": 30,
+            "sunIntensity": 13,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                7,
+                5
+              ],
+              "sunScatterMie": [
+                0,
+                2
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                7
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.25,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 3,
+          "pos": [
+            -0.76,
+            0.09,
+            -0.64,
+            0.08,
+            -0.34,
+            -0.94,
+            0.38,
+            0.64,
+            0.66
+          ],
+          "col": [
+            0.62,
+            0.45,
+            0.62,
+            0.68,
+            0.47,
+            0.7,
+            0.09,
+            0.12,
+            0.22
+          ],
+          "atmos": {
+            "sunAngleY": 0.05,
+            "cameraYaw": 2,
+            "densityRayLeigh": 6,
+            "oZoneThickness": 40,
+            "sunIntensity": 11,
+            "sunScatterMie": 10,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                7,
+                6
+              ],
+              "sunScatterMie": [
+                8,
+                12
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                2,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.8,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 4,
+          "pos": [
+            -0.89,
+            -0.17,
+            -0.42,
+            0.08,
+            -0.34,
+            -0.94,
+            0.31,
+            0.42,
+            0.85
+          ],
+          "col": [
+            1,
+            0.64,
+            0.76,
+            0.68,
+            0.47,
+            0.7,
+            0.15,
+            0.19,
+            0.35
+          ],
+          "atmos": {
+            "sunAngleY": 0.06,
+            "cameraYaw": 0,
+            "densityRayLeigh": 4,
+            "oZoneThickness": 30,
+            "sunIntensity": 12,
+            "sunScatterMie": 15,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                5,
+                3
+              ],
+              "sunScatterMie": [
+                13,
+                17
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                2,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.8,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            -0.96,
+            -0.26,
+            0.08,
+            -0.17,
+            -0.26,
+            -0.95,
+            0.08,
+            0.42,
+            0.9
+          ],
+          "col": [
+            1,
+            0.83,
+            0.97,
+            0.93,
+            0.68,
+            0.97,
+            0.12,
+            0.18,
+            0.38
+          ],
+          "atmos": {
+            "sunAngleY": 0.1,
+            "cameraYaw": 1,
+            "densityRayLeigh": 6,
+            "oZoneThickness": 30,
+            "sunIntensity": 13,
+            "sunScatterMie": 10,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                7,
+                5
+              ],
+              "sunScatterMie": [
+                8,
+                12
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.75,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 6,
+          "pos": [
+            -0.74,
+            -0.52,
+            0.42,
+            0.24,
+            -0.24,
+            -0.94,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.89,
+            0.87,
+            0.95,
+            0.74,
+            0.65,
+            0.83,
+            0.29,
+            0.43,
+            0.72
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 1,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 20,
+            "sunIntensity": 13,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 2,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 7,
+          "pos": [
+            -0.6,
+            -0.72,
+            0.34,
+            0.64,
+            -0.77,
+            0,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            1,
+            1,
+            0.35,
+            0.57,
+            0.76,
+            0.21,
+            0.33,
+            0.57
+          ],
+          "atmos": {
+            "sunAngleY": 0.4,
+            "cameraYaw": 1,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 20,
+            "sunIntensity": 17,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                0,
+                2
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                9
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.8,
+              "intensity": 1,
+              "whitePer": 0.05
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 8,
+          "pos": [
+            -0.1,
+            -0.56,
+            0.82,
+            -0.5,
+            -0.86,
+            -0.09,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            1,
+            1,
+            0.37,
+            0.56,
+            0.78,
+            0.87,
+            0.94,
+            1
+          ],
+          "atmos": {
+            "sunAngleY": 0.5,
+            "cameraYaw": 2,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 20,
+            "sunIntensity": 19,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                0,
+                2
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                9
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.95,
+              "intensity": 1,
+              "whitePer": 0.03
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 9,
+          "pos": [
+            0.74,
+            -0.42,
+            0.52,
+            -0.17,
+            -0.98,
+            -0.09,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.98,
+            0.96,
+            0.93,
+            0.75,
+            0.84,
+            0.9,
+            0.87,
+            0.94,
+            1
+          ],
+          "atmos": {
+            "sunAngleY": 0.33,
+            "cameraYaw": 2,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 20,
+            "sunIntensity": 15,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                4
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.85,
+              "intensity": 1,
+              "whitePer": 0.03
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 10,
+          "pos": [
+            0.75,
+            -0.5,
+            0.43,
+            -0.17,
+            -0.3,
+            -0.94,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.95,
+            0.85,
+            0.75,
+            0.53,
+            0.68,
+            0.84,
+            0.87,
+            0.94,
+            1
+          ],
+          "atmos": {
+            "sunAngleY": 0.13,
+            "cameraYaw": 1,
+            "densityRayLeigh": 9,
+            "oZoneThickness": 20,
+            "sunIntensity": 14,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                10,
+                8
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                4
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.6,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 11,
+          "pos": [
+            0.85,
+            -0.42,
+            0.31,
+            -0.17,
+            -0.3,
+            -0.94,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.98,
+            0.84,
+            0.66,
+            1,
+            0.75,
+            0.63,
+            0.18,
+            0.36,
+            0.55
+          ],
+          "atmos": {
+            "sunAngleY": 0.05,
+            "cameraYaw": 1,
+            "densityRayLeigh": 8,
+            "oZoneThickness": 30,
+            "sunIntensity": 18,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                9,
+                7
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                4
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.96,
+            -0.26,
+            0.08,
+            -0.17,
+            -0.3,
+            -0.94,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.99,
+            0.72,
+            0.53,
+            0.97,
+            0.58,
+            0.42,
+            0.18,
+            0.3,
+            0.55
+          ],
+          "atmos": {
+            "sunAngleY": 0.03,
+            "cameraYaw": 1,
+            "densityRayLeigh": 8,
+            "oZoneThickness": 30,
+            "sunIntensity": 23,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                9,
+                7
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                2
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 13,
+          "pos": [
+            0.98,
+            -0.17,
+            -0.09,
+            0.71,
+            0,
+            -0.71,
+            -0.24,
+            0.34,
+            0.91
+          ],
+          "col": [
+            0.98,
+            0.62,
+            0.51,
+            0.96,
+            0.49,
+            0.44,
+            0.21,
+            0.23,
+            0.36
+          ],
+          "atmos": {
+            "sunAngleY": 0.025,
+            "cameraYaw": 0.8,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 20,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0.3,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                4
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 14,
+          "pos": [
+            0.87,
+            0,
+            -0.5,
+            0.79,
+            -0.26,
+            -0.55,
+            -0.64,
+            0.27,
+            0.7
+          ],
+          "col": [
+            0.78,
+            0.45,
+            0.42,
+            0.7,
+            0.35,
+            0.39,
+            0.21,
+            0.21,
+            0.36
+          ],
+          "atmos": {
+            "sunAngleY": 0.015,
+            "cameraYaw": 0,
+            "densityRayLeigh": 4,
+            "oZoneThickness": 20,
+            "sunIntensity": 15,
+            "sunScatterMie": 10,
+            "sunAbsorbMie": 2,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0.2,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                4,
+                2
+              ],
+              "sunScatterMie": [
+                8,
+                12
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                1.5,
+                2
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.95,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.25,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.31,
+            0.31,
+            0.5,
+            0.24,
+            0.27,
+            0.52,
+            0.03,
+            0.04,
+            0.1
+          ],
+          "atmos": {
+            "sunAngleY": 0.01,
+            "cameraYaw": 4,
+            "densityRayLeigh": 4,
+            "oZoneThickness": 17,
+            "sunIntensity": 20,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                5,
+                3
+              ],
+              "sunScatterMie": [
+                0,
+                2
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                1,
+                5
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.15,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 4,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 16,
+          "pos": [
+            0.53,
+            0.57,
+            -0.63,
+            0.76,
+            -0.09,
+            -0.64,
+            -0.47,
+            0.57,
+            0.67
+          ],
+          "col": [
+            0.16,
+            0.24,
+            0.36,
+            0.08,
+            0.08,
+            0.16,
+            0.33,
+            0.42,
+            0.53
+          ],
+          "atmos": {
+            "sunAngleY": 0.02,
+            "cameraYaw": 4,
+            "densityRayLeigh": 3,
+            "oZoneThickness": 8,
+            "sunIntensity": 8,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                4,
+                2
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 4,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_CLOUDY_L",
+      "cloudLayouts": [
+        "cumulus_m",
+        "cumulus_l"
+      ],
+      "times": [
+        {
+          "time": 0,
+          "pos": [
+            -0.58,
+            0.57,
+            -0.58,
+            -0.48,
+            -0.26,
+            -0.84,
+            -0.15,
+            0.5,
+            0.85
+          ],
+          "col": [
+            0.5894786715507507,
+            0.8348509073257446,
+            1,
+            0.6483238935470581,
+            0.8007674217224121,
+            1,
+            0.1868286430835724,
+            0.28040871024131775,
+            0.18197040259838104
+          ],
+          "atmos": {
+            "sunAngleY": 0.02,
+            "cameraYaw": 4,
+            "densityRayLeigh": 3,
+            "oZoneThickness": 8,
+            "sunIntensity": 8,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                4,
+                2
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.13
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 3,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 1,
+          "pos": [
+            -0.66,
+            0.34,
+            -0.66,
+            -0.42,
+            -0.17,
+            -0.89,
+            0.64,
+            0.71,
+            0.3
+          ],
+          "col": [
+            0.5539136528968811,
+            0.7639841437339783,
+            0.9840559363365173,
+            0.6568856835365295,
+            0.7432374358177185,
+            0.9242952466011047,
+            0.18997929990291595,
+            0.2897079885005951,
+            0.2527605891227722
+          ],
+          "atmos": {
+            "sunAngleY": 0.02,
+            "cameraYaw": 4,
+            "densityRayLeigh": 3,
+            "oZoneThickness": 10,
+            "sunIntensity": 11,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                4,
+                2
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.6,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.8,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 2,
+          "pos": [
+            -0.69,
+            0.32,
+            -0.64,
+            -0.66,
+            -0.34,
+            -0.66,
+            0.53,
+            0.57,
+            0.63
+          ],
+          "col": [
+            0.4878644347190857,
+            0.6323744654655457,
+            0.9426576495170593,
+            0.6740482449531555,
+            0.6151720285415649,
+            0.7494645118713379,
+            0.21131138503551483,
+            0.3068813979625702,
+            0.3859296441078186
+          ],
+          "atmos": {
+            "sunAngleY": 0.03,
+            "cameraYaw": 3,
+            "densityRayLeigh": 6,
+            "oZoneThickness": 30,
+            "sunIntensity": 13,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                7,
+                5
+              ],
+              "sunScatterMie": [
+                0,
+                2
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                7
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.8,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 3,
+          "pos": [
+            -0.76,
+            0.09,
+            -0.64,
+            0.08,
+            -0.34,
+            -0.94,
+            0.38,
+            0.64,
+            0.66
+          ],
+          "col": [
+            0.45229947566986084,
+            0.5615077018737793,
+            0.8854560852050781,
+            0.6870274543762207,
+            0.4833580255508423,
+            0.553932785987854,
+            0.2692953050136566,
+            0.33953389525413513,
+            0.46267521381378174
+          ],
+          "atmos": {
+            "sunAngleY": 0.05,
+            "cameraYaw": 2,
+            "densityRayLeigh": 6,
+            "oZoneThickness": 40,
+            "sunIntensity": 11,
+            "sunScatterMie": 10,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                7,
+                6
+              ],
+              "sunScatterMie": [
+                8,
+                12
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                2,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.6,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 4,
+          "pos": [
+            -0.89,
+            -0.17,
+            -0.42,
+            0.08,
+            -0.34,
+            -0.94,
+            0.31,
+            0.42,
+            0.85
+          ],
+          "col": [
+            0.5371515154838562,
+            0.5921911597251892,
+            0.8207492232322693,
+            0.6908926963806152,
+            0.3974671959877014,
+            0.40198856592178345,
+            0.38486140966415405,
+            0.3923072814941406,
+            0.4695611596107483
+          ],
+          "atmos": {
+            "sunAngleY": 0.06,
+            "cameraYaw": 0,
+            "densityRayLeigh": 4,
+            "oZoneThickness": 30,
+            "sunIntensity": 12,
+            "sunScatterMie": 15,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                5,
+                3
+              ],
+              "sunScatterMie": [
+                13,
+                17
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                2,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.6,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.8,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.4,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            -0.96,
+            -0.26,
+            0.08,
+            -0.17,
+            -0.26,
+            -0.95,
+            0.08,
+            0.42,
+            0.9
+          ],
+          "col": [
+            0.7242133617401123,
+            0.6596947908401489,
+            0.7514241337776184,
+            0.6914448738098145,
+            0.3533610999584198,
+            0.30137398838996887,
+            0.5446986556053162,
+            0.4579907953739166,
+            0.47309714555740356
+          ],
+          "atmos": {
+            "sunAngleY": 0.1,
+            "cameraYaw": 1,
+            "densityRayLeigh": 6,
+            "oZoneThickness": 30,
+            "sunIntensity": 13,
+            "sunScatterMie": 10,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                7,
+                5
+              ],
+              "sunScatterMie": [
+                8,
+                12
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.6,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.6,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 6,
+          "pos": [
+            -0.74,
+            -0.52,
+            0.42,
+            0.24,
+            -0.24,
+            -0.94,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.9122433662414551,
+            0.7271984219551086,
+            0.6790151596069336,
+            0.6919970512390137,
+            0.3371114730834961,
+            0.24569451808929443,
+            0.7159156799316406,
+            0.5264105796813965,
+            0.4743999242782593
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 1,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 20,
+            "sunIntensity": 13,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.6,
+              "intensity": 1,
+              "whitePer": 0.13
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 2,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.8,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 7,
+          "pos": [
+            -0.6,
+            -0.72,
+            0.34,
+            0.64,
+            -0.77,
+            0,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            0.7578818798065186,
+            0.6050563454627991,
+            0.6958622932434082,
+            0.33479011058807373,
+            0.22855564951896667,
+            0.8656210899353027,
+            0.5873928070068359,
+            0.47458600997924805
+          ],
+          "atmos": {
+            "sunAngleY": 0.4,
+            "cameraYaw": 1,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 20,
+            "sunIntensity": 17,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                0,
+                2
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                9
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.75,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 8,
+          "pos": [
+            -0.1,
+            -0.56,
+            0.82,
+            -0.5,
+            -0.86,
+            -0.09,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            0.7458888292312622,
+            0.53495192527771,
+            0.8495876789093018,
+            0.5407652258872986,
+            0.37458717823028564,
+            0.9648069739341736,
+            0.6309050917625427,
+            0.41816848516464233
+          ],
+          "atmos": {
+            "sunAngleY": 0.5,
+            "cameraYaw": 2,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 20,
+            "sunIntensity": 19,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                0,
+                2
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                9
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.75,
+              "intensity": 1,
+              "whitePer": 0.05
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 9,
+          "pos": [
+            0.74,
+            -0.42,
+            0.52,
+            -0.17,
+            -0.98,
+            -0.09,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            0.7338956594467163,
+            0.48958566784858704,
+            1,
+            0.7467402815818787,
+            0.5361604690551758,
+            1,
+            0.6474813222885132,
+            0.28409525752067566
+          ],
+          "atmos": {
+            "sunAngleY": 0.33,
+            "cameraYaw": 2,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 20,
+            "sunIntensity": 15,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                4
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.08
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 10,
+          "pos": [
+            0.75,
+            -0.5,
+            0.43,
+            -0.17,
+            -0.3,
+            -0.94,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            0.7585065960884094,
+            0.47572165727615356,
+            1,
+            0.7356916666030884,
+            0.5465216636657715,
+            0.7746241092681885,
+            0.44760966300964355,
+            0.13343097269535065
+          ],
+          "atmos": {
+            "sunAngleY": 0.13,
+            "cameraYaw": 1,
+            "densityRayLeigh": 9,
+            "oZoneThickness": 20,
+            "sunIntensity": 14,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                10,
+                8
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                4
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.8,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.8,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 11,
+          "pos": [
+            0.85,
+            -0.42,
+            0.31,
+            -0.17,
+            -0.3,
+            -0.94,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            0.7831175923347473,
+            0.42816513776779175,
+            1,
+            0.7246431112289429,
+            0.5568827986717224,
+            0.549248218536377,
+            0.24773797392845154,
+            0.0604223757982254
+          ],
+          "atmos": {
+            "sunAngleY": 0.05,
+            "cameraYaw": 1,
+            "densityRayLeigh": 8,
+            "oZoneThickness": 30,
+            "sunIntensity": 18,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                9,
+                7
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                4
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.75,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.96,
+            -0.26,
+            0.08,
+            -0.17,
+            -0.3,
+            -0.94,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.7841923832893372,
+            0.544126570224762,
+            0.05515331029891968,
+            1,
+            1,
+            1,
+            0.6597462296485901,
+            0.27679458260536194,
+            0.11544738709926605
+          ],
+          "atmos": {
+            "sunAngleY": 0.03,
+            "cameraYaw": 1,
+            "densityRayLeigh": 8,
+            "oZoneThickness": 30,
+            "sunIntensity": 23,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                9,
+                7
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                2
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 2,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 13,
+          "pos": [
+            0.98,
+            -0.17,
+            -0.09,
+            0.71,
+            0,
+            -0.71,
+            -0.24,
+            0.34,
+            0.91
+          ],
+          "col": [
+            0.7841923832893372,
+            0.544126570224762,
+            0.05515331029891968,
+            1,
+            1,
+            1,
+            0.6597462296485901,
+            0.27679458260536194,
+            0.11544738709926605
+          ],
+          "atmos": {
+            "sunAngleY": 0.025,
+            "cameraYaw": 0.8,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 20,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0.3,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                8,
+                6
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                4
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 14,
+          "pos": [
+            0.87,
+            0,
+            -0.5,
+            0.79,
+            -0.26,
+            -0.55,
+            -0.64,
+            0.27,
+            0.7
+          ],
+          "col": [
+            0.7841923832893372,
+            0.544126570224762,
+            0.05515331029891968,
+            1,
+            1,
+            1,
+            0.6597462296485901,
+            0.27679458260536194,
+            0.11544738709926605
+          ],
+          "atmos": {
+            "sunAngleY": 0.015,
+            "cameraYaw": 0,
+            "densityRayLeigh": 3,
+            "oZoneThickness": 20,
+            "sunIntensity": 15,
+            "sunScatterMie": 10,
+            "sunAbsorbMie": 2,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0.2,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                4,
+                2
+              ],
+              "sunScatterMie": [
+                8,
+                12
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0.1
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                1.5,
+                2
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.8,
+              "intensity": 1,
+              "whitePer": 0.13
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.2,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.9,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.7841923832893372,
+            0.544126570224762,
+            0.05515331029891968,
+            1,
+            1,
+            1,
+            0.6597462296485901,
+            0.27679458260536194,
+            0.11544738709926605
+          ],
+          "atmos": {
+            "sunAngleY": 0.01,
+            "cameraYaw": 4,
+            "densityRayLeigh": 4,
+            "oZoneThickness": 17,
+            "sunIntensity": 20,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                5,
+                3
+              ],
+              "sunScatterMie": [
+                0,
+                2
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                1,
+                5
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 16,
+          "pos": [
+            0.53,
+            0.57,
+            -0.63,
+            0.76,
+            -0.09,
+            -0.64,
+            -0.47,
+            0.57,
+            0.67
+          ],
+          "col": [
+            0.7841923832893372,
+            0.544126570224762,
+            0.05515331029891968,
+            1,
+            1,
+            1,
+            0.6597462296485901,
+            0.27679458260536194,
+            0.11544738709926605
+          ],
+          "atmos": {
+            "sunAngleY": 0.02,
+            "cameraYaw": 4,
+            "densityRayLeigh": 3,
+            "oZoneThickness": 8,
+            "sunIntensity": 8,
+            "sunScatterMie": 5,
+            "sunAbsorbMie": 0,
+            "densityMie": 3,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "dynamicAtmos": {
+            "humidity": {
+              "densityRayLeigh": [
+                4,
+                2
+              ],
+              "sunScatterMie": [
+                3,
+                7
+              ],
+              "sunAsymmetryMie": [
+                0,
+                0
+              ],
+              "sunAbsorbMie": [
+                0,
+                2
+              ],
+              "densityMie": [
+                0,
+                3
+              ]
+            }
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.7,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.8,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 3,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_OVERCAST",
+      "cloudLayouts": [
+        "cumulus_l",
+        "cumulus_m"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.12,
+            0.15,
+            0.21,
+            0.0745,
+            0.1058,
+            0.145,
+            0.18,
+            0.21,
+            0.28
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 7,
+            "densityRayLeigh": 10,
+            "oZoneThickness": 39,
+            "sunIntensity": 4,
+            "sunScatterMie": 38,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 9,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.85,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.47,
+            0.54,
+            0.65,
+            0.52,
+            0.69,
+            0.87,
+            0.43,
+            0.5,
+            0.6
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 7,
+            "densityRayLeigh": 12,
+            "oZoneThickness": 30,
+            "sunIntensity": 10,
+            "sunScatterMie": 30,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 12,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.47,
+            0.54,
+            0.65,
+            0.52,
+            0.69,
+            0.87,
+            0.43,
+            0.5,
+            0.6
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 7,
+            "densityRayLeigh": 12,
+            "oZoneThickness": 30,
+            "sunIntensity": 10,
+            "sunScatterMie": 30,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 12,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.12,
+            0.15,
+            0.21,
+            0.0745,
+            0.1058,
+            0.145,
+            0.18,
+            0.21,
+            0.28
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 7,
+            "densityRayLeigh": 10,
+            "oZoneThickness": 39,
+            "sunIntensity": 4,
+            "sunScatterMie": 38,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 9,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.85,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.1
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_FOGGY",
+      "cloudLayouts": [
+        "nimbostratus_m"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.32,
+            0.35,
+            0.44,
+            0.26,
+            0.29,
+            0.37,
+            0.26,
+            0.3,
+            0.38
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 2,
+            "oZoneThickness": 20,
+            "sunIntensity": 8,
+            "sunScatterMie": 15,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 10,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.64,
+            0.69,
+            0.76,
+            0.55,
+            0.62,
+            0.7,
+            0.56,
+            0.62,
+            0.69
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 10,
+            "densityRayLeigh": 10,
+            "oZoneThickness": 3,
+            "sunIntensity": 10,
+            "sunScatterMie": 12,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 3,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.64,
+            0.69,
+            0.76,
+            0.55,
+            0.62,
+            0.7,
+            0.56,
+            0.62,
+            0.69
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 10,
+            "densityRayLeigh": 10,
+            "oZoneThickness": 3,
+            "sunIntensity": 10,
+            "sunScatterMie": 12,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 3,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.32,
+            0.35,
+            0.44,
+            0.26,
+            0.29,
+            0.37,
+            0.26,
+            0.3,
+            0.38
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 2,
+            "oZoneThickness": 20,
+            "sunIntensity": 8,
+            "sunScatterMie": 15,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 10,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_SMOGGY",
+      "cloudLayouts": [
+        "nim_alto_m"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.55,
+            0.46,
+            0.43,
+            0.33,
+            0.27,
+            0.25,
+            0.29,
+            0.25,
+            0.24
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 0,
+            "densityRayLeigh": 10,
+            "oZoneThickness": 8,
+            "sunIntensity": 4,
+            "sunScatterMie": 40,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 10,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            0.93,
+            0.88,
+            0.74,
+            0.7,
+            0.66,
+            0.74,
+            0.7,
+            0.66
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 0,
+            "densityRayLeigh": 16,
+            "oZoneThickness": 8,
+            "sunIntensity": 15,
+            "sunScatterMie": 38,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 10,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            1,
+            0.93,
+            0.88,
+            0.74,
+            0.7,
+            0.66,
+            0.74,
+            0.7,
+            0.66
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 0,
+            "densityRayLeigh": 16,
+            "oZoneThickness": 8,
+            "sunIntensity": 15,
+            "sunScatterMie": 38,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 10,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.55,
+            0.46,
+            0.43,
+            0.33,
+            0.27,
+            0.25,
+            0.29,
+            0.25,
+            0.24
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 0,
+            "densityRayLeigh": 10,
+            "oZoneThickness": 8,
+            "sunIntensity": 4,
+            "sunScatterMie": 40,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 10,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_RAINY_S",
+      "cloudLayouts": [
+        "cumulus_m",
+        "nimbostratus_m"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.07,
+            0.09,
+            0.15,
+            0.09,
+            0.09,
+            0.09,
+            0.21,
+            0.25,
+            0.35
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 4,
+            "densityRayLeigh": 9,
+            "oZoneThickness": 30,
+            "sunIntensity": 4,
+            "sunScatterMie": 14,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.61,
+            0.67,
+            0.77,
+            0.38,
+            0.44,
+            0.52,
+            0.25,
+            0.32,
+            0.41
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 10,
+            "densityRayLeigh": 17,
+            "oZoneThickness": 30,
+            "sunIntensity": 10,
+            "sunScatterMie": 40,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.61,
+            0.67,
+            0.77,
+            0.38,
+            0.44,
+            0.52,
+            0.25,
+            0.32,
+            0.41
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 10,
+            "densityRayLeigh": 17,
+            "oZoneThickness": 30,
+            "sunIntensity": 10,
+            "sunScatterMie": 40,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.07,
+            0.09,
+            0.15,
+            0.09,
+            0.09,
+            0.09,
+            0.21,
+            0.25,
+            0.35
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 4,
+            "densityRayLeigh": 9,
+            "oZoneThickness": 30,
+            "sunIntensity": 4,
+            "sunScatterMie": 14,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_RAINY_M",
+      "cloudLayouts": [
+        "cumulus_m",
+        "cumulus_l",
+        "nimbostratus_l"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.07,
+            0.09,
+            0.15,
+            0.09,
+            0.09,
+            0.09,
+            0.21,
+            0.25,
+            0.35
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 5,
+            "densityRayLeigh": 8,
+            "oZoneThickness": 30,
+            "sunIntensity": 4,
+            "sunScatterMie": 30,
+            "sunAbsorbMie": 38,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.4,
+            0.47,
+            0.58,
+            0.21,
+            0.27,
+            0.37,
+            0.13,
+            0.19,
+            0.27
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 10,
+            "densityRayLeigh": 15,
+            "oZoneThickness": 30,
+            "sunIntensity": 9,
+            "sunScatterMie": 40,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.4,
+            0.47,
+            0.58,
+            0.21,
+            0.27,
+            0.37,
+            0.13,
+            0.19,
+            0.27
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 10,
+            "densityRayLeigh": 15,
+            "oZoneThickness": 30,
+            "sunIntensity": 9,
+            "sunScatterMie": 40,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.07,
+            0.09,
+            0.15,
+            0.09,
+            0.09,
+            0.09,
+            0.21,
+            0.25,
+            0.35
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 5,
+            "densityRayLeigh": 8,
+            "oZoneThickness": 30,
+            "sunIntensity": 4,
+            "sunScatterMie": 30,
+            "sunAbsorbMie": 38,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_RAINY_L",
+      "cloudLayouts": [
+        "cumulus_l"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.07,
+            0.09,
+            0.15,
+            0.09,
+            0.09,
+            0.09,
+            0.21,
+            0.25,
+            0.35
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 7,
+            "densityRayLeigh": 8,
+            "oZoneThickness": 30,
+            "sunIntensity": 3,
+            "sunScatterMie": 40,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.43,
+            0.51,
+            0.63,
+            0.13,
+            0.17,
+            0.25,
+            0.11,
+            0.16,
+            0.23
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 10,
+            "densityRayLeigh": 15,
+            "oZoneThickness": 30,
+            "sunIntensity": 8,
+            "sunScatterMie": 12,
+            "sunAbsorbMie": 14,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.43,
+            0.51,
+            0.63,
+            0.13,
+            0.17,
+            0.25,
+            0.11,
+            0.16,
+            0.23
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 10,
+            "densityRayLeigh": 15,
+            "oZoneThickness": 30,
+            "sunIntensity": 8,
+            "sunScatterMie": 12,
+            "sunAbsorbMie": 14,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.07,
+            0.09,
+            0.15,
+            0.09,
+            0.09,
+            0.09,
+            0.21,
+            0.25,
+            0.35
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 7,
+            "densityRayLeigh": 8,
+            "oZoneThickness": 30,
+            "sunIntensity": 3,
+            "sunScatterMie": 40,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_RAINY_XL",
+      "cloudLayouts": [
+        "cumulus_l",
+        "nim_cumulus_l"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.1,
+            0.11,
+            0.18,
+            0.09,
+            0.09,
+            0.09,
+            0.18,
+            0.21,
+            0.31
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 4,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 3,
+            "sunScatterMie": 10,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.3,
+            0.38,
+            0.5,
+            0.12,
+            0.15,
+            0.24,
+            0.09,
+            0.12,
+            0.19
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 13,
+            "oZoneThickness": 30,
+            "sunIntensity": 6,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.3,
+            0.38,
+            0.5,
+            0.12,
+            0.15,
+            0.24,
+            0.09,
+            0.12,
+            0.19
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 13,
+            "oZoneThickness": 30,
+            "sunIntensity": 6,
+            "sunScatterMie": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            -0.1875,
+            -0.25,
+            0,
+            -0.5,
+            -0.75,
+            0.64,
+            -0.06,
+            0.77
+          ],
+          "col": [
+            0.1,
+            0.11,
+            0.18,
+            0.09,
+            0.09,
+            0.09,
+            0.18,
+            0.21,
+            0.31
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 4,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 3,
+            "sunScatterMie": 10,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.2
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_SNOWY_S",
+      "cloudLayouts": [
+        "nimbostratus_m",
+        "cumulus_m_flat"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.19,
+            0.21,
+            0.25,
+            0.08,
+            0.11,
+            0.16,
+            0.19,
+            0.23,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 6,
+            "oZoneThickness": 30,
+            "sunIntensity": 4,
+            "sunScatterMie": 40,
+            "Sun.asymmetry": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.93,
+            -0.17,
+            0.34,
+            0.68,
+            -0.64,
+            0.34,
+            0,
+            0.17,
+            0.34
+          ],
+          "col": [
+            0.78,
+            0.84,
+            0.93,
+            0.23,
+            0.28,
+            0.35,
+            0.29,
+            0.35,
+            0.43
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 13,
+            "sunScatterMie": 60,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.93,
+            -0.17,
+            0.34,
+            0.68,
+            -0.64,
+            0.34,
+            0,
+            0.17,
+            0.34
+          ],
+          "col": [
+            0.78,
+            0.84,
+            0.93,
+            0.23,
+            0.28,
+            0.35,
+            0.29,
+            0.35,
+            0.43
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 13,
+            "sunScatterMie": 60,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.19,
+            0.21,
+            0.25,
+            0.08,
+            0.11,
+            0.16,
+            0.19,
+            0.23,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 6,
+            "oZoneThickness": 30,
+            "sunIntensity": 4,
+            "sunScatterMie": 40,
+            "Sun.asymmetry": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_SNOWY_M",
+      "cloudLayouts": [
+        "cumulus_m_flat",
+        "cumulus_l",
+        "nimbostratus_l"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.19,
+            0.21,
+            0.25,
+            0.08,
+            0.11,
+            0.16,
+            0.19,
+            0.23,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 5,
+            "sunScatterMie": 60,
+            "Sun.asymmetry": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.93,
+            -0.17,
+            0.34,
+            0.68,
+            -0.64,
+            0.34,
+            0,
+            0.17,
+            0.34
+          ],
+          "col": [
+            0.6,
+            0.65,
+            0.76,
+            0.05,
+            0.07,
+            0.11,
+            0.4,
+            0.45,
+            0.51
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 11,
+            "sunScatterMie": 60,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.93,
+            -0.17,
+            0.34,
+            0.68,
+            -0.64,
+            0.34,
+            0,
+            0.17,
+            0.34
+          ],
+          "col": [
+            0.6,
+            0.65,
+            0.76,
+            0.05,
+            0.07,
+            0.11,
+            0.4,
+            0.45,
+            0.51
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 11,
+            "sunScatterMie": 60,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.19,
+            0.21,
+            0.25,
+            0.08,
+            0.11,
+            0.16,
+            0.19,
+            0.23,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 5,
+            "sunScatterMie": 60,
+            "Sun.asymmetry": 0,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_SNOWY_L",
+      "cloudLayouts": [
+        "cumulus_l"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.19,
+            0.21,
+            0.25,
+            0.08,
+            0.11,
+            0.16,
+            0.19,
+            0.23,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 5,
+            "sunScatterMie": 60,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.93,
+            -0.17,
+            0.34,
+            0.68,
+            -0.64,
+            0.34,
+            0,
+            0.17,
+            0.34
+          ],
+          "col": [
+            0.5,
+            0.58,
+            0.66,
+            0.11,
+            0.23,
+            0.31,
+            0.2,
+            0.24,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 5,
+            "oZoneThickness": 30,
+            "sunIntensity": 10,
+            "sunScatterMie": 60,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.93,
+            -0.17,
+            0.34,
+            0.68,
+            -0.64,
+            0.34,
+            0,
+            0.17,
+            0.34
+          ],
+          "col": [
+            0.5,
+            0.58,
+            0.66,
+            0.11,
+            0.23,
+            0.31,
+            0.2,
+            0.24,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 5,
+            "oZoneThickness": 30,
+            "sunIntensity": 10,
+            "sunScatterMie": 60,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.15
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            0.5,
+            -0.43,
+            0.9,
+            -0.09,
+            -0.42,
+            -0.61,
+            0.71,
+            0.35
+          ],
+          "col": [
+            0.19,
+            0.21,
+            0.25,
+            0.08,
+            0.11,
+            0.16,
+            0.19,
+            0.23,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 6,
+            "densityRayLeigh": 7,
+            "oZoneThickness": 30,
+            "sunIntensity": 5,
+            "sunScatterMie": 60,
+            "Sun.asymmetry": 0.1,
+            "sunAbsorbMie": 0,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0.1
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_SANDY_L",
+      "cloudLayouts": [
+        "nim_alto_m"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.64,
+            0.41,
+            0.23,
+            0.33,
+            0.24,
+            0.19,
+            0.63,
+            0.38,
+            0.21
+          ],
+          "atmos": {
+            "sunAngleY": 0.57,
+            "cameraYaw": 0,
+            "densityRayLeigh": 50,
+            "oZoneThickness": 30,
+            "sunIntensity": 8,
+            "sunScatterMie": 170,
+            "sunAbsorbMie": 50,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.78,
+            0.57,
+            0.38,
+            0.42,
+            0.29,
+            0.22,
+            0.63,
+            0.38,
+            0.21
+          ],
+          "atmos": {
+            "sunAngleY": 0.57,
+            "cameraYaw": 0,
+            "densityRayLeigh": 50,
+            "oZoneThickness": 30,
+            "sunIntensity": 20,
+            "sunScatterMie": 170,
+            "sunAbsorbMie": 50,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.78,
+            0.57,
+            0.38,
+            0.42,
+            0.29,
+            0.22,
+            0.63,
+            0.38,
+            0.21
+          ],
+          "atmos": {
+            "sunAngleY": 0.57,
+            "cameraYaw": 0,
+            "densityRayLeigh": 50,
+            "oZoneThickness": 30,
+            "sunIntensity": 20,
+            "sunScatterMie": 170,
+            "sunAbsorbMie": 50,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.64,
+            0.41,
+            0.23,
+            0.33,
+            0.24,
+            0.19,
+            0.63,
+            0.38,
+            0.21
+          ],
+          "atmos": {
+            "sunAngleY": 0.57,
+            "cameraYaw": 0,
+            "densityRayLeigh": 50,
+            "oZoneThickness": 30,
+            "sunIntensity": 8,
+            "sunScatterMie": 170,
+            "sunAbsorbMie": 50,
+            "densityMie": 2,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "weatherType": "WEATHER_SANDY_S",
+      "cloudLayouts": [
+        "nim_alto_m"
+      ],
+      "times": [
+        {
+          "time": 4,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.44,
+            0.32,
+            0.24,
+            0.32,
+            0.23,
+            0.18,
+            0.45,
+            0.35,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 3,
+            "densityRayLeigh": 22,
+            "oZoneThickness": 2,
+            "sunIntensity": 6,
+            "sunScatterMie": 80,
+            "sunAbsorbMie": 8,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 5,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.8,
+            0.6,
+            0.41,
+            0.65,
+            0.46,
+            0.32,
+            0.77,
+            0.67,
+            0.57
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 3,
+            "densityRayLeigh": 17,
+            "oZoneThickness": 1,
+            "sunIntensity": 15,
+            "sunScatterMie": 60,
+            "sunAbsorbMie": 3,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 12,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.8,
+            0.6,
+            0.41,
+            0.65,
+            0.46,
+            0.32,
+            0.77,
+            0.67,
+            0.57
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 3,
+            "densityRayLeigh": 17,
+            "oZoneThickness": 1,
+            "sunIntensity": 15,
+            "sunScatterMie": 60,
+            "sunAbsorbMie": 3,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        },
+        {
+          "time": 15,
+          "pos": [
+            0.75,
+            -0.1875,
+            0.25,
+            0,
+            -0.16,
+            -0.75,
+            0,
+            0.5,
+            0.75
+          ],
+          "col": [
+            0.44,
+            0.32,
+            0.24,
+            0.32,
+            0.23,
+            0.18,
+            0.45,
+            0.35,
+            0.29
+          ],
+          "atmos": {
+            "sunAngleY": 0.2,
+            "cameraYaw": 3,
+            "densityRayLeigh": 22,
+            "oZoneThickness": 2,
+            "sunIntensity": 6,
+            "sunScatterMie": 80,
+            "sunAbsorbMie": 8,
+            "densityMie": 10,
+            "postColor": [
+              1,
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "cloudConfig": {
+            "base": {
+              "picker": 0.05,
+              "multi": 0.9,
+              "intensity": 1,
+              "whitePer": 0.15
+            },
+            "diffuse": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 1,
+              "whitePer": 0
+            },
+            "sun": {
+              "picker": 0,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ground": {
+              "picker": 0.2,
+              "multi": 1,
+              "intensity": 0.5,
+              "whitePer": 0
+            },
+            "ambient": {
+              "picker": 0.7,
+              "multi": 1,
+              "intensity": 0,
+              "whitePer": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

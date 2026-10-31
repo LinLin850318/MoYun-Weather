@@ -113,26 +113,11 @@ class SettingsActivity : BaseActivity() {
         card.addView(UiKit.divider(p))
         card.addView(UiKit.actionRow(p, "底拦UI配色", navUiName()) { showNavUiDialog() })
         card.addView(UiKit.divider(p))
-        card.addView(UiKit.actionRow(p, "液态玻璃效果",
-            if (MoyunApp.prefs.liquidGlassEnabled) "已开启（动态模糊顶栏+底栏）" else "已关闭（传统底栏）") {
-            MoyunApp.prefs.liquidGlassEnabled = !MoyunApp.prefs.liquidGlassEnabled
-            restart()
-        })
-        card.addView(UiKit.divider(p))
-        card.addView(UiKit.actionRow(p, "天气动画样式", animStyleName()) { showAnimStyleDialog() })
-        card.addView(UiKit.divider(p))
-        // 桌面小组件卡片样式（经典渐变 / 极简透明 / 炫彩天气）
-        card.addView(UiKit.actionRow(p, "小组件样式", widgetStyleName()) { showWidgetStyleDialog() })
-        card.addView(UiKit.divider(p))
+        // 已移除：液态玻璃效果开关（顶栏模糊已去除，底栏玻璃由「底栏样式」控制）、
+        //       天气动画样式 / 小组件样式 / 随天气动态背景开关 —— 三者均并入「界面主题」联动。
         card.addView(UiKit.actionRow(p, "大字模式",
             if (MoyunApp.prefs.bigFont) "已开启" else "已关闭") {
             MoyunApp.prefs.bigFont = !MoyunApp.prefs.bigFont
-            restart()
-        })
-        card.addView(UiKit.divider(p))
-        card.addView(UiKit.actionRow(p, "随天气动态背景",
-            if (MoyunApp.prefs.dynamicBg) "已开启（默认）" else "已关闭（主题背景）") {
-            MoyunApp.prefs.dynamicBg = !MoyunApp.prefs.dynamicBg
             restart()
         })
         card.addView(UiKit.divider(p))
@@ -441,7 +426,8 @@ class SettingsActivity : BaseActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle("界面主题")
             .setSingleChoiceItems(names, checked) { d, which ->
-                MoyunApp.prefs.theme = keys[which]
+                // 主题联动：一次决定 5 主题 + 天气动画样式 + 小组件样式 + 动态背景
+                MoyunApp.prefs.applyThemeLinked(keys[which])
                 d.dismiss()
                 restart()
             }

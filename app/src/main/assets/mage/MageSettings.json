@@ -1,0 +1,87 @@
+{
+  "materials_loading":  {
+    "caustics-unlit-effect.json": 0,
+    "debug-renderer-effect.json": 0,
+    "planar-shadow-effect.json": 0,
+    "sprite-renderer-effect.json": 0,
+    "particle-effect.json": 1,
+    "skybox-effect.json": 0,
+    "sprite-effect.json": 0,
+    "standard-effect.json": 0,
+    "unlit-effect.json": 0
+  },
+  "engine_init" : {
+    "initBuiltinTexture" : 0,
+    "initVideoRenderStage" : 0,
+    "initFog" : 0,
+    "initLightProbe" : 0,
+    "initShadowFlow" : 0,
+    "initInputEventSystem" : 0,
+    "initOctree" : 0,
+    "initLodCache" : 0
+  },
+  "decorde_png_premultiply": 1,
+  "thread_pool_size" : 2,
+  "physics_config": {
+    "debugDraw": 0,
+    "collisionGroups": [
+      {
+        "index": 0,
+        "name": "Default"
+      },
+      {
+        "index": 1,
+        "name": "Card-rigid"
+      },
+      {
+        "index": 2,
+        "name": "Card-snow-rigid1"
+      },
+      {
+        "index": 3,
+        "name": "Card-snow-rigid2"
+      },
+      {
+        "index": 4,
+        "name": "Card-snow-rigid3"
+      },
+      {
+        "index": 5,
+        "name": "Card-snow-rigid4"
+      },
+      {
+        "index": 6,
+        "name": "Card-snow-rigid5"
+      },
+      {
+        "index": 7,
+        "name": "Text-rigid"
+      },
+      {
+        "index": 8,
+        "name": "Text-snow-rigid1"
+      },
+      {
+        "index": 9,
+        "name": "Text-snow-rigid2"
+      },
+      {
+        "index": 10,
+        "name": "Text-snow-rigid3"
+      }
+    ],
+    "collisionMatrix": {
+      "0": 0,
+      "1": 124,
+      "2": 2,
+      "3": 2,
+      "4": 2,
+      "5": 2,
+      "6": 2,
+      "7": 1792,
+      "8": 128,
+      "9": 128,
+      "10": 128
+    }
+  }
+}

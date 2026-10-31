@@ -1,0 +1,33 @@
+{
+  "__type__": "cc.Material",
+  "_name": "mat-blit",
+  "_objFlags": 0,
+  "_native": "",
+  "_effectAsset": {
+    "__uuid__": "default-blit-effect.json",
+    "__expectedType__": "cc.EffectAsset"
+  },
+  "_techIdx": 0,
+  "_defines": [
+    {}
+  ],
+  "_states": [
+    {
+      "rasterizerState": {},
+      "depthStencilState": {},
+      "blendState": {
+        "targets": [
+          {}
+        ]
+      }
+    }
+  ],
+  "_props": [
+    {
+      "mainTexture": {
+        "__uuid__": "2b079762-12d1-4d29-83c5-62388f44c414",
+        "__expectedType__": "cc.RenderTexture"
+      }
+    }
+  ]
+}

@@ -15,17 +15,20 @@ object SdkConstants {
     /** 当前 API 版本。第三方传入的 apiVersion 大于此值返回 CODE_ERROR_UNSUPPORTED。 */
     const val API_VERSION = 1
 
-    /** 宿主服务 Action（标准版与澎湃版共用）。 */
+    /** SDK 发布版本名（与接入文档共用）。 */
+    const val SDK_VERSION_NAME = "1.1.0"
+
+    /** SDK 发布版本号（与 1.1.0 对应）。 */
+    const val SDK_VERSION_CODE = 110
+
+    /** 宿主服务 Action。 */
     const val SERVICE_ACTION = "com.spark.noticeflow.sdk.BIND"
 
     /** 自定义权限：第三方需持有方可绑定宿主服务（SDK 库 manifest 已自动声明）。 */
     const val PERMISSION = "com.spark.noticeflow.sdk.permission.ACCESS"
 
-    /** 标准版宿主包名。 */
+    /** 实况通知宿主包名（当前唯一发布形态）。 */
     const val HOST_PACKAGE_STANDARD = "com.spark.noticeflow"
-
-    /** 澎湃版宿主包名。 */
-    const val HOST_PACKAGE_HYPER = "com.spark.noticeflow.hyper"
 
     /** bind() 不带参数时默认绑定的宿主。 */
     const val DEFAULT_HOST_PACKAGE = HOST_PACKAGE_STANDARD

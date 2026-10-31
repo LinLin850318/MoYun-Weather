@@ -1,42 +1,24 @@
 package com.moyun.weather.dlam
 
 import android.content.Context
-import android.util.Log
-import com.spark.noticeflow.sdk.NoticeFlowClient
-import com.spark.noticeflow.sdk.SdkPostRequest
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import com.moyun.weather.dlam.notif.LiveActivityBridge
 
 /**
- * 实况通知（NoticeFlow）对外 SDK 上岛桥接。
+ * 实况通知上岛桥接（兼容层）。
  *
- * 依赖宿主 App「实况通知」(com.spark.noticeflow) 已安装，并在其「对外 SDK 管理」中
- * 放行本应用包名；宿主未装/未放行时静默失败，绝不崩溃。
+ * 旧调用点入口；新代码请直接使用 [LiveActivityBridge]。
+ * 本对象仅做转发，保留以避免改动既有调用方。
  */
+@Deprecated("use LiveActivityBridge", replaceWith = ReplaceWith("LiveActivityBridge"))
 object IslandPush {
-    private const val TAG = "IslandPush"
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** 把一段实况内容推到系统岛（Live Update / 超级岛 / vivo 原子岛，由宿主按机型分流）。 */
+    /** 把一段实况内容推到实时活动通道（Live Update / 超级岛 / 原子通知，由宿主按机型分流）。 */
     fun push(context: Context, sessionId: String, title: String, text: String) {
-        val app = context.applicationContext
-        scope.launch {
-            val result = runCatching {
-                NoticeFlowClient.get(app).postCustom(
-                    SdkPostRequest(sessionId = sessionId, title = title, text = text),
-                )
-            }.getOrNull()
-            if (result == null) {
-                Log.w(TAG, "island post failed (host installed & whitelisted?)")
-            }
-        }
+        LiveActivityBridge.show(context, sessionId, title, text)
     }
 
-    /** 撤下本应用此前推的岛。 */
+    /** 撤下本应用此前推的实时活动。 */
     fun dismiss(context: Context, sessionId: String) {
-        val app = context.applicationContext
-        scope.launch { runCatching { NoticeFlowClient.get(app).dismiss(sessionId) } }
+        LiveActivityBridge.hide(context, sessionId)
     }
 }

@@ -44,11 +44,18 @@ object WeatherShareCard {
         val isNight = isNight(data)
         val (topColor, bottomColor) = skyColors(data, isNight)
 
-        // 1. 背景：与桌面炫彩卡同源的天气云层整卡 centerCrop 铺底（随天气/时段变化，不透明）
+        // 1. 背景：先铺一层与天气/时段同源的不透明渐变兜底（绝不透透明/黑边），
+        //    再叠加云层整卡 centerCrop。bgBmp 为 null（资源解码失败）时仍有完整天空底色。
+        val cardH = height / scale
+        c.drawRect(0f, 0f, 720f, cardH, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, 0f, 0f, cardH,
+                intArrayOf(topColor, bottomColor), null, android.graphics.Shader.TileMode.CLAMP)
+        })
+        // 与桌面炫彩卡同源的天气云层整卡 centerCrop 铺底（随天气/时段变化，不透明）
         val bgBmp = com.moyun.weather.dlam.ui.widget.OppoCardBg.compose(
             context, data.now?.text.orEmpty(), isNight, 400, 400)
         bgBmp?.let { bg ->
-            drawCenterCrop(c, bg, 720f, height / scale)
+            drawCenterCrop(c, bg, 720f, cardH)
             bg.recycle()
         }
         // 底部柔和压暗，保证曲线 / 列表区域白色文字清晰
@@ -144,7 +151,7 @@ object WeatherShareCard {
                 22f, color = 0xFFB3E5FC.toInt(), alignCenter = true)
             drawDrawableCentered(context, c, WeatherUtils.iconFor(d.dayText, true),
                 x(i), top + 210f, 54f, tint = false)
-            val label = when (i) { 0 -> "今天"; 1 -> "明天"; else -> d.week.ifBlank { d.date } }
+            val label = WeatherUtils.dayColumnLabel(i, d.date, d.week)
             drawText(c, label, x(i), top + 285f, 21f, color = 0xF2FFFFFF.toInt(), alignCenter = true)
         }
     }
@@ -154,7 +161,7 @@ object WeatherShareCard {
         val days = data.daily.take(5)
         days.forEachIndexed { i, d ->
             val y = top + i * 108f
-            val label = when (i) { 0 -> "今天"; 1 -> "明天"; else -> d.week.ifBlank { d.date } }
+            val label = WeatherUtils.dayColumnLabel(i, d.date, d.week)
             drawText(c, label, 50f, y, 26f, color = Color.WHITE)
             drawDrawableCentered(context, c, WeatherUtils.iconFor(d.dayText, true),
                 250f, y - 10f, 52f, tint = false)

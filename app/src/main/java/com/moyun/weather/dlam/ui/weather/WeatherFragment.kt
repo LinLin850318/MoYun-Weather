@@ -284,7 +284,7 @@ class WeatherFragment : Fragment() {
             setOnItemClickListener { _, _, pos, _ ->
                 dismiss()
                 when (items[pos]) {
-                    "主题换肤" -> showBgStyleSheet()
+                    "主题换肤" -> showThemePicker()
                     "反馈当前天气" -> showWeatherFeedback()
                     "分享天气" -> startActivity(android.content.Intent(ctx,
                         com.moyun.weather.dlam.ui.share.WeatherShareActivity::class.java))
@@ -313,16 +313,8 @@ class WeatherFragment : Fragment() {
             .show()
     }
 
-    private fun bgStyleName(k: String): String = when (k) {
-        "coloros17" -> "ColorOS17 动态天空（OPPO 真引擎）"
-        "holographic" -> "全息天气动效"
-        "natural" -> "自然天气背景"
-        "miui" -> "小米天气风格"
-        else -> "经典风格"
-    }
-
-    /** 主界面「更多 → 动态背景特效」：直接在天气页切换动态背景，不必进设置 */
-    private fun showBgStyleSheet() {
+    /** 主界面「更多 → 主题换肤」：直接在天气页切换界面主题（与设置页同一入口，随主题联动动画/小组件/动态背景） */
+    private fun showThemePicker() {
         val ctx = requireContext()
         val p = ThemeController.current()
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
@@ -331,17 +323,23 @@ class WeatherFragment : Fragment() {
             setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(20f))
             background = ThemeController.dialogCard(p)
         }
-        root.addView(UiKit.tv("动态天气背景", 18f, p.textColor, bold = true).apply {
+        root.addView(UiKit.tv("界面主题", 18f, p.textColor, bold = true).apply {
             setPadding(UiKit.dp(14f), 0, UiKit.dp(14f), UiKit.dp(8f))
         })
-        val keys = listOf("coloros17", "holographic", "natural", "miui", "default")
-        val cur = MoyunApp.prefs.dynamicBgStyle
-        keys.forEach { k ->
+        val names = listOf("经典", "星云", "流光", "晨曦", "暮霭")
+        val keys = listOf(
+            com.moyun.weather.dlam.data.PrefsManager.THEME_CLASSIC,
+            com.moyun.weather.dlam.data.PrefsManager.THEME_NEBULA,
+            com.moyun.weather.dlam.data.PrefsManager.THEME_FLOW,
+            com.moyun.weather.dlam.data.PrefsManager.THEME_DAWN,
+            com.moyun.weather.dlam.data.PrefsManager.THEME_DUSK
+        )
+        val cur = MoyunApp.prefs.theme
+        keys.forEachIndexed { i, k ->
             val mark = if (k == cur) "● " else "○ "
-            root.addView(menuRow(mark + bgStyleName(k)) {
-                MoyunApp.prefs.dynamicBgStyle = k
-                // 经典风格=静态全彩背景；其余均为动态天气背景，选中即打开总开关
-                MoyunApp.prefs.dynamicBg = k != "default"
+            root.addView(menuRow(mark + names[i]) {
+                // 主题联动：一次决定 主题 + 天气动画样式 + 小组件样式 + 动态背景
+                MoyunApp.prefs.applyThemeLinked(k)
                 dialog.dismiss()
                 activity?.recreate()
             })
@@ -879,7 +877,7 @@ class WeatherFragment : Fragment() {
                         gravity = Gravity.CENTER_VERTICAL
                         setPadding(0, UiKit.dp(9f), 0, UiKit.dp(9f))
                     }
-                    val week = UiKit.tv(if (idx == 0) "今天" else (d.week.ifBlank { d.date }),
+                    val week = UiKit.tv(WeatherUtils.dayColumnLabel(idx, d.date, d.week),
                         14f, p.textColor).apply {
                         layoutParams = LinearLayout.LayoutParams(UiKit.dp(52f),
                             ViewGroup.LayoutParams.WRAP_CONTENT)
