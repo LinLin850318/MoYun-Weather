@@ -302,8 +302,8 @@ private fun applySeed(ctx: android.content.Context, prefs: com.moyun.weather.dla
 }
 
 private fun themeLabel(theme: String): String = when (theme) {
-    com.moyun.weather.dlam.data.PrefsManager.THEME_BILIPAI -> "BiliPai 原生"
-    com.moyun.weather.dlam.data.PrefsManager.THEME_COLOROS -> "ColorOS 17"
+    com.moyun.weather.dlam.data.PrefsManager.THEME_BILIPAI -> "浅色粉调"
+    com.moyun.weather.dlam.data.PrefsManager.THEME_COLOROS -> "星云"
     com.moyun.weather.dlam.data.PrefsManager.THEME_NOTIF -> "实况通知"
-    else -> "OPPO 天气"
+    else -> "经典"
 }
