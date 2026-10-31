@@ -97,7 +97,7 @@ class SettingsActivity : BaseActivity() {
 
         card.addView(UiKit.actionRow(p, "界面主题", themeName()) { showThemeDialog() })
         card.addView(UiKit.divider(p))
-        // 跟随系统深浅色：BiliPai 原生 ↔ 实况通知 自动切换（OPPO/ColorOS 深蓝设计主题不参与）
+        // 跟随系统深浅色：浅色主题 ↔ 深色主题 自动切换（深蓝系主题为全天候深色设计，不参与）
         card.addView(UiKit.switchRow(
             p, "跟随系统深浅色",
             "明暗主题随系统日夜模式自动切换（界面与底栏同步）",
