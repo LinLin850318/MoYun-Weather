@@ -97,9 +97,15 @@ class MoyunApp : Application() {
         // 设备统计：每次启动强制上报一次（无开关，采集项已在隐私政策与首启告知中披露）
         com.moyun.weather.dlam.data.stats.DeviceStats.reportOnLaunch()
 
-        // 实况通知上岛（NoticeFlow 对外 SDK）：sessionId 用应用包名保证幂等覆盖；
-        // 宿主 com.spark.noticeflow 未安装/未放行时静默失败，不影响启动。
-        IslandPush.push(this, sessionId = packageName, title = "MoYun天气", text = "已接入实况通知上岛")
+        // 实时活动桥：绑定外部实况通知宿主并启动心跳；
+        // 宿主未安装/未放行时静默回落到系统通知通道，不影响启动。
+        com.moyun.weather.dlam.notif.LiveActivityBridge.attach(this)
+        com.moyun.weather.dlam.notif.LiveActivityBridge.show(
+            this,
+            sessionId = packageName,
+            title = "墨云天气",
+            text = "已接入实时活动通道",
+        )
     }
 
     /**

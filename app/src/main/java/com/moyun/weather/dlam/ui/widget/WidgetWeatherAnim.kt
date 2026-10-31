@@ -78,12 +78,36 @@ object WidgetWeatherAnim {
         else -> if (isNightNow("", "")) "night" else "sunny"
     }
 
+    /** 当前 App 主题 key（读 prefs，失败回退 classic）。 */
+    private fun currentThemeKey(): String = runCatching {
+        MoyunApp.prefs.theme.ifBlank { PrefsManager.THEME_CLASSIC }
+    }.getOrDefault(PrefsManager.THEME_CLASSIC)
+
+    /**
+     * 5 主题小组件卡片背景：随 App 主题切换的整卡渐变。
+     * 对应 classic/nebula/flow/dawn/dusk 五套主题配色，全不透明，白字可读。
+     * 天气图标 + 温度叠在该渐变之上。
+     */
+    fun widgetThemeCardBg(): Int = when (currentThemeKey()) {
+        PrefsManager.THEME_NEBULA -> R.drawable.widget_theme_nebula
+        PrefsManager.THEME_FLOW -> R.drawable.widget_theme_flow
+        PrefsManager.THEME_DAWN -> R.drawable.widget_theme_dawn
+        PrefsManager.THEME_DUSK -> R.drawable.widget_theme_dusk
+        else -> R.drawable.widget_theme_classic
+    }
+
     /**
      * 天气文本 → 静态渐变背景 `@drawable` 资源 id（永远返回一个合法资源，作为兜底）。
      * 按当前组件样式（[PrefsManager.widgetStyle]）返回对应换肤版本。
      */
     fun widgetBgFor(text: String, style: String = currentStyle(), minW: Int = 320, minH: Int = 180): Int {
         val k = keyFor(text)
+        // 经典样式下，若 App 已切到五套主题之一，则优先用主题渐变作为卡片底，
+        // 实现"小组件随主题切换"；天气图标+温度仍叠在上面。
+        if (style == PrefsManager.WIDGET_STYLE_CLASSIC) {
+            val tk = currentThemeKey()
+            if (tk != PrefsManager.THEME_CLASSIC) return widgetThemeCardBg()
+        }
         return when (style) {
             PrefsManager.WIDGET_STYLE_MINIMAL -> when (k) {
                 "thunder", "storms", "hailstone" -> R.drawable.widget_bg_min_thunder

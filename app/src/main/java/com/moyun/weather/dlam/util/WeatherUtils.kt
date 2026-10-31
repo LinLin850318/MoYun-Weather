@@ -106,6 +106,50 @@ object WeatherUtils {
         }
     }
 
+    /**
+     * 归一化星期标签：
+     *  - "星期一"~"星期日/星期天" → "周一"~"周日"；
+     *  - CMA 等源可能只回 "星期" 或异常残串 → 返回空串，交由调用方按日期兜底；
+     *  - 已经是 "周X" 形式原样返回；其它无法识别的内容一律按空处理，避免直接画出乱码。
+     */
+    fun normalizeWeek(raw: String): String {
+        val t = raw.trim()
+        if (t.isEmpty()) return ""
+        if (t.startsWith("星期")) {
+            val ch = t.removePrefix("星期").trim()
+            return when (ch) {
+                "一" -> "周一"; "二" -> "周二"; "三" -> "周三"; "四" -> "周四"
+                "五" -> "周五"; "六" -> "周六"; "天", "日" -> "周日"
+                else -> ""
+            }
+        }
+        // 已是规范的 周X
+        if (t.length >= 2 && t[0] == '周') return t
+        return ""
+    }
+
+    /**
+     * 多日预报列统一日期标签：
+     *  idx=0 → 今天；idx=1 → 明天；其余 → 归一化后的周X，
+     *  归一化失败时按日期推导周X，再兜底 MM/dd。
+     *  全 App（折线卡 / 列表卡 / 分享卡）共用，杜绝各源 week 字段不一致导致的错乱。
+     */
+    fun dayColumnLabel(idx: Int, date: String, rawWeek: String): String {
+        if (idx == 0) return "今天"
+        if (idx == 1) return "明天"
+        normalizeWeek(rawWeek).let { if (it.isNotBlank()) return it }
+        val derived = dateLabel(date).second
+        if (derived.isNotBlank()) return derived
+        // 最后兜底：MM/dd
+        return try {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA)
+            val d = sdf.parse(date)
+            SimpleDateFormat("MM/dd", Locale.CHINA).format(d ?: return date.takeLast(2))
+        } catch (e: Exception) {
+            date.takeLast(2)
+        }
+    }
+
     fun nowTime(): String =
         SimpleDateFormat("HH:mm", Locale.CHINA).format(Date())
 

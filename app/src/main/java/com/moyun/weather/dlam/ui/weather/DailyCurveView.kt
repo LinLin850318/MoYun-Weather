@@ -165,11 +165,7 @@ class DailyCurveView @JvmOverloads constructor(
         datePaint.color = textColor
         items.forEachIndexed { i, d ->
             val x = colX(i, w)
-            val label = when (i) {
-                0 -> "今天"
-                1 -> "明天"
-                else -> d.week.ifBlank { d.date.takeLast(2) }
-            }
+            val label = WeatherUtils.dayColumnLabel(i, d.date, d.week)
             canvas.drawText(label, x, h - dp(8f).toFloat(), datePaint)
         }
         @Suppress("UNUSED_PARAMETER")

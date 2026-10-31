@@ -40,6 +40,56 @@ object WeatherBackgroundHolder {
     var currentWeatherType: DynamicWeatherBackground.WeatherType = DynamicWeatherBackground.WeatherType.SUNNY
     var bgEnabled: Boolean = true
 
+    // v2.1.0：五主题专用渲染后端（流光/晨曦走 GLES sky+cloud，暮霭走真实 jpg）
+    /** 流光/晨曦主题 GLES 背景 */
+    var weatherGLView: com.moyun.weather.dlam.render.WeatherGLSurfaceView? = null
+    /** 暮霭主题静态真实天气背景 */
+    var duskBgView: com.moyun.weather.dlam.render.DuskBackgroundView? = null
+    /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
+    @Volatile var currentThemeKey: String = "classic"
+    /**
+     * 当前昼夜状态（由集成方在 attach 后通过 [setDayNight] 推送），
+     * 用于 GL 背景天空色与暮霭 jpg 选 day/night 版本。默认 true（白天）。
+     */
+    @Volatile var currentIsDay: Boolean = true
+
+    /** 集成方推送昼夜切换（true=白天 / false=夜晚）。 */
+    fun setDayNight(isDay: Boolean) {
+        currentIsDay = isDay
+        // 立即按当前天气状态刷新五主题后端
+        runCatching {
+            val cond = mapWeatherType(currentWeatherType)
+            weatherGLView?.post { weatherGLView?.pushWeather(cond, isDay, 0.6f) }
+            val dayNightTag = if (isDay) "day" else "night"
+            duskBgView?.post { duskBgView?.loadFor(mapToVivoKey(currentWeatherType), dayNightTag, false, false) }
+        }
+    }
+
+    private fun mapWeatherType(t: DynamicWeatherBackground.WeatherType): String = when (t) {
+        DynamicWeatherBackground.WeatherType.SUNNY -> "sunny"
+        DynamicWeatherBackground.WeatherType.CLOUDY -> "cloudy"
+        DynamicWeatherBackground.WeatherType.OVERCAST -> "overcast"
+        DynamicWeatherBackground.WeatherType.RAIN -> "rain"
+        DynamicWeatherBackground.WeatherType.THUNDER -> "thunder"
+        DynamicWeatherBackground.WeatherType.SNOW -> "snow"
+        DynamicWeatherBackground.WeatherType.FOG -> "fog"
+        DynamicWeatherBackground.WeatherType.HAZE -> "fog"
+        else -> "sunny"
+    }
+
+    private fun mapToVivoKey(t: DynamicWeatherBackground.WeatherType): String = when (t) {
+        DynamicWeatherBackground.WeatherType.SUNNY -> "sunny"
+        DynamicWeatherBackground.WeatherType.CLOUDY -> "cloudy"
+        DynamicWeatherBackground.WeatherType.OVERCAST -> "overcast"
+        DynamicWeatherBackground.WeatherType.RAIN -> "light_rain"
+        DynamicWeatherBackground.WeatherType.THUNDER -> "thunder_rain"
+        DynamicWeatherBackground.WeatherType.SNOW -> "light_snow"
+        DynamicWeatherBackground.WeatherType.FOG -> "fog"
+        DynamicWeatherBackground.WeatherType.HAZE -> "haze"
+        DynamicWeatherBackground.WeatherType.SAND -> "dust"
+        else -> "sunny"
+    }
+
     fun updateWeather(weatherText: String?, sunrise: String? = null, sunset: String? = null,
                       windDir: String? = null, windScale: String? = null) {
         if (sunrise != null) sunriseText = sunrise
@@ -56,6 +106,56 @@ object WeatherBackgroundHolder {
         coeView?.post { coeView?.setWeather(weatherText, sunriseText, sunsetText) }
         overlayFx?.setType(type)
         fxController?.updateType(type)
+        // v2.1.0：同步到五主题后端（流光/晨曦 GL、暮霭 jpg）
+        runCatching {
+            val cond = mapWeatherType(type)
+            weatherGLView?.post {
+                weatherGLView?.pushWeather(cond, currentIsDay, 0.6f)
+            }
+            val dayNightTag = if (currentIsDay) "day" else "night"
+            duskBgView?.post {
+                duskBgView?.loadFor(mapToVivoKey(type), dayNightTag, false, false)
+            }
+        }
+    }
+
+    /**
+     * v2.1.0：根据当前主题 key 切换五主题专用渲染后端的显隐。
+     *  - flow（流光）/ dawn（晨曦）：启用 [weatherGLView]，其他主题层隐藏
+     *  - dusk（暮霭）：启用 [duskBgView]（真实天气 jpg）
+     *  - classic（经典）/ nebula（星云）/ 其他：两者都隐藏，保留原有 COE/Canvas 路径
+     */
+    fun applyThemeBackend(themeKey: String) {
+        currentThemeKey = themeKey
+        runCatching {
+            val useGL = themeKey == "flow" || themeKey == "dawn"
+            val useDusk = themeKey == "dusk"
+            weatherGLView?.visibility = if (useGL && bgEnabled) View.VISIBLE else View.GONE
+            if (useGL && bgEnabled) {
+                weatherGLView?.applyTheme(themeKey)
+                weatherGLView?.onResume()
+                // GL 接管背景时，隐藏原有 Canvas/COE 背景避免双重叠层
+                canvasView?.visibility = View.GONE
+                canvasView?.stop()
+                coeView?.visibility = View.GONE
+                coeView?.stop()
+                naturalView?.visibility = View.GONE
+            } else {
+                weatherGLView?.onPause()
+            }
+            duskBgView?.visibility = if (useDusk && bgEnabled) View.VISIBLE else View.GONE
+            if (useDusk && bgEnabled) {
+                // 暮霭静态 jpg 接管时，隐藏其他动态层
+                canvasView?.visibility = View.GONE
+                canvasView?.stop()
+                coeView?.visibility = View.GONE
+                coeView?.stop()
+                naturalView?.visibility = View.GONE
+                // 用当前天气状态刷一次暮霭图
+                val cond = mapToVivoKey(currentWeatherType)
+                duskBgView?.loadFor(cond, if (currentIsDay) "day" else "night", false, false)
+            }
+        }
     }
 
     fun setBackgroundEnabled(enabled: Boolean) {
@@ -101,6 +201,11 @@ object WeatherBackgroundHolder {
             overlayFx?.setType(currentWeatherType)
             overlayFx?.start()
             fxController?.start(currentWeatherType)
+            // v2.1.0：流光/晨曦 GL 后端按主题恢复渲染（暂停由 stop() 处理）
+            if (currentThemeKey == "flow" || currentThemeKey == "dawn") {
+                weatherGLView?.visibility = View.VISIBLE
+                weatherGLView?.onResume()
+            }
         } else {
             overlayFx?.stop()
             fxController?.stop()
@@ -116,6 +221,8 @@ object WeatherBackgroundHolder {
         coeView?.stop()
         overlayFx?.stop()
         fxController?.stop()
+        // v2.1.0：五主题专用后端随全局停止（省电，切回时由 start/applyThemeBackend 恢复）
+        weatherGLView?.onPause()
     }
 
     /** GL 是否是当前应当渲染的路径：非 natural/holographic 风格 + 用户启用 GL 引擎 + 背景总开关开 */
@@ -127,11 +234,24 @@ object WeatherBackgroundHolder {
             bgEnabled
     }
 
-    /** 按压加速：触摸时6倍速 */
+    /** 按压加速：触摸时6倍速，松手恢复。覆盖所有活跃渲染后端（含 COE 原生引擎）。 */
     fun setPressAccelerate(accelerate: Boolean) {
-        glView?.pressSpeedMultiplier = if (accelerate) 6f else 1f
-        canvasView?.setSpeedMultiplier(if (accelerate) 6f else 1f)
-        naturalView?.setSpeedMultiplier(if (accelerate) 6f else 1f)
+        val m = if (accelerate) 6f else 1f
+        glView?.pressSpeedMultiplier = m
+        canvasView?.setSpeedMultiplier(m)
+        naturalView?.setSpeedMultiplier(m)
+        // COE 原生动态背景：长按时提升粒子/云层速度，松手恢复
+        runCatching { coeView?.setSpeedMultiplier(m) }
+    }
+
+    /**
+     * 运行期白屏自愈：由各渲染后端在检测到纹理/GL 上下文失败时主动上报。
+     * 多层降级链：当前后端失败 → Canvas 程序化天空 → 纯色渐变兜底，绝不让白屏留给用户。
+     */
+    fun reportRuntimeBlank(source: String) {
+        if (coeFallback) return  // 已经在兜底链上，不再重复切换
+        android.util.Log.w("WeatherBg", "Runtime blank reported by $source → fallback chain")
+        runCatching { fallbackFromCoe() }
     }
 
     /** 自然天气背景：滚动时触发星轨 */

@@ -261,6 +261,25 @@ class OppoCoeBgView @JvmOverloads constructor(
         }.getOrDefault(-1)
     }
 
+    // ---------- 按压加速（长按背景时提升时间流速/粒子速度） ----------
+
+    @Volatile private var speedMul = 1f
+
+    /**
+     * 按压加速倍率：长按时由 [WeatherBackgroundHolder.setPressAccelerate] 推入 6f，
+     * 松手恢复 1f。COE 原生引擎按帧驱动，这里通过对全局动画器设置速度倍率实现加速；
+     * 若引擎未暴露对应动画器键，则静默降级为无操作（不崩溃、不黑屏）。
+     */
+    fun setSpeedMultiplier(m: Float) {
+        speedMul = m
+        runCatching {
+            val eng = engine ?: return@runCatching
+            // 对常见全局动画器键设置速度倍率（引擎内部按键名查找，未命中自动忽略）
+            val keys = arrayOf("main", "weather", "particle", "cloud", "rain", "snow", "global")
+            for (k in keys) runCatching { eng.setAnimSpeed(k, m) }
+        }
+    }
+
     // ---------- 生命周期 ----------
 
     fun start() {
@@ -268,6 +287,8 @@ class OppoCoeBgView @JvmOverloads constructor(
         manualStop = false
         ensureEngine { eng ->
             if (running) runCatching { if (!eng.isPlaying) eng.start() }
+            // 补一次当前倍率，避免引擎初始化后倍率丢失
+            if (speedMul != 1f) setSpeedMultiplier(speedMul)
             armWatchdog()
         }
     }

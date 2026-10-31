@@ -243,10 +243,44 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_WEATHER_ANIM_STYLE, "static") ?: "static"
         set(v) { kv.encode(KEY_WEATHER_ANIM_STYLE, v) }
 
-    /** 随天气动态背景风格：default=经典 / oppo=OPPO天气风格 / miui=小米天气风格 */
+    /** 随天气动态背景风格：随界面主题联动，不再单独暴露入口 */
     var dynamicBgStyle: String
         get() = kv.decodeString("dynamic_bg_style", "coloros17") ?: "coloros17"
         set(v) { kv.encode("dynamic_bg_style", v) }
+
+    /**
+     * 主题联动写入：选择「界面主题」时，一次性同步决定
+     * 界面主题 / 天气动画样式 / 小组件样式 / 动态背景开关，
+     * 设置页不再为后三者提供独立入口（三者随主题联动）。
+     * 动画样式沿用 WeatherAnimManager 的内部值：static/coloros/vivo/oppo/xiaomi。
+     */
+    fun applyThemeLinked(theme: String) {
+        this.theme = theme
+        when (theme) {
+            THEME_NEBULA -> {
+                weatherAnimStyle = "coloros"   // 极光
+                widgetStyle = WIDGET_STYLE_OPPO
+            }
+            THEME_FLOW -> {
+                weatherAnimStyle = "coloros"   // 流光（复用融合雨/雪动画）
+                widgetStyle = WIDGET_STYLE_OPPO
+            }
+            THEME_DAWN -> {
+                weatherAnimStyle = "oppo"      // 晨曦
+                widgetStyle = WIDGET_STYLE_CLASSIC
+            }
+            THEME_DUSK -> {
+                weatherAnimStyle = "vivo"      // 暮色
+                widgetStyle = WIDGET_STYLE_CLASSIC
+            }
+            else -> { // classic 经典
+                weatherAnimStyle = "oppo"     // 云澜
+                widgetStyle = WIDGET_STYLE_CLASSIC
+            }
+        }
+        // 动态天气背景随主题强制开启，不再提供关闭开关
+        dynamicBg = true
+    }
 
     /** 本地 AI 模型 id */
     var aiModelId: String

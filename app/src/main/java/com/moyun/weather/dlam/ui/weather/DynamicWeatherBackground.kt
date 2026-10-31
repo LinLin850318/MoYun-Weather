@@ -199,6 +199,12 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
     init {
         setLayerType(LAYER_TYPE_HARDWARE, null)
+        // 白屏防御：先铺一层不透明夜间天空渐变作为兜底背景，
+        // 即使 onDraw 尚未执行 / 纹理解码失败 / GL 上下文丢失，也绝不透出白色窗口底色。
+        // 多层降级：onDraw 的 drawSky 会覆盖此底色；若 GL 后端失败由 WeatherBackgroundHolder.reportRuntimeBlank 切回本视图。
+        val fallback = intArrayOf(0xFF0d1b2a.toInt(), 0xFF1b263b.toInt(), 0xFF2e4057.toInt())
+        setBackground(android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, fallback))
         viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
                 viewTreeObserver.removeOnPreDrawListener(this)

@@ -212,27 +212,23 @@ class CityManageActivity : BaseActivity() {
     /** 实时设备定位并拉取该位置天气；定位失败返回 null（卡片提示点击使用当前位置）。 */
     private suspend fun fetchLocatedWeather(): WeatherData? {
         val geo = LocationHelper.current(this) ?: return null
-        val prefs = MoyunApp.prefs
-        val providerId = prefs.providerId.ifBlank { PrefsManager.PROVIDER_CMA }
-        val provider = ProviderFactory.get(providerId)
-        val effectiveKey = if (providerId == PrefsManager.PROVIDER_QWEATHER && prefs.apiKey.isBlank())
-            PrefsManager.BUILTIN_QWEATHER_KEY else prefs.apiKey
-        val cred = Credentials(
-            key = effectiveKey,
-            baseUrl = prefs.baseUrl,
-            user = prefs.apiUser,
-            customName = prefs.customName
-        )
-        val data = provider.fetch(geo, prefs.featureFlags(), cred)
+        val data = fetchWithFallback(geo) ?: return null
         val name = geo.city.ifBlank { geo.district }
         return if (data.city.isBlank() && name.isNotBlank()) data.copy(city = name) else data
     }
 
     /** 按坐标拉取某城市天气，不改变全局选中城市 */
-    private suspend fun fetchCityWeather(city: SavedCity): WeatherData {
+    private suspend fun fetchCityWeather(city: SavedCity): WeatherData =
+        fetchWithFallback(city.geo())
+            ?: throw RuntimeException("城市天气加载失败：${city.display}")
+
+    /**
+     * 带兜底的天气拉取：先用用户选定的数据源，失败（境外城市如雅典 / 国内源站点解析失败 /
+     * 网络抖动）自动回退到全球免 Key 的 Open-Meteo，保证每张城市卡都能拿到真实温度与天气文案。
+     */
+    private suspend fun fetchWithFallback(geo: com.moyun.weather.dlam.data.model.GeoPoint): WeatherData? {
         val prefs = MoyunApp.prefs
         val providerId = prefs.providerId.ifBlank { PrefsManager.PROVIDER_CMA }
-        val provider = ProviderFactory.get(providerId)
         val effectiveKey = if (providerId == PrefsManager.PROVIDER_QWEATHER && prefs.apiKey.isBlank())
             PrefsManager.BUILTIN_QWEATHER_KEY else prefs.apiKey
         val cred = Credentials(
@@ -241,7 +237,21 @@ class CityManageActivity : BaseActivity() {
             user = prefs.apiUser,
             customName = prefs.customName
         )
-        return provider.fetch(city.geo(), prefs.featureFlags(), cred)
+        // 1) 用户选定数据源
+        runCatching {
+            return ProviderFactory.get(providerId).fetch(geo, prefs.featureFlags(), cred)
+        }.onFailure {
+            com.moyun.weather.dlam.util.AppLogger.logErrorWithStack(
+                "CityManage", "主数据源($providerId)拉取失败，回退 Open-Meteo", it)
+        }
+        // 2) 兜底：Open-Meteo（全球覆盖、免 Key，雅典等境外城市必需）
+        return runCatching {
+            ProviderFactory.get(PrefsManager.PROVIDER_OPENMETEO)
+                .fetch(geo, prefs.featureFlags(), cred)
+        }.onFailure {
+            com.moyun.weather.dlam.util.AppLogger.logErrorWithStack(
+                "CityManage", "Open-Meteo 兜底仍失败", it)
+        }.getOrNull()
     }
 
     /** 跟随定位卡（渐变，带定位标记） */
@@ -271,7 +281,8 @@ class CityManageActivity : BaseActivity() {
             sub = airSub(w),
             weather = w?.now?.text,
             selected = selected,
-            fav = c.favorite,
+            // 关注状态以持久化的 favorites() 集合为准，避免闭包捕获的旧对象 favorite 字段未刷新
+            fav = CityManager.favorites().any { it.name == c.name },
             onToggleFavorite = {
                 CityManager.toggleFavorite(c)
                 val on = CityManager.favorites().any { it.name == c.name }
@@ -307,6 +318,37 @@ class CityManageActivity : BaseActivity() {
         }
     }
 
+    /**
+     * 城市卡渐变：按当前城市天气 + 当前主题取色。
+     * 天气族给出主调（雨/雪/雷/雾霾/晴暮/默认），再与主题 bgTop/bgBottom 融合，
+     * 保证切主题时卡片背景联动、且随天气动态变化；未加载到天气时回退主题渐变。
+     */
+    private fun cardGradientColors(weather: String?, theme: com.moyun.weather.dlam.ui.theme.Palette): IntArray {
+        val t = weather.orEmpty()
+        val base = intArrayOf(theme.bgTop, theme.bgBottom)
+        val topBottom = when {
+            t.contains("雷") -> 0xFF26314F.toInt() to 0xFF121725.toInt()
+            t.contains("雨") -> 0xFF2C3E57.toInt() to 0xFF17202C.toInt()
+            t.contains("雪") -> 0xFF41556B.toInt() to 0xFF243040.toInt()
+            t.contains("雾") || t.contains("霾") -> 0xFF3A4555.toInt() to 0xFF202835.toInt()
+            t.contains("阴") -> 0xFF3A4A5E.toInt() to 0xFF202A38.toInt()
+            t.contains("多云") || t.contains("云") -> 0xFF2E5A8F.toInt() to 0xFF4A6FA5.toInt()
+            t.isNotBlank() -> 0xFF2E4B7F.toInt() to 0xFFE8937A.toInt() // 晴/暖
+            else -> return base // 未加载到天气：纯主题渐变
+        }
+        // 与主题色各按 65% 天气 / 35% 主题混合，兼顾天气辨识度与主题统一性
+        fun mix(a: Int, b: Int): Int {
+            val ar = android.graphics.Color.red(a); val ag = android.graphics.Color.green(a); val ab = android.graphics.Color.blue(a)
+            val br = android.graphics.Color.red(b); val bg = android.graphics.Color.green(b); val bb = android.graphics.Color.blue(b)
+            return android.graphics.Color.rgb(
+                (ar * 0.65f + br * 0.35f).toInt().coerceIn(0, 255),
+                (ag * 0.65f + bg * 0.35f).toInt().coerceIn(0, 255),
+                (ab * 0.65f + bb * 0.35f).toInt().coerceIn(0, 255)
+            )
+        }
+        return intArrayOf(mix(topBottom.first, theme.bgTop), mix(topBottom.second, theme.bgBottom))
+    }
+
     /** OPPO 风格渐变城市卡 */
     private fun gradientCityCard(
         title: String,
@@ -325,7 +367,7 @@ class CityManageActivity : BaseActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF1C2B57.toInt(), 0xFF4C3A7A.toInt(), 0xFFBE7242.toInt())).apply {
+                cardGradientColors(weather, p)).apply {
                 cornerRadius = UiKit.dp(20f).toFloat()
                 if (selected) setStroke(UiKit.dp(2f), 0xCCFFFFFF.toInt())
             }

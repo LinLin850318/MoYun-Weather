@@ -226,6 +226,37 @@ class MainActivity : BaseActivity() {
         WeatherBackgroundHolder.overlayFx = overlayFx
         // v1.9.68：天气振动 + 程序化天气音效（可选开启，默认关）
         WeatherBackgroundHolder.fxController = WeatherFxController(applicationContext)
+
+        // v2.1.0：五主题专用渲染后端 —— 流光/晨曦走 GLES 天空+云 shader，暮霭走真实天气背景图。
+        // 只创建视图挂到 Holder；显隐由 Holder.applyThemeBackend(themeKey) 按当前主题统一决策。
+        val themeGL: com.moyun.weather.dlam.render.WeatherGLSurfaceView? = runCatching {
+            com.moyun.weather.dlam.render.WeatherGLSurfaceView(this).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                visibility = android.view.View.GONE
+            }
+        }.getOrNull()
+        val duskBg: com.moyun.weather.dlam.render.DuskBackgroundView? = runCatching {
+            com.moyun.weather.dlam.render.DuskBackgroundView(this).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                visibility = android.view.View.GONE
+            }
+        }.getOrNull()
+        WeatherBackgroundHolder.weatherGLView = themeGL
+        WeatherBackgroundHolder.duskBgView = duskBg
+        // 按当前主题启用对应后端（经典/星云沿用原有 COE/Canvas 路径）
+        WeatherBackgroundHolder.applyThemeBackend(MoyunApp.prefs.theme)
+        // 推送一次当前昼夜状态（由当前时间推算，保证 GL 天空色/暮霭 jpg 昼夜正确）
+        runCatching {
+            val cal = java.util.Calendar.getInstance()
+            val hour = cal.get(java.util.Calendar.HOUR_OF_DAY)
+            WeatherBackgroundHolder.setDayNight(hour in 6..18)
+        }
         WeatherBackgroundHolder.applyVisibility()
 
         val container = createGlassContentHost(this).apply {
@@ -299,7 +330,8 @@ class MainActivity : BaseActivity() {
                             isDarkTheme = dark,
                             onTabSelected = { switchTo(it) },
                             tabRequest = glassTabRequest,
-                            showGlassTopBar = liquidEnabled,
+                            // 顶栏模糊/液态玻璃顶栏已去除（随天气背景清晰透出），仅底栏保留可选玻璃样式
+                            showGlassTopBar = false,
                             showGlassBottomBar = glassNav,
                             // 接入透明度滑块（Compose 镜像 state，拖动实时生效）
                             navAlpha = navAlphaState,
@@ -308,7 +340,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -321,6 +353,8 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { canvasBg!! }, modifier = Modifier.fillMaxSize())
                     naturalBg?.let { nb -> AndroidView(factory = { nb }, modifier = Modifier.fillMaxSize()) }
                     coeBg?.let { cb -> AndroidView(factory = { cb }, modifier = Modifier.fillMaxSize()) }
+                    themeGL?.let { gl -> AndroidView(factory = { gl }, modifier = Modifier.fillMaxSize()) }
+                    duskBg?.let { db -> AndroidView(factory = { db }, modifier = Modifier.fillMaxSize()) }
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     // v1.9.68：雨滴击打卡片粒子层（最顶层、透明、触摸穿透）
                     AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())
