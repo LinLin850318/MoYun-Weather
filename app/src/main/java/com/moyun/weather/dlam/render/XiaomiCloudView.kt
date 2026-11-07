@@ -131,8 +131,41 @@ class XiaomiCloudView(context: Context) : View(context) {
 
     private fun bmp(name: String): Bitmap? = bitmaps.getOrPut(name) {
         runCatching {
-            context.assets.open("themes/xiaomi/$name.webp").use { BitmapFactory.decodeStream(it) }
+            val raw = context.assets.open("themes/xiaomi/$name.webp").use {
+                BitmapFactory.decodeStream(it)
+            } ?: return@getOrPut null
+            feather(raw)
         }.onFailure { Log.w(TAG, "load $name failed: ${it.message}") }.getOrNull()
+    }
+
+    /**
+     * 贴图自带 alpha 边缘并不透明（四角 30~70），直接放大后会留下矩形接缝。
+     * 这里用四边线性渐变做 DST_IN 羽化，保证云/雾层与天空自然融合。
+     */
+    private fun feather(src: Bitmap): Bitmap {
+        val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawBitmap(src, 0f, 0f, null)
+        val mask = Paint()
+        mask.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+        val fx = (src.width * 0.12f).coerceAtLeast(8f)
+        val fy = (src.height * 0.10f).coerceAtLeast(8f)
+        mask.shader = LinearGradient(0f, 0f, fx, 0f,
+            0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, fx, src.height.toFloat(), mask)
+        mask.shader = LinearGradient(src.width.toFloat(), 0f, src.width - fx, 0f,
+            0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
+        c.drawRect(src.width - fx, 0f, src.width.toFloat(), src.height.toFloat(), mask)
+        mask.shader = LinearGradient(0f, 0f, 0f, fy,
+            0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, src.width.toFloat(), fy, mask)
+        mask.shader = LinearGradient(0f, src.height.toFloat(), 0f, src.height - fy,
+            0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
+        c.drawRect(0f, src.height - fy, src.width.toFloat(), src.height.toFloat(), mask)
+        mask.shader = null
+        mask.xfermode = null
+        src.recycle()
+        return out
     }
 
     private fun densityKey(): String = if (isNight) "dark" else "light"
@@ -179,7 +212,22 @@ class XiaomiCloudView(context: Context) : View(context) {
             val fog = bmp("fog_${densityKey()}") ?: bmp("fog_light")
             if (fog != null) {
                 val pulse = 0.85f + 0.15f * sin(t * 0.6)
-                drawDrifting(canvas, fog, w, h, 1.5f, (150 * pulse).toInt(), 0.012f, 0.2f)
+                // 雾层用低透明度平铺，避免单张大图缩放后出现矩形块
+                cloudPaint.alpha = (58 * pulse).toInt().coerceIn(0, 255)
+                val tileW = w * 1.1f
+                val tileH = tileW * fog.height / fog.width
+                var yy = -tileH * 0.1f
+                var row = 0
+                while (yy < h) {
+                    val xx = -((t * 0.008f + row * 0.17f) % 1f) * tileW
+                    canvas.drawBitmap(fog, null,
+                        android.graphics.RectF(xx, yy, xx + tileW, yy + tileH), cloudPaint)
+                    canvas.drawBitmap(fog, null,
+                        android.graphics.RectF(xx + tileW, yy, xx + tileW * 2f, yy + tileH), cloudPaint)
+                    yy += tileH * 0.9f
+                    row++
+                }
+                cloudPaint.alpha = 255
             }
         }
 
@@ -226,7 +274,9 @@ class XiaomiCloudView(context: Context) : View(context) {
     }
 
     private fun drawSunOrMoon(canvas: Canvas, w: Float, h: Float) {
-        if (weather.contains("阴") || weather.contains("雨") || weather.contains("雪")) return
+        if (weather.contains("阴") || weather.contains("雨") || weather.contains("雪") ||
+            weather.contains("雾") || weather.contains("霾") || weather.contains("沙") ||
+            weather.contains("尘") || weather.contains("雷")) return
         val cx = w * 0.78f
         val cy = h * 0.16f
         val r = w * 0.16f
@@ -243,11 +293,14 @@ class XiaomiCloudView(context: Context) : View(context) {
     ) {
         val dw = w * scale
         val dh = dw * img.height / img.width
-        val x = ((t * speedX + phase) % 1f) * (w + dw) - dw
+        val travel = w + dw
+        val x = ((t * speedX + phase) % 1f) * travel - dw
         val y = (h - dh) * 0.35f
         cloudPaint.alpha = alpha.coerceIn(0, 255)
+        canvas.drawBitmap(img, null, android.graphics.RectF(x, y, x + dw, y + dh), cloudPaint)
+        // 第二份紧贴右侧，形成无缝横向循环，消除左/右硬边
         canvas.drawBitmap(img, null,
-            android.graphics.RectF(x, y, x + dw, y + dh), cloudPaint)
+            android.graphics.RectF(x + travel, y, x + travel + dw, y + dh), cloudPaint)
         cloudPaint.alpha = 255
     }
 
