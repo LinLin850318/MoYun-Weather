@@ -49,6 +49,8 @@ object WeatherBackgroundHolder {
     var meizuBgView: com.moyun.weather.dlam.render.ScenicBackgroundView? = null
     /** v2.2.0：暮霭主题实景动态背景（呼吸推镜 + 粒子，替代纯静态 jpg） */
     var vivoBgView: com.moyun.weather.dlam.render.ScenicBackgroundView? = null
+    /** v2.2.1：晨曦主题天气引擎（自研驱动 + 随包渲染资源：云层/降水/雷电/雾） */
+    var xiaomiView: com.moyun.weather.dlam.render.XiaomiCloudView? = null
     /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
     @Volatile var currentThemeKey: String = "classic"
     /**
@@ -67,6 +69,10 @@ object WeatherBackgroundHolder {
             val dayNightTag = if (isDay) "day" else "night"
             duskBgView?.post { duskBgView?.loadFor(mapToVivoKey(currentWeatherType), dayNightTag, false, false) }
             refreshScenicBackends()
+        }
+        xiaomiView?.post {
+            xiaomiView?.setNight(!isDay)
+            xiaomiView?.setWeather(currentWeatherText)
         }
     }
 
@@ -94,7 +100,8 @@ object WeatherBackgroundHolder {
         return when (theme) {
             "classic" -> meizuBgView
             "dusk" -> vivoBgView
-            "flow", "dawn" -> weatherGLView
+            "flow" -> weatherGLView
+            "dawn" -> xiaomiView ?: weatherGLView
             "nebula" -> if (coeFallback) canvasView else (coeView ?: canvasView)
             else -> canvasView
         }
@@ -139,6 +146,10 @@ object WeatherBackgroundHolder {
         naturalView?.post { naturalView?.setWeather(weatherText) }
         oppoView?.post { oppoView?.setWeather(weatherText, sunriseText, sunsetText, windDirText, windScaleText) }
         coeView?.post { coeView?.setWeather(weatherText, sunriseText, sunsetText) }
+        xiaomiView?.post {
+            xiaomiView?.setNight(!currentIsDay)
+            xiaomiView?.setWeather(weatherText)
+        }
         overlayFx?.setType(type)
         fxController?.updateType(type)
         applyBackdropBlur(type)
@@ -210,6 +221,7 @@ object WeatherBackgroundHolder {
         fxController?.stop()
         meizuBgView?.stop()
         vivoBgView?.stop()
+        xiaomiView?.stop()
         // v2.1.0：五主题专用后端随全局停止（省电，切回时由 start/applyThemeBackend 恢复）
         weatherGLView?.onPause()
     }
@@ -233,6 +245,7 @@ object WeatherBackgroundHolder {
         canvasView?.setSpeedMultiplier(m)
         naturalView?.setSpeedMultiplier(m)
         runCatching { coeView?.setSpeedMultiplier(m) }
+        xiaomiView?.setSpeedMultiplier(m)
         overlayFx?.setSpeedMultiplier(m)
         runCatching {
             if (accelerate) fxController?.onPressStart(currentWeatherType)
@@ -274,7 +287,7 @@ object WeatherBackgroundHolder {
         // （旧实现里 Canvas 常驻可见，把 GL 主题压在下面，导致"晨曦/流光无效果"）。
         val layers = listOfNotNull<View>(
             glView, canvasView, naturalView, coeView, oppoView,
-            weatherGLView, duskBgView, meizuBgView, vivoBgView
+            weatherGLView, duskBgView, meizuBgView, vivoBgView, xiaomiView
         )
         layers.forEach { it.visibility = View.GONE }
         weatherGLView?.onPause()
@@ -285,6 +298,7 @@ object WeatherBackgroundHolder {
         oppoView?.stop()
         meizuBgView?.stop()
         vivoBgView?.stop()
+        xiaomiView?.stop()
 
         // 总开关关闭：保留一张随时间变化的静态天空，避免纯黑/纯白
         if (!bgEnabled) {
@@ -311,14 +325,20 @@ object WeatherBackgroundHolder {
                     canvasView?.start()
                 }
             }
-            "flow", "dawn" -> {
+            "flow" -> {
                 weatherGLView?.visibility = View.VISIBLE
                 weatherGLView?.applyTheme(currentThemeKey)
                 weatherGLView?.onResume()
-                // 推送当前真实天气，保证 GL 天空/云/降水与实况一致
                 weatherGLView?.pushWeather(
                     mapWeatherType(currentWeatherType), currentIsDay, windIntensity()
                 )
+            }
+            "dawn" -> {
+                // 晨曦：厂商渲染资源 + 自研驱动全帧绘制（无 Surface 依赖，任何机型可出图）
+                xiaomiView?.visibility = View.VISIBLE
+                xiaomiView?.setNight(!currentIsDay)
+                xiaomiView?.setWeather(currentWeatherText)
+                xiaomiView?.start()
             }
             "dusk" -> {
                 vivoBgView?.visibility = View.VISIBLE

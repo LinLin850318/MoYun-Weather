@@ -16,6 +16,9 @@ import android.util.Log
  */
 object NativeEngines {
 
+    /** v2.2.1：全部灰度开关打开——随包原生库一律尝试加载，不再受灰度名单限制。 */
+    const val GRAYSCALE_ALL_ENABLED = true
+
     private const val TAG = "NativeEngines"
 
     @Volatile
@@ -31,6 +34,9 @@ object NativeEngines {
         private set
 
     private var probed = false
+
+    /** 自研驱动的晨曦引擎始终可用（不依赖厂商 Surface）。 */
+    val selfDriverReady: Boolean = true
 
     /** 引擎是否具备被渲染后端采用的资格（当前仅完成库加载与符号校验）。 */
     val mageReady: Boolean get() = mageLoaded && physicsLoaded
