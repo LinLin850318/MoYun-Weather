@@ -30,12 +30,20 @@ object WidgetBackground {
 
     fun compose(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
         val density = context.resources.displayMetrics.density
-        val w = (minW * density).toInt().coerceIn(240, 1280)
-        val h = (minH * density).toInt().coerceIn(240, 1600)
+        // RemoteViews 对大位图很敏感：超过约 1.4MB 时部分机型会直接不显示或黑块。
+        // 统一压到安全尺寸并用 RGB_565，既保证清晰度又避免宿主拒绝加载。
+        val rawW = (minW * density).toInt()
+        val rawH = (minH * density).toInt()
+        val limitW = 720
+        val limitH = 960
+        val scale = minOf(1f, limitW.toFloat() / rawW.coerceAtLeast(1),
+            1f, limitH.toFloat() / rawH.coerceAtLeast(1))
+        val w = (rawW * scale).toInt().coerceIn(200, limitW)
+        val h = (rawH * scale).toInt().coerceIn(200, limitH)
         val theme = runCatching { MoyunApp.prefs.theme }.getOrDefault("classic")
         val p = ThemeController.current()
         return runCatching {
-            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
             val c = Canvas(out)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
@@ -59,12 +67,11 @@ object WidgetBackground {
                 it.recycle()
             }
 
-            // 3) 云层叠加（不同尺寸各自取对应资源构图）
-            val cloud = runCatching {
-                OppoCardBg.compose(context, text, isNight, minW, minH)
-            }.getOrNull()
+            // 3) 云层叠加：使用随包的云层贴图，而不是再合成一张完整卡片
+            //    （旧实现把整张天气卡当背景，导致小组件出现"卡中卡"与文字重影）
+            val cloud = decodeXiaomiCloud(context, text, isNight)
             cloud?.let {
-                drawCenterCrop(c, it, w, h, paint, alpha = if (base == null) 210 else 120)
+                drawCenterCrop(c, it, w, h, paint, alpha = if (base == null) 150 else 90)
                 it.recycle()
             }
 
@@ -101,6 +108,25 @@ object WidgetBackground {
         } else {
             runCatching { views.setImageViewResource(viewId, cardBgResSized(text, isNight, minW, minH)) }
         }
+    }
+
+    /** 按天气/昼夜取随包云层贴图；失败返回 null，背景仍由渐变兜底。 */
+    private fun decodeXiaomiCloud(context: Context, text: String, isNight: Boolean): Bitmap? {
+        val key = when {
+            text.contains("雷") -> "overcast"
+            text.contains("雨") -> "rain"
+            text.contains("雪") -> "snow"
+            text.contains("沙") || text.contains("尘") -> "sand"
+            text.contains("雾") || text.contains("霾") -> "fog"
+            text.contains("阴") -> "overcast"
+            else -> "cloud"
+        }
+        val variant = if (isNight) "dark" else "light"
+        return runCatching {
+            context.assets.open("themes/xiaomi/${key}_$variant.webp").use {
+                BitmapFactory.decodeStream(it)
+            }
+        }.getOrNull()
     }
 
     private fun conditionKey(text: String): String = when {
