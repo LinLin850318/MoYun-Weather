@@ -51,6 +51,8 @@ object WeatherBackgroundHolder {
     var vivoBgView: com.moyun.weather.dlam.render.ScenicBackgroundView? = null
     /** v2.2.1：晨曦主题天气引擎（自研驱动 + 随包渲染资源：云层/降水/雷电/雾） */
     var xiaomiView: com.moyun.weather.dlam.render.XiaomiCloudView? = null
+    /** v2.3.0：晨曦原生渲染视图（自研 libhyper_opengl.so），失败时回退 Canvas 引擎 */
+    var nativeView: com.moyun.weather.dlam.render.NativeWeatherSurfaceView? = null
     /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
     @Volatile var currentThemeKey: String = "classic"
     /**
@@ -74,6 +76,7 @@ object WeatherBackgroundHolder {
             xiaomiView?.setNight(!isDay)
             xiaomiView?.setWeather(currentWeatherText)
         }
+        nativeView?.pushWeather(nativeCondition(currentWeatherType), nativeDayPart(), 0.6f)
     }
 
     /** 用当前天气/昼夜刷新实景背景（经典 + 暮霭）。 */
@@ -99,9 +102,9 @@ object WeatherBackgroundHolder {
         val theme = currentThemeKey
         return when (theme) {
             "classic" -> meizuBgView
-            "dusk" -> vivoBgView
+            "dusk" -> xiaomiView ?: vivoBgView
             "flow" -> weatherGLView
-            "dawn" -> xiaomiView ?: weatherGLView
+            "dawn" -> if (nativeView?.available == true) nativeView else (xiaomiView ?: weatherGLView)
             "nebula" -> if (coeFallback) canvasView else (coeView ?: canvasView)
             else -> canvasView
         }
@@ -150,6 +153,7 @@ object WeatherBackgroundHolder {
             xiaomiView?.setNight(!currentIsDay)
             xiaomiView?.setWeather(weatherText)
         }
+        nativeView?.pushWeather(nativeCondition(type), nativeDayPart(), 0.6f)
         overlayFx?.setType(type)
         fxController?.updateType(type)
         applyBackdropBlur(type)
@@ -246,6 +250,7 @@ object WeatherBackgroundHolder {
         naturalView?.setSpeedMultiplier(m)
         runCatching { coeView?.setSpeedMultiplier(m) }
         xiaomiView?.setSpeedMultiplier(m)
+        nativeView?.setSpeedMultiplier(m)
         overlayFx?.setSpeedMultiplier(m)
         runCatching {
             if (accelerate) fxController?.onPressStart(currentWeatherType)
@@ -299,6 +304,7 @@ object WeatherBackgroundHolder {
         meizuBgView?.stop()
         vivoBgView?.stop()
         xiaomiView?.stop()
+        nativeView?.onPause()
 
         // 总开关关闭：保留一张随时间变化的静态天空，避免纯黑/纯白
         if (!bgEnabled) {
@@ -334,21 +340,61 @@ object WeatherBackgroundHolder {
                 )
             }
             "dawn" -> {
-                // 晨曦：厂商渲染资源 + 自研驱动全帧绘制（无 Surface 依赖，任何机型可出图）
+                xiaomiView?.setDuskMode(false)
+                // 晨曦：优先自研原生 GL 引擎，初始化失败自动回退 Canvas 引擎
+                if (nativeView?.available == true) {
+                    nativeView?.visibility = View.VISIBLE
+                    nativeView?.onResume()
+                    nativeView?.pushWeather(
+                        nativeCondition(currentWeatherType), nativeDayPart(), windIntensity())
+                    xiaomiView?.stop()
+                } else {
+                    nativeView?.visibility = View.GONE
+                    xiaomiView?.visibility = View.VISIBLE
+                    xiaomiView?.setNight(!currentIsDay)
+                    xiaomiView?.setWeather(currentWeatherText)
+                    xiaomiView?.start()
+                }
+            }
+            "dusk" -> {
+                // 暮霭：灰调云层 + 单张覆盖绘制，保持既定观感（不再使用实景遮罩序列）
+                xiaomiView?.setDuskMode(true)
                 xiaomiView?.visibility = View.VISIBLE
                 xiaomiView?.setNight(!currentIsDay)
                 xiaomiView?.setWeather(currentWeatherText)
                 xiaomiView?.start()
-            }
-            "dusk" -> {
-                vivoBgView?.visibility = View.VISIBLE
-                vivoBgView?.start()
-                refreshScenicBackends()
+                vivoBgView?.visibility = View.GONE
             }
             else -> {
                 canvasView?.visibility = View.VISIBLE
                 canvasView?.start()
             }
+        }
+    }
+
+    private fun nativeCondition(t: DynamicWeatherBackground.WeatherType): Int = when (t) {
+        DynamicWeatherBackground.WeatherType.SUNNY -> 0
+        DynamicWeatherBackground.WeatherType.CLOUDY -> 1
+        DynamicWeatherBackground.WeatherType.OVERCAST -> 3
+        DynamicWeatherBackground.WeatherType.RAIN -> 4
+        DynamicWeatherBackground.WeatherType.THUNDER -> 8
+        DynamicWeatherBackground.WeatherType.SNOW -> 9
+        DynamicWeatherBackground.WeatherType.FOG -> 13
+        DynamicWeatherBackground.WeatherType.HAZE -> 14
+        DynamicWeatherBackground.WeatherType.SAND -> 15
+        else -> 1
+    }
+
+    /** 0=黎明 1=上午 2=正午 3=下午 4=黄昏 5=夜晚 */
+    private fun nativeDayPart(): Int {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        return when {
+            hour in 5..7 -> 0
+            hour in 8..10 -> 1
+            hour in 11..13 -> 2
+            hour in 14..16 -> 3
+            hour in 17..19 -> 4
+            else -> 5
         }
     }
 

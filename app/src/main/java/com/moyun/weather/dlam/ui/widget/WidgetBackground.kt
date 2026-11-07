@@ -28,7 +28,13 @@ import kotlin.random.Random
  */
 object WidgetBackground {
 
+    /** 新版：交给独立计数的分层场景引擎；失败时回退旧合成。 */
     fun compose(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
+        val scene = WidgetSceneEngine.compose(context, text, isNight, minW, minH)
+        return scene ?: composeLegacy(context, text, isNight, minW, minH)
+    }
+
+    private fun composeLegacy(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
         val density = context.resources.displayMetrics.density
         // RemoteViews 对大位图很敏感：超过约 1.4MB 时部分机型会直接不显示或黑块。
         // 统一压到安全尺寸并用 RGB_565，既保证清晰度又避免宿主拒绝加载。

@@ -707,7 +707,7 @@ class AboutFragment : Fragment() {
         PrefsManager.THEME_FLOW -> "流光"
         PrefsManager.THEME_DAWN -> "晨曦"
         PrefsManager.THEME_DUSK -> "暮霭"
-        else -> "经典"
+        else -> "墨韵"
     }
 
     private fun navUiName(): String = when (MoyunApp.prefs.navUiMode) {
@@ -863,7 +863,7 @@ class AboutFragment : Fragment() {
         DataSourceDialog.providerName(MoyunApp.prefs.providerId)
 
     private fun showThemeDialog() {
-        val names = arrayOf("经典", "星云", "流光", "晨曦", "暮霭")
+        val names = arrayOf("墨韵", "星云", "流光", "晨曦", "暮霭")
         val keys = arrayOf(
             PrefsManager.THEME_CLASSIC, PrefsManager.THEME_NEBULA,
             PrefsManager.THEME_FLOW, PrefsManager.THEME_DAWN, PrefsManager.THEME_DUSK

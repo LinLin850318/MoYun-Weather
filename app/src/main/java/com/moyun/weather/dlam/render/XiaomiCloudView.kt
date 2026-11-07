@@ -34,6 +34,8 @@ class XiaomiCloudView(context: Context) : View(context) {
 
     private var weather: String = "晴"
     private var isNight = false
+    /** 暮霭模式：灰调云层、柔化对比、不绘制日月，用于复刻既定视觉。 */
+    private var duskMode = false
     private var speed = 1f
     private var running = false
     private var attached = false
@@ -202,7 +204,8 @@ class XiaomiCloudView(context: Context) : View(context) {
                 "fog" -> 175
                 else -> 205
             }
-            drawDrifting(canvas, img, w, h, scale, baseAlpha, 0.05f, 0f)
+            val alphaBoost = if (duskMode) 245 else baseAlpha
+            drawDrifting(canvas, img, w, h, scale, alphaBoost, 0.05f, 0f)
             if (key == "cloud" || key == "overcast") {
                 drawDrifting(canvas, img, w, h, scale * 1.25f, (baseAlpha * 0.55f).toInt(), 0.028f, 0.35f)
             }
@@ -271,9 +274,23 @@ class XiaomiCloudView(context: Context) : View(context) {
         paint.shader = LinearGradient(0f, 0f, 0f, h, top, bottom, Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
+        if (duskMode) {
+            // 暮霭：整体压灰、降低饱和，贴近既定实景云层观感
+            paint.color = if (nav) 0x220B1016 else 0x1C8C939C
+            paint.shader = null
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.color = 0xFFFFFFFF.toInt()
+        }
+    }
+
+    fun setDuskMode(enabled: Boolean) {
+        if (duskMode == enabled) return
+        duskMode = enabled
+        postInvalidateOnAnimation()
     }
 
     private fun drawSunOrMoon(canvas: Canvas, w: Float, h: Float) {
+        if (duskMode) return
         if (weather.contains("阴") || weather.contains("雨") || weather.contains("雪") ||
             weather.contains("雾") || weather.contains("霾") || weather.contains("沙") ||
             weather.contains("尘") || weather.contains("雷")) return
@@ -291,16 +308,16 @@ class XiaomiCloudView(context: Context) : View(context) {
         canvas: Canvas, img: Bitmap, w: Float, h: Float,
         scale: Float, alpha: Int, speedX: Float, phase: Float
     ) {
-        val dw = w * scale
-        val dh = dw * img.height / img.width
-        val travel = w + dw
-        val x = ((t * speedX + phase) % 1f) * travel - dw
-        val y = (h - dh) * 0.35f
+        // 单张覆盖式绘制：把贴图放大到 ≥2.2 屏宽 / 1.6 屏高，四边全部落在屏幕外。
+        // 早期版本横向平铺三份，贴图边缘 alpha 不一致时会留下整条竖向灰带。
+        val cover = maxOf(w / img.width, h / img.height) * (1.6f + scale * 0.35f)
+        val dw = img.width * cover
+        val dh = img.height * cover
+        val drift = sin(t * speedX * 6.283f + phase * 6.283f) * (w * 0.06f) + (phase - 0.5f) * w * 0.2f
+        val x = (w - dw) * 0.5f + drift
+        val y = (h - dh) * 0.5f - h * 0.08f
         cloudPaint.alpha = alpha.coerceIn(0, 255)
         canvas.drawBitmap(img, null, android.graphics.RectF(x, y, x + dw, y + dh), cloudPaint)
-        // 第二份紧贴右侧，形成无缝横向循环，消除左/右硬边
-        canvas.drawBitmap(img, null,
-            android.graphics.RectF(x + travel, y, x + travel + dw, y + dh), cloudPaint)
         cloudPaint.alpha = 255
     }
 
