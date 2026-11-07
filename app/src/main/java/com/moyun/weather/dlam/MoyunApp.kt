@@ -26,6 +26,12 @@ class MoyunApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // 原生渲染库探针：后台线程安全加载，失败只记录，不影响启动
+        runCatching {
+            Thread {
+                com.moyun.weather.dlam.engine.NativeEngines.probe()
+            }.start()
+        }
 
         // 签名校检：非官方签名（被重打包 / 篡改）直接拦截，跳转警告页并退出
         if (!SecurityCheck.isOfficialSignature(this)) {

@@ -199,14 +199,12 @@ class WeatherFragment : Fragment() {
     private fun showCitySwitchSheet() {
         val ctx = requireContext()
         val p = ThemeController.current()
-        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        // 不用 BottomSheetDialog：其 peek/measure 会在部分 ROM 上把内容压到底部并留出大片空白，
+        // 这里改用底部锚定的 Dialog，高度随内容自适应，圆角卡片贴底显示。
+        val dialog = android.app.Dialog(ctx, android.R.style.Theme_Translucent_NoTitleBar)
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(UiKit.dp(20f), UiKit.dp(16f), UiKit.dp(20f), UiKit.dp(20f))
-            // 【修复弹窗字体硬编码】BottomSheetDialog 默认自带 Material 浅色 surface 背景，
-            // 与应用自定义调色板的文字颜色（如深色主题/动态背景白字）互相踩踏。
-            // 这里把弹窗底色换成与应用主题同源的不透明等效色（cardColor 合成到 bgBottom），
-            // 文字色、选中色、分割线全部取自同一 Palette，保证任何主题下都可读。
+            setPadding(UiKit.dp(20f), UiKit.dp(18f), UiKit.dp(20f), UiKit.dp(24f))
             background = ThemeController.dialogCard(p)
         }
         root.addView(UiKit.tv("切换城市", 18f, p.textColor, bold = true).apply {
@@ -229,12 +227,32 @@ class WeatherFragment : Fragment() {
                 startActivity(com.moyun.weather.dlam.ui.city.CityManageActivity.addIntent(ctx))
             }
         })
-        dialog.setContentView(root)
+        val scroll = android.widget.ScrollView(ctx).apply {
+            isFillViewport = false
+            addView(root)
+        }
+        val outer = android.widget.FrameLayout(ctx).apply {
+            setBackgroundColor(0x55000000)
+            setOnClickListener { dialog.dismiss() }
+            addView(scroll, android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = Gravity.BOTTOM })
+        }
+        dialog.setContentView(outer)
         dialog.show()
-        // 统一磨砂玻璃弹窗效果：窗口背后内容实时模糊 + 主题玻璃底色
-        runCatching { dialog.window?.let { w ->
-            com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(w, p)
-        } }
+        runCatching {
+            dialog.window?.let { w ->
+                w.setBackgroundDrawableResource(android.R.color.transparent)
+                w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                w.setGravity(Gravity.BOTTOM)
+                w.setDimAmount(0f)
+                val lp = w.attributes
+                lp.windowAnimations = 0
+                w.attributes = lp
+            }
+        }
+        runCatching { com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p) }
     }
 
     private fun sheetCityRow(label: String, selected: Boolean, onClick: () -> Unit): View {
@@ -257,7 +275,7 @@ class WeatherFragment : Fragment() {
 
     private fun showMoreMenu(anchor: View) {
         val ctx = requireContext()
-        val items = listOf("主题换肤", "反馈当前天气", "分享天气", "城市管理", "设置")
+        val items = listOf("界面主题", "编辑卡片", "反馈当前天气", "分享天气", "城市管理", "设置")
         val popup = android.widget.ListPopupWindow(ctx).apply {
             this.anchorView = anchor
             width = UiKit.dp(176f)
@@ -284,7 +302,8 @@ class WeatherFragment : Fragment() {
             setOnItemClickListener { _, _, pos, _ ->
                 dismiss()
                 when (items[pos]) {
-                    "主题换肤" -> showThemePicker()
+                    "界面主题" -> showThemePicker()
+                    "编辑卡片" -> openCardEditorMenu()
                     "反馈当前天气" -> showWeatherFeedback()
                     "分享天气" -> startActivity(android.content.Intent(ctx,
                         com.moyun.weather.dlam.ui.share.WeatherShareActivity::class.java))
@@ -769,6 +788,7 @@ class WeatherFragment : Fragment() {
                     setPadding(0, UiKit.dp(8f), 0, 0)
                 })
             }
+            c.tag = "alert"
             content.addView(c)
         }
 
@@ -786,6 +806,7 @@ class WeatherFragment : Fragment() {
                         setData(m.intensity, p)
                     })
                 }
+                c.tag = "minutely"
                 content.addView(c)
             }
         }
@@ -809,6 +830,7 @@ class WeatherFragment : Fragment() {
         aiCard.addView(UiKit.tv("💡 ${insight.tip}", 12f, p.subTextColor).apply {
             setPadding(0, UiKit.dp(6f), 0, 0)
         })
+        aiCard.tag = "ai"
         content.addView(aiCard)
 
         // ---- 朝霞 / 晚霞预告（基于日出日落与云量，仅在临近时段出现）----
@@ -822,6 +844,7 @@ class WeatherFragment : Fragment() {
             c.addView(UiKit.tv(glow.tip, 13f, p.subTextColor).apply {
                 setPadding(0, UiKit.dp(6f), 0, 0)
             })
+            c.tag = "glow"
             content.addView(c)
         }
 
@@ -829,7 +852,9 @@ class WeatherFragment : Fragment() {
         val extraIndices = com.moyun.weather.dlam.data.life.LifeIndexService.supplementaryIndices(data, data.city)
         val allLife = data.indices + extraIndices
         if (allLife.isNotEmpty()) {
-            content.addView(lifeIndexCarousel(allLife, p))
+            val lifeView = lifeIndexCarousel(allLife, p)
+            lifeView.tag = "life"
+            content.addView(lifeView)
         }
 
         // ---- 24 小时 ----（真实布局为无标题圆角卡，RecyclerView 直接承载）
@@ -843,6 +868,7 @@ class WeatherFragment : Fragment() {
                 overScrollMode = View.OVER_SCROLL_NEVER
             }
             c.addView(rv)
+            c.tag = "hourly"
             content.addView(c)
         }
 
@@ -901,21 +927,40 @@ class WeatherFragment : Fragment() {
                 // 不能让整个天气页渲染失败导致进程被 ACRA 判定崩溃退出，
                 // 这里直接跳过曲线，其余内容照常展示。
                 runCatching {
-                    DailyCurveView(requireContext()).apply {
-                        layoutParams = LinearLayout.LayoutParams(
+                    val manyDays = data.daily.size > 6
+                    val colW = UiKit.dp(if (manyDays) 92f else 0f)
+                    val curve = DailyCurveView(requireContext()).apply {
+                        if (manyDays) setColumnWidth(colW)
+                        setData(data.daily, p.textColor, isNight = true)
+                    }
+                    if (manyDays) {
+                        // 15 天数据等宽铺满会互相叠压：改为固定列宽 + 横向滑动查看
+                        val hsv = android.widget.HorizontalScrollView(requireContext()).apply {
+                            isHorizontalScrollBarEnabled = false
+                            overScrollMode = View.OVER_SCROLL_NEVER
+                            addView(curve, android.widget.FrameLayout.LayoutParams(
+                                colW * data.daily.size, ViewGroup.LayoutParams.WRAP_CONTENT))
+                        }
+                        c.addView(hsv)
+                        c.addView(UiKit.tv("左右滑动查看 ${data.daily.size} 天预报", 10.5f * fs,
+                            p.subTextColor, gravity = Gravity.CENTER).apply {
+                            setPadding(0, UiKit.dp(4f), 0, 0)
+                        })
+                    } else {
+                        curve.layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                         )
-                        setData(data.daily, p.textColor, isNight = true)
+                        c.addView(curve)
                     }
-                }.onSuccess { curve -> c.addView(curve) }
-                    .onFailure { t ->
-                        android.util.Log.w(
-                            "WeatherFragment",
-                            "多日曲线视图构建失败，已跳过（不影响其它内容）", t
-                        )
-                    }
+                }.onFailure { t ->
+                    android.util.Log.w(
+                        "WeatherFragment",
+                        "多日曲线视图构建失败，已跳过（不影响其它内容）", t
+                    )
+                }
             }
+            c.tag = "daily"
             content.addView(c)
         }
 
@@ -943,6 +988,7 @@ class WeatherFragment : Fragment() {
             components.addView(airComp(p, "O₃", air.o3))
             components.addView(airComp(p, "NO₂", air.no2))
             c.addView(components)
+            c.tag = "air"
             content.addView(c)
         }
 
@@ -959,6 +1005,7 @@ class WeatherFragment : Fragment() {
                 row.addView(UiKit.metric(p, "日落", ast.sunset ?: "--"))
                 ast.moonPhase?.let { row.addView(UiKit.metric(p, "月相", it)) }
                 c.addView(row)
+                c.tag = "sun"
                 content.addView(c)
             }
         }
@@ -976,6 +1023,9 @@ class WeatherFragment : Fragment() {
             com.moyun.weather.dlam.ui.widget.WidgetRefresher.schedule(requireContext())
         }
 
+        // ---- 可编辑卡片：按用户保存的顺序/隐藏项重排（长按卡片可编辑） ----
+        applyCardLayout(content)
+
         // ---- 重绘后恢复滚动位置 ----
         // 折线/列表切换时用户视线仍在 7 天卡片附近，若被弹回顶部属于明显体验回退；
         // post 让 NestedScrollView 在本轮 measure/layout 完成后按新内容高度再定位。
@@ -987,6 +1037,105 @@ class WeatherFragment : Fragment() {
                 }
             }
         }
+    }
+
+    /**
+     * 可编辑卡片布局：按偏好里的顺序与隐藏项重排主页卡片。
+     * 卡片通过 tag 标识（hourly/daily/air/life/ai/glow/minutely/alert/sun），
+     * 紧邻卡片的区块小标题会随卡片一起移动；长按卡片进入编辑菜单。
+     */
+    private fun applyCardLayout(content: LinearLayout) {
+        val order = MoyunApp.prefs.cardOrder.split(",").filter { it.isNotBlank() }
+        val hidden = MoyunApp.prefs.cardHidden.split(",").filter { it.isNotBlank() }.toSet()
+        val firstCardIdx = (0 until content.childCount).firstOrNull { content.getChildAt(it).tag != null } ?: return
+        val tail = (firstCardIdx until content.childCount).map { content.getChildAt(it) }
+        content.removeViews(firstCardIdx, content.childCount - firstCardIdx)
+
+        val groups = mutableListOf<Triple<String, View?, View>>()
+        val leftovers = mutableListOf<View>()
+        var pendingTitle: View? = null
+        for (v in tail) {
+            val tag = v.tag as? String
+            if (tag == null) {
+                if (v is android.widget.TextView) pendingTitle = v else leftovers.add(v)
+            } else {
+                groups.add(Triple(tag, pendingTitle, v))
+                pendingTitle = null
+            }
+        }
+        pendingTitle?.let { leftovers.add(it) }
+
+        val sorted = groups.sortedBy { g ->
+            val i = order.indexOf(g.first)
+            if (i >= 0) i else 100 + groups.indexOf(g)
+        }
+        sorted.forEach { g ->
+            if (g.first in hidden) return@forEach
+            g.second?.let { content.addView(it) }
+            content.addView(g.third)
+            g.third.setOnLongClickListener {
+                showCardEditor(g.first)
+                true
+            }
+        }
+        leftovers.forEach { content.addView(it) }
+    }
+
+    /** 长按卡片：上移 / 下移 / 隐藏 / 恢复默认。 */
+    private fun showCardEditor(key: String) {
+        val p = ThemeController.current()
+        val order = MoyunApp.prefs.cardOrder.split(",").filter { it.isNotBlank() }
+            .let { if (it.isEmpty()) defaultCardOrder() else it }
+        val idx = order.indexOf(key)
+        val dlg = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle("编辑卡片")
+            .setItems(arrayOf("上移", "下移", "隐藏此卡片", "恢复默认布局")) { _, which ->
+                val next = order.toMutableList()
+                when (which) {
+                    0 -> if (idx > 0) { next.removeAt(idx); next.add(idx - 1, key) }
+                    1 -> if (idx in 0 until next.lastIndex) { next.removeAt(idx); next.add(idx + 1, key) }
+                    2 -> MoyunApp.prefs.cardHidden = key
+                    3 -> {
+                        MoyunApp.prefs.cardOrder = ""
+                        MoyunApp.prefs.cardHidden = ""
+                    }
+                }
+                if (which != 2 && which != 3) MoyunApp.prefs.cardOrder = next.joinToString(",")
+                viewModel().refresh()
+            }
+            .create()
+        com.moyun.weather.dlam.ui.theme.FrostedGlass.show(dlg, p)
+    }
+
+    private fun defaultCardOrder(): List<String> =
+        listOf("life", "hourly", "daily", "alert", "minutely", "ai", "glow", "air", "sun")
+
+    /** 卡片编辑入口（更多菜单调用）。 */
+    fun openCardEditorMenu() {
+        val p = ThemeController.current()
+        val hidden = MoyunApp.prefs.cardHidden.split(",").filter { it.isNotBlank() }.toSet()
+        val names = mapOf(
+            "life" to "生活指数", "hourly" to "逐时预报", "daily" to "多日预报",
+            "alert" to "气象预警", "minutely" to "分钟降水", "ai" to "AI 天气助手",
+            "glow" to "朝霞/晚霞", "air" to "空气质量", "sun" to "日出日落"
+        )
+        val keys = defaultCardOrder()
+        val labels = keys.map { (if (it in hidden) "＋ " else "✓ ") + (names[it] ?: it) }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle("可编辑卡片")
+            .setMultiChoiceItems(labels.toTypedArray<CharSequence>(),
+                BooleanArray(keys.size) { keys[it] !in hidden }) { _, which, checked ->
+                val set = hidden.toMutableSet()
+                if (checked) set.remove(keys[which]) else set.add(keys[which])
+                MoyunApp.prefs.cardHidden = set.joinToString(",")
+            }
+            .setPositiveButton("完成") { _, _ -> viewModel().refresh() }
+            .setNeutralButton("恢复默认") { _, _ ->
+                MoyunApp.prefs.cardOrder = ""; MoyunApp.prefs.cardHidden = ""
+                viewModel().refresh()
+            }
+            .create()
+            .also { com.moyun.weather.dlam.ui.theme.FrostedGlass.show(it, p) }
     }
 
     private fun airComp(p: Palette, label: String, v: Double?): View {

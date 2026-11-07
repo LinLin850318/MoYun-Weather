@@ -47,6 +47,7 @@ import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.NaturalWeatherBackground
 import com.moyun.weather.dlam.ui.weather.OppoCoeBgView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
+import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.weather.WeatherFxController
 import com.moyun.weather.dlam.ui.weather.WeatherFragment
 import com.moyun.weather.dlam.ui.weather.WeatherOverlayFxView
@@ -247,8 +248,33 @@ class MainActivity : BaseActivity() {
                 visibility = android.view.View.GONE
             }
         }.getOrNull()
+        // v2.2.0：经典 / 暮霭 实景动态背景（软件 Canvas 渲染，天然规避 FBO/GL 上下文失败）
+        val meizuBg = com.moyun.weather.dlam.render.ScenicBackgroundView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            style = com.moyun.weather.dlam.render.ScenicBackgroundView.Style.MEIZU
+            visibility = android.view.View.GONE
+        }
+        val vivoBg = com.moyun.weather.dlam.render.ScenicBackgroundView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            style = com.moyun.weather.dlam.render.ScenicBackgroundView.Style.VIVO
+            visibility = android.view.View.GONE
+        }
         WeatherBackgroundHolder.weatherGLView = themeGL
         WeatherBackgroundHolder.duskBgView = duskBg
+        WeatherBackgroundHolder.meizuBgView = meizuBg
+        WeatherBackgroundHolder.vivoBgView = vivoBg
+        // 分享图背景：截取当前真实渲染的动态背景，而不是另画一层渐变
+        com.moyun.weather.dlam.ui.share.BackgroundSnapshot.install {
+            com.moyun.weather.dlam.ui.share.BackgroundSnapshot.captureView(
+                WeatherBackgroundHolder.activeBackgroundView()
+            )
+        }
         // 按当前主题启用对应后端（经典/星云沿用原有 COE/Canvas 路径）
         WeatherBackgroundHolder.applyThemeBackend(MoyunApp.prefs.theme)
         // 推送一次当前昼夜状态（由当前时间推算，保证 GL 天空色/暮霭 jpg 昼夜正确）
@@ -340,7 +366,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -355,6 +381,8 @@ class MainActivity : BaseActivity() {
                     coeBg?.let { cb -> AndroidView(factory = { cb }, modifier = Modifier.fillMaxSize()) }
                     themeGL?.let { gl -> AndroidView(factory = { gl }, modifier = Modifier.fillMaxSize()) }
                     duskBg?.let { db -> AndroidView(factory = { db }, modifier = Modifier.fillMaxSize()) }
+                    AndroidView(factory = { meizuBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { vivoBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     // v1.9.68：雨滴击打卡片粒子层（最顶层、透明、触摸穿透）
                     AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())
@@ -508,12 +536,24 @@ class MainActivity : BaseActivity() {
         try {
             when (ev.action) {
                 android.view.MotionEvent.ACTION_DOWN -> {
+                    pressDownX = ev.rawX
+                    pressDownY = ev.rawY
                     pressRunnable = Runnable {
                         isPressAccelerating = true
                         WeatherBackgroundHolder.setPressAccelerate(true)
                         vibrateShort()
                     }
-                    pressHandler.postDelayed(pressRunnable!!, 1000)
+                    // 0.55s 触发：比原来的 1s 更跟手，长按加速更明显
+                    pressHandler.postDelayed(pressRunnable!!, 550)
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    // 滑动列表/卡片时取消加速，避免"一滑就加速"的误触
+                    val dx = kotlin.math.abs(ev.rawX - pressDownX)
+                    val dy = kotlin.math.abs(ev.rawY - pressDownY)
+                    if ((dx > UiKit.dp(14f) || dy > UiKit.dp(14f)) && !isPressAccelerating) {
+                        pressRunnable?.let { pressHandler.removeCallbacks(it) }
+                        pressRunnable = null
+                    }
                 }
                 android.view.MotionEvent.ACTION_UP,
                 android.view.MotionEvent.ACTION_CANCEL -> {
@@ -528,6 +568,9 @@ class MainActivity : BaseActivity() {
         } catch (_: Exception) {}
         return super.dispatchTouchEvent(ev)
     }
+
+    private var pressDownX = 0f
+    private var pressDownY = 0f
 
     fun restyle() {
         recreate()

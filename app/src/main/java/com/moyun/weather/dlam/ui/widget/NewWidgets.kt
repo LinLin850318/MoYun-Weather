@@ -226,7 +226,7 @@ private fun RemoteViews.applyRealtimeBg(
         if (mW <= 0) mW = 180
         if (mH <= 0) mH = 180
         val night = isNightNow(s.sunrise, s.sunset)
-        OppoCardBg.composeInto(context, this, R.id.widget_bg, s.text, night, mW, mH)
+        WidgetBackground.composeInto(context, this, R.id.widget_bg, s.text, night, mW, mH)
     } catch (e: Exception) {
         Log.w("Widget", "applyRealtimeBg failed: ${e.message}")
         runCatching { setImageViewResource(R.id.widget_bg, cardBgResSized(s.text, false, 180, 180)) }
@@ -274,6 +274,8 @@ class RealtimeTinyWidget : AppWidgetProvider() {
                 v.applyRealtimeBg(context, manager, id, s)
                 v.safeText(R.id.widget_temp, "${s.temp}°")
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
+                // 多尺寸独立背景：按组件真实尺寸 + 主题 + 天气逐卡合成（含云层叠加）
+                v.applyRealtimeBg(context, manager, id, s)
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 1x1 尺寸过小，不放置切换/刷新按钮（点击整卡进入应用）
@@ -304,6 +306,8 @@ class RealtimeSmallWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text, s.text)
                 v.safeText(R.id.widget_range, s.range)
                 v.safeImage(R.id.widget_icon, weatherIcon(s.text))
+                // 多尺寸独立背景：按组件真实尺寸 + 主题 + 天气逐卡合成（含云层叠加）
+                v.applyRealtimeBg(context, manager, id, s)
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
@@ -343,6 +347,8 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                     hv.safeImage(R.id.h_icon, weatherIcon(h.icon))
                     v.safeAdd(R.id.hourly_container, hv)
                 }
+                // 多尺寸独立背景：按组件真实尺寸 + 主题 + 天气逐卡合成（含云层叠加）
+                v.applyRealtimeBg(context, manager, id, s)
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
@@ -396,6 +402,8 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
+                // 多尺寸独立背景：按组件真实尺寸 + 主题 + 天气逐卡合成（含云层叠加）
+                v.applyRealtimeBg(context, manager, id, s)
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
@@ -436,6 +444,8 @@ class DailyWidget : AppWidgetProvider() {
                     dv.safeText(R.id.d_range, d.range)
                     v.safeAdd(R.id.daily_container, dv)
                 }
+                // 多尺寸独立背景：按组件真实尺寸 + 主题 + 天气逐卡合成（含云层叠加）
+                v.applyRealtimeBg(context, manager, id, s)
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
@@ -463,6 +473,8 @@ class SunriseMediumWidget : AppWidgetProvider() {
                 v.safeText(R.id.widget_text_range, "${s.text}  ${s.range}")
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
+                // 多尺寸独立背景：按组件真实尺寸 + 主题 + 天气逐卡合成（含云层叠加）
+                v.applyRealtimeBg(context, manager, id, s)
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
@@ -487,6 +499,8 @@ class SunriseSmallWidget : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_sunrise_small)
                 v.safeText(R.id.widget_sunset, s.sunset)
                 v.safeText(R.id.widget_sunrise, "明日日出 ${s.sunrise}")
+                // 多尺寸独立背景：按组件真实尺寸 + 主题 + 天气逐卡合成（含云层叠加）
+                v.applyRealtimeBg(context, manager, id, s)
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
@@ -524,6 +538,8 @@ class UvWidget : AppWidgetProvider() {
                     uvVal >= 3 -> "适当防护"
                     else -> "无需防护"
                 })
+                // 多尺寸独立背景：按组件真实尺寸 + 主题 + 天气逐卡合成（含云层叠加）
+                v.applyRealtimeBg(context, manager, id, s)
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）

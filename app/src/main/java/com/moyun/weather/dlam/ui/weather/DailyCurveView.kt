@@ -30,6 +30,8 @@ class DailyCurveView @JvmOverloads constructor(
     private var items: List<DailyItem> = emptyList()
     private var textColor: Int = Color.WHITE
     private var isNightCol: Boolean = true
+    /** >0 时每列使用固定宽度，整图可横向滚动，避免 15 天数据挤压重叠。 */
+    private var columnWidthPx: Int = 0
 
     private val maxLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -76,10 +78,20 @@ class DailyCurveView @JvmOverloads constructor(
         invalidate()
     }
 
+    /** 固定列宽模式：多日数据超过一屏时启用，配合外层 HorizontalScrollView。 */
+    fun setColumnWidth(px: Int) {
+        columnWidthPx = px.coerceAtLeast(0)
+        requestLayout()
+        invalidate()
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val desiredH = dp(208f)
-        val w = MeasureSpec.getSize(widthMeasureSpec)
-        setMeasuredDimension(w, resolveSize(desiredH, heightMeasureSpec))
+        val width = if (columnWidthPx > 0 && items.isNotEmpty())
+            columnWidthPx * items.size
+        else
+            MeasureSpec.getSize(widthMeasureSpec)
+        setMeasuredDimension(width, resolveSize(desiredH, heightMeasureSpec))
     }
 
     private fun colX(i: Int, w: Float): Float {

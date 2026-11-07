@@ -21,9 +21,21 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_PROVIDER, "") ?: ""
         set(v) { kv.encode(KEY_PROVIDER, v) }
 
+    /**
+     * 上游数据服务令牌：落盘一律为加密凭据（enc1: 前缀），读取时自动解密；
+     * 历史明文自动兼容。界面层不得回显明文，见 TokenVault。
+     */
     var apiKey: String
-        get() = kv.decodeString(KEY_KEY, "") ?: ""
-        set(v) { kv.encode(KEY_KEY, v) }
+        get() = com.moyun.weather.dlam.data.security.TokenVault.open(
+            kv.decodeString(KEY_KEY, "") ?: ""
+        )
+        set(v) {
+            kv.encode(KEY_KEY,
+                if (v.isBlank()) "" else com.moyun.weather.dlam.data.security.TokenVault.seal(v))
+        }
+
+    /** 已保存的密文原串（供设置页判断"已保存却不显示明文"）。 */
+    fun apiKeySealedRaw(): String = kv.decodeString(KEY_KEY, "") ?: ""
 
     var baseUrl: String
         get() = kv.decodeString(KEY_BASE, "") ?: ""
@@ -40,6 +52,15 @@ class PrefsManager(context: Context) {
     var manualCity: String
         get() = kv.decodeString(KEY_CITY, "") ?: ""
         set(v) { kv.encode(KEY_CITY, v) }
+
+    // ---- 可编辑卡片：主页卡片顺序与隐藏项（逗号分隔的卡片 key） ----
+    var cardOrder: String
+        get() = kv.decodeString("card_order", "") ?: ""
+        set(v) { kv.encode("card_order", v) }
+
+    var cardHidden: String
+        get() = kv.decodeString("card_hidden", "") ?: ""
+        set(v) { kv.encode("card_hidden", v) }
 
     // ---- 地图图源 ----
     /** 底图：osm / amap / dark */
@@ -620,7 +641,12 @@ class PrefsManager(context: Context) {
         const val MAP_OVERLAY_WINDY_RADAR = "windy_radar"
 
         /** 内置和风天气开发者 Key（数据接口；地图瓦片需企业版，不在此列） */
-        const val BUILTIN_QWEATHER_KEY = "b65d4b0b15214314a7ceb6eeb61f8db5"
+        /**
+         * 内置和风天气令牌：不再以明文常量形式存在，
+         * 由 [com.moyun.weather.dlam.data.security.TokenVault] 运行期解密供应。
+         */
+        val BUILTIN_QWEATHER_KEY: String
+            get() = com.moyun.weather.dlam.data.security.TokenVault.defaultQWeatherKey()
 
         const val MAP_KEY_OWM = "owm"
         const val MAP_KEY_TOMORROW = "tomorrow"

@@ -33,6 +33,11 @@ class WeatherFxController(private val appContext: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private var running = false
     private var currentType = WeatherType.SUNNY
+    /**
+     * 音效闸门：只有长按加速时放行，日常浏览保持静音，
+     * 避免背景音持续打扰（振动反馈不受此闸门影响）。
+     */
+    private var pressGate = false
 
     // 音效合成
     private var audioTrack: AudioTrack? = null
@@ -72,7 +77,8 @@ class WeatherFxController(private val appContext: Context) {
             return
         }
         running = true
-        startSound(type)
+        // 音效不随页面进入自动播放：仅在长按（onPressStart）时开启
+        pressGate = false
         scheduleTick()
     }
 
@@ -86,7 +92,7 @@ class WeatherFxController(private val appContext: Context) {
     fun updateType(type: WeatherType) {
         currentType = type
         if (!running) return
-        restartSound(type)
+        if (pressGate) restartSound(type)
         handler.removeCallbacksAndMessages(null)
         scheduleTick()
     }
@@ -120,7 +126,34 @@ class WeatherFxController(private val appContext: Context) {
 
     // ---- 程序化天气音效（自行渲染合成） ----
 
+    /**
+     * 长按开始：放行音效闸门，播放一段当前天气的环境音，并给一次触感反馈。
+     * 松手（[onPressEnd]）立即停止，保证"音效只在长按时出现"。
+     */
+    fun onPressStart(type: WeatherType) {
+        currentType = type
+        pressGate = true
+        startSound(type)
+        val v = vibrator
+        if (v != null && MoyunApp.prefs.weatherVibration) {
+            runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(VibrationEffect.createOneShot(30, 120))
+                } else {
+                    @Suppress("DEPRECATION") v.vibrate(30)
+                }
+            }
+        }
+    }
+
+    /** 长按结束：关闭音效闸门并释放 AudioTrack。 */
+    fun onPressEnd() {
+        pressGate = false
+        stopSound()
+    }
+
     private fun startSound(type: WeatherType) {
+        if (!pressGate) return
         if (!MoyunApp.prefs.weatherSound) return
         val kind = profileFor(type).sound
         if (kind == SoundKind.NONE) return
@@ -136,6 +169,7 @@ class WeatherFxController(private val appContext: Context) {
 
     private fun restartSound(type: WeatherType) {
         stopSound()
+        if (!pressGate) return
         if (!MoyunApp.prefs.weatherSound) return
         startSound(type)
     }
