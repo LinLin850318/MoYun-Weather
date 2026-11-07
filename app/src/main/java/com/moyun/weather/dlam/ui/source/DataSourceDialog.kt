@@ -149,7 +149,9 @@ object DataSourceDialog {
             val prefs = MoyunApp.prefs
             val defaultRb = radios[prefs.providerId] ?: radios.values.first()
             defaultRb.isChecked = true
-            keyEdit.setText(prefs.apiKey)
+            // 凭据加密存储：界面绝不回显明文，留空即沿用已保存密文
+            keyEdit.setText("")
+            keyEdit.hint = if (prefs.apiKey.isNotBlank()) "已保存加密凭据（留空保持不变）" else "请输入令牌"
             baseEdit.setText(prefs.baseUrl)
             userEdit.setText(prefs.apiUser)
             nameEdit.setText(prefs.customName)
@@ -167,6 +169,10 @@ object DataSourceDialog {
             cityLayout.hint = "手动城市名称（定位失败时使用，可选）"
 
             keyLayout.visibility = if (meta.needsKey) VISIBLE else GONE
+            if (meta.needsKey) {
+                keyLayout.hint = if (MoyunApp.prefs.apiKey.isNotBlank())
+                    "已保存加密凭据（留空保持不变）" else meta.keyHint
+            }
             baseLayout.visibility = if (meta.needsBase) VISIBLE else
                 if (meta.id == PrefsManager.PROVIDER_QWEATHER) VISIBLE else GONE
             userLayout.visibility = if (meta.id == PrefsManager.PROVIDER_CUSTOM) VISIBLE else GONE
@@ -176,7 +182,7 @@ object DataSourceDialog {
         /** 返回错误信息；null 表示校验通过 */
         fun validate(): String? {
             val meta = metas.first { it.id == selectedId() }
-            if (meta.needsKey && keyEdit.text.isNullOrBlank()) {
+            if (meta.needsKey && keyEdit.text.isNullOrBlank() && MoyunApp.prefs.apiKey.isBlank()) {
                 return "请填写 ${meta.name} 的 API Key"
             }
             if (meta.needsBase && baseEdit.text.isNullOrBlank()) {
@@ -187,7 +193,9 @@ object DataSourceDialog {
 
         fun save() {
             MoyunApp.prefs.providerId = selectedId()
-            MoyunApp.prefs.apiKey = keyEdit.text?.toString().orEmpty().trim()
+            // 留空表示沿用已保存的加密凭据，避免把界面空值覆盖掉
+            val typed = keyEdit.text?.toString().orEmpty().trim()
+            if (typed.isNotEmpty()) MoyunApp.prefs.apiKey = typed
             MoyunApp.prefs.baseUrl = baseEdit.text?.toString().orEmpty().trim()
             MoyunApp.prefs.apiUser = userEdit.text?.toString().orEmpty().trim()
             MoyunApp.prefs.customName = nameEdit.text?.toString().orEmpty().trim()

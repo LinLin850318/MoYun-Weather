@@ -50,12 +50,16 @@ class WeatherShareActivity : AppCompatActivity() {
                 setContentView(buildEmpty())
                 return@launch
             }
+            // 先截取主界面正在渲染的动态天气背景（主线程 PixelCopy），再离屏合成分享卡
+            val bgSnapshot = try {
+                com.moyun.weather.dlam.ui.share.BackgroundSnapshot.capture()
+            } catch (e: Exception) { null }
             bitmaps = withContext(Dispatchers.Default) {
                 listOf(
                     PrefsManager.DAILY_VIEW_CURVE to WeatherShareCard.build(
-                        this@WeatherShareActivity, data, PrefsManager.DAILY_VIEW_CURVE),
+                        this@WeatherShareActivity, data, PrefsManager.DAILY_VIEW_CURVE, 720, bgSnapshot),
                     PrefsManager.DAILY_VIEW_LIST to WeatherShareCard.build(
-                        this@WeatherShareActivity, data, PrefsManager.DAILY_VIEW_LIST)
+                        this@WeatherShareActivity, data, PrefsManager.DAILY_VIEW_LIST, 720, bgSnapshot)
                 )
             }
             setContentView(buildContent())

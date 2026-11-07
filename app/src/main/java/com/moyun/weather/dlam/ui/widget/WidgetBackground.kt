@@ -1,0 +1,175 @@
+package com.moyun.weather.dlam.ui.widget
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
+import android.util.Log
+import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.render.meizuSceneCandidates
+import com.moyun.weather.dlam.render.pickVivoMask
+import com.moyun.weather.dlam.ui.theme.ThemeController
+import kotlin.random.Random
+
+/**
+ * 小组件背景渲染（v2.2.0 重写）。
+ *
+ * 取代"仅渐变色"的旧方案，按「实际组件像素尺寸 × 主题 × 天气 × 昼夜」逐卡合成：
+ *  1. 主题底图：经典=实景素材、暮霭=实景素材、流光/晨曦/星云=主题渐变天空；
+ *  2. 云层叠加：从云端天气卡素材中取云层，按组件实际比例 centerCrop 后半透明叠加，
+ *     使 2x2 / 2x4 / 4x4 等不同尺寸都有独立的云层构图，而不是同一张图拉伸；
+ *  3. 天气粒子：雨丝 / 雪点 / 沙尘按天气静态绘制（RemoteViews 无需动画即可体现天气）；
+ *  4. 底部压暗 + 主题辉光，保证小组件文字可读。
+ */
+object WidgetBackground {
+
+    fun compose(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
+        val density = context.resources.displayMetrics.density
+        val w = (minW * density).toInt().coerceIn(240, 1280)
+        val h = (minH * density).toInt().coerceIn(240, 1600)
+        val theme = runCatching { MoyunApp.prefs.theme }.getOrDefault("classic")
+        val p = ThemeController.current()
+        return runCatching {
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(out)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+            // 1) 主题天空（渐变兜底，保证任何情况下不透明、不透壁纸）
+            paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(),
+                intArrayOf(p.bgTop, p.bgBottom), null, Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+            paint.shader = null
+
+            // 2) 主题实景底图（经典 / 暮霭）
+            val cond = conditionKey(text)
+            val base = when (theme) {
+                "classic" -> decodeFirst(context, meizuSceneCandidates(
+                    cond, if (isNight) "night" else "day", false, false))
+                "dusk" -> decodeFirst(context, listOf(pickVivoMask(
+                    cond, if (isNight) "night" else "day", false, false)))
+                else -> null
+            }
+            base?.let {
+                drawCenterCrop(c, it, w, h, paint, alpha = 255)
+                it.recycle()
+            }
+
+            // 3) 云层叠加（不同尺寸各自取对应资源构图）
+            val cloud = runCatching {
+                OppoCardBg.compose(context, text, isNight, minW, minH)
+            }.getOrNull()
+            cloud?.let {
+                drawCenterCrop(c, it, w, h, paint, alpha = if (base == null) 210 else 120)
+                it.recycle()
+            }
+
+            // 4) 主题辉光 + 底部压暗
+            paint.shader = android.graphics.RadialGradient(
+                w * 0.78f, h * 0.16f, w * 0.9f,
+                intArrayOf(withAlpha(p.accentColor, 66), 0x00000000),
+                floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
+            )
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+            paint.shader = LinearGradient(0f, h * 0.55f, 0f, h.toFloat(),
+                intArrayOf(0x00000000, 0x66000000), null, Shader.TileMode.CLAMP)
+            c.drawRect(0f, h * 0.55f, w.toFloat(), h.toFloat(), paint)
+            paint.shader = null
+
+            // 5) 天气粒子（静态版：雨丝 / 雪点 / 沙尘）
+            drawParticles(c, text, w.toFloat(), h.toFloat(), paint)
+            out
+        }.onFailure { Log.w("WidgetBg", "compose failed: ${it.message}") }.getOrNull()
+    }
+
+    fun composeInto(
+        context: Context,
+        views: android.widget.RemoteViews,
+        viewId: Int,
+        text: String,
+        isNight: Boolean,
+        minW: Int,
+        minH: Int
+    ) {
+        val bmp = compose(context, text, isNight, minW, minH)
+        if (bmp != null) {
+            runCatching { views.setImageViewBitmap(viewId, bmp) }
+        } else {
+            runCatching { views.setImageViewResource(viewId, cardBgResSized(text, isNight, minW, minH)) }
+        }
+    }
+
+    private fun conditionKey(text: String): String = when {
+        text.contains("雷") -> "thunder_rain"
+        text.contains("雹") -> "heavy_rain"
+        text.contains("大雨") || text.contains("暴雨") || text.contains("中雨") -> "heavy_rain"
+        text.contains("雨") -> "light_rain"
+        text.contains("暴雪") || text.contains("大雪") -> "heavy_snow"
+        text.contains("雪") || text.contains("霜") -> "light_snow"
+        text.contains("雾") -> "fog"
+        text.contains("霾") || text.contains("烟") -> "haze"
+        text.contains("沙") || text.contains("尘") -> "dust"
+        text.contains("阴") -> "overcast"
+        text.contains("云") -> "cloudy"
+        else -> "sunny"
+    }
+
+    private fun decodeFirst(context: Context, paths: List<String>): Bitmap? {
+        for (p in paths) {
+            val b = runCatching {
+                context.assets.open(p).use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+            if (b != null) return b
+        }
+        return null
+    }
+
+    private fun drawCenterCrop(c: Canvas, bmp: Bitmap, w: Int, h: Int, paint: Paint, alpha: Int) {
+        val scale = maxOf(w.toFloat() / bmp.width, h.toFloat() / bmp.height)
+        val dw = bmp.width * scale
+        val dh = bmp.height * scale
+        val left = (w - dw) / 2f
+        val top = (h - dh) / 2f
+        paint.alpha = alpha
+        c.drawBitmap(bmp, Rect(0, 0, bmp.width, bmp.height),
+            RectF(left, top, left + dw, top + dh), paint)
+        paint.alpha = 255
+    }
+
+    private fun drawParticles(c: Canvas, text: String, w: Float, h: Float, paint: Paint) {
+        val rnd = Random(7)
+        when {
+            text.contains("雷") || text.contains("雨") -> {
+                paint.color = 0x55FFFFFF
+                paint.strokeWidth = 1.6f
+                repeat(26) {
+                    val x = rnd.nextFloat() * w
+                    val y = rnd.nextFloat() * h
+                    val len = 12f + rnd.nextFloat() * 18f
+                    c.drawLine(x, y, x - len * 0.26f, y + len, paint)
+                }
+            }
+            text.contains("雪") -> {
+                paint.color = 0xCCFFFFFF.toInt()
+                repeat(30) {
+                    val x = rnd.nextFloat() * w
+                    val y = rnd.nextFloat() * h
+                    c.drawCircle(x, y, 1.4f + rnd.nextFloat() * 2.4f, paint)
+                }
+            }
+            text.contains("沙") || text.contains("尘") || text.contains("风") -> {
+                paint.color = 0x66FFE9C9
+                repeat(22) {
+                    c.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, 1f + rnd.nextFloat() * 2f, paint)
+                }
+            }
+        }
+    }
+
+    private fun withAlpha(color: Int, alpha: Int): Int =
+        (color and 0x00FFFFFF) or ((alpha.coerceIn(0, 255)) shl 24)
+}

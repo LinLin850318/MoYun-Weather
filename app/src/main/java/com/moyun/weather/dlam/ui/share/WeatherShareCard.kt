@@ -33,7 +33,8 @@ object WeatherShareCard {
         context: Context,
         data: WeatherData,
         style: String,
-        width: Int = 720
+        width: Int = 720,
+        bgBitmap: Bitmap? = null
     ): Bitmap {
         val height = (width * 1.66f).toInt()
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -44,19 +45,29 @@ object WeatherShareCard {
         val isNight = isNight(data)
         val (topColor, bottomColor) = skyColors(data, isNight)
 
-        // 1. 背景：先铺一层与天气/时段同源的不透明渐变兜底（绝不透透明/黑边），
-        //    再叠加云层整卡 centerCrop。bgBmp 为 null（资源解码失败）时仍有完整天空底色。
+        // 1. 背景：优先使用主界面动态天气背景的真实截屏（与用户所见完全一致）；
+        //    截屏不可用时才回退到主题渐变 + 云层合成，绝不留黑边。
         val cardH = height / scale
         c.drawRect(0f, 0f, 720f, cardH, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(0f, 0f, 0f, cardH,
                 intArrayOf(topColor, bottomColor), null, android.graphics.Shader.TileMode.CLAMP)
         })
-        // 与桌面炫彩卡同源的天气云层整卡 centerCrop 铺底（随天气/时段变化，不透明）
-        val bgBmp = com.moyun.weather.dlam.ui.widget.OppoCardBg.compose(
-            context, data.now?.text.orEmpty(), isNight, 400, 400)
-        bgBmp?.let { bg ->
-            drawCenterCrop(c, bg, 720f, cardH)
-            bg.recycle()
+        if (bgBitmap != null && !bgBitmap.isRecycled) {
+            drawCenterCrop(c, bgBitmap, 720f, cardH)
+            // 截屏顶部可能包含状态栏区域，用同源渐变轻微压暗顶部，保证文字可读
+            c.drawRect(0f, 0f, 720f, cardH * 0.48f, Paint().apply {
+                shader = LinearGradient(0f, 0f, 0f, cardH * 0.48f,
+                    intArrayOf(0x66000000, 0x00000000), null,
+                    android.graphics.Shader.TileMode.CLAMP)
+            })
+        } else {
+            // 与桌面炫彩卡同源的天气云层整卡 centerCrop 铺底（随天气/时段变化，不透明）
+            val fallback = com.moyun.weather.dlam.ui.widget.OppoCardBg.compose(
+                context, data.now?.text.orEmpty(), isNight, 400, 400)
+            fallback?.let { bg ->
+                drawCenterCrop(c, bg, 720f, cardH)
+                bg.recycle()
+            }
         }
         // 底部柔和压暗，保证曲线 / 列表区域白色文字清晰
         c.drawRect(0f, (height / scale) * 0.42f, 720f, height / scale, Paint().apply {
