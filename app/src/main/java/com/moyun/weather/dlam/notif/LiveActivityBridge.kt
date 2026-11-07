@@ -10,64 +10,72 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 实时活动桥（LiveActivityBridge）。
  *
- * 对上层业务暴露统一的「实时活动」上岛 API：show / update / hide / wake。
- * 底层优先走外部实况通知宿主 IPC（见 [NoticeFlowClient]）；宿主未安装、未授权
- * 或调用失败时，自动回落到系统通知通道（[SystemChannelBridge]），保证用户在
- * 任何机型上至少能看到一条高优先级的实时通知。
- *
- * 命名约束：本类与方法名不绑定任何具体系统通道品牌；具体落到哪条系统通道
- * （流体云 / 超级岛 / 原子通知 / 胶囊 / 灵动岛 / 通知岛）由宿主与系统服务决定。
+ * 按实况通知 SDK 1.1.0 的接入约定实现：
+ *  - bind → ping 自检 → postCustom/update/dismiss，业务失败再回落到系统通知通道；
+ *  - sessionId 先做本地校验（≤64，字符集 `[A-Za-z0-9_.:-]`），非法直接拒绝，避免抛异常；
+ *  - 宿主未安装 / 未授权时不静默成功，统一走回退通道；
+ *  - 连接状态与最近请求用并发容器维护，可从任意线程调用。
  */
 object LiveActivityBridge {
     private const val TAG = "LiveActivityBridge"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val lastRequests = ConcurrentHashMap<String, SdkPostRequest>()
 
-    /** 最近一次 show 的请求，供 wake() 重发；key = sessionId。 */
-    private val lastRequests = HashMap<String, SdkPostRequest>()
-
-    /** 进程内是否已经调用过 attach。 */
     @Volatile
     private var attached = false
 
-    /**
-     * 绑定实况通知宿主并启动心跳。应用启动时调用一次即可；
-     * 宿主未安装时静默失败，不影响启动流程。
-     */
+    @Volatile
+    private var authorized: Boolean? = null
+
+    private val sessionPattern = Regex("^[A-Za-z0-9_.:-]{1,64}$")
+
     @JvmStatic
     fun attach(context: Context) {
         if (attached) return
         attached = true
         val app = context.applicationContext
-        runCatching {
-            val client = NoticeFlowClient.get(app)
-            // 观察连接状态，便于日志/排障；未连上不抛异常。
-            client.addConnectionListener { state ->
-                when (state) {
-                    is ConnectionState.Connected ->
-                        Log.i(TAG, "host connected v=${state.version}")
-                    is ConnectionState.Reconnecting ->
-                        Log.w(TAG, "reconnecting attempt=${state.attempt}")
-                    is ConnectionState.Disconnected ->
-                        Log.w(TAG, "disconnected reason=${state.reason}")
-                    else -> Unit
+        scope.launch {
+            runCatching {
+                val client = NoticeFlowClient.get(app)
+                client.addConnectionListener { state ->
+                    when (state) {
+                        is ConnectionState.Connected -> {
+                            Log.i(TAG, "host connected v=${state.version}")
+                            scope.launch { refreshAuthorization(app) }
+                        }
+                        is ConnectionState.Reconnecting ->
+                            Log.w(TAG, "reconnecting attempt=${state.attempt}")
+                        is ConnectionState.Disconnected ->
+                            Log.w(TAG, "disconnected reason=${state.reason} msg=${state.message}")
+                        else -> Unit
+                    }
                 }
-            }
-            client.bind()
-            client.startHeartbeat()
-        }.onFailure { Log.w(TAG, "attach failed: ${it.message}") }
+                if (!client.bind()) {
+                    // 宿主未安装或服务不可见：不阻断应用启动，后续调用会自动再 bind。
+                    Log.w(TAG, "host bind failed (not installed?)")
+                    return@launch
+                }
+                client.startHeartbeat()
+                refreshAuthorization(app)
+            }.onFailure { Log.w(TAG, "attach failed: ${it.message}") }
+        }
     }
 
-    /**
-     * 发布一条实时活动内容（新建会话）。
-     *
-     * @param sessionId 会话 ID，更新/撤下时复用同一值
-     * @param progress 进度当前值；与 progressMax 同时设置才显示进度条
-     */
+    /** ping 自检：未授权 / 总开关关闭时记录状态，避免把失败当成功。 */
+    private suspend fun refreshAuthorization(app: Context) {
+        runCatching {
+            val ping = NoticeFlowClient.get(app).ping()
+            authorized = ping.success
+            if (!ping.success) Log.w(TAG, "sdk unauthorized: ${ping.message}")
+        }
+    }
+
     @JvmStatic
     fun show(
         context: Context,
@@ -80,33 +88,41 @@ object LiveActivityBridge {
         timeoutSec: Int = 0,
     ) {
         val app = context.applicationContext
+        if (!isValidSession(sessionId)) {
+            Log.w(TAG, "invalid sessionId: $sessionId")
+            SystemChannelBridge.postLive(app, title, text)
+            return
+        }
         val request = SdkPostRequest(
             sessionId = sessionId,
-            title = title,
-            text = text,
-            capsule = capsule,
+            title = title.take(64),
+            text = text.take(256),
+            capsule = capsule?.take(256),
             progress = progress,
             progressMax = progressMax,
-            timeoutSec = timeoutSec,
+            timeoutSec = timeoutSec.coerceIn(0, 86400),
             islandTarget = SdkConstants.ISLAND_TARGET_AUTO,
         )
         lastRequests[sessionId] = request
 
-        // 先走宿主 IPC；失败/不可达时回落到系统通知通道。
         scope.launch {
-            val ok = runCatching {
-                val r = NoticeFlowClient.get(app).postCustom(request)
-                r.code == SdkConstants.CODE_OK
+            val submitted = runCatching {
+                val client = NoticeFlowClient.get(app)
+                // 文档建议：先 bind / ping 再上岛；显式检查能更早暴露"宿主未装/未授权"。
+                if (!client.isConnected) client.bind()
+                val ping = client.ping()
+                if (!ping.success) return@runCatching false
+                val result = client.postCustom(request)
+                result.code == SdkConstants.CODE_OK
             }.getOrElse { false }
 
-            if (!ok) {
-                Log.d(TAG, "host unavailable, fallback to system channel")
-                SystemChannelBridge.postLive(app, title, text)
+            if (!submitted) {
+                Log.d(TAG, "post rejected, fallback to system channel")
+                SystemChannelBridge.postLive(app, request.title, request.text)
             }
         }
     }
 
-    /** 原地更新已有会话内容（进度/文案）。 */
     @JvmStatic
     fun update(
         context: Context,
@@ -117,10 +133,11 @@ object LiveActivityBridge {
         progressMax: Int? = null,
     ) {
         val app = context.applicationContext
+        if (!isValidSession(sessionId)) return
         val base = lastRequests[sessionId] ?: SdkPostRequest(sessionId = sessionId, title = title)
         val request = base.copy(
-            title = title,
-            text = text,
+            title = title.take(64),
+            text = text.take(256),
             progress = progress ?: base.progress,
             progressMax = progressMax ?: base.progressMax,
         )
@@ -128,34 +145,55 @@ object LiveActivityBridge {
 
         scope.launch {
             val ok = runCatching {
-                val r = NoticeFlowClient.get(app).update(request)
-                r.code == SdkConstants.CODE_OK
+                val client = NoticeFlowClient.get(app)
+                val result = client.update(request)
+                if (result.code == SdkConstants.CODE_ERROR_INVALID_CONTENT) {
+                    // 会话已被宿主撤下：按文档重新 postCustom，而不是反复 update。
+                    client.postCustom(request).code == SdkConstants.CODE_OK
+                } else {
+                    result.code == SdkConstants.CODE_OK
+                }
             }.getOrElse { false }
-            if (!ok) {
-                SystemChannelBridge.updateLive(app, title, text)
-            }
+            if (!ok) SystemChannelBridge.updateLive(app, request.title, request.text)
         }
     }
 
-    /** 撤下指定会话；同时停止系统通道回退通知。 */
     @JvmStatic
     fun hide(context: Context, sessionId: String) {
         val app = context.applicationContext
         lastRequests.remove(sessionId)
         scope.launch {
-            runCatching { NoticeFlowClient.get(app).dismiss(sessionId) }
+            runCatching {
+                NoticeFlowClient.get(app).dismiss(sessionId) // 幂等：不存在也返回 OK
+            }.onFailure { Log.w(TAG, "dismiss failed: ${it.message}") }
         }
         SystemChannelBridge.stopLive(app)
     }
 
-    /** 唤醒：用最近一次内容重新上岛（岛被系统/通道撤掉后调用）。 */
+    /** 唤醒：岛被系统 / 通道撤掉后，用最近一次内容重新上岛。 */
     @JvmStatic
     fun wake(context: Context, sessionId: String) {
         val request = lastRequests[sessionId] ?: return
         val app = context.applicationContext
         scope.launch {
-            runCatching { NoticeFlowClient.get(app).postCustom(request) }
-                .onFailure { SystemChannelBridge.postLive(app, request.title, request.text) }
+            val ok = runCatching {
+                NoticeFlowClient.get(app).postCustom(request).code == SdkConstants.CODE_OK
+            }.getOrElse { false }
+            if (!ok) SystemChannelBridge.postLive(app, request.title, request.text)
         }
     }
+
+    /** 批量撤岛：本应用在宿主上的全部会话。 */
+    @JvmStatic
+    fun hideAll(context: Context) {
+        val app = context.applicationContext
+        lastRequests.clear()
+        scope.launch {
+            runCatching { NoticeFlowClient.get(app).dismissAll() }
+            SystemChannelBridge.stopLive(app)
+        }
+    }
+
+    private fun isValidSession(sessionId: String): Boolean =
+        sessionId.isNotBlank() && sessionPattern.matches(sessionId)
 }

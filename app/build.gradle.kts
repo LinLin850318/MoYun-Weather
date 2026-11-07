@@ -5,6 +5,7 @@ plugins {
 }
 
 android {
+    ndkVersion = "27.2.12479018"
     namespace = "com.moyun.weather.dlam"
     compileSdk = 36
 
@@ -26,8 +27,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 183
-        versionName = "2.2.2"
+        versionCode = 184
+        versionName = "2.3.0"
         vectorDrawables { useSupportLibrary = true }
 
         // 【体积优化 · ABI 过滤】
@@ -37,7 +38,7 @@ android {
         // 显著降低安装包体积且**不影响真机任何功能**。
         ndk {
             // 只保留真机所需架构
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += listOf("arm64-v8a")
         }
     }
 
@@ -75,6 +76,21 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+    defaultConfig {
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17", "-fno-exceptions", "-fno-rtti")
+                arguments += listOf("-DANDROID_STL=c++_shared")
+            }
+        }
+        ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures {
         viewBinding = true
