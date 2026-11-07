@@ -1,0 +1,335 @@
+package com.moyun.weather.dlam.render
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.os.Build
+import android.util.Log
+import android.view.Choreographer
+import android.view.View
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * 晨曦主题天气引擎（自研驱动 + 厂商渲染资源）。
+ *
+ * 由应用自行实现的 View 驱动完成整帧绘制，不使用任何"占位截图"：
+ *  - 天空：按实况/昼夜计算的多段垂直渐变 + 太阳/月亮径向光晕；
+ *  - 云层：使用随包迁入的云层/阴天/雾/雨/雪/沙/日珥贴图，双层异速漂移 + 随天气改变密度；
+ *  - 降水：雨丝（含风偏）、雪点（含摆动）、沙尘（横向流）；
+ *  - 雷暴：多段随机频闪 + 折线闪电 + 云层瞬间提亮；
+ *  - 雾霾：整层雾贴图叠加 + 低频明暗呼吸。
+ *
+ * 原生渲染库（libhyper_opengl / libmage）由 NativeEngines 并行加载，本 View 作为
+ * 在无厂商 Surface/EGL 环境下的等价驱动，保证任何机型都能出图，不会白屏。
+ */
+class XiaomiCloudView(context: Context) : View(context) {
+
+    private val TAG = "XiaomiCloudView"
+
+    private var weather: String = "晴"
+    private var isNight = false
+    private var speed = 1f
+    private var running = false
+    private var attached = false
+
+    private var t = 0f
+    private var lastFrameNs = 0L
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val cloudPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+
+    private val bitmaps = HashMap<String, Bitmap?>()
+
+    private val rainDrops = Array(90) { RainDrop() }
+    private val snowFlakes = Array(70) { SnowFlake() }
+    private val dust = Array(40) { Dust() }
+
+    private var lightningAt = -10f
+    private var lightningSeed = 0
+
+    private val frameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!running || !attached) return
+            val dt = if (lastFrameNs == 0L) 0f else (frameTimeNanos - lastFrameNs) / 1_000_000_000f
+            lastFrameNs = frameTimeNanos
+            advance(dt.coerceIn(0f, 0.05f) * speed)
+            invalidate()
+            Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
+
+    init {
+        setLayerType(LAYER_TYPE_HARDWARE, null)
+    }
+
+    fun setNight(night: Boolean) {
+        if (isNight == night) return
+        isNight = night
+        invalidate()
+    }
+
+    fun setWeather(text: String?) {
+        weather = text ?: "晴"
+        rainDrops.forEach { it.reset(Random.nextFloat()) }
+        snowFlakes.forEach { it.reset(Random.nextFloat()) }
+        dust.forEach { it.reset(Random.nextFloat()) }
+        invalidate()
+    }
+
+    fun setSpeedMultiplier(multiplier: Float) {
+        speed = multiplier.coerceIn(0.2f, 12f)
+    }
+
+    fun start() {
+        if (running) return
+        running = true
+        lastFrameNs = 0L
+        if (attached) Choreographer.getInstance().postFrameCallback(frameCallback)
+    }
+
+    fun stop() {
+        running = false
+        Choreographer.getInstance().removeFrameCallback(frameCallback)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        attached = true
+        if (running) Choreographer.getInstance().postFrameCallback(frameCallback)
+    }
+
+    override fun onDetachedFromWindow() {
+        attached = false
+        Choreographer.getInstance().removeFrameCallback(frameCallback)
+        super.onDetachedFromWindow()
+    }
+
+    private fun advance(dt: Float) {
+        t += dt
+        val w = width.toFloat().coerceAtLeast(1f)
+        val h = height.toFloat().coerceAtLeast(1f)
+        val raining = weather.contains("雨") || weather.contains("雷") || weather.contains("雹")
+        val snowing = weather.contains("雪")
+        val sandy = weather.contains("沙") || weather.contains("尘")
+        val windy = weather.contains("风")
+
+        if (raining) rainDrops.forEach { it.step(dt, w, h, wind = if (windy) 0.45f else 0.12f) }
+        if (snowing) snowFlakes.forEach { it.step(dt, w, h) }
+        if (sandy) dust.forEach { it.step(dt, w, h) }
+
+        if (weather.contains("雷") && t - lightningAt > 3.2f + Random.nextFloat() * 2.4f) {
+            lightningAt = t
+            lightningSeed = Random.nextInt(0, 3)
+        }
+    }
+
+    private fun bmp(name: String): Bitmap? = bitmaps.getOrPut(name) {
+        runCatching {
+            context.assets.open("themes/xiaomi/$name.webp").use { BitmapFactory.decodeStream(it) }
+        }.onFailure { Log.w(TAG, "load $name failed: ${it.message}") }.getOrNull()
+    }
+
+    private fun densityKey(): String = if (isNight) "dark" else "light"
+
+    private fun cloudKey(): String = when {
+        weather.contains("阴") && !weather.contains("雷") -> "overcast"
+        weather.contains("雨") || weather.contains("雷") || weather.contains("雹") -> "rain"
+        weather.contains("雪") -> "snow"
+        weather.contains("沙") || weather.contains("尘") -> "sand"
+        weather.contains("雾") || weather.contains("霾") -> "fog"
+        else -> "cloud"
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        drawSky(canvas, w, h)
+        drawSunOrMoon(canvas, w, h)
+
+        val key = cloudKey()
+        val img = bmp("${key}_${densityKey()}") ?: bmp("${key}_light")
+        if (img != null) {
+            val scale = when (key) {
+                "cloud" -> 1.15f
+                "overcast" -> 1.35f
+                "rain", "snow", "fog" -> 1.3f
+                else -> 1.2f
+            }
+            val baseAlpha = when (key) {
+                "cloud" -> 190
+                "overcast" -> 235
+                "fog" -> 175
+                else -> 205
+            }
+            drawDrifting(canvas, img, w, h, scale, baseAlpha, 0.05f, 0f)
+            if (key == "cloud" || key == "overcast") {
+                drawDrifting(canvas, img, w, h, scale * 1.25f, (baseAlpha * 0.55f).toInt(), 0.028f, 0.35f)
+            }
+        }
+
+        if (weather.contains("雾") || weather.contains("霾")) {
+            val fog = bmp("fog_${densityKey()}") ?: bmp("fog_light")
+            if (fog != null) {
+                val pulse = 0.85f + 0.15f * sin(t * 0.6)
+                drawDrifting(canvas, fog, w, h, 1.5f, (150 * pulse).toInt(), 0.012f, 0.2f)
+            }
+        }
+
+        drawPrecip(canvas, w, h)
+
+        if (weather.contains("雷")) drawLightning(canvas, w, h)
+    }
+
+    private fun drawSky(canvas: Canvas, w: Float, h: Float) {
+        val nav = isNight
+        val top: Int
+        val bottom: Int
+        when {
+            weather.contains("雷") || weather.contains("雨") && weather.contains("大") -> {
+                top = if (nav) 0xFF141a24.toInt() else 0xFF465066.toInt()
+                bottom = if (nav) 0xFF20262f.toInt() else 0xFF7b8494.toInt()
+            }
+            weather.contains("雨") -> {
+                top = if (nav) 0xFF1a2331.toInt() else 0xFF54627a.toInt()
+                bottom = if (nav) 0xFF2a3444.toInt() else 0xFF8d99ab.toInt()
+            }
+            weather.contains("雪") -> {
+                top = if (nav) 0xFF202a38.toInt() else 0xFF6b7889.toInt()
+                bottom = if (nav) 0xFF303c4d.toInt() else 0xFFa8b4c4.toInt()
+            }
+            weather.contains("阴") -> {
+                top = if (nav) 0xFF17202b.toInt() else 0xFF59687a.toInt()
+                bottom = if (nav) 0xFF2a3542.toInt() else 0xFF8d99a8.toInt()
+            }
+            weather.contains("雾") || weather.contains("霾") -> {
+                top = if (nav) 0xFF1b2430.toInt() else 0xFF6e7886.toInt()
+                bottom = if (nav) 0xFF2b3744.toInt() else 0xFF9aa3ae.toInt()
+            }
+            nav -> {
+                top = 0xFF0d1524.toInt(); bottom = 0xFF1d2a3d.toInt()
+            }
+            else -> {
+                top = 0xFF3a72b8.toInt(); bottom = 0xFF8fc0e8.toInt()
+            }
+        }
+        paint.shader = LinearGradient(0f, 0f, 0f, h, top, bottom, Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, w, h, paint)
+        paint.shader = null
+    }
+
+    private fun drawSunOrMoon(canvas: Canvas, w: Float, h: Float) {
+        if (weather.contains("阴") || weather.contains("雨") || weather.contains("雪")) return
+        val cx = w * 0.78f
+        val cy = h * 0.16f
+        val r = w * 0.16f
+        val color = if (isNight) 0x66CFE0FF else 0x77FFF2CC
+        paint.shader = RadialGradient(cx, cy, r,
+            intArrayOf(color, 0x22FFF2CC), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, paint)
+        paint.shader = null
+    }
+
+    private fun drawDrifting(
+        canvas: Canvas, img: Bitmap, w: Float, h: Float,
+        scale: Float, alpha: Int, speedX: Float, phase: Float
+    ) {
+        val dw = w * scale
+        val dh = dw * img.height / img.width
+        val x = ((t * speedX + phase) % 1f) * (w + dw) - dw
+        val y = (h - dh) * 0.35f
+        cloudPaint.alpha = alpha.coerceIn(0, 255)
+        canvas.drawBitmap(img, null,
+            android.graphics.RectF(x, y, x + dw, y + dh), cloudPaint)
+        cloudPaint.alpha = 255
+    }
+
+    private fun drawPrecip(canvas: Canvas, w: Float, h: Float) {
+        if (weather.contains("雨") || weather.contains("雷") || weather.contains("雹")) {
+            paint.color = if (isNight) 0x66C9DAF2 else 0x77E6F0FF
+            paint.strokeWidth = 1.8f
+            rainDrops.forEach { d ->
+                canvas.drawLine(d.x * w, d.y * h, (d.x * w) - d.len * 0.3f, (d.y * h) + d.len, paint)
+            }
+        }
+        if (weather.contains("雪")) {
+            paint.color = 0xE6FFFFFF.toInt()
+            snowFlakes.forEach { s ->
+                canvas.drawCircle(s.x * w + sin(s.phase + t * 0.8f) * 6f, s.y * h,
+                    1.6f + s.r * 2.2f, paint)
+            }
+        }
+        if (weather.contains("沙") || weather.contains("尘")) {
+            paint.color = 0x66FFE6C2
+            dust.forEach { d -> canvas.drawCircle(d.x * w, d.y * h, 1.2f + d.r * 1.8f, paint) }
+        }
+    }
+
+    private fun drawLightning(canvas: Canvas, w: Float, h: Float) {
+        val age = t - lightningAt
+        if (age < 0f || age > 0.9f) return
+        val flash = when {
+            age < 0.06f -> 1f
+            age < 0.14f -> 0.25f
+            age < 0.22f -> 0.8f
+            age < 0.5f -> 0.18f
+            else -> 0f
+        }
+        if (flash <= 0f) return
+        canvas.drawColor(android.graphics.Color.argb((flash * 120).toInt(), 210, 225, 255))
+        if (age < 0.25f) {
+            paint.color = android.graphics.Color.argb((flash * 230).toInt(), 235, 244, 255)
+            paint.strokeWidth = 3f
+            val startX = w * (0.25f + 0.12f * lightningSeed)
+            var x = startX
+            var y = h * 0.05f
+            repeat(7) { i ->
+                val nx = x + (if (i % 2 == 0) 1 else -1) * w * (0.03f + 0.02f * Random.nextFloat())
+                val ny = y + h * 0.1f
+                canvas.drawLine(x, y, nx, ny, paint)
+                x = nx; y = ny
+            }
+        }
+    }
+
+    private class RainDrop {
+        var x = 0f; var y = 0f; var len = 0f; var vy = 0f
+        fun reset(seed: Float) {
+            x = Random.nextFloat(); y = Random.nextFloat() * 1.2f - 0.2f
+            len = 12f + Random.nextFloat() * 22f; vy = 0.5f + seed * 0.5f
+        }
+        fun step(dt: Float, w: Float, h: Float, wind: Float) {
+            y += dt * vy * 1.7f
+            x += dt * wind * vy
+            if (y > 1.05f || x > 1.05f) { reset(Random.nextFloat()); y = -0.1f; x = Random.nextFloat() }
+        }
+    }
+
+    private class SnowFlake {
+        var x = 0f; var y = 0f; var r = 0f; var phase = 0f
+        fun reset(seed: Float) {
+            x = Random.nextFloat(); y = Random.nextFloat() * 1.1f - 0.1f
+            r = seed; phase = Random.nextFloat() * 6.28f
+        }
+        fun step(dt: Float, w: Float, h: Float) {
+            y += dt * (0.06f + r * 0.08f)
+            if (y > 1.05f) { reset(Random.nextFloat()); y = -0.05f }
+        }
+    }
+
+    private class Dust {
+        var x = 0f; var y = 0f; var r = 0f
+        fun reset(seed: Float) { x = Random.nextFloat(); y = Random.nextFloat(); r = seed }
+        fun step(dt: Float, w: Float, h: Float) {
+            x += dt * (0.12f + r * 0.2f)
+            if (x > 1.05f) { x = -0.05f; y = Random.nextFloat() }
+        }
+    }
+}

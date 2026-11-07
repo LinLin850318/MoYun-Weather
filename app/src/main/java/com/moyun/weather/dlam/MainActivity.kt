@@ -265,10 +265,19 @@ class MainActivity : BaseActivity() {
             style = com.moyun.weather.dlam.render.ScenicBackgroundView.Style.VIVO
             visibility = android.view.View.GONE
         }
+        // v2.2.1：晨曦主题天气引擎（随包渲染资源 + 自研驱动）
+        val xiaomiBg = com.moyun.weather.dlam.render.XiaomiCloudView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+        }
         WeatherBackgroundHolder.weatherGLView = themeGL
         WeatherBackgroundHolder.duskBgView = duskBg
         WeatherBackgroundHolder.meizuBgView = meizuBg
         WeatherBackgroundHolder.vivoBgView = vivoBg
+        WeatherBackgroundHolder.xiaomiView = xiaomiBg
         // 分享图背景：截取当前真实渲染的动态背景，而不是另画一层渐变
         com.moyun.weather.dlam.ui.share.BackgroundSnapshot.install {
             com.moyun.weather.dlam.ui.share.BackgroundSnapshot.captureView(
@@ -366,7 +375,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg, xiaomiBg)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -383,6 +392,7 @@ class MainActivity : BaseActivity() {
                     duskBg?.let { db -> AndroidView(factory = { db }, modifier = Modifier.fillMaxSize()) }
                     AndroidView(factory = { meizuBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { vivoBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { xiaomiBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     // v1.9.68：雨滴击打卡片粒子层（最顶层、透明、触摸穿透）
                     AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())
