@@ -5,6 +5,7 @@ plugins {
 }
 
 android {
+    buildFeatures { aidl = true }
     ndkVersion = "27.2.12479018"
     namespace = "com.moyun.weather.dlam"
     compileSdk = 36
@@ -27,8 +28,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 191
-        versionName = "2.5.5"
+        versionCode = 192
+        versionName = "2.5.6"
         vectorDrawables { useSupportLibrary = true }
 
         // 【体积优化 · ABI 过滤】
