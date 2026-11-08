@@ -161,3 +161,9 @@
     public static *** v(...);
     public static *** d(...);
 }
+
+# 厂商 COE 引擎（JNI 回调按方法名查找，不能被裁剪）
+-keep interface com.oplus.vfxsdk.naive.coe.engine.NativeCallback { *; }
+-keep class com.oplus.vfxsdk.** { *; }
+-keep interface com.oplus.vfxsdk.** { *; }
+-dontwarn com.oplus.vfxsdk.**

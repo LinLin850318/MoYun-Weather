@@ -45,15 +45,33 @@ object NativeEngines {
     fun probe() {
         if (probed) return
         probed = true
-        physicsLoaded = load("mgl-physics")
-        // Mage 渲染依赖物理库先就绪，再加载主体与天气场景
-        if (physicsLoaded) {
-            load("mage")
-            val weather = load("mage-weather")
-            mageLoaded = weather
-        }
+        // 厂商 Mage / COE 渲染库会通过 JNI 查找系统私有的
+        // com.oplus.vfxsdk.naive.coe.engine.NativeCallback；该类不在 APK 内时，
+        // COE_Render 线程会以 NoSuchMethodError 触发 SIGABRT（日志已复现）。
+        // 因此默认只加载自研 JNI 渲染库，厂商库需显式开启且仅在对应 ROM 使用。
+        mageLoaded = false
+        physicsLoaded = false
         hyperLoaded = load("hyper_opengl")
-        Log.i(TAG, "probe done: mage=$mageLoaded hyper=$hyperLoaded physics=$physicsLoaded")
+        Log.i(TAG, "probe done: vendor=disabled hyper=$hyperLoaded")
+    }
+
+    /** 仅用于已确认 ROM 自带 vfxsdk 的机型；默认关闭，避免 COE_Render 崩溃。 */
+    @Volatile
+    var allowVendorEngine: Boolean = false
+        private set
+
+    fun setVendorEngineEnabled(context: android.content.Context, enabled: Boolean) {
+        allowVendorEngine = enabled
+        context.getSharedPreferences("moyun_weather_native", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("allow_vendor", enabled).apply()
+        if (enabled) {
+            // 显式开启时才探测厂商库；失败只记录日志。
+            physicsLoaded = load("mgl-physics")
+            if (physicsLoaded) {
+                load("mage")
+                mageLoaded = load("mage-weather")
+            }
+        }
     }
 
     private fun load(name: String): Boolean = runCatching {
