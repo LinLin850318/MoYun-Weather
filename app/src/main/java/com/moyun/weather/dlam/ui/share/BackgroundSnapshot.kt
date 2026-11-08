@@ -47,17 +47,24 @@ object BackgroundSnapshot {
     }.getOrNull()
 
     private fun captureSurface(v: SurfaceView, w: Int, h: Int): Bitmap? {
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val latch = CountDownLatch(1)
-        var ok = false
         val handler = Handler(Looper.getMainLooper())
-        return runCatching {
-            PixelCopy.request(v, bmp, { result ->
-                ok = result == PixelCopy.SUCCESS
-                latch.countDown()
-            }, handler)
-            latch.await(600, TimeUnit.MILLISECONDS)
-            if (ok) bmp else null
-        }.getOrNull()
+        // SurfaceView 首帧/切换主题时偶发 PixelCopy 失败；重试 3 次并放宽等待，
+        // 避免分享图拿不到真实背景而退回渐变，造成"分享卡与主页不一致"。
+        repeat(3) { attempt ->
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val latch = CountDownLatch(1)
+            var ok = false
+            runCatching {
+                PixelCopy.request(v, bmp, { result ->
+                    ok = result == PixelCopy.SUCCESS
+                    latch.countDown()
+                }, handler)
+                latch.await(1200, TimeUnit.MILLISECONDS)
+            }
+            if (ok) return bmp
+            bmp.recycle()
+            Thread.sleep(80L + attempt * 120L)
+        }
+        return null
     }
 }

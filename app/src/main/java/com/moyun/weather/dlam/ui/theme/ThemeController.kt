@@ -144,6 +144,28 @@ object ThemeController {
     /** 暮霭皮肤（v2.0.0）：紫橙暮色，引用 DuskTheme.palette。 */
     val dusk: Palette get() = DuskTheme.palette
 
+    /** 朝霞皮肤：天顶冷紫过渡到地平线暖金，卡片沿用暖白玻璃。 */
+    val sunrise: Palette = Palette(
+        key = PrefsManager.THEME_SUNRISE,
+        bgTop = 0xFF3C4E86.toInt(),
+        bgBottom = 0xFFF7C98E.toInt(),
+        gradientOrientation = GradientDrawable.Orientation.TOP_BOTTOM,
+        cardColor = 0x33FFFFFF,
+        cardStroke = 0x55FFE8C6,
+        cardStrokeWidthPx = 1,
+        cardRadiusDp = 24f,
+        cardElevationDp = 0f,
+        textColor = 0xFFFFFFFF.toInt(),
+        subTextColor = 0xE6FFF2DC.toInt(),
+        accentColor = 0xFFFFD79A.toInt(),
+        lightStatusBarIcons = false,
+        navColor = 0x5CFFF0DC.toInt(),
+        dividerColor = 0x44FFE3BC,
+        bigIconBg = 0x2EFFFFFF,
+        bigIconTint = null,
+        chipColor = 0xFFFFE8BE.toInt()
+    )
+
     /**
      * 终末地（ENDFIELD）主题：白底、纯柠檬黄 #FFF200 强调、黑色粗体字、直角工业感。
      * 参考明日方舟终末地启动页/宣传视觉。
@@ -190,6 +212,7 @@ object ThemeController {
             PrefsManager.THEME_FLOW -> flow
             PrefsManager.THEME_DAWN -> dawn
             PrefsManager.THEME_DUSK -> dusk
+            PrefsManager.THEME_SUNRISE -> sunrise
             PrefsManager.THEME_NOTIF -> notif
             PrefsManager.THEME_BILIPAI -> biliPai
             PrefsManager.THEME_ENDFIELD -> endfield

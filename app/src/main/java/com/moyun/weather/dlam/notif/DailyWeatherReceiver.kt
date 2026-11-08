@@ -123,13 +123,26 @@ class DailyWeatherReceiver : BroadcastReceiver() {
         ) {
             val rangePart = if (maxTemp != null && minTemp != null) "今日 $minTemp°~$maxTemp°" else ""
             val curPart = temp?.let { "当前 $it°" } ?: ""
+            val glow = glowAdvice(context, weatherText)
             val tip = listOf(curPart, rangePart).filter { it.isNotBlank() }.joinToString(" · ")
-                .ifBlank { "点击查看今日天气详情" }
+                .ifBlank { "点击查看今日天气详情" } +
+                "\n" + (glow?.let { "朝霞 ${it.morningWindow}（${it.morningScore}%）· 晚霞 ${it.eveningWindow}（${it.eveningScore}%）" } ?: "")
             IslandNotificationHelper.sendDaily(
                 context, city, weatherText ?: "",
                 temp?.let { "${it}°" } ?: "", tip, NID_DAILY
             )
         }
+
+        private fun glowAdvice(context: Context, weather: String?): com.moyun.weather.dlam.data.astro.DailyBriefing.GlowAdvice? =
+            runCatching {
+                val point = com.moyun.weather.dlam.location.LocationHelper.lastPoint(context)
+                com.moyun.weather.dlam.data.astro.DailyBriefing.glowAdvice(
+                    point?.lat ?: 45.0, point?.lng ?: 126.6, weather
+                )
+            }.getOrNull()
+
+        private fun headline(context: Context, weather: String?, city: String): String =
+            com.moyun.weather.dlam.data.astro.DailyBriefing.headline(context, weather, city)
 
         /** 立即执行一次推送（异步） */
         private fun sendNow(context: Context) {
@@ -205,14 +218,16 @@ class DailyWeatherReceiver : BroadcastReceiver() {
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val title = if (temp != null) {
-            "早安 · $city ${temp}℃ $weather"
-        } else {
-            "早安 · $city"
-        }
+        val title = headline(context, weather, city) +
+            if (temp != null) " · $city ${temp}℃" else " · $city"
+        val glow = glowAdvice(context, weather)
         val text = buildString {
             if (tempMax != null && tempMin != null) {
                 append("今日 $tempMin°~$tempMax°")
+            }
+            glow?.let {
+                append(" · 朝霞 ${it.morningWindow} ${it.morningScore}%")
+                append(" · 晚霞 ${it.eveningWindow} ${it.eveningScore}%")
             }
             append(" · 点击查看详情")
         }

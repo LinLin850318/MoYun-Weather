@@ -10807,5 +10807,5 @@ const ClimateRecord kClimateRecords[] = {
     },
 };
 
-constexpr int kClimateRecordCount = static_cast<int>(sizeof(kClimateRecords) / sizeof(kClimateRecords[0]));
+extern const int kClimateRecordCount = static_cast<int>(sizeof(kClimateRecords) / sizeof(kClimateRecords[0]));
 }  // namespace moyun

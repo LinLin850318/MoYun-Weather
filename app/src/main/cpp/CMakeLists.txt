@@ -12,6 +12,9 @@ add_library(moyun_engine STATIC
     engine/gen/transition_table.cpp
     engine/gen/element_table.cpp
     engine/gen/tables_impl.cpp
+    engine/gen/scenario_frames.cpp
+    engine/gen/climate_table.cpp
+    engine/gen/manifest_table.cpp
 )
 target_compile_options(moyun_engine PRIVATE $<$<CONFIG:Release>:-O0>)
 target_include_directories(moyun_engine PUBLIC engine/include)

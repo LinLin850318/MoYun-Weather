@@ -4507,5 +4507,5 @@ const PresetManifestEntry kPresetManifest[] = {
     },
 };
 
-constexpr int kPresetManifestCount = static_cast<int>(sizeof(kPresetManifest) / sizeof(kPresetManifest[0]));
+extern const int kPresetManifestCount = static_cast<int>(sizeof(kPresetManifest) / sizeof(kPresetManifest[0]));
 }  // namespace moyun

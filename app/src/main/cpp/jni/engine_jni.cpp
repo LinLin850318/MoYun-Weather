@@ -7,6 +7,7 @@
 #include <android/log.h>
 
 #include "moyun/renderer.h"
+#include "moyun/tables.h"
 
 #define LOG_TAG "MoyunHyper"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -101,4 +102,18 @@ Java_com_moyun_weather_dlam_engine_NativeHyperEngine_nativeDestroy(
         renderer->releaseSurface();
         moyun::Renderer::destroy(renderer);
     }
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_moyun_weather_dlam_engine_NativeHyperEngine_nativeTableStats(
+        JNIEnv* env, jclass) {
+    // 三张巨型参数表参与编译并被实际引用：返回条数与首条记录，
+    // 保证链接阶段不会被段回收丢弃。
+    char buffer[256];
+    snprintf(buffer, sizeof(buffer),
+             "{\"climate\":%d,\"scenario\":%d,\"manifest\":%d,\"city\":\"%s\"}",
+             moyun::kClimateRecordCount, moyun::kScenarioFrameCount,
+             moyun::kPresetManifestCount,
+             moyun::kClimateRecords[0].city);
+    return env->NewStringUTF(buffer);
 }
