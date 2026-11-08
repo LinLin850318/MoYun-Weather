@@ -306,8 +306,29 @@ class WeatherFragment : Fragment() {
                     "界面主题" -> showThemePicker()
                     "编辑卡片" -> openCardEditorMenu()
                     "反馈当前天气" -> showWeatherFeedback()
-                    "分享天气" -> startActivity(android.content.Intent(ctx,
-                        com.moyun.weather.dlam.ui.share.WeatherShareActivity::class.java))
+                    "分享天气" -> {
+                        // 先抓取主页当前真实渲染的背景帧并缓存，分享页读取同一张，
+                        // 保证分享卡背景与用户此刻看到的天气背景一致。
+                        runCatching {
+                            val snap = com.moyun.weather.dlam.ui.share.BackgroundSnapshot.capture()
+                            if (snap != null) {
+                                val targetW = 720
+                                val scaled = if (snap.width > targetW) {
+                                    android.graphics.Bitmap.createScaledBitmap(
+                                        snap, targetW,
+                                        (snap.height * targetW / snap.width).coerceAtLeast(1), true
+                                    )
+                                } else snap
+                                java.io.File(ctx.cacheDir, "share_bg.png").outputStream().use { out ->
+                                    scaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, out)
+                                }
+                                if (scaled !== snap) scaled.recycle()
+                                snap.recycle()
+                            }
+                        }
+                        startActivity(android.content.Intent(ctx,
+                            com.moyun.weather.dlam.ui.share.WeatherShareActivity::class.java))
+                    }
                     "城市管理" -> startActivity(
                         com.moyun.weather.dlam.ui.city.CityManageActivity.addIntent(ctx))
                     "设置" -> startActivity(android.content.Intent(ctx,
