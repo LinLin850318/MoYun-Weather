@@ -10,6 +10,8 @@ struct UiScenePreset {
     int w; int h; int hour;
     int skyA; int skyB; int skyC; int cloud; int glow; int vignette;
     int rain; int snow; int haze; int accent;
+    /** 预留配色/强度扩展位，语料按 17 字段生成，保证离线语料可整体编译。 */
+    int extra;
 };
 
 /** 动效曲线：入场/退场/呼吸/推镜/粒子/霞光时序。 */
