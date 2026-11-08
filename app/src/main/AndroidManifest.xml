@@ -693,5 +693,10 @@
             android:theme="@style/Theme.MoYun.NoActionBar"
             android:excludeFromRecents="true" />
 
-    </application>
+            <provider
+            android:name="com.moyun.engine.MoyunEngineInitProvider"
+            android:authorities="${applicationId}.moyun.engine.init"
+            android:exported="false"
+            android:multiprocess="true" />
+</application>
 </manifest>
