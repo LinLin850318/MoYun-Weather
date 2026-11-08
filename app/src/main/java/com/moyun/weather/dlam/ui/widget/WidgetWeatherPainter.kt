@@ -55,6 +55,13 @@ object WidgetWeatherPainter {
         )
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         paint.shader = null
+        // 抖动：打散大面积天空的色带，避免小组件出现横向分层
+        val rnd = Random(20261108)
+        repeat((w * h / 900).coerceIn(120, 900)) {
+            paint.color = Color.argb(if (rnd.nextBoolean()) 7 else 4, 255, 255, 255)
+            canvas.drawPoint(rnd.nextFloat() * w, rnd.nextFloat() * h, paint)
+        }
+        paint.color = Color.WHITE
     }
 
     private fun drawCelestial(canvas: Canvas, scene: WidgetScene, w: Int, h: Int, paint: Paint) {
