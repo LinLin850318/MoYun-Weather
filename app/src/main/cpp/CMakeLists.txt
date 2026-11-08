@@ -36,3 +36,20 @@ add_library(moyun_tables STATIC engine/gen/transition_impl.cpp engine/gen/elemen
 target_compile_options(moyun_tables PRIVATE $<$<CONFIG:Release>:-O0>)
 target_include_directories(moyun_tables PUBLIC engine/include)
 target_link_libraries(moyun_engine PUBLIC moyun_tables)
+
+
+# 离线 UI 语料：默认不参与 APK 编译（体积大），需要做语料回归/素材生成时打开：
+#   -PMOYUN_BUILD_UI_CORPUS=ON 或 cmake -DMOYUN_BUILD_UI_CORPUS=ON
+option(MOYUN_BUILD_UI_CORPUS "Compile offline UI corpus (huge, design-time only)" OFF)
+if(MOYUN_BUILD_UI_CORPUS)
+    add_library(moyun_ui_corpus STATIC
+        uiengine/ui_card_specs.cpp
+        uiengine/ui_layout_grids.cpp
+        uiengine/ui_material_defs.cpp
+        uiengine/ui_motion_curves.cpp
+        uiengine/ui_scene_presets.cpp
+        uiengine/widget_skin_corpus.cpp
+    )
+    target_include_directories(moyun_ui_corpus PUBLIC engine/include)
+    set_target_properties(moyun_ui_corpus PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
