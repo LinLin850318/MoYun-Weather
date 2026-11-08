@@ -840,14 +840,26 @@ class WeatherFragment : Fragment() {
                 latitude = lat ?: 45.0,
             )
             val width = (resources.displayMetrics.widthPixels * 0.9f).toInt()
-            val bitmap = com.moyun.weather.dlam.data.outfit.OutfitPainter.render(
+            // 成套穿搭图：主图 + 外套/下装/鞋/配件，横向滑动查看
+            val set = com.moyun.weather.dlam.data.outfit.OutfitPainter.renderSet(
                 requireContext(), outfitInput, width, (width * 0.5f).toInt())
-            aiCard.addView(android.widget.ImageView(requireContext()).apply {
-                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                adjustViewBounds = false
-                setImageBitmap(bitmap)
-                contentDescription = "智能穿搭建议"
+            val row = android.widget.LinearLayout(requireContext()).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
                 setPadding(0, UiKit.dp(4f), 0, UiKit.dp(8f))
+            }
+            set.forEach { (label, bmp) ->
+                row.addView(android.widget.ImageView(requireContext()).apply {
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    setImageBitmap(bmp)
+                    contentDescription = label
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        (width * 0.62f).toInt(), (width * 0.36f).toInt()
+                    ).apply { marginEnd = UiKit.dp(6f) }
+                })
+            }
+            aiCard.addView(android.widget.HorizontalScrollView(requireContext()).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(row)
             })
             aiCard.addView(UiKit.tv(com.moyun.weather.dlam.data.outfit.OutfitPainter
                 .describe(outfitInput), 12f, p.subTextColor))
@@ -885,9 +897,46 @@ class WeatherFragment : Fragment() {
             c.addView(UiKit.tv(
                 "$icon $name · ${glow.level}（${glow.probability}%）",
                 15f, p.textColor, bold = true))
-            c.addView(UiKit.tv(glow.tip, 13f, p.subTextColor).apply {
-                setPadding(0, UiKit.dp(6f), 0, 0)
-            })
+            val spotScore = runCatching {
+                com.moyun.weather.dlam.astro.ViewingSpots.score(
+                    type = glow.type,
+                    cloudCover = -1,
+                    humidity = -1,
+                    visibilityKm = -1.0,
+                    aqi = -1,
+                    sunrise = data.astronomy?.sunrise ?: "06:00",
+                    sunset = data.astronomy?.sunset ?: "18:00"
+                )
+            }.getOrNull()
+            spotScore?.let { sc ->
+                c.addView(UiKit.tv(
+                    "最佳时段 ${sc.window} · 朝${com.moyun.weather.dlam.astro.ViewingSpots.azimuthText(sc.azimuth)}看 · 观景指数 ${sc.percent}%",
+                    12f, p.subTextColor).apply { setPadding(0, UiKit.dp(6f), 0, 0) })
+                c.addView(UiKit.tv("点此查看观景建议与地图方位", 11f, p.subTextColor).apply {
+                    setPadding(0, UiKit.dp(4f), 0, 0)
+                    alpha = 0.8f
+                })
+                c.isClickable = true
+                c.setOnClickListener {
+                    val ctx = requireContext()
+                    val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+                        .setTitle(if (glow.type == "sunset") "晚霞观景建议" else "朝霞观景建议")
+                        .setMessage(
+                            "${glow.tip}\n\n最佳时段：${sc.window}\n推荐朝向：朝" +
+                                com.moyun.weather.dlam.astro.ViewingSpots.azimuthText(sc.azimuth) +
+                                "（方位角 ${sc.azimuth}°）\n观景指数：${sc.percent}%\n建议：${sc.advice}"
+                        )
+                        .setPositiveButton("在地图中打开") { _, _ ->
+                            val lat = com.moyun.weather.dlam.location.LocationHelper
+                                .lastLatitude(ctx)
+                            com.moyun.weather.dlam.astro.ViewingSpots.openMap(ctx, lat, null, sc)
+                        }
+                        .setNegativeButton("知道了", null)
+                        .create()
+                    dialog.show()
+                    com.moyun.weather.dlam.ui.theme.FrostedGlass.show(dialog, p)
+                }
+            }
             c.tag = "glow"
             content.addView(c)
         }
@@ -1156,7 +1205,11 @@ class WeatherFragment : Fragment() {
                 if (which == 0 || which == 1) {
                     // 必须写回"完整顺序"，否则未列出的卡片会掉到 100+ 的兜底位置，
                     // 出现"上移一格却跳到末尾"的错乱。
-                    MoyunApp.prefs.cardOrder = next.joinToString(",")
+                    // 归一化：去掉重复项、补齐未列出的卡片，避免刷新时顺序回退
+                    val normalized = LinkedHashSet<String>()
+                    next.forEach { if (it.isNotBlank()) normalized.add(it) }
+                    defaultCardOrder().forEach { normalized.add(it) }
+                    MoyunApp.prefs.cardOrder = normalized.joinToString(",")
                     (weatherScroll?.getChildAt(0) as? android.widget.LinearLayout)
                         ?.let { applyCardLayout(it) }
                 }

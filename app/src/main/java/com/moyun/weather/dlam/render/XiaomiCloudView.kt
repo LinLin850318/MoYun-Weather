@@ -50,6 +50,28 @@ class XiaomiCloudView(context: Context) : View(context) {
 
     private val bitmaps = HashMap<String, Bitmap?>()
 
+    /** 64×64 噪声贴图：低透明度平铺，打散天空/云层的色带，消除整屏条带分割。 */
+    private val ditherTile: Bitmap by lazy {
+        val size = 64
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val rnd = java.util.Random(20261108L)
+        val pixels = IntArray(size * size)
+        for (i in pixels.indices) {
+            // 极低透明度黑白噪点：打散 8bit 色带，又不引入彩噪
+            val white = rnd.nextBoolean()
+            val v = if (white) 255 else 0
+            pixels[i] = android.graphics.Color.argb(if (white) 18 else 10, v, v, v)
+        }
+        bmp.setPixels(pixels, 0, size, 0, 0, size, size)
+        bmp
+    }
+    private val ditherPaint = Paint().apply {
+        isDither = true
+        alpha = 14
+        shader = android.graphics.BitmapShader(
+            ditherTile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+    }
+
     private val rainDrops = Array(90) { RainDrop() }
     private val snowFlakes = Array(70) { SnowFlake() }
     private val dust = Array(40) { Dust() }
@@ -215,6 +237,11 @@ class XiaomiCloudView(context: Context) : View(context) {
             if (key == "cloud" || key == "overcast") {
                 drawDrifting(canvas, img, w, h, scale * 1.25f, (baseAlpha * 0.55f).toInt(), 0.028f, 0.35f)
             }
+        }
+
+        // 整屏抖动：打散天空与云层的色带，避免出现横向条带与天气割裂
+        runCatching {
+            canvas.drawRect(0f, 0f, w, h, ditherPaint)
         }
 
         if (weather.contains("雾") || weather.contains("霾")) {

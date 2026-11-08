@@ -251,6 +251,105 @@ object OutfitPainter {
 
     // ---------------------------------------------------------------- 配色
 
+    /**
+     * 成套穿搭图：主图 + 外套 / 下装 / 鞋 / 配件四张单品卡。
+     * 与主图同一套调色板，按天气与季节决定材质与配色，供 AI 卡片横向滑动查看。
+     */
+    fun renderSet(context: Context, input: Input, mainW: Int, mainH: Int): List<Pair<String, Bitmap>> {
+        val main = render(context, input, mainW, mainH)
+        val itemH = (mainH * 0.46f).toInt().coerceAtLeast(110)
+        val itemW = (itemH * 0.82f).toInt()
+        return listOf(
+            "今日穿搭" to main,
+            "外套" to renderItem(context, input, "coat", itemW, itemH),
+            "下装" to renderItem(context, input, "pants", itemW, itemH),
+            "鞋" to renderItem(context, input, "shoes", itemW, itemH),
+            "配件" to renderItem(context, input, "acc", itemW, itemH)
+        )
+    }
+
+    fun renderItem(context: Context, input: Input, kind: String, widthPx: Int, heightPx: Int): Bitmap {
+        val w = max(96, widthPx)
+        val h = max(96, heightPx)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val season = seasonOf(input.month, input.latitude)
+        val palette = paletteOf(input.tempC, season, input.night)
+        val dark = input.night
+
+        // 卡片底：半透明玻璃，避免与主图割裂
+        p.color = if (dark) Color.argb(210, 24, 32, 46) else Color.argb(220, 250, 252, 255)
+        val r = h * 0.14f
+        c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, p)
+        p.color = if (dark) Color.argb(28, 255, 255, 255) else Color.argb(18, 20, 40, 60)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.2f
+        c.drawRoundRect(RectF(1f, 1f, w - 1f, h - 1f), r, r, p)
+        p.style = Paint.Style.FILL
+
+        val cx = w * 0.5f
+        val top = h * 0.14f
+        val bottom = h * 0.74f
+        when (kind) {
+            "coat" -> {
+                p.color = palette.coat
+                val path = Path().apply {
+                    moveTo(cx, top); lineTo(cx + w * 0.26f, top + h * 0.10f)
+                    lineTo(cx + w * 0.30f, bottom); lineTo(cx - w * 0.30f, bottom)
+                    lineTo(cx - w * 0.26f, top + h * 0.10f); close()
+                }
+                c.drawPath(path, p)
+                p.color = palette.coatShadow
+                c.drawRect(cx - w * 0.03f, top + h * 0.10f, cx + w * 0.03f, bottom, p)
+                if (input.tempC <= 12) {
+                    p.color = palette.scarf
+                    c.drawRoundRect(RectF(cx - w * 0.12f, top + h * 0.02f, cx + w * 0.12f, top + h * 0.12f), 8f, 8f, p)
+                }
+            }
+            "pants" -> {
+                p.color = palette.pants
+                c.drawRoundRect(RectF(cx - w * 0.22f, top + h * 0.05f, cx - w * 0.02f, bottom), 10f, 10f, p)
+                c.drawRoundRect(RectF(cx + w * 0.02f, top + h * 0.05f, cx + w * 0.22f, bottom), 10f, 10f, p)
+            }
+            "shoes" -> {
+                p.color = palette.shoes
+                c.drawRoundRect(RectF(cx - w * 0.26f, bottom - h * 0.20f, cx - w * 0.02f, bottom), 14f, 14f, p)
+                c.drawRoundRect(RectF(cx + w * 0.02f, bottom - h * 0.20f, cx + w * 0.26f, bottom), 14f, 14f, p)
+                p.color = Color.argb(60, 0, 0, 0)
+                c.drawRect(cx - w * 0.26f, bottom - h * 0.04f, cx - w * 0.02f, bottom, p)
+                c.drawRect(cx + w * 0.02f, bottom - h * 0.04f, cx + w * 0.26f, bottom, p)
+            }
+            else -> {
+                if (input.rainy) {
+                    p.color = palette.umbrella
+                    c.drawArc(RectF(cx - w * 0.30f, top + h * 0.05f, cx + w * 0.30f, top + h * 0.55f), 180f, 180f, true, p)
+                    p.color = palette.coatShadow
+                    c.drawRect(cx - w * 0.012f, top + h * 0.32f, cx + w * 0.012f, bottom, p)
+                } else if (input.tempC <= 10) {
+                    p.color = palette.scarf
+                    c.drawArc(RectF(cx - w * 0.24f, top + h * 0.1f, cx + w * 0.24f, top + h * 0.6f), 200f, 140f, true, p)
+                } else {
+                    p.color = palette.hat
+                    c.drawCircle(cx, top + h * 0.24f, w * 0.18f, p)
+                    p.color = palette.coatShadow
+                    c.drawRect(cx - w * 0.30f, top + h * 0.24f, cx + w * 0.30f, top + h * 0.30f, p)
+                }
+            }
+        }
+
+        // 单品名
+        val label = when (kind) {
+            "coat" -> "外套"; "pants" -> "下装"; "shoes" -> "鞋"; else -> if (input.rainy) "雨具" else "配件"
+        }
+        p.color = if (dark) Color.argb(235, 240, 246, 255) else Color.argb(230, 30, 44, 60)
+        p.textSize = h * 0.11f
+        p.textAlign = Paint.Align.CENTER
+        p.isFakeBoldText = true
+        c.drawText(label, cx, h * 0.91f, p)
+        return bmp
+    }
+
     private data class Palette(
         val coat: Int,
         val coatShadow: Int,
