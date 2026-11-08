@@ -116,7 +116,24 @@ class DailyWeatherReceiver : BroadcastReceiver() {
         }
 
         /** 组装并发送每日天气通知（上岛+普通双通道） */
-        private fun postDailyWeather(
+        /** 把气象条件翻译成一条可执行的建议。 */
+    private fun actionAdvice(weather: String?, max: String?, min: String?): String {
+        val w = weather.orEmpty()
+        val hi = max?.toIntOrNull()
+        val lo = min?.toIntOrNull()
+        return when {
+            w.contains("雨") || w.contains("雷") -> "带伞，尽量避免露天长时停留"
+            w.contains("雪") -> "路面易滑，穿防滑鞋并提前出门"
+            w.contains("雾") || w.contains("霾") -> "能见度低，骑行与驾驶都放慢"
+            w.contains("沙") || w.contains("尘") -> "关窗，外出戴口罩"
+            hi != null && hi >= 33 -> "高温，避开正午户外活动，多补水"
+            lo != null && lo <= 2 -> "低温，注意手脚保暖"
+            hi != null && hi >= 26 -> "穿轻薄透气衣物，注意防晒"
+            else -> "温差适中，按日常节奏安排"
+        }
+    }
+
+    private fun postDailyWeather(
             context: Context, city: String,
             temp: String?, weatherText: String?,
             maxTemp: String?, minTemp: String?
@@ -218,18 +235,41 @@ class DailyWeatherReceiver : BroadcastReceiver() {
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val title = headline(context, weather, city) +
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val greeting = when {
+            hour < 10 -> "早安"
+            hour < 14 -> "午间"
+            hour < 19 -> "下午"
+            else -> "晚间"
+        }
+        // 文案按天轮换：同一天内保持稳定，不同天不重复；天气/城市相同也有差异
+        val tips = arrayOf(
+            "记得看一次天空，今天的光线值得停一秒",
+            "出门前留三分钟，检查雨具与外套",
+            "把今天最要紧的一件事安排在精力最好的时段",
+            "午后若闷热，优先补水而不是冰饮",
+            "回家路上抬头看看，晚霞常常藏在云缝里",
+            "睡前看一眼明天的天气，提前决定穿着",
+            "桌面可以换成今天的天空颜色，换个心情"
+        )
+        val dayIndex = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val tip = tips[dayIndex % tips.size]
+        val action = actionAdvice(weather, tempMax, tempMin)
+        val title = "$greeting · " + headline(context, weather, city) +
             if (temp != null) " · $city ${temp}℃" else " · $city"
         val glow = glowAdvice(context, weather)
         val text = buildString {
             if (tempMax != null && tempMin != null) {
                 append("今日 $tempMin°~$tempMax°")
             }
+            if (action.isNotBlank()) {
+                append(" · ").append(action)
+            }
             glow?.let {
                 append(" · 朝霞 ${it.morningWindow} ${it.morningScore}%")
                 append(" · 晚霞 ${it.eveningWindow} ${it.eveningScore}%")
             }
-            append(" · 点击查看详情")
+            append(" · ").append(tip)
         }
         val n = NotificationCompat.Builder(context, MoyunApp.CHANNEL_WEATHER)
             .setSmallIcon(R.drawable.w_cloudy)

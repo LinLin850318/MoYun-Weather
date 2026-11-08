@@ -91,7 +91,17 @@ class WeatherWidget : AppWidgetProvider() {
                 runCatching {
                     WidgetWeatherAnim.applyToWeatherWidget(
                         v, s.text, if (minW > 0) minW else 320, if (minH > 0) minH else 180)
-                }.onFailure { v.safeAnimBg(R.id.widget_bg, s.text) }
+                }.onFailure {
+                    // 动画不可用时用自研场景引擎出静态位图，绝不回退成纯渐变
+                    runCatching {
+                        WidgetBackground.composeInto(
+                            context, v, R.id.widget_bg, s.text,
+                            runCatching { isNightNow(s.sunrise, s.sunset) }.getOrDefault(false),
+                            if (minW > 0) minW else 320,
+                            if (minH > 0) minH else 180
+                        )
+                    }
+                }
                 v.safeClick(R.id.widget_root, pi)
                 v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
