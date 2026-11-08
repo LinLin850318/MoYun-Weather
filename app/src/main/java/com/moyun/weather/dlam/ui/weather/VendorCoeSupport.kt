@@ -31,7 +31,7 @@ object VendorCoeSupport {
     }
 
     fun isEnabled(context: Context): Boolean =
-        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(KEY, false)
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(KEY, true)
 
     /** 只认 OPPO/OnePlus/realme 系 ROM，其它品牌直接拒绝。 */
     private fun isVendorRom(): Boolean {
