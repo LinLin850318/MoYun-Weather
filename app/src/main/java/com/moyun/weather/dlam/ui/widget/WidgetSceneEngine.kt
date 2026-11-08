@@ -56,12 +56,14 @@ object WidgetSceneEngine {
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-        drawSky(canvas, scene, w, h, paint)
+        // 自研天气画布：天空、日月、程序云、地平线、降水、雾带、雷电、暗角全部绘制，
+        // 不存在"只剩渐变"的路径；主题底图仅作为低透明度材质叠加。
+        WidgetWeatherPainter.draw(canvas, scene, w, h, paint,
+            seed = weather.hashCode() * 31 + span.first * 7 + span.second * 13 +
+                if (isNight) 101 else 0)
         drawThemeBase(context, canvas, theme, weather, isNight, w, h, paint, scene)
-        drawClouds(context, canvas, scene, w, h, paint)
-        drawParticles(canvas, scene, w, h)
+        drawCloudTexture(context, canvas, scene, w, h, paint)
         drawGlassSheen(canvas, scene, w, h, paint)
-        drawGlowAndVignette(canvas, scene, w, h, paint)
         bitmap
     }.getOrElse { null }
 
@@ -98,17 +100,43 @@ object WidgetSceneEngine {
         h: Int,
         paint: Paint,
         scene: WidgetScene,
-    ) {
+    ): Boolean {
         val candidates = when (theme) {
             "classic" -> meizuSceneCandidates(
                 weather, if (isNight) "night" else "day", false, false)
             "dusk" -> listOf(pickVivoMask(weather, if (isNight) "night" else "day", false, false))
-            else -> emptyList()
+            // 流光/星云/晨曦：直接以随包的真实天气云图为整卡底图（全屏 cover），
+            // 不再用天空渐变充当背景。
+            else -> listOf(
+                "themes/xiaomi/${scene.cloudKey}_${if (isNight) "dark" else "light"}.webp",
+                "themes/xiaomi/${scene.cloudKey}_${if (isNight) "light" else "dark"}.webp",
+                "themes/xiaomi/cloud_${if (isNight) "dark" else "light"}.webp",
+            )
         }
-        val bitmap = decodeFirst(context, candidates)
-        if (bitmap != null) {
-            drawCenterCrop(canvas, bitmap, w, h, paint, scene.baseAlpha)
-            bitmap.recycle()
+        val bitmap = decodeFirst(context, candidates) ?: return false
+        drawCenterCrop(canvas, bitmap, w, h, paint, 255)
+        bitmap.recycle()
+        return true
+    }
+
+    /** 只叠加云层贴图纹理（低透明度），主体云形由 WidgetWeatherPainter 负责。 */
+    private fun drawCloudTexture(
+        context: Context,
+        canvas: Canvas,
+        scene: WidgetScene,
+        w: Int,
+        h: Int,
+        paint: Paint,
+    ) {
+        val suffixes = if (scene.night) listOf("dark", "light") else listOf("light", "dark")
+        for (suffix in suffixes) {
+            val bitmap = decodeAsset(context, "themes/xiaomi/${scene.cloudKey}_$suffix.webp")
+            if (bitmap != null) {
+                val src = Rect(0, 0, bitmap.width, (bitmap.height * 0.6f).toInt())
+                drawCenterCrop(canvas, bitmap, w, h, paint, 46, src)
+                bitmap.recycle()
+                break
+            }
         }
     }
 

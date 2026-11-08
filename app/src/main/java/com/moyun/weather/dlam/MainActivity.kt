@@ -297,11 +297,34 @@ class MainActivity : BaseActivity() {
             }
         }
         WeatherBackgroundHolder.nativeView = nativeBg
+        // v2.4.0：朝霞/晚霞体积光层（每主题独立配色，置于背景之上、内容之下）
+        val sunriseGlow = com.moyun.weather.dlam.render.SunriseGlowView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+        }
+        WeatherBackgroundHolder.sunriseGlow = sunriseGlow
         // 分享图背景：截取当前真实渲染的动态背景，而不是另画一层渐变
         com.moyun.weather.dlam.ui.share.BackgroundSnapshot.install {
-            com.moyun.weather.dlam.ui.share.BackgroundSnapshot.captureView(
+            // 优先截当前真实后端；SurfaceView 抓帧失败时按主题回退到同主题的 Canvas/贴图后端，
+            // 保证分享卡背景与主页看到的一致，而不是退回另画的渐变。
+            var bmp = com.moyun.weather.dlam.ui.share.BackgroundSnapshot.captureView(
                 WeatherBackgroundHolder.activeBackgroundView()
             )
+            if (bmp == null) {
+                val theme = MoyunApp.prefs.theme
+                val fallback = when (theme) {
+                    "dawn" -> WeatherBackgroundHolder.xiaomiView ?: WeatherBackgroundHolder.weatherGLView
+                    "dusk" -> WeatherBackgroundHolder.xiaomiView ?: WeatherBackgroundHolder.vivoBgView
+                    "flow" -> WeatherBackgroundHolder.canvasView
+                    "nebula" -> WeatherBackgroundHolder.canvasView
+                    else -> WeatherBackgroundHolder.meizuBgView ?: WeatherBackgroundHolder.canvasView
+                }
+                bmp = com.moyun.weather.dlam.ui.share.BackgroundSnapshot.captureView(fallback)
+            }
+            bmp
         }
         // 按当前主题启用对应后端（经典/星云沿用原有 COE/Canvas 路径）
         WeatherBackgroundHolder.applyThemeBackend(MoyunApp.prefs.theme)
@@ -394,7 +417,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg, xiaomiBg, nativeBg)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg, xiaomiBg, nativeBg, sunriseGlow)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -413,6 +436,7 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { vivoBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { xiaomiBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { nativeBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { sunriseGlow }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     // v1.9.68：雨滴击打卡片粒子层（最顶层、透明、触摸穿透）
                     AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())

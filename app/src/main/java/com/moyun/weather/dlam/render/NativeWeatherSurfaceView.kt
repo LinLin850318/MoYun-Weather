@@ -22,6 +22,7 @@ class NativeWeatherSurfaceView(context: Context) : GLSurfaceView(context) {
     var onReady: (() -> Unit)? = null
 
     private var handle = 0L
+    @Volatile private var firstFrame = false
     private var condition = 1
     private var dayPart = 2
     private var intensity = 0.5f
@@ -31,6 +32,10 @@ class NativeWeatherSurfaceView(context: Context) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(3)
         setEGLConfigChooser(8, 8, 8, 8, 16, 0)
+        // 透明缓冲 + 首帧淡入：避免 GL 上下文建立期出现黑块/白屏闪烁
+        holder.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+        setBackgroundColor(android.graphics.Color.BLACK)
+        alpha = 0f
         preserveEGLContextOnPause = true
         setRenderer(object : Renderer {
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -48,7 +53,7 @@ class NativeWeatherSurfaceView(context: Context) : GLSurfaceView(context) {
                     notifyUnavailable()
                 } else {
                     Log.i(TAG, "native engine ready")
-                    post { onReady?.invoke() }
+                    firstFrame = true
                 }
             }
 
@@ -62,6 +67,14 @@ class NativeWeatherSurfaceView(context: Context) : GLSurfaceView(context) {
             override fun onDrawFrame(gl: GL10?) {
                 if (handle != 0L) {
                     NativeHyperEngine.nativeDrawFrame(handle, SystemClock.elapsedRealtime())
+                }
+                // 首帧真正上屏后再淡入，避免 GL 上下文建立期露出白底造成闪烁
+                if (firstFrame) {
+                    firstFrame = false
+                    post {
+                        animate().alpha(1f).setDuration(260L).start()
+                        onReady?.invoke()
+                    }
                 }
             }
         })

@@ -417,10 +417,11 @@ class SettingsActivity : BaseActivity() {
 
     private fun showThemeDialog() {
         val p = ThemeController.current()
-        val names = arrayOf("墨韵", "星云", "流光", "晨曦", "暮霭")
+        val names = arrayOf("墨韵", "星云", "流光", "晨曦", "暮霭", "朝霞")
         val keys = arrayOf(
             PrefsManager.THEME_CLASSIC, PrefsManager.THEME_NEBULA,
-            PrefsManager.THEME_FLOW, PrefsManager.THEME_DAWN, PrefsManager.THEME_DUSK
+            PrefsManager.THEME_FLOW, PrefsManager.THEME_DAWN, PrefsManager.THEME_DUSK,
+            PrefsManager.THEME_SUNRISE
         )
         val checked = keys.indexOf(MoyunApp.prefs.theme).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)

@@ -62,8 +62,8 @@ object WeatherShareCard {
             })
         } else {
             // 与桌面炫彩卡同源的天气云层整卡 centerCrop 铺底（随天气/时段变化，不透明）
-            val fallback = com.moyun.weather.dlam.ui.widget.OppoCardBg.compose(
-                context, data.now?.text.orEmpty(), isNight, 400, 400)
+            val fallback = com.moyun.weather.dlam.ui.widget.WidgetSceneEngine.compose(
+                context, data.now?.text.orEmpty(), isNight, 360, 600)
             fallback?.let { bg ->
                 drawCenterCrop(c, bg, 720f, cardH)
                 bg.recycle()

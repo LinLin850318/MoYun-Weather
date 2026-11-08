@@ -62,6 +62,29 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString("card_hidden", "") ?: ""
         set(v) { kv.encode("card_hidden", v) }
 
+    /** 卡片自定义展示项："key=item1|item2;key2=..."，长按卡片编辑写入。 */
+    var cardOptions: String
+        get() = kv.decodeString("card_options", "") ?: ""
+        set(v) { kv.encode("card_options", v) }
+
+    fun cardOption(key: String, item: String, default: Boolean = true): Boolean {
+        val raw = cardOptions
+        if (raw.isBlank()) return default
+        val group = raw.split(";").firstOrNull { it.startsWith("$key=") } ?: return default
+        val items = group.substringAfter("=").split("|")
+        return item in items
+    }
+
+    fun setCardOption(key: String, item: String, enabled: Boolean) {
+        val map = cardOptions.split(";").filter { it.contains("=") }
+            .associate { it.substringBefore("=") to it.substringAfter("=") }
+            .toMutableMap()
+        val items = map[key].orEmpty().split("|").filter { it.isNotBlank() }.toMutableSet()
+        if (enabled) items.add(item) else items.remove(item)
+        map[key] = items.joinToString("|")
+        cardOptions = map.entries.joinToString(";") { "${it.key}=${it.value}" }
+    }
+
     // ---- 地图图源 ----
     /** 底图：osm / amap / dark */
     var mapBase: String
@@ -293,6 +316,10 @@ class PrefsManager(context: Context) {
             THEME_DUSK -> {
                 weatherAnimStyle = "vivo"      // 暮色
                 widgetStyle = WIDGET_STYLE_CLASSIC
+            }
+            THEME_SUNRISE -> {
+                weatherAnimStyle = "oppo"     // 朝霞：暖金云澜
+                widgetStyle = WIDGET_STYLE_OPPO
             }
             else -> { // classic 经典
                 weatherAnimStyle = "oppo"     // 云澜
@@ -568,6 +595,8 @@ class PrefsManager(context: Context) {
         const val THEME_DAWN = "dawn"
         /** 暮霭（紫橙暮色） */
         const val THEME_DUSK = "dusk"
+        /** 朝霞（暖金破晓，六套皮肤新增） */
+        const val THEME_SUNRISE = "sunrise"
 
         /**
          * 旧主题 key → 新主题 key 迁移：
@@ -581,7 +610,8 @@ class PrefsManager(context: Context) {
             THEME_COLOROS -> THEME_NEBULA
             THEME_OPPO -> THEME_CLASSIC
             THEME_NOTIF, THEME_BILIPAI, THEME_ENDFIELD -> THEME_CLASSIC
-            THEME_CLASSIC, THEME_NEBULA, THEME_FLOW, THEME_DAWN, THEME_DUSK -> raw
+            THEME_CLASSIC, THEME_NEBULA, THEME_FLOW, THEME_DAWN, THEME_DUSK,
+            THEME_SUNRISE -> raw
             else -> THEME_CLASSIC
         }
 

@@ -26,6 +26,19 @@ object LocationHelper {
             ) == PackageManager.PERMISSION_GRANTED
     }
 
+    /** 最近一次已知纬度（无定位权限/无缓存返回 null），供穿搭季节判定使用。 */
+    @SuppressLint("MissingPermission")
+    fun lastLatitude(context: Context): Double? = lastPoint(context)?.lat
+
+    /** 最近一次已知坐标（纬度/经度），用于日出日落与观景时机推算。 */
+    @SuppressLint("MissingPermission")
+    fun lastPoint(context: Context): GeoPoint? {
+        if (!hasPermission(context)) return null
+        return runCatching {
+            lastKnown(context)?.let { GeoPoint(it.latitude, it.longitude) }
+        }.getOrNull()
+    }
+
     @SuppressLint("MissingPermission")
     suspend fun current(context: Context): GeoPoint? {
         if (!hasPermission(context)) return null

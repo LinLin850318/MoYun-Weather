@@ -64,6 +64,7 @@ class WeatherOverlayFxView @JvmOverloads constructor(
     private data class Lens(var x: Float, var y: Float, var r: Float, var t: Float, var max: Float)
     private data class Trickle(var x: Float, var y: Float, var vy: Float, var len: Float, var alpha: Int)
 
+    private var splashClock = 0f
     private val drops = mutableListOf<Drop>()
     private val flakes = mutableListOf<Flake>()
     private val dusts = mutableListOf<Dust>()
@@ -213,9 +214,22 @@ class WeatherOverlayFxView @JvmOverloads constructor(
             }
         }
 
+        // ---- 雨滴击打卡片：任何主题（含星云走原生引擎、覆盖层只做水花）都持续命中卡片顶边 ----
+        if (type == WeatherType.RAIN || type == WeatherType.THUNDER || type == WeatherType.HAIL) {
+            splashClock += 0.016f * speed
+            val spawn = if (type == WeatherType.HAIL) 0.16f else 0.09f
+            while (splashClock > spawn) {
+                splashClock -= spawn
+                val x = Random.nextFloat() * w
+                val y = cardTop + Random.nextFloat() * dp(14f) + (if (Random.nextFloat() < 0.35f) dp(40f) else 0f)
+                splashAt(x, y)
+            }
+        }
+        drawSplashes(canvas)
+
         // ---- 卡片水膜（雨/雹；仅水花模式下也保留，形成"雨滴滑过文字"的观感） ----
         if (type == WeatherType.RAIN || type == WeatherType.THUNDER || type == WeatherType.HAIL) {
-            if (splashOnly && lenses.size < 10) {
+            if (lenses.size < 10) {
                 repeat(3) {
                     lenses.add(Lens(Random.nextFloat() * w,
                         cardTop + Random.nextFloat() * (cardBottom - cardTop),
@@ -281,8 +295,13 @@ class WeatherOverlayFxView @JvmOverloads constructor(
                     splashAt(d.x, h * (0.86f + Random.nextFloat() * 0.08f))
                     d.y = -d.len * 2f
                     d.x = Random.nextFloat() * w
-                } else if (d.y > cardTop && Random.nextFloat() < 0.004f) {
-                    splashAt(d.x, cardTop + Random.nextFloat() * (cardBottom - cardTop))
+                } else if (d.y > cardTop && d.y < cardTop + dp(18f)) {
+                    // 雨滴掠过卡片顶边：命中处溅起主水花 + 两颗飞溅小水珠
+                    if (Random.nextFloat() < 0.16f) {
+                        splashAt(d.x, d.y)
+                        splashAt(d.x - dp(3f), d.y + dp(1.5f))
+                        splashAt(d.x + dp(3f), d.y + dp(1.5f))
+                    }
                 }
             }
             // 雪
@@ -325,8 +344,12 @@ class WeatherOverlayFxView @JvmOverloads constructor(
             val r = dp(2f + p * 11f)
             canvas.drawCircle(s.x, s.y, r, splashPaint)
             if (p < 0.5f) {
-                splashPaint.alpha = ((1 - p) * 90).toInt()
-                canvas.drawCircle(s.x, s.y, r * 0.6f, splashPaint)
+                splashPaint.alpha = ((1 - p) * 110).toInt()
+                canvas.drawCircle(s.x, s.y, r * 0.55f, splashPaint)
+                splashPaint.style = Paint.Style.FILL
+                splashPaint.alpha = ((1 - p) * 120).toInt()
+                canvas.drawCircle(s.x, s.y, dp(1.4f), splashPaint)
+                splashPaint.style = Paint.Style.STROKE
             }
             if (s.t >= s.max) it.remove()
         }
@@ -354,6 +377,28 @@ class WeatherOverlayFxView @JvmOverloads constructor(
             floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
         canvas.drawRect(0f, y - h * 0.35f, w, y + h * 0.15f, fogPaint2)
         fogPaint2.shader = null
+    }
+
+    private fun drawSplashes(canvas: Canvas) {
+        if (splashes.isEmpty()) return
+        val it = splashes.iterator()
+        while (it.hasNext()) {
+            val s = it.next()
+            s.t += 0.9f * speed
+            if (s.t >= s.max) { it.remove(); continue }
+            val p = s.t / s.max
+            val r = dp(2.5f) + dp(16f) * p
+            splashPaint.alpha = ((1f - p) * 205f).toInt().coerceIn(0, 255)
+            splashPaint.color = 0xFFD6ECFF.toInt()
+            splashPaint.strokeWidth = dp(1.5f)
+            canvas.drawCircle(s.x, s.y, r, splashPaint)
+            // 溅起的细小水珠
+            splashPaint.style = Paint.Style.FILL
+            splashPaint.alpha = ((1f - p) * 160f).toInt().coerceIn(0, 255)
+            canvas.drawCircle(s.x - r * 0.55f, s.y - r * 0.35f, dp(1.6f), splashPaint)
+            canvas.drawCircle(s.x + r * 0.6f, s.y - r * 0.3f, dp(1.2f), splashPaint)
+            splashPaint.style = Paint.Style.STROKE
+        }
     }
 
     private fun splashAt(x: Float, y: Float) {

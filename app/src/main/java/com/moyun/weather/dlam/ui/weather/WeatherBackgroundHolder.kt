@@ -53,6 +53,8 @@ object WeatherBackgroundHolder {
     var xiaomiView: com.moyun.weather.dlam.render.XiaomiCloudView? = null
     /** v2.3.0：晨曦原生渲染视图（自研 libhyper_opengl.so），失败时回退 Canvas 引擎 */
     var nativeView: com.moyun.weather.dlam.render.NativeWeatherSurfaceView? = null
+    /** v2.4.0：朝霞/晚霞体积光层（每主题独立配色），叠在背景之上、内容之下 */
+    var sunriseGlow: com.moyun.weather.dlam.render.SunriseGlowView? = null
     /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
     @Volatile var currentThemeKey: String = "classic"
     /**
@@ -64,6 +66,7 @@ object WeatherBackgroundHolder {
     /** 集成方推送昼夜切换（true=白天 / false=夜晚）。 */
     fun setDayNight(isDay: Boolean) {
         currentIsDay = isDay
+        refreshSunriseGlow()
         // 立即按当前天气状态刷新五主题后端
         runCatching {
             val cond = mapWeatherType(currentWeatherType)
@@ -103,6 +106,7 @@ object WeatherBackgroundHolder {
         return when (theme) {
             "classic" -> meizuBgView
             "dusk" -> xiaomiView ?: vivoBgView
+            "sunrise" -> xiaomiView ?: vivoBgView
             "flow" -> weatherGLView
             "dawn" -> if (nativeView?.available == true) nativeView else (xiaomiView ?: weatherGLView)
             "nebula" -> if (coeFallback) canvasView else (coeView ?: canvasView)
@@ -203,8 +207,9 @@ object WeatherBackgroundHolder {
     fun start() {
         applyVisibility()
         if (bgEnabled) {
-            // 原生粒子引擎已绘制完整体验时，覆盖层只保留雨滴击打水花，避免双重粒子
-            overlayFx?.setSplashOnly(currentThemeKey == "nebula" && !coeFallback)
+            // 星云等主题此前只留水花，导致"雨滴经过卡片"看不出雨丝；
+            // 现统一开启完整粒子层：雨丝从卡片上方掠过 + 命中卡片溅起水花。
+            overlayFx?.setSplashOnly(false)
             overlayFx?.setType(currentWeatherType)
             overlayFx?.start()
             fxController?.start(currentWeatherType)
@@ -295,6 +300,7 @@ object WeatherBackgroundHolder {
             weatherGLView, duskBgView, meizuBgView, vivoBgView, xiaomiView
         )
         layers.forEach { it.visibility = View.GONE }
+        refreshSunriseGlow()
         weatherGLView?.onPause()
         glView?.onPause()
         canvasView?.stop()
@@ -314,6 +320,21 @@ object WeatherBackgroundHolder {
             return
         }
         canvasView?.isStaticMode = false
+        // 任何主题切换都先让 Canvas 天空垫底并保持可见：SurfaceView 首帧到达前
+        // 看到的是同色系天空而不是白屏，从根本上消除切换瞬间的白色闪烁。
+        canvasView?.visibility = View.VISIBLE
+        canvasView?.start()
+        // 其余后端先统一隐藏，避免上一主题的视图盖在新主题之上（旧版切换后
+        // 仍可见导致的"半白半旧"观感）。
+        meizuBgView?.takeIf { currentThemeKey != "classic" }?.visibility = View.GONE
+        coeView?.takeIf { currentThemeKey != "nebula" || coeFallback }?.visibility = View.GONE
+        weatherGLView?.takeIf { currentThemeKey != "flow" }?.visibility = View.GONE
+        xiaomiView?.takeIf { currentThemeKey != "dawn" && currentThemeKey != "dusk" }?.visibility = View.GONE
+        nativeView?.takeIf { currentThemeKey != "dawn" }?.visibility = View.GONE
+        vivoBgView?.visibility = View.GONE
+        duskBgView?.visibility = View.GONE
+        naturalView?.visibility = View.GONE
+        oppoView?.visibility = View.GONE
 
         when (currentThemeKey) {
             "classic" -> {
@@ -342,6 +363,7 @@ object WeatherBackgroundHolder {
             "dawn" -> {
                 xiaomiView?.setDuskMode(false)
                 // 晨曦：优先自研原生 GL 引擎，初始化失败自动回退 Canvas 引擎
+                xiaomiView?.setSunriseMode(false)
                 if (nativeView?.available == true) {
                     nativeView?.visibility = View.VISIBLE
                     nativeView?.onResume()
@@ -356,7 +378,17 @@ object WeatherBackgroundHolder {
                     xiaomiView?.start()
                 }
             }
+            "sunrise" -> {
+                // 朝霞：专属破晓背景（暖金地平线 + 光束 + 镶金云层）
+                xiaomiView?.setSunriseMode(true)
+                xiaomiView?.visibility = View.VISIBLE
+                xiaomiView?.setNight(!currentIsDay)
+                xiaomiView?.setWeather(currentWeatherText)
+                xiaomiView?.start()
+                vivoBgView?.visibility = View.GONE
+            }
             "dusk" -> {
+                xiaomiView?.setSunriseMode(false)
                 // 暮霭：灰调云层 + 单张覆盖绘制，保持既定观感（不再使用实景遮罩序列）
                 xiaomiView?.setDuskMode(true)
                 xiaomiView?.visibility = View.VISIBLE
@@ -443,4 +475,38 @@ object WeatherBackgroundHolder {
 
     private fun parseWeatherType(text: String?): DynamicWeatherBackground.WeatherType =
         DynamicWeatherBackground.parseWeatherType(text)
+    /** 依据当前时间计算朝霞/晚霞强度，并推给光晕层（0 表示完全隐藏）。 */
+    fun refreshSunriseGlow() {
+    val glow = sunriseGlow ?: return
+    val cal = java.util.Calendar.getInstance()
+    val minutes = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+    // 日出窗口 04:50–07:20，日落窗口 16:40–19:40，两侧各留 20 分钟渐隐
+    fun window(centerStart: Int, centerEnd: Int, fade: Int): Float {
+        val d = when {
+            minutes in centerStart..centerEnd -> 0
+            minutes < centerStart -> centerStart - minutes
+            else -> minutes - centerEnd
+        }
+        if (d >= fade) return 0f
+        // 中段最强，两端线性淡出
+        val span = (centerEnd - centerStart).coerceAtLeast(1)
+        val inside = minutes.coerceIn(centerStart, centerEnd)
+        val mid = (inside - centerStart).toFloat() / span
+        val peak = 1f - kotlin.math.abs(mid - 0.45f) * 1.1f
+        return (peak.coerceIn(0.25f, 1f) * (1f - d.toFloat() / fade)) * 0.85f
+    }
+    val dawn = window(290, 440, 20)
+    val dusk = window(1000, 1180, 20)
+    val value = maxOf(dawn, dusk)
+    glow.setTheme(currentThemeKey)
+    glow.setIntensity(value, dusk > dawn)
+    if (value > 0.01f) {
+        if (glow.visibility != View.VISIBLE) glow.visibility = View.VISIBLE
+        glow.start()
+    } else {
+        glow.stop()
+        glow.visibility = View.GONE
+    }
+    }
+
 }

@@ -1,6 +1,7 @@
 package com.moyun.weather.dlam.ui.weather
 
 import android.os.Bundle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -820,16 +821,59 @@ class WeatherFragment : Fragment() {
             setPadding(0, 0, 0, UiKit.dp(10f))
         })
         aiCard.addView(UiKit.divider(p))
-        // 各项建议
-        aiCard.addView(insightRow("👕 穿衣", insight.clothing, p))
-        aiCard.addView(insightRow("🚗 出行", insight.travel, p))
-        aiCard.addView(insightRow("🏃 运动", insight.exercise, p))
-        aiCard.addView(insightRow("☂️ 雨伞", insight.umbrella, p))
-        aiCard.addView(insightRow("🌬️ 空气", insight.airQuality, p))
-        aiCard.addView(UiKit.divider(p))
-        aiCard.addView(UiKit.tv("💡 ${insight.tip}", 12f, p.subTextColor).apply {
-            setPadding(0, UiKit.dp(6f), 0, 0)
-        })
+        // 智能穿搭配图：按天气 / 温度 / 季节 / 位置实时生成，并非静态占位图
+        runCatching {
+            if (!MoyunApp.prefs.cardOption("ai", "outfit")) return@runCatching
+            val now = data.now
+            val month = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
+            val lat = com.moyun.weather.dlam.location.LocationHelper
+                .lastLatitude(requireContext())
+            val outfitInput = com.moyun.weather.dlam.data.outfit.OutfitPainter.Input(
+                condition = now?.text ?: "",
+                tempC = now?.temp ?: 20,
+                windLevel = now?.windScale?.filter { it.isDigit() }?.toIntOrNull() ?: 0,
+                rainy = (now?.precipitation ?: 0.0) > 0.0 ||
+                    (now?.text?.contains("雨") == true),
+                snowy = now?.text?.contains("雪") == true,
+                night = now?.isDay == false,
+                month = month,
+                latitude = lat ?: 45.0,
+            )
+            val width = (resources.displayMetrics.widthPixels * 0.9f).toInt()
+            val bitmap = com.moyun.weather.dlam.data.outfit.OutfitPainter.render(
+                requireContext(), outfitInput, width, (width * 0.5f).toInt())
+            aiCard.addView(android.widget.ImageView(requireContext()).apply {
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = false
+                setImageBitmap(bitmap)
+                contentDescription = "智能穿搭建议"
+                setPadding(0, UiKit.dp(4f), 0, UiKit.dp(8f))
+            })
+            aiCard.addView(UiKit.tv(com.moyun.weather.dlam.data.outfit.OutfitPainter
+                .describe(outfitInput), 12f, p.subTextColor))
+        }
+        // 各项建议（长按卡片可逐项开关）
+        if (MoyunApp.prefs.cardOption("ai", "clothing")) {
+            aiCard.addView(insightRow("👕 穿衣", insight.clothing, p))
+        }
+        if (MoyunApp.prefs.cardOption("ai", "travel")) {
+            aiCard.addView(insightRow("🚗 出行", insight.travel, p))
+        }
+        if (MoyunApp.prefs.cardOption("ai", "exercise")) {
+            aiCard.addView(insightRow("🏃 运动", insight.exercise, p))
+        }
+        if (MoyunApp.prefs.cardOption("ai", "umbrella")) {
+            aiCard.addView(insightRow("☂️ 雨伞", insight.umbrella, p))
+        }
+        if (MoyunApp.prefs.cardOption("ai", "air")) {
+            aiCard.addView(insightRow("🌬️ 空气", insight.airQuality, p))
+        }
+        if (MoyunApp.prefs.cardOption("ai", "tip")) {
+            aiCard.addView(UiKit.divider(p))
+            aiCard.addView(UiKit.tv("💡 ${insight.tip}", 12f, p.subTextColor).apply {
+                setPadding(0, UiKit.dp(6f), 0, 0)
+            })
+        }
         aiCard.tag = "ai"
         content.addView(aiCard)
 
@@ -1089,22 +1133,71 @@ class WeatherFragment : Fragment() {
         val idx = order.indexOf(key)
         val dlg = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
             .setTitle("编辑卡片")
-            .setItems(arrayOf("上移", "下移", "隐藏此卡片", "恢复默认布局")) { _, which ->
+            .setItems(arrayOf("上移", "下移", "自定义展示内容", "隐藏此卡片", "恢复默认布局")) { _, which ->
                 val next = order.toMutableList()
                 when (which) {
                     0 -> if (idx > 0) { next.removeAt(idx); next.add(idx - 1, key) }
                     1 -> if (idx in 0 until next.lastIndex) { next.removeAt(idx); next.add(idx + 1, key) }
-                    2 -> MoyunApp.prefs.cardHidden = key
+                    2 -> {
+                        showCardContentEditor(key)
+                        return@setItems
+                    }
                     3 -> {
+                        val hidden = MoyunApp.prefs.cardHidden.split(",")
+                            .filter { it.isNotBlank() }.toMutableSet()
+                        hidden.add(key)
+                        MoyunApp.prefs.cardHidden = hidden.joinToString(",")
+                    }
+                    4 -> {
                         MoyunApp.prefs.cardOrder = ""
                         MoyunApp.prefs.cardHidden = ""
                     }
                 }
-                if (which != 2 && which != 3) MoyunApp.prefs.cardOrder = next.joinToString(",")
+                if (which == 0 || which == 1) {
+                    // 必须写回"完整顺序"，否则未列出的卡片会掉到 100+ 的兜底位置，
+                    // 出现"上移一格却跳到末尾"的错乱。
+                    MoyunApp.prefs.cardOrder = next.joinToString(",")
+                    (weatherScroll?.getChildAt(0) as? android.widget.LinearLayout)
+                        ?.let { applyCardLayout(it) }
+                }
+                if (which == 3 || which == 4) {
+                    (weatherScroll?.getChildAt(0) as? android.widget.LinearLayout)
+                        ?.let { applyCardLayout(it) }
+                }
                 viewModel().refresh()
             }
             .create()
         com.moyun.weather.dlam.ui.theme.FrostedGlass.show(dlg, p)
+    }
+
+    /** 卡片内容自定义：按卡片类型给出可开关的展示项，逐项即时生效。 */
+    private fun showCardContentEditor(key: String) {
+        val items = when (key) {
+            "ai" -> arrayOf("outfit" to "智能穿搭配图", "clothing" to "穿衣建议",
+                "travel" to "出行建议", "exercise" to "运动建议",
+                "umbrella" to "雨伞提醒", "air" to "空气质量", "tip" to "每日贴士")
+            "hourly" -> arrayOf("temp" to "温度", "precip" to "降水概率", "wind" to "风力")
+            "daily" -> arrayOf("range" to "温度区间", "precip" to "降水概率", "wind" to "风力")
+            else -> arrayOf("full" to "完整内容", "summary" to "精简内容")
+        }
+        val labels = items.map { it.second }
+        val checked = items.map { MoyunApp.prefs.cardOption(key, it.first) }
+        val p = ThemeController.current()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("自定义卡片内容")
+            .setMultiChoiceItems(labels.toTypedArray(), checked.toBooleanArray()) { _, which, isChecked ->
+                MoyunApp.prefs.setCardOption(key, items[which].first, isChecked)
+            }
+            .setPositiveButton("完成") { _, _ ->
+                (weatherScroll?.getChildAt(0) as? android.widget.LinearLayout)
+                    ?.let { applyCardLayout(it) }
+                viewModel().refresh()
+            }
+            .setNegativeButton("取消", null)
+            .create().apply {
+                show()
+                com.moyun.weather.dlam.ui.theme.FrostedGlass.show(this, p)
+            }
     }
 
     private fun defaultCardOrder(): List<String> =

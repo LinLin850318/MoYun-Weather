@@ -48007,5 +48007,5 @@ const ScenarioFrame kScenarioFrames[] = {
     },
 };
 
-constexpr int kScenarioFrameCount = static_cast<int>(sizeof(kScenarioFrames) / sizeof(kScenarioFrames[0]));
+extern const int kScenarioFrameCount = static_cast<int>(sizeof(kScenarioFrames) / sizeof(kScenarioFrames[0]));
 }  // namespace moyun

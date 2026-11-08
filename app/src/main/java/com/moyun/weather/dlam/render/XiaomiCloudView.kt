@@ -36,6 +36,8 @@ class XiaomiCloudView(context: Context) : View(context) {
     private var isNight = false
     /** 暮霭模式：灰调云层、柔化对比、不绘制日月，用于复刻既定视觉。 */
     private var duskMode = false
+    /** 朝霞模式：地平线暖金破晓 + 层云镶金边 + 光束，专用于「朝霞」主题。 */
+    private var sunriseMode = false
     private var speed = 1f
     private var running = false
     private var attached = false
@@ -204,7 +206,11 @@ class XiaomiCloudView(context: Context) : View(context) {
                 "fog" -> 175
                 else -> 205
             }
-            val alphaBoost = if (duskMode) 245 else baseAlpha
+            val alphaBoost = when {
+                duskMode -> 245
+                sunriseMode -> (baseAlpha * 0.9f).toInt() + 20
+                else -> baseAlpha
+            }
             drawDrifting(canvas, img, w, h, scale, alphaBoost, 0.05f, 0f)
             if (key == "cloud" || key == "overcast") {
                 drawDrifting(canvas, img, w, h, scale * 1.25f, (baseAlpha * 0.55f).toInt(), 0.028f, 0.35f)
@@ -274,6 +280,35 @@ class XiaomiCloudView(context: Context) : View(context) {
         paint.shader = LinearGradient(0f, 0f, 0f, h, top, bottom, Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
+        if (sunriseMode && !nav) {
+            // 朝霞：天顶仍保留冷紫，地平线压入暖金，形成真实的破晓过渡
+            paint.shader = LinearGradient(
+                0f, 0f, 0f, h,
+                intArrayOf(0xFF3C4E86.toInt(), 0xFF8E7FA8.toInt(),
+                    0xFFE8A98C.toInt(), 0xFFF7C98E.toInt()),
+                floatArrayOf(0f, 0.42f, 0.74f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.shader = null
+            // 低角度朝阳 + 光晕
+            val sx = w * 0.24f
+            val sy = h * 0.78f
+            paint.shader = RadialGradient(sx, sy, w * 0.62f,
+                intArrayOf(0x66FFE7B8, 0x33FFC98A, 0x00FFBE7A),
+                floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawCircle(sx, sy, w * 0.62f, paint)
+            paint.shader = null
+            paint.color = 0xAAFFF4D6.toInt()
+            canvas.drawCircle(sx, sy, w * 0.075f, paint)
+            // 光束：从日轮向上发散的窄锥
+            paint.color = 0x22FFE9C0
+            for (i in 0 until 5) {
+                val a = (-68f + i * 17f) * Math.PI / 180f
+                val ex = sx + kotlin.math.cos(a).toFloat() * w
+                val ey = sy + kotlin.math.sin(a).toFloat() * w
+                canvas.drawLine(sx, sy, ex, ey, paint)
+            }
+            paint.color = 0xFFFFFFFF.toInt()
+        }
         if (duskMode) {
             // 暮霭：整体压灰、降低饱和，贴近既定实景云层观感
             paint.color = if (nav) 0x220B1016 else 0x1C8C939C
@@ -286,11 +321,19 @@ class XiaomiCloudView(context: Context) : View(context) {
     fun setDuskMode(enabled: Boolean) {
         if (duskMode == enabled) return
         duskMode = enabled
+        if (enabled) sunriseMode = false
+        postInvalidateOnAnimation()
+    }
+
+    fun setSunriseMode(enabled: Boolean) {
+        if (sunriseMode == enabled) return
+        sunriseMode = enabled
+        if (enabled) duskMode = false
         postInvalidateOnAnimation()
     }
 
     private fun drawSunOrMoon(canvas: Canvas, w: Float, h: Float) {
-        if (duskMode) return
+        if (duskMode || sunriseMode) return
         if (weather.contains("阴") || weather.contains("雨") || weather.contains("雪") ||
             weather.contains("雾") || weather.contains("霾") || weather.contains("沙") ||
             weather.contains("尘") || weather.contains("雷")) return
