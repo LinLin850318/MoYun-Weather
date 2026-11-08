@@ -5,82 +5,106 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.moyun.weather.dlam.MoyunApp
+import com.moyun.weather.dlam.render.NebulaBackgroundView
+import com.moyun.weather.dlam.render.ScenicBackgroundView
+import com.moyun.weather.dlam.render.WeatherGLSurfaceView
+import com.moyun.weather.dlam.render.XiaomiCloudView
+import com.moyun.weather.dlam.render.meizuSceneCandidates
+import com.moyun.weather.dlam.render.pickVivoMask
 
 /**
- * 二级页面「随天气动态背景」挂载器。
+ * 二级 / 三级页面「随天气动态背景」挂载器。
  *
- * 主界面（MainActivity）的动态背景是全局单例（WeatherBackgroundHolder），二级 Activity
- * 若直接复用同一个 View 实例会把它从主界面视图树里摘走。因此二级页各自**新建**一套
- * 动态背景 View，并挂到本页 root 的最底层。
+ * 每个二级页新建一套与**主界面当前主题完全一致**的背景后端，而不是统一用 Canvas：
+ *  - classic：ScenicBackgroundView(MEIZU) 实景推镜；
+ *  - dusk：ScenicBackgroundView(VIVO) 暖灰云海；
+ *  - dawn / sunrise：XiaomiCloudView（晨曦冷调 / 朝霞暖金）；
+ *  - flow：WeatherGLSurfaceView（GLES 流光）；
+ *  - nebula：NebulaBackgroundView（自研星空/星云/流星）；
+ *  - 其它：DynamicWeatherBackground（Canvas）。
  *
- * ## 与「关于/个性化」里选择的动态背景效果保持同步
- * - 渲染引擎跟随 [MoyunApp.prefs.useGLRenderer]：GL 可用则用 GLWeatherView，
- *   否则降级 DynamicWeatherBackground（Canvas）；两者都按同一份天气文本渲染。
- * - 天气文本 / 时段跟随全局：优先取 [WeatherBackgroundHolder.currentWeatherText]
- *   （主界面已刷新的实况），没有则回退 [MoyunApp.prefs.widgetText]。
- * - 关闭动态背景开关（dynamicBg=false）时本方法直接不挂背景，走主题纯色。
- *
- * 用法：把返回值作为 addView 的最底层子 View 塞进 root（可传已有 root 或新建）。
- * 全流程 try/catch，任何异常都不会影响二级页正常显示。
+ * 天气文本与昼夜状态取自 [WeatherBackgroundHolder]（主界面已刷新的实况），
+ * 保证二级页与主页看到的是同一份天气与同一主题。
  */
 object SubPageWeatherBackground {
 
-    /**
-     * 在 [root] 的第 0 层插入动态天气背景。
-     *
-     * @param activity 宿主 Activity（用于取 Context / 生命周期，可空则用 root.context）
-     * @param root     页面根容器（FrameLayout 或任意 ViewGroup）
-     * @return 挂载成功返回该背景 View，未挂载返回 null
-     */
+    /** 在 [root] 的第 0 层插入主题一致的动态天气背景。 */
     fun attach(activity: Activity?, root: ViewGroup): View? {
         return try {
             if (!MoyunApp.prefs.dynamicBg) return null
             val ctx = activity ?: root.context
-            val useGL = MoyunApp.prefs.useGLRenderer && GLWeatherView.isSupported(ctx)
+            val theme = runCatching { MoyunApp.prefs.theme }.getOrDefault("classic")
+            val weatherText = WeatherBackgroundHolder.currentWeatherText
+                ?.takeIf { it.isNotBlank() }
+                ?: MoyunApp.prefs.widgetText
+            val isDay = WeatherBackgroundHolder.currentIsDay
 
-            var glView: GLWeatherView? = null
-            if (useGL) {
-                glView = try {
-                    GLWeatherView(ctx).apply {
-                        layoutParams = FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.MATCH_PARENT
-                        )
-                    }
-                } catch (_: Throwable) {
-                    null
-                }
-            }
-
-            // 统一用一层 FrameLayout 承载（GL 或 Canvas），便于 addView 到 root 第 0 层
             val holder = FrameLayout(ctx).apply {
                 layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT
                 )
             }
-
-            // 应用当前天气：优先全局实况，回退 widget 快照
-            val weatherText = WeatherBackgroundHolder.currentWeatherText
-                ?.takeIf { it.isNotBlank() }
-                ?: MoyunApp.prefs.widgetText.takeIf { it.isNotBlank() }
-
-            if (glView != null) {
-                runCatching {
-                    glView.setWeatherType(DynamicWeatherBackground.parseWeatherType(weatherText))
-                }
-                holder.addView(glView)
-            } else {
-                val canvas = DynamicWeatherBackground(ctx).apply {
-                    layoutParams = FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT
+            val child: View? = when (theme) {
+                "classic" -> ScenicBackgroundView(ctx).apply {
+                    style = ScenicBackgroundView.Style.MEIZU
+                    layoutParams = wrap()
+                    loadAny(
+                        meizuSceneCandidates(
+                            mapWeather(WeatherBackgroundHolder.currentWeatherType),
+                            if (isDay) "day" else "night",
+                            false,
+                            false
+                        )
                     )
+                    start()
                 }
-                runCatching { canvas.setWeather(weatherText) }
-                holder.addView(canvas)
+                "dusk" -> ScenicBackgroundView(ctx).apply {
+                    style = ScenicBackgroundView.Style.VIVO
+                    layoutParams = wrap()
+                    load(
+                        pickVivoMask(
+                            mapVivoKey(WeatherBackgroundHolder.currentWeatherType),
+                            if (isDay) "day" else "night",
+                            false,
+                            true
+                        )
+                    )
+                    start()
+                }
+                "dawn" -> XiaomiCloudView(ctx).apply {
+                    layoutParams = wrap()
+                    setSunriseMode(false)
+                    setNight(!isDay)
+                    setWeather(weatherText)
+                    start()
+                }
+                "sunrise" -> XiaomiCloudView(ctx).apply {
+                    layoutParams = wrap()
+                    setSunriseMode(true)
+                    setNight(!isDay)
+                    setWeather(weatherText)
+                    start()
+                }
+                "flow" -> WeatherGLSurfaceView(ctx).apply {
+                    layoutParams = wrap()
+                    applyTheme("flow")
+                    pushWeather(mapWeather(WeatherBackgroundHolder.currentWeatherType), isDay, 0.6f)
+                    onResume()
+                }
+                "nebula" -> NebulaBackgroundView(ctx).apply {
+                    layoutParams = wrap()
+                    setNight(!isDay)
+                    setWeather(weatherText)
+                    start()
+                }
+                else -> DynamicWeatherBackground(ctx).apply {
+                    layoutParams = wrap()
+                    runCatching { setWeather(weatherText) }
+                    start()
+                }
             }
-
+            child?.let { holder.addView(it) }
             root.addView(holder, 0)
             holder
         } catch (_: Throwable) {
@@ -88,29 +112,64 @@ object SubPageWeatherBackground {
         }
     }
 
-    /** 页面 onResume 时恢复动画（GL 需 onResume，Canvas 需 start） */
     fun resume(bg: View?) {
         if (bg == null) return
         runCatching {
-            val holder = bg as? FrameLayout ?: return
-            val child = holder.getChildAt(0)
+            val child = (bg as? FrameLayout)?.getChildAt(0) ?: return
             when (child) {
-                is GLWeatherView -> child.onResume()
+                is ScenicBackgroundView -> child.start()
+                is XiaomiCloudView -> child.start()
+                is WeatherGLSurfaceView -> child.onResume()
+                is NebulaBackgroundView -> child.start()
                 is DynamicWeatherBackground -> child.start()
+                is com.moyun.weather.dlam.render.NativeWeatherSurfaceView -> child.onResume()
             }
         }
     }
 
-    /** 页面 onPause 时暂停动画，避免后台耗电 */
     fun pause(bg: View?) {
         if (bg == null) return
         runCatching {
-            val holder = bg as? FrameLayout ?: return
-            val child = holder.getChildAt(0)
+            val child = (bg as? FrameLayout)?.getChildAt(0) ?: return
             when (child) {
-                is GLWeatherView -> child.onPause()
+                is ScenicBackgroundView -> child.stop()
+                is XiaomiCloudView -> child.stop()
+                is WeatherGLSurfaceView -> child.onPause()
+                is NebulaBackgroundView -> child.stop()
                 is DynamicWeatherBackground -> child.stop()
+                is com.moyun.weather.dlam.render.NativeWeatherSurfaceView -> child.onPause()
             }
         }
+    }
+
+    private fun wrap() = FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.MATCH_PARENT
+    )
+
+    private fun mapWeather(t: DynamicWeatherBackground.WeatherType): String = when (t) {
+        DynamicWeatherBackground.WeatherType.SUNNY -> "sunny"
+        DynamicWeatherBackground.WeatherType.CLOUDY -> "cloudy"
+        DynamicWeatherBackground.WeatherType.OVERCAST -> "overcast"
+        DynamicWeatherBackground.WeatherType.RAIN -> "rain"
+        DynamicWeatherBackground.WeatherType.THUNDER -> "storm"
+        DynamicWeatherBackground.WeatherType.SNOW -> "snow"
+        DynamicWeatherBackground.WeatherType.FOG -> "fog"
+        DynamicWeatherBackground.WeatherType.HAZE -> "haze"
+        DynamicWeatherBackground.WeatherType.SAND -> "sand"
+        else -> "cloudy"
+    }
+
+    private fun mapVivoKey(t: DynamicWeatherBackground.WeatherType): String = when (t) {
+        DynamicWeatherBackground.WeatherType.SUNNY -> "sunny"
+        DynamicWeatherBackground.WeatherType.CLOUDY -> "cloudy"
+        DynamicWeatherBackground.WeatherType.OVERCAST -> "overcast"
+        DynamicWeatherBackground.WeatherType.RAIN -> "rain"
+        DynamicWeatherBackground.WeatherType.THUNDER -> "storm"
+        DynamicWeatherBackground.WeatherType.SNOW -> "snow"
+        DynamicWeatherBackground.WeatherType.FOG -> "fog"
+        DynamicWeatherBackground.WeatherType.HAZE -> "haze"
+        DynamicWeatherBackground.WeatherType.SAND -> "sand"
+        else -> "cloudy"
     }
 }

@@ -274,11 +274,20 @@ class MainActivity : BaseActivity() {
             )
             visibility = android.view.View.GONE
         }
+        // v2.5.4：星云主题自研背景（纯 Canvas，取代厂商 COE 星云场景）
+        val nebulaBg = com.moyun.weather.dlam.render.NebulaBackgroundView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+        }
         WeatherBackgroundHolder.weatherGLView = themeGL
         WeatherBackgroundHolder.duskBgView = duskBg
         WeatherBackgroundHolder.meizuBgView = meizuBg
         WeatherBackgroundHolder.vivoBgView = vivoBg
         WeatherBackgroundHolder.xiaomiView = xiaomiBg
+        WeatherBackgroundHolder.nebulaView = nebulaBg
         // v2.3.0：晨曦原生渲染（自研 libhyper_opengl），失败回退 Canvas 引擎
         val nativeBg = com.moyun.weather.dlam.render.NativeWeatherSurfaceView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -320,7 +329,7 @@ class MainActivity : BaseActivity() {
                     "dawn" -> WeatherBackgroundHolder.xiaomiView ?: WeatherBackgroundHolder.weatherGLView
                     "dusk" -> WeatherBackgroundHolder.xiaomiView ?: WeatherBackgroundHolder.vivoBgView
                     "flow" -> WeatherBackgroundHolder.canvasView
-                    "nebula" -> WeatherBackgroundHolder.canvasView
+                    "nebula" -> WeatherBackgroundHolder.nebulaView ?: WeatherBackgroundHolder.canvasView
                     else -> WeatherBackgroundHolder.meizuBgView ?: WeatherBackgroundHolder.canvasView
                 }
                 bmp = com.moyun.weather.dlam.ui.share.BackgroundSnapshot.captureView(fallback)
@@ -418,7 +427,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg, xiaomiBg, nativeBg, sunriseGlow)
+                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg, xiaomiBg, nebulaBg, nativeBg, sunriseGlow)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -436,6 +445,7 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { meizuBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { vivoBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { xiaomiBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { nebulaBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { nativeBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { sunriseGlow }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())

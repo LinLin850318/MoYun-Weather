@@ -53,7 +53,13 @@ class WeatherShareActivity : AppCompatActivity() {
             // 先截取主界面正在渲染的动态天气背景（主线程 PixelCopy），再离屏合成分享卡
             // 分享卡统一用主题场景引擎离屏合成，避免整屏截图把状态栏与卡片一起带进去，
             // 导致分享图背景与用户实际所见主题背景不一致。
-            val bgSnapshot: android.graphics.Bitmap? = null
+            // 读取分享前抓取的主页真实背景帧；没有则交给卡片按当前主题离屏合成
+            val bgSnapshot: android.graphics.Bitmap? = withContext(Dispatchers.IO) {
+                runCatching {
+                    val f = java.io.File(cacheDir, "share_bg.png")
+                    if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.absolutePath) else null
+                }.getOrNull()
+            }
             bitmaps = withContext(Dispatchers.Default) {
                 listOf(
                     PrefsManager.DAILY_VIEW_CURVE to WeatherShareCard.build(

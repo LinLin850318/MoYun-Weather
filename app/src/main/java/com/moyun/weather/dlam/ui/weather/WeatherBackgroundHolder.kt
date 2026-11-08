@@ -53,6 +53,8 @@ object WeatherBackgroundHolder {
     var xiaomiView: com.moyun.weather.dlam.render.XiaomiCloudView? = null
     /** v2.3.0：晨曦原生渲染视图（自研 libhyper_opengl.so），失败时回退 Canvas 引擎 */
     var nativeView: com.moyun.weather.dlam.render.NativeWeatherSurfaceView? = null
+    /** v2.5.4：星云主题自研 Canvas 背景（替代厂商 COE，避免 COE_Render 崩溃） */
+    var nebulaView: com.moyun.weather.dlam.render.NebulaBackgroundView? = null
     /** v2.4.0：朝霞/晚霞体积光层（每主题独立配色），叠在背景之上、内容之下 */
     var sunriseGlow: com.moyun.weather.dlam.render.SunriseGlowView? = null
     /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
@@ -105,11 +107,11 @@ object WeatherBackgroundHolder {
         val theme = currentThemeKey
         return when (theme) {
             "classic" -> meizuBgView
-            "dusk" -> xiaomiView ?: vivoBgView
+            "dusk" -> vivoBgView ?: xiaomiView
             "sunrise" -> xiaomiView ?: vivoBgView
             "flow" -> weatherGLView
             "dawn" -> if (nativeView?.available == true) nativeView else (xiaomiView ?: weatherGLView)
-            "nebula" -> if (coeFallback) canvasView else (coeView ?: canvasView)
+            "nebula" -> nebulaView ?: canvasView
             else -> canvasView
         }
     }
@@ -297,7 +299,7 @@ object WeatherBackgroundHolder {
         // （旧实现里 Canvas 常驻可见，把 GL 主题压在下面，导致"晨曦/流光无效果"）。
         val layers = listOfNotNull<View>(
             glView, canvasView, naturalView, coeView, oppoView,
-            weatherGLView, duskBgView, meizuBgView, vivoBgView, xiaomiView
+            weatherGLView, duskBgView, meizuBgView, vivoBgView, xiaomiView, nebulaView
         )
         layers.forEach { it.visibility = View.GONE }
         refreshSunriseGlow()
@@ -310,6 +312,7 @@ object WeatherBackgroundHolder {
         meizuBgView?.stop()
         vivoBgView?.stop()
         xiaomiView?.stop()
+        nebulaView?.stop()
         nativeView?.onPause()
 
         // 总开关关闭：保留一张随时间变化的静态天空，避免纯黑/纯白
@@ -332,6 +335,7 @@ object WeatherBackgroundHolder {
         xiaomiView?.takeIf { currentThemeKey != "dawn" && currentThemeKey != "dusk" }?.visibility = View.GONE
         nativeView?.takeIf { currentThemeKey != "dawn" }?.visibility = View.GONE
         vivoBgView?.visibility = View.GONE
+        nebulaView?.visibility = View.GONE
         duskBgView?.visibility = View.GONE
         naturalView?.visibility = View.GONE
         oppoView?.visibility = View.GONE
@@ -343,14 +347,11 @@ object WeatherBackgroundHolder {
                 refreshScenicBackends()
             }
             "nebula" -> {
-                if (!coeFallback && coeView != null) {
-                    coeView?.visibility = View.VISIBLE
-                    coeView?.onForeground(true)
-                    coeView?.start()
-                } else {
-                    canvasView?.visibility = View.VISIBLE
-                    canvasView?.start()
-                }
+                // 星云：自研 Canvas 星空/星云/流星，不依赖厂商 COE，任何 ROM 不崩溃
+                nebulaView?.visibility = View.VISIBLE
+                nebulaView?.setNight(!currentIsDay)
+                nebulaView?.setWeather(currentWeatherText)
+                nebulaView?.start()
             }
             "flow" -> {
                 weatherGLView?.visibility = View.VISIBLE
@@ -388,14 +389,16 @@ object WeatherBackgroundHolder {
                 vivoBgView?.visibility = View.GONE
             }
             "dusk" -> {
-                xiaomiView?.setSunriseMode(false)
-                // 暮霭：灰调云层 + 单张覆盖绘制，保持既定观感（不再使用实景遮罩序列）
-                xiaomiView?.setDuskMode(true)
-                xiaomiView?.visibility = View.VISIBLE
-                xiaomiView?.setNight(!currentIsDay)
-                xiaomiView?.setWeather(currentWeatherText)
-                xiaomiView?.start()
-                vivoBgView?.visibility = View.GONE
+                // 暮霭：实景暖灰云海 + 呼吸推镜（与晨曦的冷调程序云明显区分）
+                xiaomiView?.stop()
+                vivoBgView?.visibility = View.VISIBLE
+                vivoBgView?.load(com.moyun.weather.dlam.render.pickVivoMask(
+                    mapToVivoKey(currentWeatherType),
+                    if (currentIsDay) "day" else "night",
+                    false,
+                    true
+                ))
+                vivoBgView?.start()
             }
             else -> {
                 canvasView?.visibility = View.VISIBLE
