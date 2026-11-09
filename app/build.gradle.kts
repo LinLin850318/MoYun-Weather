@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val versionProps = Properties().apply {
+    val f = rootProject.file("version.properties")
+    if (f.exists()) {
+        f.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -28,8 +37,8 @@ android {
         applicationId = "com.moyun.weather.dlam"
         minSdk = 26
         targetSdk = 35
-        versionCode = 193
-        versionName = "2.5.7"
+        versionCode = versionProps.getProperty("versionCode")?.toIntOrNull() ?: 193
+        versionName = versionProps.getProperty("versionName") ?: "2.5.7"
         vectorDrawables { useSupportLibrary = true }
 
         // 【体积优化 · ABI 过滤】
