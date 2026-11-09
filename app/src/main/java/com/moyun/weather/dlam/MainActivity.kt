@@ -226,6 +226,14 @@ class MainActivity : BaseActivity() {
             )
         }
         WeatherBackgroundHolder.overlayFx = overlayFx
+        // v2.6.0：卡片级雨滴层（雨丝经过卡片、落到卡片边缘时溅起水花与涟漪）
+        val rainOverlay = com.moyun.weather.dlam.render.RainOverlayView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        WeatherBackgroundHolder.rainOverlay = rainOverlay
         // v1.9.68：天气振动 + 程序化天气音效（可选开启，默认关）
         WeatherBackgroundHolder.fxController = WeatherFxController(applicationContext)
 
@@ -432,6 +440,8 @@ class MainActivity : BaseActivity() {
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
                     AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())
+                    // v2.6.0：卡片级雨滴与涟漪（星云/流光等主题同样可见）
+                    AndroidView(factory = { rainOverlay }, modifier = Modifier.fillMaxSize())
                 } else {
                     // 传统模式：动态背景 + container 全屏内容 + 底部 View 底栏
                     if (glBg != null) {
@@ -451,6 +461,8 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
                     // v1.9.68：雨滴击打卡片粒子层（最顶层、透明、触摸穿透）
                     AndroidView(factory = { overlayFx }, modifier = Modifier.fillMaxSize())
+                    // v2.6.0：卡片级雨滴与涟漪
+                    AndroidView(factory = { rainOverlay }, modifier = Modifier.fillMaxSize())
                     AndroidView(
                         factory = { legacyNavBar },
                         modifier = Modifier

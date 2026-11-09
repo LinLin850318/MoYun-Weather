@@ -30,6 +30,8 @@ object WeatherBackgroundHolder {
     }
     /** v1.9.68：叠加在 UI 之上的天气粒子覆盖层（雨滴击打控件卡片效果） */
     var overlayFx: WeatherOverlayFxView? = null
+    /** v2.6.0：卡片级雨滴层（雨丝 + 落到卡片边缘的水花/涟漪），叠在内容之上 */
+    var rainOverlay: com.moyun.weather.dlam.render.RainOverlayView? = null
     /** v1.9.68：天气振动 + 程序化天气音效控制器（可选开启） */
     var fxController: WeatherFxController? = null
     var sunriseText: String? = null
@@ -161,6 +163,19 @@ object WeatherBackgroundHolder {
         }
         nativeView?.pushWeather(nativeCondition(type), nativeDayPart(), 0.6f)
         overlayFx?.setType(type)
+        runCatching {
+            val rain = type == DynamicWeatherBackground.WeatherType.RAIN ||
+                type == DynamicWeatherBackground.WeatherType.THUNDER ||
+                type == DynamicWeatherBackground.WeatherType.HAIL
+            val strength = when (type) {
+                DynamicWeatherBackground.WeatherType.THUNDER -> 1f
+                DynamicWeatherBackground.WeatherType.HAIL -> 0.8f
+                DynamicWeatherBackground.WeatherType.RAIN -> 0.6f
+                else -> 0f
+            }
+            rainOverlay?.setWeather(rain, strength, windIntensity())
+            if (rain) rainOverlay?.start() else rainOverlay?.stop()
+        }
         fxController?.updateType(type)
         applyBackdropBlur(type)
         // v2.1.0：同步到五主题后端（流光/晨曦 GL、暮霭 jpg）
@@ -404,6 +419,20 @@ object WeatherBackgroundHolder {
                 canvasView?.visibility = View.VISIBLE
                 canvasView?.start()
             }
+        }
+
+        // 上层后端已自绘完整天空时，撤掉垫底的 Canvas 天空：
+        // 两层天空同时可见会形成明暗拼接、竖向条带与"天气割裂"。
+        // 延迟到 SurfaceView 首帧后执行，兼顾切换瞬间不闪白。
+        val hasOwnSky = currentThemeKey in setOf("classic", "nebula", "flow", "dawn", "sunrise", "dusk")
+        if (hasOwnSky) {
+            canvasView?.postDelayed({
+                if (bgEnabled && !coeFallback && currentThemeKey in
+                    setOf("classic", "nebula", "flow", "dawn", "sunrise", "dusk")) {
+                    canvasView?.visibility = View.GONE
+                    canvasView?.stop()
+                }
+            }, 420L)
         }
     }
 

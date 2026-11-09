@@ -146,7 +146,8 @@ class DailyWeatherReceiver : BroadcastReceiver() {
                 "\n" + (glow?.let { "朝霞 ${it.morningWindow}（${it.morningScore}%）· 晚霞 ${it.eveningWindow}（${it.eveningScore}%）" } ?: "")
             IslandNotificationHelper.sendDaily(
                 context, city, weatherText ?: "",
-                temp?.let { "${it}°" } ?: "", tip, NID_DAILY
+                temp?.let { "${it}°" } ?: "", tip, NID_DAILY,
+                headline(context, weatherText, city)
             )
         }
 
