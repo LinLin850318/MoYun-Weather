@@ -52,6 +52,9 @@ object WidgetSceneEngine {
         val span = guessSpan(rawW, rawH)
         val scene = WidgetSceneTable.find(theme, weather, span.first, span.second, isNight)
 
+        // 时段细分：黎明/黄昏用暖色霞光，正午提亮，避免小组件背景一天不变
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val golden = hour in 5..7 || hour in 17..19
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -64,8 +67,32 @@ object WidgetSceneEngine {
         drawThemeBase(context, canvas, theme, weather, isNight, w, h, paint, scene)
         drawCloudTexture(context, canvas, scene, w, h, paint)
         drawGlassSheen(canvas, scene, w, h, paint)
+        if (golden) {
+            // 霞光时段叠加一层暖金侧光，让同一场景在清晨/傍晚与正午明显不同
+            paint.shader = RadialGradient(
+                w * (if (hour < 12) 0.8f else 0.2f), h * 0.22f, w * 0.9f,
+                intArrayOf(0x40FFD9A0, 0x00FFD9A0), floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+            paint.shader = null
+        }
         bitmap
-    }.getOrElse { null }
+    }.getOrElse {
+        // 任何异常都必须回到"完整天气画面"，绝不返回 null 让上层退回纯渐变
+        runCatching {
+            val w = (minW * context.resources.displayMetrics.density).toInt().coerceIn(120, MAX_W)
+            val h = (minH * context.resources.displayMetrics.density).toInt().coerceIn(120, MAX_H)
+            val scene = WidgetSceneTable.find(
+                runCatching { MoyunApp.prefs.theme }.getOrDefault("classic"),
+                conditionKey(text), 2, 2, isNight
+            )
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+            WidgetWeatherPainter.draw(Canvas(bmp), scene, w, h,
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG), 7)
+            bmp
+        }.getOrNull()
+    }
 
     // ---------------------------------------------------------------- 天空
 

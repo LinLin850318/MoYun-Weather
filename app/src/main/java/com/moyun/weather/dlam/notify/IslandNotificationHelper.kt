@@ -138,10 +138,13 @@ object IslandNotificationHelper {
         city: String,
         weather: String,
         temp: String,
-        tip: String
+        tip: String,
+        headline: String = ""
     ): Notification {
         init(context)
-        val title = "$city · $weather $temp"
+        // 标题优先用"每日不重复"的抬头文案，天气作为副标题信息，避免每天都一样的机械标题
+        val title = if (headline.isNotBlank()) "$headline · $city $weather $temp"
+        else "$city · $weather $temp"
         val builder = NotificationCompat.Builder(context, CHANNEL_WEATHER_DAILY)
             .setSmallIcon(android.R.drawable.ic_menu_recent_history)
             .setContentTitle(title)
@@ -255,12 +258,13 @@ object IslandNotificationHelper {
     }
 
     /** 发送每日天气通知（上岛+普通双通道推送） */
-    fun sendDaily(context: Context, city: String, weather: String, temp: String, tip: String, id: Int = 1002) {
+    fun sendDaily(context: Context, city: String, weather: String, temp: String, tip: String, id: Int = 1002, headline: String = "") {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         // 通道1：上岛通知
-        nm.notify(id, buildDailyNotification(context, city, weather, temp, tip))
+        nm.notify(id, buildDailyNotification(context, city, weather, temp, tip, headline))
         // 通道2：普通通知
-        val title = "$city · $weather $temp"
+        val title = if (headline.isNotBlank()) "$headline · $city $weather $temp"
+        else "$city · $weather $temp"
         val normalBuilder = NotificationCompat.Builder(context, CHANNEL_WEATHER_DAILY)
             .setSmallIcon(android.R.drawable.ic_menu_recent_history)
             .setContentTitle(title)

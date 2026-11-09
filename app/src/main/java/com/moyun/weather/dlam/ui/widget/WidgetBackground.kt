@@ -30,8 +30,8 @@ object WidgetBackground {
 
     /** 新版：交给独立计数的分层场景引擎；失败时回退旧合成。 */
     fun compose(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
-        val scene = WidgetSceneEngine.compose(context, text, isNight, minW, minH)
-        return scene ?: composeLegacy(context, text, isNight, minW, minH)
+        // 只走分层场景引擎：其内部已有完整天气画面兜底，绝不再退回"纯渐变"旧合成
+        return WidgetSceneEngine.compose(context, text, isNight, minW, minH)
     }
 
     private fun composeLegacy(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {

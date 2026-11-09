@@ -1193,6 +1193,18 @@ class WeatherFragment : Fragment() {
             }
         }
         leftovers.forEach { content.addView(it) }
+        // 把卡片上下边界交给雨滴层：雨丝落到卡片边缘时才会产生水花与涟漪
+        content.post {
+            val lines = ArrayList<Float>()
+            for (i in 0 until content.childCount) {
+                val v = content.getChildAt(i)
+                if (v.visibility == View.VISIBLE && v.height > 0) {
+                    lines.add(v.top.toFloat())
+                    lines.add(v.bottom.toFloat())
+                }
+            }
+            WeatherBackgroundHolder.rainOverlay?.setHitLines(lines)
+        }
     }
 
     /** 长按卡片：上移 / 下移 / 隐藏 / 恢复默认。 */
@@ -1239,6 +1251,12 @@ class WeatherFragment : Fragment() {
                         ?.let { applyCardLayout(it) }
                 }
                 viewModel().refresh()
+                // 刷新会重建卡片树，等重建完成后再按已保存顺序排一次，
+                // 否则用户看到的仍是默认顺序（表现为“排序不生效”）
+                weatherScroll?.post {
+                    (weatherScroll?.getChildAt(0) as? android.widget.LinearLayout)
+                        ?.let { applyCardLayout(it) }
+                }
             }
             .create()
         com.moyun.weather.dlam.ui.theme.FrostedGlass.show(dlg, p)
