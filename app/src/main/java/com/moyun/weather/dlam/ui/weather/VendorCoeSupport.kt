@@ -20,6 +20,7 @@ object VendorCoeSupport {
 
     /** 当前设备是否允许使用厂商 COE 渲染。 */
     fun isAvailable(context: Context): Boolean {
+        if (runCatching { com.moyun.weather.dlam.MoyunApp.prefs.coeDisabled }.getOrDefault(false)) return false
         if (!isVendorRom()) return false
         if (!isEnabled(context)) return false
         return hasNativeCallback()

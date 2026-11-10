@@ -835,7 +835,7 @@ class WeatherFragment : Fragment() {
 
         // ---- AI 天气助手（内置服务，墨迹天气风格）----
         val insight = com.moyun.weather.dlam.data.ai.AiInsightService.generate(data, data.city)
-        content.addView(UiKit.sectionTitle("AI 天气助手", p))
+        content.addView(UiKit.sectionTitle("天气建议", p))
         val aiCard = UiKit.card(p)
         // 今日概述
         aiCard.addView(UiKit.tv(insight.summary, 14f, p.textColor).apply {
@@ -869,13 +869,20 @@ class WeatherFragment : Fragment() {
                 setPadding(0, UiKit.dp(4f), 0, UiKit.dp(8f))
             }
             set.forEach { (label, bmp) ->
+                // v2.9.1：此前每张图都被强行塞进 62% 屏宽 × 36% 屏高的同一格，
+                // 单品图被横向拉扁、主图被压窄，看起来像"图片显示坏了"。
+                // 现在按位图自身比例排版：主图占 60% 宽，其余单品占 30%，高度按原比例换算。
+                val frac = if (label == "今日穿搭") 0.60f else 0.30f
+                val vw = (width * frac).toInt()
+                val vh = (vw * bmp.height / bmp.width.coerceAtLeast(1)).toInt()
                 row.addView(android.widget.ImageView(requireContext()).apply {
                     scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    adjustViewBounds = true
                     setImageBitmap(bmp)
                     contentDescription = label
-                    layoutParams = android.widget.LinearLayout.LayoutParams(
-                        (width * 0.62f).toInt(), (width * 0.36f).toInt()
-                    ).apply { marginEnd = UiKit.dp(6f) }
+                    layoutParams = android.widget.LinearLayout.LayoutParams(vw, vh).apply {
+                        marginEnd = UiKit.dp(6f)
+                    }
                 })
             }
             aiCard.addView(android.widget.HorizontalScrollView(requireContext()).apply {
@@ -1301,7 +1308,7 @@ class WeatherFragment : Fragment() {
         val hidden = MoyunApp.prefs.cardHidden.split(",").filter { it.isNotBlank() }.toSet()
         val names = mapOf(
             "life" to "生活指数", "hourly" to "逐时预报", "daily" to "多日预报",
-            "alert" to "气象预警", "minutely" to "分钟降水", "ai" to "AI 天气助手",
+            "alert" to "气象预警", "minutely" to "分钟降水", "ai" to "天气建议",
             "glow" to "朝霞/晚霞", "air" to "空气质量", "sun" to "日出日落"
         )
         val keys = defaultCardOrder()

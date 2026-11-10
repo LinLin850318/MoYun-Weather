@@ -113,7 +113,7 @@ class FeaturesFragment : Fragment() {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })
         val aiCard = UiKit.card(p)
-        aiCard.addView(UiKit.actionRow(p, "AI 天气助手（已内置）",
+        aiCard.addView(UiKit.actionRow(p, "天气建议（已内置）",
             "首页智能洞察：穿衣/出行/运动/雨伞/空气质量建议，无需对话框") {
             // 跳转到天气页查看AI助手卡片
             (requireActivity() as? com.moyun.weather.dlam.MainActivity)?.switchToWeather()

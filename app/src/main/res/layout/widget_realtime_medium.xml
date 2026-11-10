@@ -119,15 +119,6 @@
             android:alpha="0.9"
             android:src="@drawable/ic_widget_style"
             android:contentDescription="切换样式" />
-
-        <ImageView
-            android:id="@+id/widget_refresh"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:padding="3dp"
-            android:alpha="0.9"
-            android:src="@drawable/ic_refresh"
-            android:contentDescription="刷新" />
     
         <!-- OPPO 1:1 底部标题 -->
         <TextView

@@ -2,6 +2,8 @@ package com.moyun.weather.dlam.location
 
 import com.moyun.weather.dlam.data.net.Http
 import com.moyun.weather.dlam.util.AppLogger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -28,7 +30,22 @@ object NearbyPoiProvider {
     private const val OVERPASS = "https://overpass-api.de/api/interpreter"
     private const val RADIUS = 1300
 
-    suspend fun fetch(lat: Double, lng: Double): List<NearbyItem> {
+    /** 同一坐标 30 分钟内复用结果：页面每次重绘都会请求，不缓存会反复打 OSM 造成超时与日志噪音。 */
+    private data class CacheEntry(val at: Long, val lat: Double, val lng: Double, val items: List<NearbyItem>)
+    @Volatile private var cache: CacheEntry? = null
+    private const val CACHE_TTL_MS = 30 * 60 * 1000L
+
+    /**
+     * 周边检索全部走 IO：OSM 的两个接口都是同步阻塞调用，
+     * 之前直接在 lifecycleScope(Main) 里执行会抛 NetworkOnMainThreadException。
+     */
+    suspend fun fetch(lat: Double, lng: Double): List<NearbyItem> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        cache?.let {
+            if (now - it.at < CACHE_TTL_MS &&
+                kotlin.math.abs(it.lat - lat) < 0.01 && kotlin.math.abs(it.lng - lng) < 0.01
+            ) return@withContext it.items
+        }
         val items = ArrayList<NearbyItem>()
         // 1. 最近道路
         try {
@@ -80,10 +97,12 @@ object NearbyPoiProvider {
             AppLogger.logErrorWithStack("Nearby", "POI解析失败", e)
         }
         // 道路置顶，其余按距离；同名去重
-        return items
+        val result = items
             .distinctBy { it.name }
             .sortedWith(compareBy({ if (it.distanceMeters == 0) 0 else 1 }, { it.distanceMeters }))
             .take(9)
+        cache = CacheEntry(now, lat, lng, result)
+        result
     }
 
     private fun elementCoord(el: org.json.JSONObject): Pair<Double, Double> {

@@ -68,7 +68,7 @@ object DeviceStats {
      * 内网统计服务器（优先）。
      * 服务端需以 bind=0.0.0.0 监听，否则仅本机可达、局域网打不通。
      */
-    private const val DEFAULT_LAN_BASE = "http://192.168.0.113:8770"
+    private const val DEFAULT_LAN_BASE = ""
 
     /**
      * 外网统计服务器（回退），经花生壳穿透映射到本机 8770。
@@ -77,7 +77,7 @@ object DeviceStats {
      * 少了一个点、"glam" 与 "vicp" 之间的点又被写成了空格），属于笔误。
      * 花生壳免费域名的标准格式为 <标识>.<二级域>.vicp.fun，故采用 103595991.glam.vicp.fun。
      */
-    private const val DEFAULT_WAN_BASE = "http://103595991.glam.vicp.fun"
+    private const val DEFAULT_WAN_BASE = ""
 
     /** 内网快超时：冷启动路径上不能为了一个统计请求卡住主线程之外的启动体验。 */
     private const val LAN_CONNECT_TIMEOUT_MS = 2500
@@ -153,10 +153,16 @@ object DeviceStats {
             return listOf(Candidate(custom, lan = custom.contains("192.168."), customFullUrl = true))
         }
 
+        // 发行版不再内置开发机的内网/穿透地址：地址不通会每次冷启动刷超时与
+        // UnknownHostException，既拖慢启动也污染日志。只有用户/运维显式配置后才上报。
         val lanBase = prefs.statsLanBase.trim().ifBlank { DEFAULT_LAN_BASE }
         val wanBase = prefs.statsWanBase.trim().ifBlank { DEFAULT_WAN_BASE }
-        val lan = Candidate(lanBase, lan = true)
-        val wan = Candidate(wanBase, lan = false)
+        val list = ArrayList<Candidate>(2)
+        if (lanBase.isNotBlank()) list.add(Candidate(lanBase, lan = true))
+        if (wanBase.isNotBlank()) list.add(Candidate(wanBase, lan = false))
+        if (list.isEmpty()) return emptyList()
+        val lan = list.firstOrNull { it.lan } ?: list.first()
+        val wan = list.lastOrNull { !it.lan } ?: list.last()
 
         return when (prefs.statsNetMode) {
             PrefsManager.STATS_NET_MODE_LAN -> listOf(lan)

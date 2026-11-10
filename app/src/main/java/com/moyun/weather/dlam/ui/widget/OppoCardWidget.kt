@@ -83,7 +83,6 @@ class OppoCardWidget : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.oppo_root, pi)
                 // 刷新 / 切换样式按钮（「切换城市」按钮已按产品需求移除）
-                views.setOnClickPendingIntent(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 views.setOnClickPendingIntent(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
 
                 mgr.updateAppWidget(id, views)

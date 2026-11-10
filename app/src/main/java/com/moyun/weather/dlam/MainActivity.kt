@@ -73,6 +73,16 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 原生引擎自愈：若上次进程在引擎初始化后 15s 内死亡（多为 ROM 侧原生闪退），
+        // 本次直接跳过该引擎并回退自研渲染，避免同一机型反复崩溃。
+        runCatching {
+            val p = com.moyun.weather.dlam.MoyunApp.prefs
+            if (p.coePending) p.coeDisabled = true
+            if (p.dynamicBg) p.coePending = true
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                runCatching { if (p.coePending) p.coePending = false }
+            }, 15_000L)
+        }
         // 预热系统 TTS，避免首次点「语音播报」无反应
         try {
             com.moyun.weather.dlam.data.WeatherSpeech.warmUp(this)
@@ -594,6 +604,15 @@ class MainActivity : BaseActivity() {
             viewModel.refresh()
         }
         citySig = sig
+        // v2.9.1：打开 APP 立即强制刷新一次小组件数据（后台每 30 分钟兜底），
+        // 避免桌面组件停在几小时前的快照。服务不可用时静默，不影响主页。
+        runCatching {
+            startService(android.content.Intent(this,
+                com.moyun.weather.dlam.ui.widget.WidgetUpdateService::class.java))
+        }
+        runCatching {
+            com.moyun.weather.dlam.ui.widget.WidgetRefresher.schedule(this)
+        }
     }
 
     override fun onPause() {

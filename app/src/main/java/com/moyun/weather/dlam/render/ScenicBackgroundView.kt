@@ -40,6 +40,8 @@ class ScenicBackgroundView @JvmOverloads constructor(
 
     private val imagePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { isAntiAlias = true }
     private var bitmap: Bitmap? = null
+    /** 换图时保留上一张做底，淡入期间不会露出深底造成"闪一下" */
+    private var prevBitmap: Bitmap? = null
 
     /** 推镜进度 0..1，循环往复，形成极缓慢的镜头运动 */
     private var drift: Float = 0f
@@ -62,6 +64,9 @@ class ScenicBackgroundView @JvmOverloads constructor(
     }
 
     init {
+        // 首帧解码完成前默认是透明 View，叠在白色窗口上就是一下白屏；
+        // 这里先铺与主题一致的深底，解码完成后淡入，避免暮霭切主题白闪。
+        setBackgroundColor(0xFF0B1220.toInt())
         setWillNotDraw(false)
         addView(scrim, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -113,8 +118,10 @@ class ScenicBackgroundView @JvmOverloads constructor(
         for (p in paths) {
             val bmp = decode(p) ?: continue
             if (bitmap === bmp) return
+            val hadBitmap = bitmap != null
+            if (hadBitmap) prevBitmap = bitmap
             bitmap = bmp
-            fade = 0f
+            fade = if (hadBitmap) 0f else 1f
             invalidate()
             return
         }
@@ -142,8 +149,19 @@ class ScenicBackgroundView @JvmOverloads constructor(
         val src = Rect(0, 0, cur.width, cur.height)
         val dst = RectF(left, top, left + dw, top + dh)
         val alpha = (((0.72f + breath * 0.28f) * fade) * 255f).toInt().coerceIn(0, 255)
+        if (fade < 1f) {
+            prevBitmap?.let { old ->
+                val oldSrc = Rect(0, 0, old.width, old.height)
+                imagePaint.alpha = ((0.72f + breath * 0.28f) * 255f).toInt().coerceIn(0, 255)
+                canvas.drawBitmap(old, oldSrc, dst, imagePaint)
+            }
+        }
         imagePaint.alpha = alpha
         canvas.drawBitmap(cur, src, dst, imagePaint)
+        if (fade >= 1f) {
+            prevBitmap?.takeIf { it !== cur }?.recycle()
+            prevBitmap = null
+        }
     }
 
     /** 夜间压暗，保证白字可读 */
