@@ -7,9 +7,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.BitmapShader
+import android.graphics.LinearGradient
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Shader
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
@@ -49,17 +51,43 @@ class ScenicBackgroundView @JvmOverloads constructor(
     private var breath: Float = 0.5f
     /** 换图淡入 0..1 */
     private var fade: Float = 1f
+    /** 雾/霾天气的内部柔化（降采样再放大），避免整层 RenderEffect 在部分机型上出现横向分块条带 */
+    private var fogSoft: Boolean = false
+    private var softBitmap: Bitmap? = null
     private var animator: ValueAnimator? = null
     private var running = false
 
     private val scrim = object : View(context) {
-        private val gd = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0x55000000, 0x22000000, 0x77000000)
-        )
+        // 原实现用 GradientDrawable 三段渐变，8 位色阶在深色天空上会形成一条条横向断层。
+        // 现在改为五段平滑渐变 + 抖动 + 细噪点，既压暗背景又不出现条带。
+        private val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            isAntiAlias = true
+            isDither = true
+        }
+        private val noise: Bitmap = run {
+            val n = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+            val rnd = java.util.Random(11L)
+            for (y in 0 until 64) for (x in 0 until 64) {
+                val a = rnd.nextInt(13)          // 0..12 的白色噪点，只负责打散色阶
+                n.setPixel(x, y, (a shl 24) or 0x00FFFFFF)
+            }
+            n
+        }
+        private val noisePaint = Paint().apply {
+            shader = BitmapShader(noise, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        }
         override fun onDraw(canvas: Canvas) {
-            gd.setBounds(0, 0, width, height)
-            gd.draw(canvas)
+            val h = height.toFloat()
+            if (h <= 0f) return
+            paint.shader = LinearGradient(
+                0f, 0f, 0f, h,
+                intArrayOf(0x4D000000, 0x30000000, 0x1C000000, 0x33000000, 0x6B000000),
+                floatArrayOf(0f, 0.26f, 0.54f, 0.80f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, 0f, width.toFloat(), h, paint)
+            paint.shader = null
+            canvas.drawRect(0f, 0f, width.toFloat(), h, noisePaint)
         }
     }
 
@@ -109,6 +137,28 @@ class ScenicBackgroundView @JvmOverloads constructor(
         style = s
     }
 
+    /** 雾/霾柔化：不再依赖 View RenderEffect，改为本视图内生成降采样柔化图。 */
+    fun setFogSoft(on: Boolean) {
+        if (fogSoft == on) return
+        fogSoft = on
+        softBitmap?.recycle()
+        softBitmap = null
+        invalidate()
+    }
+
+    private fun softOf(src: Bitmap): Bitmap {
+        if (!fogSoft) return src
+        softBitmap?.let { if (it.width == src.width && it.height == src.height) return it }
+        softBitmap?.recycle()
+        val sw = (src.width / 8).coerceAtLeast(1)
+        val sh = (src.height / 8).coerceAtLeast(1)
+        val small = Bitmap.createScaledBitmap(src, sw, sh, true)
+        val up = Bitmap.createScaledBitmap(small, src.width, src.height, true)
+        small.recycle()
+        softBitmap = up
+        return up
+    }
+
     /** 切图：按候选顺序尝试，命中即用；同一资源不重复解码。 */
     fun load(assetPath: String?) {
         loadAny(listOfNotNull(assetPath))
@@ -120,6 +170,7 @@ class ScenicBackgroundView @JvmOverloads constructor(
             if (bitmap === bmp) return
             val hadBitmap = bitmap != null
             if (hadBitmap) prevBitmap = bitmap
+            softBitmap?.recycle(); softBitmap = null
             bitmap = bmp
             fade = if (hadBitmap) 0f else 1f
             invalidate()
@@ -132,7 +183,8 @@ class ScenicBackgroundView @JvmOverloads constructor(
     }.onFailure { Log.w("ScenicBg", "decode $path failed", it) }.getOrNull()
 
     override fun onDraw(canvas: Canvas) {
-        val cur = bitmap ?: return
+        val raw = bitmap ?: return
+        val cur = softOf(raw)
         val w = width
         val h = height
         if (w <= 0 || h <= 0) return
@@ -159,7 +211,7 @@ class ScenicBackgroundView @JvmOverloads constructor(
         imagePaint.alpha = alpha
         canvas.drawBitmap(cur, src, dst, imagePaint)
         if (fade >= 1f) {
-            prevBitmap?.takeIf { it !== cur }?.recycle()
+            prevBitmap?.takeIf { it !== raw }?.recycle()
             prevBitmap = null
         }
     }

@@ -507,15 +507,12 @@ object WeatherBackgroundHolder {
             DynamicWeatherBackground.WeatherType.HAIL -> 9f
             else -> 0f
         }
+        // 关键修复：不再对整层背景 View 挂 RenderEffect。
+        // 部分机型把整层模糊切成多条横向缓冲，缓冲边界就是用户看到的横向条带（雾天尤其明显）。
+        // 雾/霾改为实景背景内部「降采样→放大」的柔化，完全在软件 Canvas 内完成，没有分块边界。
         runCatching {
-            listOfNotNull(canvasView, meizuBgView, vivoBgView).forEach { v ->
-                v.setRenderEffect(
-                    if (radius > 0f)
-                        android.graphics.RenderEffect.createBlurEffect(
-                            radius, radius, android.graphics.Shader.TileMode.CLAMP)
-                    else null
-                )
-            }
+            meizuBgView?.setFogSoft(radius > 0f)
+            vivoBgView?.setFogSoft(radius > 0f)
         }
     }
 
