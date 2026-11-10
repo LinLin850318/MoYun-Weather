@@ -276,6 +276,13 @@ class MainActivity : BaseActivity() {
             style = com.moyun.weather.dlam.render.ScenicBackgroundView.Style.MEIZU
             visibility = android.view.View.GONE
         }
+        val meizuVideo = com.moyun.weather.dlam.render.VendorVideoBackgroundView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+        }
         val vivoBg = com.moyun.weather.dlam.render.ScenicBackgroundView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -312,6 +319,7 @@ class MainActivity : BaseActivity() {
         WeatherBackgroundHolder.weatherGLView = themeGL
         WeatherBackgroundHolder.duskBgView = duskBg
         WeatherBackgroundHolder.meizuBgView = meizuBg
+        WeatherBackgroundHolder.meizuVideoView = meizuVideo
         WeatherBackgroundHolder.vivoBgView = vivoBg
         WeatherBackgroundHolder.xiaomiView = xiaomiBg
         WeatherBackgroundHolder.nebulaView = nebulaBg
@@ -458,7 +466,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(atmosphereBg, glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg, xiaomiBg, nebulaBg, nativeBg, sunriseGlow)
+                            backgroundViews = listOfNotNull(atmosphereBg, glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, meizuVideo, vivoBg, xiaomiBg, nebulaBg, nativeBg, sunriseGlow)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -477,6 +485,7 @@ class MainActivity : BaseActivity() {
                     themeGL?.let { gl -> AndroidView(factory = { gl }, modifier = Modifier.fillMaxSize()) }
                     duskBg?.let { db -> AndroidView(factory = { db }, modifier = Modifier.fillMaxSize()) }
                     AndroidView(factory = { meizuBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { meizuVideo }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { vivoBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { xiaomiBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { nebulaBg }, modifier = Modifier.fillMaxSize())

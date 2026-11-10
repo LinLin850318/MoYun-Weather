@@ -984,6 +984,9 @@ class AboutFragment : Fragment() {
                     .setPositiveButton("前往下载") { _, _ ->
                         // 优先使用 Gitee 直链做应用内下载（不跳浏览器）
                         val firstLink = config.downloadLinks.firstOrNull()
+                            ?: config.downloadUrl.takeIf { it.isNotBlank() }?.let {
+                                UpdateChecker.DownloadLink(label = "Gitee 直链", url = it)
+                            }
                         firstLink?.let { link ->
                             link.password?.let { pwd ->
                                 val cb = requireContext()
@@ -992,7 +995,7 @@ class AboutFragment : Fragment() {
                             }
                             val isGitee = link.url.contains("gitee.com")
                             if (isGitee) {
-                                startInAppUpdate(requireContext(), link.url, config.versionName)
+                                startInAppUpdate(requireContext(), link.url, config.versionName, config.sha256)
                             } else {
                                 try {
                                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
@@ -1028,7 +1031,12 @@ class AboutFragment : Fragment() {
     }
 
     /** 应用内直链下载更新：显示进度，完成后自动唤起安装（不跳浏览器） */
-    private fun startInAppUpdate(ctx: android.content.Context, url: String, versionName: String) {
+    private fun startInAppUpdate(
+        ctx: android.content.Context,
+        url: String,
+        versionName: String,
+        expectedSha256: String? = null
+    ) {
         val p = ThemeController.current()
         val progressTextView = TextView(ctx).apply {
             text = "正在下载更新包…"
@@ -1050,12 +1058,17 @@ class AboutFragment : Fragment() {
             .setView(container)
             .setCancelable(false)
             .setNegativeButton("后台下载") { _, _ -> }
+            .setNeutralButton("浏览器下载") { _, _ ->
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            }
             .create()
         dlg.show()
         glassify(dlg)
 
         lifecycleScope.launch {
-            val ok = InAppDownloader.download(ctx, url, versionName) { state ->
+            val ok = InAppDownloader.download(ctx, url, versionName, expectedSha256) { state ->
                 when (state) {
                     is InAppDownloader.State.Progress -> requireActivity().runOnUiThread {
                         progressBar.isIndeterminate = false
@@ -1066,7 +1079,8 @@ class AboutFragment : Fragment() {
                         progressTextView.text = "下载完成，正在唤起安装…"
                     }
                     is InAppDownloader.State.Failed -> requireActivity().runOnUiThread {
-                        progressTextView.text = "下载失败：${state.reason}\n可到「下载渠道」手动获取。"
+                        progressTextView.text =
+                            "下载失败：${state.reason}\n可点下方「浏览器下载」或到「下载渠道」手动获取。"
                     }
                     else -> {}
                 }

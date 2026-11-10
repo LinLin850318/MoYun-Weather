@@ -51,6 +51,8 @@ object WeatherBackgroundHolder {
     var duskBgView: com.moyun.weather.dlam.render.DuskBackgroundView? = null
     /** v2.2.0：经典主题实景推镜背景（主题素材，昼夜/晨昏分档） */
     var meizuBgView: com.moyun.weather.dlam.render.ScenicBackgroundView? = null
+    /** v2.9.3：经典主题厂商原始天气视频（res/raw 原始动画，8 秒循环） */
+    var meizuVideoView: com.moyun.weather.dlam.render.VendorVideoBackgroundView? = null
     /** v2.2.0：暮霭主题实景动态背景（呼吸推镜 + 粒子，替代纯静态 jpg） */
     var vivoBgView: com.moyun.weather.dlam.render.ScenicBackgroundView? = null
     /** v2.2.1：晨曦主题天气引擎（自研驱动 + 随包渲染资源：云层/降水/雷电/雾） */
@@ -114,6 +116,13 @@ object WeatherBackgroundHolder {
                 )
             )
         }
+        meizuVideoView?.post {
+            meizuVideoView?.load(
+                com.moyun.weather.dlam.render.meizuVideoCandidates(
+                    cond, tag, isSunrise = false, isSunset = false
+                ).firstOrNull()
+            )
+        }
         vivoBgView?.post {
             vivoBgView?.load(com.moyun.weather.dlam.render.pickVivoMask(
                 mapToVivoKey(currentWeatherType), tag, false, false
@@ -127,7 +136,7 @@ object WeatherBackgroundHolder {
         // 只有厂商后端失败时才落到自研大气层。
         val theme = normalizeThemeKey(activeVendorKey ?: currentThemeKey)
         val vendor = when (theme) {
-            "classic" -> meizuBgView
+            "classic" -> meizuVideoView ?: meizuBgView
             "nebula" -> xiaomiView ?: nebulaView
             "flow" -> if (!coeFallback) coeView else xiaomiView
             "dawn" -> if (nativeView?.available == true) nativeView else xiaomiView
@@ -148,6 +157,7 @@ object WeatherBackgroundHolder {
         DynamicWeatherBackground.WeatherType.SNOW -> "snow"
         DynamicWeatherBackground.WeatherType.FOG -> "fog"
         DynamicWeatherBackground.WeatherType.HAZE -> "fog"
+        DynamicWeatherBackground.WeatherType.SAND -> "sand"
         else -> "sunny"
     }
 
@@ -302,6 +312,7 @@ object WeatherBackgroundHolder {
         naturalView?.setSpeedMultiplier(m)
         runCatching { coeView?.setSpeedMultiplier(m) }
         xiaomiView?.setSpeedMultiplier(m)
+        meizuVideoView?.setSpeedMultiplier(m)
         nativeView?.setSpeedMultiplier(m)
         overlayFx?.setSpeedMultiplier(m)
         runCatching {
@@ -350,14 +361,14 @@ object WeatherBackgroundHolder {
         // 厂商库缺失或该主题初始化失败时，才回退到 v2.7 自研大气层，保证不黑屏。
         val all = listOfNotNull<View>(
             glView, canvasView, naturalView, coeView, oppoView,
-            weatherGLView, duskBgView, meizuBgView, vivoBgView, xiaomiView,
+            weatherGLView, duskBgView, meizuBgView, meizuVideoView, vivoBgView, xiaomiView,
             nebulaView, nativeView, atmosphereView
         )
         all.forEach { it.visibility = View.GONE }
         runCatching {
             weatherGLView?.onPause(); glView?.onPause(); canvasView?.stop()
             naturalView?.stop(); coeView?.stop(); oppoView?.stop()
-            meizuBgView?.stop(); vivoBgView?.stop(); xiaomiView?.stop()
+            meizuBgView?.stop(); meizuVideoView?.stop(); vivoBgView?.stop(); xiaomiView?.stop()
             nebulaView?.stop(); nativeView?.onPause()
         }
         sunriseGlow?.visibility = View.GONE
@@ -391,7 +402,7 @@ object WeatherBackgroundHolder {
     private fun showVendorFor(theme: String): View? {
         if (vendorFailed[theme] == true) return null
         return when (theme) {
-            "classic" -> meizuBgView
+            "classic" -> meizuVideoView ?: meizuBgView
             "nebula" -> xiaomiView ?: nebulaView
             "flow" -> if (!coeFallback) coeView else xiaomiView
             "dawn" -> if (nativeView?.available == true) nativeView else xiaomiView
@@ -410,6 +421,11 @@ object WeatherBackgroundHolder {
                     meizuBgView?.loadAny(com.moyun.weather.dlam.render.meizuSceneCandidates(
                         cond, tag, isSunrise = false, isSunset = false))
                     meizuBgView?.start()
+                }
+                meizuVideoView -> {
+                    meizuVideoView?.load(com.moyun.weather.dlam.render.meizuVideoCandidates(
+                        cond, tag, isSunrise = false, isSunset = false).firstOrNull())
+                    meizuVideoView?.start()
                 }
                 vivoBgView -> {
                     vivoBgView?.load(com.moyun.weather.dlam.render.pickVivoMask(
