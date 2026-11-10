@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "2.7.0",
+  "description": "墨云天气主模块",
+  "main": "",
+  "author": "Xie-2010",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}
