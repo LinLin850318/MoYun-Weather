@@ -17,6 +17,7 @@ import com.moyun.weather.dlam.ui.BaseActivity
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 
 /**
  * 中央气象台（NMC）深度集成仪表盘。
@@ -61,6 +62,8 @@ class NmcDashboardActivity : BaseActivity() {
         ))
 
         setContentView(root)
+        com.moyun.weather.dlam.ui.common.WeatherBackdrop.apply(this, root)
+        root.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         loadAll()
     }
 
@@ -69,11 +72,16 @@ class NmcDashboardActivity : BaseActivity() {
         content.addView(loadingCard("加载中央气象台数据…"))
 
         lifecycleScope.launch {
-            val bulletin = NmcRepository.fetchBulletin()
-            val daily = NmcRepository.fetchDaily()
-            val important = NmcRepository.fetchImportant()
-            val medium = NmcRepository.fetchMedium()
-            val observations = NmcRepository.fetchObservations()
+            // v2.8.0：五个栏目改为并发拉取。旧实现串行 + 每个请求都要等超时，
+            // 官网接口失效时整页会空白十几秒，看起来就是「集成坏了」。
+            val bulletinD = async { NmcRepository.fetchBulletin() }
+            val dailyD = async { NmcRepository.fetchDaily() }
+            val importantD = async { NmcRepository.fetchImportant() }
+            val mediumD = async { NmcRepository.fetchMedium() }
+            val bulletin = bulletinD.await()
+            val daily = dailyD.await()
+            val important = importantD.await()
+            val medium = mediumD.await()
 
             content.removeAllViews()
 
@@ -86,9 +94,8 @@ class NmcDashboardActivity : BaseActivity() {
             // 中期天气
             medium?.let { content.addView(bulletinCard(it, "📅 中期天气（10天）")) }
 
-            // 全国主要城市实况
-            if (observations.isNotEmpty()) {
-                content.addView(observationsCard(observations))
+            if (bulletin == null && daily == null && important == null && medium == null) {
+                content.addView(failedCard())
             }
 
             // 地图可视化栏目入口
@@ -100,6 +107,21 @@ class NmcDashboardActivity : BaseActivity() {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.nmc.cn/")))
             })
         }
+    }
+
+    /** 栏目全部失败时的兜底：不再显示空壳，给出原因与可用的官方入口。 */
+    private fun failedCard(): LinearLayout {
+        val p = ThemeController.current()
+        val card = UiKit.card(p)
+        card.addView(UiKit.tv("公告正文暂时无法读取", 16f, p.textColor, bold = true))
+        card.addView(UiKit.tv(
+            "中国气象局官网栏目改版或接口调整时会出现这种情况。地图与预警栏目仍可正常使用，也可以直接打开官网查看最新公报。",
+            13f, p.subTextColor
+        ).apply { setPadding(0, UiKit.dp(6f), 0, UiKit.dp(8f)) })
+        card.addView(UiKit.actionRow(p, "打开中央气象台官网", "www.nmc.cn") {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.nmc.cn/publish/weather-bulletin/index.htm")))
+        })
+        return card
     }
 
     private fun loadingCard(text: String): LinearLayout {

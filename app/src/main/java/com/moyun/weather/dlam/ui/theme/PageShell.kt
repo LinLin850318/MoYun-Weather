@@ -32,23 +32,12 @@ object PageShell {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
-        if (dynamic) {
-            val bg = DynamicWeatherBackground(activity).apply {
-                setWeather(weatherText ?: MoyunApp.prefs.lastWeatherCat)
-            }
-            root.addView(
-                bg, FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            )
-            bg.start()
-            // 内容与窗口背景透明，露出动态背景
-            content.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-        } else {
-            root.background = ThemeController.background(ThemeController.current())
-        }
+        // v2.8.0：二级页不再用旧 Canvas 天空，改为与一级页同一个自研大气渲染器出图，
+        // 主题、真实天气、小时、昼夜全部一致；总开关关闭时也保留同一张静态天色，
+        // 不会出现"进设置/城市页就换了个天"的割裂。
+        com.moyun.weather.dlam.ui.common.WeatherBackdrop.apply(activity, root)
+        content.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
         root.addView(
             content, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,

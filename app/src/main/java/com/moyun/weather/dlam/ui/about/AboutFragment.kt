@@ -722,7 +722,7 @@ class AboutFragment : Fragment() {
         "miui" -> "柔写天气风格"
         "natural" -> "自然天气背景（新）"
         "holographic" -> "全息天气动效（新）"
-        else -> "经典风格"
+        else -> "墨韵风格"
     }
 
     private fun showBgStyleDialog() {
@@ -731,7 +731,7 @@ class AboutFragment : Fragment() {
             "全息天气动效（极光扫描）",
             "自然天气背景（逼真天空）",
             "柔写天气风格（柔和写实）",
-            "经典风格（现有）"
+            "墨韵风格（现有）"
         )
         val keys = arrayOf("coloros17", "holographic", "natural", "miui", "default")
         val checked = keys.indexOf(MoyunApp.prefs.dynamicBgStyle).coerceAtLeast(0)
@@ -741,7 +741,7 @@ class AboutFragment : Fragment() {
             .setSingleChoiceItems(names, checked) { d, which ->
                 val k = keys[which]
                 MoyunApp.prefs.dynamicBgStyle = k
-                // 经典风格=静态全彩；其余动态样式联动打开总开关
+                // 墨韵风格=静态全彩；其余动态样式联动打开总开关
                 MoyunApp.prefs.dynamicBg = k != "default"
                 d.dismiss()
                 activity?.recreate()
@@ -786,7 +786,7 @@ class AboutFragment : Fragment() {
 
     private fun showWidgetStyleDialog() {
         val keys = PrefsManager.WIDGET_STYLES
-        val names = arrayOf("经典渐变（默认）", "极简透明", "炫彩天气")
+        val names = arrayOf("墨韵渐变（默认）", "极简透明", "炫彩天气")
         val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("小组件样式")

@@ -9,10 +9,10 @@
 9        安装时向宿主请求「访问实况通知 SDK」权限。若宿主未安装，该声明被忽略，不产生副作用。
 10    -->
 11    <uses-permission android:name="com.spark.noticeflow.sdk.permission.ACCESS" />
-11-->C:\Users\38149\Documents\deepseek-harness\default-workspace\repos\MoYun-Weather\noticeflow-sdk\src\main\AndroidManifest.xml:8:5-82
-11-->C:\Users\38149\Documents\deepseek-harness\default-workspace\repos\MoYun-Weather\noticeflow-sdk\src\main\AndroidManifest.xml:8:22-79
+11-->/home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:8:5-82
+11-->/home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:8:22-79
 12
 13    <application />
-13-->C:\Users\38149\Documents\deepseek-harness\default-workspace\repos\MoYun-Weather\noticeflow-sdk\src\main\AndroidManifest.xml:10:5-20
+13-->/home/user/Doubao/chats/38446150607730434/MoYun-Weather/noticeflow-sdk/src/main/AndroidManifest.xml:10:5-20
 14
 15</manifest>

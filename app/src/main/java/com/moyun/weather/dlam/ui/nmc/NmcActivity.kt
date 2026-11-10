@@ -130,6 +130,8 @@ class NmcActivity : BaseActivity() {
         root.addView(web)
 
         setContentView(root)
+        com.moyun.weather.dlam.ui.common.WeatherBackdrop.apply(this, root)
+        root.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         web.loadUrl(channels[0].url)
     }
 

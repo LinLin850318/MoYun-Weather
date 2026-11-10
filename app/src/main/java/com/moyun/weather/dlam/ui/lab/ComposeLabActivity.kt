@@ -305,5 +305,5 @@ private fun themeLabel(theme: String): String = when (theme) {
     com.moyun.weather.dlam.data.PrefsManager.THEME_BILIPAI -> "浅色粉调"
     com.moyun.weather.dlam.data.PrefsManager.THEME_COLOROS -> "星云"
     com.moyun.weather.dlam.data.PrefsManager.THEME_NOTIF -> "实况通知"
-    else -> "经典"
+    else -> "墨韵"
 }

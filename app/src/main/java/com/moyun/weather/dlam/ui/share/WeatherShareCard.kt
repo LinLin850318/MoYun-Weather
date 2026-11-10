@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
+import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.data.model.WeatherData
@@ -52,7 +53,8 @@ object WeatherShareCard {
             shader = LinearGradient(0f, 0f, 0f, cardH,
                 intArrayOf(topColor, bottomColor), null, android.graphics.Shader.TileMode.CLAMP)
         })
-        if (bgBitmap != null && !bgBitmap.isRecycled) {
+        val artMode = MoyunApp.prefs.shareBgMode == PrefsManager.SHARE_BG_ART
+        if (!artMode && bgBitmap != null && !bgBitmap.isRecycled) {
             drawCenterCrop(c, bgBitmap, 720f, cardH)
             // 截屏顶部可能包含状态栏区域，用同源渐变轻微压暗顶部，保证文字可读
             c.drawRect(0f, 0f, 720f, cardH * 0.48f, Paint().apply {
@@ -61,13 +63,15 @@ object WeatherShareCard {
                     android.graphics.Shader.TileMode.CLAMP)
             })
         } else {
-            // 与桌面炫彩卡同源的天气云层整卡 centerCrop 铺底（随天气/时段变化，不透明）
-            val fallback = com.moyun.weather.dlam.ui.widget.WidgetSceneEngine.compose(
-                context, data.now?.text.orEmpty(), isNight, 360, 600)
-            fallback?.let { bg ->
-                drawCenterCrop(c, bg, 720f, cardH)
-                bg.recycle()
-            }
+            // 双方案之二：绝美天气背景 —— 与主界面同一套自研大气引擎，
+            // 按主题 + 实时天气 + 当前小时 + 昼夜离屏生成纯天色插画（不含状态栏/卡片），
+            // 画幅按分享卡比例重算，云层与天体构图比整屏截屏更干净。
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            val sky = com.moyun.weather.dlam.render.SkyAtmosphereRenderer.renderToBitmap(
+                720, cardH.toInt(), MoyunApp.prefs.theme,
+                data.now?.text.orEmpty(), hour, isNight, 0f)
+            drawCenterCrop(c, sky, 720f, cardH)
+            sky.recycle()
         }
         // 底部柔和压暗，保证曲线 / 列表区域白色文字清晰
         c.drawRect(0f, (height / scale) * 0.42f, 720f, height / scale, Paint().apply {

@@ -159,7 +159,9 @@ class CityManageActivity : BaseActivity() {
             addView(fab)
         }
         setContentView(frame)
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF0E1220.toInt()))
+        // v2.8.0：城市页与主页同一套天色
+        com.moyun.weather.dlam.ui.common.WeatherBackdrop.apply(this, frame)
+        frame.setBackgroundColor(Color.TRANSPARENT)
         // 首次数据加载统一由 onResume 触发，避免 onCreate + onResume 各拉一次造成并发竞态
     }
 

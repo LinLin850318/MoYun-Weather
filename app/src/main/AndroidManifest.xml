@@ -150,6 +150,11 @@
             android:theme="@style/Theme.MoYun.NoActionBar" />
 
         <activity
+            android:name=".ui.features.CityMapHubActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoYun.NoActionBar" />
+
+        <activity
             android:name=".ui.about.SettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.MoYun.NoActionBar" />

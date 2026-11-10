@@ -14,7 +14,6 @@ import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.notif.WeatherNotifier
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.WeatherViewModel
-import com.moyun.weather.dlam.ui.city.CityManageActivity
 import com.moyun.weather.dlam.ui.city.CompareActivity
 import com.moyun.weather.dlam.ui.radar.RadarMapActivity
 import com.moyun.weather.dlam.ui.typhoon.TyphoonActivity
@@ -101,40 +100,15 @@ class FeaturesFragment : Fragment() {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })
         val mapCard = UiKit.card(p)
-        mapCard.addView(UiKit.actionRow(p, "添加城市", "搜索并添加新的收藏城市") {
-            startActivity(CityManageActivity.addIntent(requireContext()))
-        })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "选择城市", "在已收藏城市中切换当前城市") {
-            startActivity(CityManageActivity.selectIntent(requireContext()))
-        })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "双城天气对比", "并排对比两座城市的实况与空气质量") {
-            startActivity(Intent(requireContext(), CompareActivity::class.java))
-        })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "降水雷达图", "雷达回波动画 + 临近预报，可在「地图图源管理」切换多数据源") {
-            startActivity(Intent(requireContext(), RadarMapActivity::class.java))
-        })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "台风路径图", "中央气象台官方：实测路径 + BABJ 预报（免 Key）") {
-            startActivity(Intent(requireContext(), TyphoonActivity::class.java))
-        })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "地震预警订阅", "墨迹风格：启用预警/悬浮窗/预警演示/自定义烈度") {
-            startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.earthquake.EarthquakeSubscribeActivity::class.java))
-        })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "中央气象台", "NMC 深度集成：公报/提示/实况/地图预报") {
-            startActivity(Intent(requireContext(), com.moyun.weather.dlam.ui.nmc.NmcDashboardActivity::class.java))
-        })
-        mapCard.addView(UiKit.divider(p))
-        mapCard.addView(UiKit.actionRow(p, "地图图源管理", "切换底图/雷达/卫星，填写 OWM/Tomorrow/Xweather Key") {
-            MapSourceDialog.show(requireContext())
+        // v2.8.0：城市与地图合并为单一入口，二级页内再分组；
+        // 内置示例城市不再出现在可选列表，同类功能不再重复平铺。
+        mapCard.addView(UiKit.actionRow(p, "城市与地图", "添加/切换城市、双城对比、雷达、台风、地震、中央气象台、图源") {
+            startActivity(Intent(requireContext(), CityMapHubActivity::class.java))
         })
         content.addView(mapCard)
 
-        // ---- AI 与工具 ----
+        // 内置能力（AI 天气助手）不再单列入口：首页已内置展示，
+        // 按「内置的不显示」原则从功能页移除，避免重复入口。
         content.addView(UiKit.tv("AI 与工具", 18f, p.textColor, bold = true).apply {
             setPadding(UiKit.dp(4f), UiKit.dp(8f), 0, UiKit.dp(10f))
         })

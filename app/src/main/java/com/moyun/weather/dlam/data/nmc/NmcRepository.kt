@@ -38,7 +38,7 @@ object NmcRepository {
     /** 天气公报：从 NMC 官网 publish 页解析正文 */
     suspend fun fetchBulletin(): NmcBulletin? = withContext(Dispatchers.IO) {
         try {
-            val html = Http.get("$BASE/publish/bulletin.htm")
+            val html = Http.get("$BASE/publish/weather-bulletin/index.htm")
             parsePublishPage(html, "天气公报")
         } catch (e: Exception) {
             Log.w(TAG, "天气公报拉取失败: ${e.message}")
@@ -49,7 +49,7 @@ object NmcRepository {
     /** 每日天气提示 */
     suspend fun fetchDaily(): NmcBulletin? = withContext(Dispatchers.IO) {
         try {
-            val html = Http.get("$BASE/publish/daily.htm")
+            val html = Http.get("$BASE/publish/weatherperday/index.htm")
             parsePublishPage(html, "每日天气提示")
         } catch (e: Exception) {
             Log.w(TAG, "每日天气提示拉取失败: ${e.message}")
@@ -60,7 +60,7 @@ object NmcRepository {
     /** 重要天气提示 */
     suspend fun fetchImportant(): NmcBulletin? = withContext(Dispatchers.IO) {
         try {
-            val html = Http.get("$BASE/publish/important.htm")
+            val html = Http.get("$BASE/publish/news/weather_new.html")
             parsePublishPage(html, "重要天气提示")
         } catch (e: Exception) {
             Log.w(TAG, "重要天气提示拉取失败: ${e.message}")
@@ -71,7 +71,7 @@ object NmcRepository {
     /** 中期天气（10天） */
     suspend fun fetchMedium(): NmcBulletin? = withContext(Dispatchers.IO) {
         try {
-            val html = Http.get("$BASE/publish/medium.htm")
+            val html = Http.get("$BASE/publish/bulletin/mid-range.htm")
             parsePublishPage(html, "中期天气")
         } catch (e: Exception) {
             Log.w(TAG, "中期天气拉取失败: ${e.message}")
@@ -84,42 +84,85 @@ object NmcRepository {
      * NMC 页面结构：<div class="article"> 内含 <h1>标题</h1>、<p>发布时间</p>、<div class="txt">正文</div>
      */
     private fun parsePublishPage(html: String, defaultType: String): NmcBulletin? {
-        // 提取标题
-        val title = Regex("<h1[^>]*>(.*?)</h1>", RegexOption.DOT_MATCHES_ALL)
-            .find(html)?.groupValues?.get(1)
-            ?.replace(Regex("<[^>]+>"), "")?.trim()
-            ?: "${defaultType}（中央气象台）"
+        // v2.8.0：NMC 官网已改版，旧的正则锚点（<h1> / class="txt"）全部失效，
+        // 抓到的是 404 页面模板，导致「中央气象台」整页空白。新版正文统一在
+        // <div id=text> 内，含 class=title / class=author / class=writing 三段。
+        val inner = extractDivById(html, "text") ?: extractDivByClass(html, "article")
+        if (inner == null || inner.isBlank()) return null
 
-        // 提取发布时间
-        val time = Regex("(\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2})")
-            .find(html)?.groupValues?.get(1)
+        val title = Regex("<div[^>]*class=[\"']?title[\"']?[^>]*>(.*?)</div>",
+            RegexOption.DOT_MATCHES_ALL).find(inner)?.groupValues?.get(1)
+            ?.replace(Regex("<[^>]+>"), "")?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: defaultType
+
+        val authorRaw = Regex("<div[^>]*class=[\"']?author[\"']?[^>]*>(.*?)</div>",
+            RegexOption.DOT_MATCHES_ALL).find(inner)?.groupValues?.get(1)
+            ?.replace(Regex("<[^>]+>"), "")?.replace("&nbsp;", " ")?.trim().orEmpty()
+
+        val time = parseAuthorTime(authorRaw)
+            ?: Regex("(\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2})").find(html)?.groupValues?.get(1)
             ?: SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
 
-        // 提取正文：优先 class="txt" 或 article 内容
-        val content = Regex("<div[^>]*class=\"[^\"]*txt[^\"]*\"[^>]*>(.*?)</div>\\s*</div>",
-            RegexOption.DOT_MATCHES_ALL)
-            .find(html)?.groupValues?.get(1)
-            ?: Regex("<div[^>]*class=\"[^\"]*article[^\"]*\"[^>]*>(.*?)</div>\\s*</div>",
-                RegexOption.DOT_MATCHES_ALL)
-                .find(html)?.groupValues?.get(1)
-            ?: ""
+        val bodyHtml = Regex("<div[^>]*class=[\"']?writing[\"']?[^>]*>(.*?)</div>\\s*</div>",
+            RegexOption.DOT_MATCHES_ALL).find(inner)?.groupValues?.get(1)
+            ?: inner
 
-        val cleanContent = content
-            .replace(Regex("<[^>]+>"), "\n")
-            .replace(Regex("&nbsp;"), " ")
-            .replace(Regex("&amp;"), "&")
-            .replace(Regex("&lt;"), "<")
-            .replace(Regex("&gt;"), ">")
-            .replace(Regex("&quot;"), "\"")
-            .replace(Regex("\n{3,}"), "\n\n")
+        val cleanContent = bodyHtml
+            .replace(Regex("<script.*?</script>", RegexOption.DOT_MATCHES_ALL), "")
+            .replace(Regex("<br\\s*/?>"), "\n")
+            .replace(Regex("</p>"), "\n")
+            .replace(Regex("<[^>]+>"), "")
+            .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<")
+            .replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
+            .replace(Regex("[ \\t]+"), " ")
+            .replace(Regex("\\n{3,}"), "\n\n")
             .trim()
 
-        return NmcBulletin(
-            title = title,
-            publishTime = time,
-            content = cleanContent.ifBlank { "正文加载失败，请查看原文链接" },
-            type = defaultType
-        )
+        if (cleanContent.isBlank()) return null
+        return NmcBulletin(title, time, cleanContent, defaultType)
+    }
+
+    private fun parseAuthorTime(raw: String): String? {
+        val y = Regex("(\\d{4})\\s*年").find(raw)?.groupValues?.get(1) ?: return null
+        val m = Regex("(\\d{1,2})\\s*月").find(raw)?.groupValues?.get(1) ?: return null
+        val d = Regex("(\\d{1,2})\\s*日").find(raw)?.groupValues?.get(1) ?: return null
+        val h = Regex("(\\d{1,2})\\s*时").find(raw)?.groupValues?.get(1) ?: "00"
+        return String.format(Locale.CHINA, "%s-%02d-%02d %02d:00", y, m.toInt(), d.toInt(), h.toInt())
+    }
+
+    /** 按 id 提取 div 内层（div 可能嵌套，按标签深度配对而不是正则偷懒）。 */
+    private fun extractDivById(html: String, id: String): String? {
+        val head = Regex("<div[^>]*id=[\"']?$id[\"']?[^>]*>", RegexOption.IGNORE_CASE)
+            .find(html) ?: return null
+        return sliceBalancedDiv(html, head.range.last + 1)
+    }
+
+    private fun extractDivByClass(html: String, cls: String): String? {
+        val head = Regex("<div[^>]*class=[\"'][^\"']*$cls[^\"']*[\"'][^>]*>", RegexOption.IGNORE_CASE)
+            .find(html) ?: return null
+        return sliceBalancedDiv(html, head.range.last + 1)
+    }
+
+    private fun sliceBalancedDiv(html: String, start: Int): String {
+        var depth = 1
+        var i = start
+        val open = Regex("<div\\b", RegexOption.IGNORE_CASE)
+        val close = Regex("</div\\s*>", RegexOption.IGNORE_CASE)
+        while (i < html.length) {
+            val nextOpen = open.find(html, i)?.range?.first ?: Int.MAX_VALUE
+            val nextClose = close.find(html, i)?.range?.first ?: Int.MAX_VALUE
+            when {
+                nextOpen == Int.MAX_VALUE && nextClose == Int.MAX_VALUE -> return html.substring(start)
+                nextOpen < nextClose -> { depth++; i = nextOpen + 4 }
+                else -> {
+                    depth--
+                    if (depth == 0) return html.substring(start, nextClose)
+                    i = nextClose + 5
+                }
+            }
+        }
+        return html.substring(start)
     }
 
     /** 全国主要城市天气实况（从 NMC REST 接口） */
