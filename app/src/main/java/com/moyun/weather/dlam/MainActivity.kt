@@ -197,10 +197,10 @@ class MainActivity : BaseActivity() {
         // v1.9.71 内核级重构：COE 原生引擎真渲染（weather.coz2 全量天气 prefab，
         // 流星雨/云/雨/雪/雾/冰雹/风沙/晚霞），coloros17 样式优先走此路径，
         // 旧 weathereffect shader 方案作为后备。
+        // v2.9.0：厂商 COE 原生引擎不再受「动态背景样式」限制——六主题都要走厂商后端，
+        // 流光/朝霞直接由 COE 的 weather.coz2 prefab 渲染；初始化失败时 Holder 自动回退。
         val coeBg: OppoCoeBgView? = if (com.moyun.weather.dlam.ui.weather.VendorCoeSupport.isAvailable(this) &&
-            MoyunApp.prefs.dynamicBg &&
-            (MoyunApp.prefs.dynamicBgStyle == "coloros17" ||
-                MoyunApp.prefs.dynamicBgStyle == "oppo")
+            MoyunApp.prefs.dynamicBg
         ) {
             OppoCoeBgView(this).apply {
                 layoutParams = ViewGroup.LayoutParams(
@@ -313,9 +313,7 @@ class MainActivity : BaseActivity() {
             )
             visibility = android.view.View.GONE
             onUnavailable = {
-                com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder.applyThemeBackend(
-                    com.moyun.weather.dlam.MoyunApp.prefs.theme
-                )
+                com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder.markVendorFailed("dawn")
             }
             onReady = {
                 com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder.applyThemeBackend(
