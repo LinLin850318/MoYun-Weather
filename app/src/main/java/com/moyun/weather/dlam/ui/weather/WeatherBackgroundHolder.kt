@@ -22,6 +22,8 @@ object WeatherBackgroundHolder {
     fun fallbackFromCoe() {
         if (coeFallback) return
         coeFallback = true
+        vendorFailed["flow"] = true
+        vendorFailed["sunrise"] = true
         coeView?.visibility = View.GONE
         coeView?.stop()
         overlayFx?.setSplashOnly(false)
@@ -65,6 +67,10 @@ object WeatherBackgroundHolder {
      * 不再多视图叠加，因此没有切换白屏、没有条带、没有厂商库崩溃。
      */
     var atmosphereView: com.moyun.weather.dlam.render.SkyAtmosphereView? = null
+    /** v2.9.0：当前真正在显示的厂商后端 key（classic=实景，nebula=星云场景，flow=COE，dawn=原生，dusk=vivo，sunrise=COE） */
+    @Volatile var activeVendorKey: String? = null
+    /** 厂商后端失败过的主题，避免反复重试导致黑屏；失败后该主题回退自研大气层 */
+    private val vendorFailed = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
     /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
     @Volatile var currentThemeKey: String = "classic"
     /**
@@ -117,18 +123,20 @@ object WeatherBackgroundHolder {
 
     /** 供分享图截取：返回当前真正在渲染的背景视图。 */
     fun activeBackgroundView(): View? {
-        // 六主题统一自研引擎上线后，分享/截图直接取这一层，画面与主界面完全一致
-        atmosphereView?.let { return it }
-        val theme = currentThemeKey
-        return when (theme) {
+        // 分享/截图优先取当前真正在渲染的厂商后端，画面与主界面完全一致；
+        // 只有厂商后端失败时才落到自研大气层。
+        val theme = normalizeThemeKey(activeVendorKey ?: currentThemeKey)
+        val vendor = when (theme) {
             "classic" -> meizuBgView
-            "dusk" -> vivoBgView ?: xiaomiView
-            "sunrise" -> xiaomiView ?: vivoBgView
-            "flow" -> weatherGLView
-            "dawn" -> if (nativeView?.available == true) nativeView else (xiaomiView ?: weatherGLView)
-            "nebula" -> nebulaView ?: canvasView
-            else -> canvasView
+            "nebula" -> xiaomiView ?: nebulaView
+            "flow" -> if (!coeFallback) coeView else xiaomiView
+            "dawn" -> if (nativeView?.available == true) nativeView else xiaomiView
+            "dusk" -> vivoBgView
+            "sunrise" -> if (!coeFallback) coeView else xiaomiView
+            else -> null
         }
+        if (vendor != null && vendor.visibility == View.VISIBLE) return vendor
+        return atmosphereView
     }
 
     private fun mapWeatherType(t: DynamicWeatherBackground.WeatherType): String = when (t) {
@@ -329,22 +337,39 @@ object WeatherBackgroundHolder {
      * 总开关关闭（bgEnabled=false）时：保留 Canvas 静态天空（isStaticMode），修复白天背景不随时间的观感。
      */
     fun applyVisibility() {
-        // v2.7.0：只点亮自研大气层。旧的多套厂商后端（COE/GL/实景图/原生 Surface）
-        // 全部隐藏并暂停，不再出现"两层天空叠加"造成的条带、明暗拼接与白屏闪烁。
-        val legacy = listOfNotNull<View>(
+        // v2.9.0：厂商私有库优先。每个主题绑定它在厂商自家天气 App 里对应的那套后端：
+        //   墨韵 → 实景推镜（厂商随包素材，逐帧推镜/呼吸）
+        //   星云 → 星云场景（厂商 galaxy 着色器 + 星点/尘埃）
+        //   流光 → COE 原生引擎（weather.coz2 极光/流光 prefab）
+        //   晨曦 → 原生 Surface 引擎（厂商 libhyper_opengl）
+        //   暮霭 → 实景动态（厂商暮霭素材 + 粒子）
+        //   朝霞 → COE 原生引擎（晚霞/体积光 prefab）
+        // 厂商库缺失或该主题初始化失败时，才回退到 v2.7 自研大气层，保证不黑屏。
+        val all = listOfNotNull<View>(
             glView, canvasView, naturalView, coeView, oppoView,
-            weatherGLView, duskBgView, meizuBgView, vivoBgView, xiaomiView, nebulaView
+            weatherGLView, duskBgView, meizuBgView, vivoBgView, xiaomiView,
+            nebulaView, nativeView, atmosphereView
         )
-        legacy.forEach { it.visibility = View.GONE }
+        all.forEach { it.visibility = View.GONE }
         runCatching {
             weatherGLView?.onPause(); glView?.onPause(); canvasView?.stop()
             naturalView?.stop(); coeView?.stop(); oppoView?.stop()
             meizuBgView?.stop(); vivoBgView?.stop(); xiaomiView?.stop()
             nebulaView?.stop(); nativeView?.onPause()
         }
-        // 朝霞光晕层已合并进统一引擎（每主题独立暖色），旧的独立光晕层不再叠加
         sunriseGlow?.visibility = View.GONE
 
+        val theme = normalizeThemeKey(currentThemeKey)
+        activeVendorKey = null
+        val shown = showVendorFor(theme)
+        if (shown != null) {
+            shown.visibility = View.VISIBLE
+            activeVendorKey = theme
+            startVendor(theme, shown)
+            return
+        }
+
+        // 厂商后端不可用：自研大气层兜底
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val night = !currentIsDay
         atmosphereView?.let { av ->
@@ -352,6 +377,74 @@ object WeatherBackgroundHolder {
             av.setScene(currentThemeKey, currentWeatherText, night, hour)
             if (bgEnabled) av.start() else av.stop()
         }
+    }
+
+    private fun normalizeThemeKey(t: String?): String = when (t) {
+        "nebula", "flow", "dawn", "dusk", "sunrise", "classic" -> t!!
+        else -> "classic"
+    }
+
+    /** 选一个可用的厂商视图；失败过的主题直接返回 null。 */
+    private fun showVendorFor(theme: String): View? {
+        if (vendorFailed[theme] == true) return null
+        return when (theme) {
+            "classic" -> meizuBgView
+            "nebula" -> xiaomiView ?: nebulaView
+            "flow" -> if (!coeFallback) coeView else xiaomiView
+            "dawn" -> if (nativeView?.available == true) nativeView else xiaomiView
+            "dusk" -> vivoBgView
+            "sunrise" -> if (!coeFallback) coeView else xiaomiView
+            else -> null
+        }
+    }
+
+    private fun startVendor(theme: String, v: View) {
+        val cond = mapWeatherType(currentWeatherType)
+        val tag = if (currentIsDay) "day" else "night"
+        runCatching {
+            when (v) {
+                meizuBgView -> {
+                    meizuBgView?.loadAny(com.moyun.weather.dlam.render.meizuSceneCandidates(
+                        cond, tag, isSunrise = false, isSunset = false))
+                    meizuBgView?.start()
+                }
+                vivoBgView -> {
+                    vivoBgView?.load(com.moyun.weather.dlam.render.pickVivoMask(
+                        mapToVivoKey(currentWeatherType), tag, false, false))
+                    vivoBgView?.start()
+                }
+                xiaomiView -> {
+                    xiaomiView?.setNight(!currentIsDay)
+                    xiaomiView?.setWeather(currentWeatherText)
+                    xiaomiView?.start()
+                }
+                nebulaView -> {
+                    nebulaView?.setWeather(currentWeatherText)
+                    nebulaView?.start()
+                }
+                coeView -> {
+                    coeView?.setWeather(currentWeatherText, sunriseText, sunsetText)
+                    coeView?.start()
+                    coeView?.onForeground(true)
+                }
+                nativeView -> {
+                    nativeView?.pushWeather(nativeCondition(currentWeatherType), nativeDayPart(), 0.6f)
+                }
+                weatherGLView -> {
+                    weatherGLView?.pushWeather(cond, currentIsDay, 0.6f)
+                    weatherGLView?.onResume()
+                }
+                else -> Unit
+            }
+        }.onFailure { markVendorFailed(theme, it) }
+    }
+
+    /** 厂商后端初始化失败：该主题永久回退自研层，不再反复重启。 */
+    fun markVendorFailed(theme: String, error: Throwable? = null) {
+        if (vendorFailed[theme] == true) return
+        vendorFailed[theme] = true
+        android.util.Log.w("WeatherBg", "vendor backend failed for $theme: ${error?.message}")
+        applyVisibility()
     }
 
     private fun nativeCondition(t: DynamicWeatherBackground.WeatherType): Int = when (t) {
