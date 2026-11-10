@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
+import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.moyun.weather.dlam.MainActivity
 import com.moyun.weather.dlam.MoyunApp
@@ -41,10 +42,8 @@ class SettingsActivity : BaseActivity() {
         val root = FrameLayout(this).apply { setBackgroundColor(p.bgTop) }
         setContentView(root)
 
-        weatherBg = DynamicWeatherBackground(this)
-        root.addView(weatherBg, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        weatherBg?.setWeather(WeatherBackgroundHolder.currentWeatherText)
+        // v2.8.0：与一级页面同一套自研天色，不再用旧 Canvas 背景
+        com.moyun.weather.dlam.ui.common.WeatherBackdrop.apply(this, root)
 
         val sv = ScrollView(this).apply { isVerticalScrollBarEnabled = true }
         val content = LinearLayout(this).apply {
@@ -69,12 +68,10 @@ class SettingsActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        weatherBg?.start()
     }
 
     override fun onPause() {
         super.onPause()
-        weatherBg?.stop()
     }
 
     private fun titleBar(p: Palette): LinearLayout {
@@ -87,6 +84,33 @@ class SettingsActivity : BaseActivity() {
         return bar
     }
 
+    // ---- 分享卡背景方案 ----
+    private fun shareBgName(): String = when (MoyunApp.prefs.shareBgMode) {
+        PrefsManager.SHARE_BG_LIVE -> "实时天气显示背景"
+        else -> "绝美天气背景"
+    }
+
+    private fun showShareBgDialog() {
+        val p = ThemeController.current()
+        val labels = arrayOf("绝美天气背景", "实时天气显示背景")
+        val descs = arrayOf(
+            "按当前主题、天气与时辰离屏生成纯天色插画，构图干净、适合发圈",
+            "使用主界面此刻的真实画面，所见即所分享，天色与桌面完全一致"
+        )
+        val modes = arrayOf(PrefsManager.SHARE_BG_ART, PrefsManager.SHARE_BG_LIVE)
+        val current = modes.indexOf(MoyunApp.prefs.shareBgMode).let { if (it < 0) 0 else it }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("分享卡背景生成方案")
+            .setSingleChoiceItems(Array(labels.size) { "${labels[it]}\n${descs[it]}" }, current) { d, which ->
+                MoyunApp.prefs.shareBgMode = modes[which]
+                Toast.makeText(this, "已切换为${labels[which]}", Toast.LENGTH_SHORT).show()
+                d.dismiss()
+                recreate()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
     // ---- 个性化设置 ----
     private fun buildPersonalization(p: Palette): LinearLayout {
         val card = UiKit.card(p)
@@ -96,6 +120,9 @@ class SettingsActivity : BaseActivity() {
         card.addView(UiKit.divider(p))
 
         card.addView(UiKit.actionRow(p, "界面主题", themeName()) { showThemeDialog() })
+        card.addView(UiKit.divider(p))
+        // 分享卡背景双方案：绝美天气背景 / 实时天气显示背景
+        card.addView(UiKit.actionRow(p, "分享卡背景", shareBgName()) { showShareBgDialog() })
         card.addView(UiKit.divider(p))
         // 跟随系统深浅色：浅色主题 ↔ 深色主题 自动切换（深蓝系主题为全天候深色设计，不参与）
         card.addView(UiKit.switchRow(
@@ -545,11 +572,11 @@ class SettingsActivity : BaseActivity() {
     private fun widgetStyleName(): String =
         PrefsManager.widgetStyleName(MoyunApp.prefs.widgetStyle)
 
-    /** 桌面小组件卡片样式：经典渐变 / 极简透明 / 炫彩天气（与小组件上的「切换样式」按钮同步） */
+    /** 桌面小组件卡片样式：墨韵渐变 / 极简透明 / 炫彩天气（与小组件上的「切换样式」按钮同步） */
     private fun showWidgetStyleDialog() {
         val p = ThemeController.current()
         val keys = PrefsManager.WIDGET_STYLES
-        val names = arrayOf("经典渐变（默认）", "极简透明", "炫彩天气")
+        val names = arrayOf("墨韵渐变（默认）", "极简透明", "炫彩天气")
         val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
             .setTitle("小组件样式")

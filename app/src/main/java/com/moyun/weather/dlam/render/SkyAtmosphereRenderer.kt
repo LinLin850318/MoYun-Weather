@@ -139,6 +139,7 @@ object SkyAtmosphereRenderer {
         themedLayer(canvas, w, h, key, p, hour, night, timeSec, cond)
         drawClouds(canvas, w, h, key, p, hour, night, timeSec, cond)
         drawGround(canvas, w, h, key, p, hour, night)
+        drawVendorPolish(canvas, w, h, key, p, hour, night, timeSec, cond)
         drawPrecipitation(canvas, w, h, key, p, timeSec, cond)
         drawGrade(canvas, w, h, key, p, night, cond)
     }
@@ -731,6 +732,74 @@ object SkyAtmosphereRenderer {
     }
 
     // ------------------------------------------------------------------ 降水
+
+    /**
+     * 厂商级收口细节（v2.8.0）：
+     * 各厂商天气 App 的「高级感」主要不在配色，而在几处统一的光学细节——
+     * 低角度太阳的扇形光束、地平线辉光、云底压暗、雨天地面水花。
+     * 这里对除暮霭外的主题统一补上；暮霭保持用户指定的灰调厚云基准，不参与。
+     */
+    private fun drawVendorPolish(
+        canvas: Canvas, w: Float, h: Float, theme: String, p: Palette,
+        hour: Int, night: Boolean, t: Float, cond: Condition
+    ) {
+        if (theme == THEME_DUSK) return
+
+        // 1) 低角度光束：太阳在地平线附近时才有，晴天最明显
+        val lowSun = !night && (hour in 6..8 || hour in 16..18) && p.bodyVisible
+        if (lowSun && (cond == Condition.SUNNY || cond == Condition.CLOUDY)) {
+            val cx = p.sunX * w
+            val cy = p.sunY * h
+            val rays = 9
+            repeat(rays) { i ->
+                val ang = (-0.9f + i * 1.8f / (rays - 1)) + sin(t * 0.03f + i) * 0.01f
+                path.reset()
+                path.moveTo(cx, cy)
+                val len = h * 1.35f
+                path.lineTo(cx + sin(ang) * len, cy + cos(ang) * len)
+                path.lineTo(cx + sin(ang + 0.045f) * len, cy + cos(ang + 0.045f) * len)
+                path.close()
+                paint.shader = LinearGradient(
+                    cx, cy, cx + sin(ang) * len, cy + cos(ang) * len,
+                    intArrayOf(alphaOf(p.sun, 60), alphaOf(p.sun, 14), Color.TRANSPARENT),
+                    floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP
+                )
+                canvas.drawPath(path, paint)
+            }
+            paint.shader = null
+        }
+
+        // 2) 地平线辉光：贴近地面的窄带亮部，让天空有「厚度」
+        if (!night) {
+            paint.shader = LinearGradient(
+                0f, h * 0.52f, 0f, h * 0.78f,
+                intArrayOf(Color.TRANSPARENT, alphaOf(p.glow, 42), Color.TRANSPARENT),
+                floatArrayOf(0f, 0.65f, 1f), Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, h * 0.52f, w, h * 0.78f, paint)
+            paint.shader = null
+        }
+
+        // 3) 云底压暗 + 顶部微光：只当前三主题有云时，强调体积感
+        if (cond == Condition.CLOUDY || cond == Condition.OVERCAST) {
+            paint.color = alphaOf(p.cloudShade, 46)
+            canvas.drawRect(0f, h * 0.10f, w, h * 0.22f, paint)
+        }
+
+        // 4) 雨天地面水花：底部一圈小椭圆涟漪，随时间扩散
+        if (cond == Condition.RAIN || cond == Condition.THUNDER) {
+            repeat(26) { i ->
+                val seed = i * 71
+                val x = (seed % 100) / 100f * w
+                val phase = ((seed % 29) / 29f + t * 0.16f) % 1f
+                val y = h * (0.90f + (seed % 7) / 7f * 0.07f)
+                val radius = w * (0.006f + phase * 0.014f)
+                line.strokeWidth = 1.1f
+                line.color = Color.argb(((1f - phase) * 90).toInt().coerceIn(0, 255), 220, 232, 244)
+                canvas.drawOval(x - radius, y - radius * 0.32f, x + radius, y + radius * 0.32f, line)
+            }
+        }
+    }
 
     private fun drawPrecipitation(
         canvas: Canvas, w: Float, h: Float, theme: String, p: Palette, t: Float, cond: Condition

@@ -272,6 +272,15 @@ class PrefsManager(context: Context) {
         get() = kv.decodeString(KEY_SHARE_STYLE, DAILY_VIEW_CURVE) ?: DAILY_VIEW_CURVE
         set(v) { kv.encode(KEY_SHARE_STYLE, v) }
 
+    /**
+     * 分享卡背景生成方案：
+     *  - [SHARE_BG_ART]  绝美天气背景：按主题 + 天气 + 时辰离屏生成纯天色插画，不带界面元素；
+     *  - [SHARE_BG_LIVE] 实时天气显示背景：优先使用主界面当前帧，所见即所分享。
+     */
+    var shareBgMode: String
+        get() = kv.decodeString(KEY_SHARE_BG_MODE, SHARE_BG_ART) ?: SHARE_BG_ART
+        set(v) { kv.encode(KEY_SHARE_BG_MODE, v) }
+
     /** 是否启用液态玻璃动态模糊底栏/顶栏（由 navStyle 派生，单一数据源避免状态不一致） */
     var glassNav: Boolean
         get() = navStyle == NAV_STYLE_GLASS
@@ -519,7 +528,7 @@ class PrefsManager(context: Context) {
 
     /**
      * 桌面小组件样式（卡片底色风格）。
-     * classic=经典渐变；minimal=极简透明；oppo=炫彩天气。
+     * classic=墨韵渐变；minimal=极简透明；oppo=炫彩天气。
      * 可由小组件上的「切换样式」按钮直接循环切换。
      */
     var widgetStyle: String
@@ -585,7 +594,7 @@ class PrefsManager(context: Context) {
         const val THEME_ENDFIELD = "endfield"
 
         // ---- v2.0.0 五套皮肤体系（新 key）----
-        /** 经典（深蓝渐变，原 oppo 配色） */
+        /** 墨韵（深蓝渐变，原 oppo 配色） */
         const val THEME_CLASSIC = "classic"
         /** 星云（深蓝极光，原 coloros 配色） */
         const val THEME_NEBULA = "nebula"
@@ -628,7 +637,7 @@ class PrefsManager(context: Context) {
         const val NAV_UI_ACCENT = "accent"
 
         // ---- 桌面小组件卡片样式（可由小组件按钮循环切换）----
-        /** 经典渐变（默认） */
+        /** 墨韵渐变（默认） */
         const val WIDGET_STYLE_CLASSIC = "classic"
         /** 极简透明 */
         const val WIDGET_STYLE_MINIMAL = "minimal"
@@ -646,7 +655,7 @@ class PrefsManager(context: Context) {
         fun widgetStyleName(style: String): String = when (style) {
             WIDGET_STYLE_MINIMAL -> "极简透明"
             WIDGET_STYLE_OPPO -> "炫彩天气"
-            else -> "经典渐变"
+            else -> "墨韵渐变"
         }
 
         const val THEME_COLOROS = "coloros"
@@ -721,6 +730,9 @@ class PrefsManager(context: Context) {
         private const val KEY_DIALOG_GLASS_ALPHA = "dialog_glass_alpha"
         private const val KEY_DAILY_VIEW_MODE = "daily_view_mode"
         private const val KEY_SHARE_STYLE = "share_style"
+        private const val KEY_SHARE_BG_MODE = "share_bg_mode"
+        const val SHARE_BG_ART = "art"      // 绝美天气背景
+        const val SHARE_BG_LIVE = "live"    // 实时天气显示背景
         const val DAILY_VIEW_CURVE = "curve"
         const val DAILY_VIEW_LIST = "list"
     private const val KEY_NAV_UI_MODE = "nav_ui_mode"
