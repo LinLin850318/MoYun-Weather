@@ -56,7 +56,8 @@ object WidgetBackground {
                 ?: return@runCatching null
             drawable.setBounds(0, 0, w, h)
             drawable.draw(c)
-            bmp
+            // 厂商整卡素材本身是直角矩形；统一按卡片圆角裁切，四角透明露出桌面。
+            roundCorners(bmp, 20f * density)
         }.getOrNull()
 
     private fun roundCorners(src: Bitmap, radius: Float): Bitmap {
