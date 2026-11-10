@@ -45,7 +45,7 @@ class XiaomiCloudView(context: Context) : View(context) {
     private var t = 0f
     private var lastFrameNs = 0L
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
     private val cloudPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 
     private val bitmaps = HashMap<String, Bitmap?>()
@@ -172,7 +172,7 @@ class XiaomiCloudView(context: Context) : View(context) {
         val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.drawBitmap(src, 0f, 0f, null)
-        val mask = Paint()
+        val mask = Paint(Paint.DITHER_FLAG)
         mask.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
         val fx = (src.width * 0.12f).coerceAtLeast(8f)
         val fy = (src.height * 0.10f).coerceAtLeast(8f)

@@ -31,7 +31,7 @@ class NebulaBackgroundView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val meteorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
