@@ -15,6 +15,7 @@ struct WeatherCard {
   @State hour: number = 8
   @State night: boolean = false
   @State time: number = 0
+  @State cardMode: string = 'vendor'
   private settings: RenderingContextSettings = new RenderingContextSettings(true)
   private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings)
   private ready: boolean = false
@@ -26,6 +27,7 @@ struct WeatherCard {
     this.temp = String(info['temp'] ?? '--')
     this.text = String(info['text'] ?? '')
     this.theme = String(info['theme'] ?? 'classic')
+    this.cardMode = String(info['cardMode'] ?? 'vendor')
     this.hour = Number(info['hour'] ?? new Date().getHours())
     this.night = nightOf(this.hour)
     this.timer = setInterval(() => {
@@ -57,12 +59,44 @@ struct WeatherCard {
     })
   }
 
+  @Builder
+  VendorBackground() {
+    Stack() {
+      if (this.text.includes('雨') || this.text.includes('雷')) {
+        Image($rawfile('cards/vendor_rain.webp')).width('100%').height('100%').objectFit(ImageFit.Cover)
+      } else if (this.text.includes('雪')) {
+        Image($rawfile('cards/vendor_snow.webp')).width('100%').height('100%').objectFit(ImageFit.Cover)
+      } else if (this.text.includes('云') || this.text.includes('阴') || this.text.includes('雾')) {
+        Image($rawfile('cards/vendor_cloudy.webp')).width('100%').height('100%').objectFit(ImageFit.Cover)
+      } else if (this.night) {
+        Image($rawfile('cards/vendor_night.webp')).width('100%').height('100%').objectFit(ImageFit.Cover)
+      } else {
+        Image($rawfile('cards/vendor_sunny.webp')).width('100%').height('100%').objectFit(ImageFit.Cover)
+      }
+    }.width('100%').height('100%')
+  }
+
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      Canvas(this.ctx).width('100%').height('100%')
-        .onReady(() => { this.ready = true; this.draw() })
+      if (this.cardMode === 'vendor') {
+        this.VendorBackground()
+      } else {
+        Canvas(this.ctx).width('100%').height('100%')
+          .onReady(() => { this.ready = true; this.draw() })
+      }
       Column({ space: 2 }) {
-        Text(this.city).fontSize(14).fontColor('#FFFFFF')
+        Row() {
+          Text(this.city).fontSize(14).fontColor('#FFFFFF').layoutWeight(1)
+          Text('切换').fontSize(11).fontColor('#D9FFFFFF')
+            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+            .backgroundColor('#22FFFFFF').borderRadius(10)
+            .onClick(() => {
+              postCardAction(this, {
+                action: 'message',
+                params: { method: 'toggleCardMode' }
+              })
+            })
+        }.width('100%')
         Text(`${this.temp}°`).fontSize(34).fontWeight(FontWeight.Light).fontColor('#FFFFFF')
         Text(this.text).fontSize(12).fontColor('#D9FFFFFF')
       }

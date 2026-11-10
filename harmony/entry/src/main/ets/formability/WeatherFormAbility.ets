@@ -13,6 +13,17 @@ export default class WeatherFormAbility extends FormExtensionAbility {
     return this.buildData()
   }
 
+  onFormEvent(formId: string, message: string): void {
+    // 卡片右上角「切换」：在厂商卡面与实时天色之间切换，立即重绘当前卡片
+    try {
+      if (message.includes('toggleCardMode')) {
+        const next = Prefs.getString('widget_card_mode', 'vendor') === 'vendor' ? 'sky' : 'vendor'
+        Prefs.put('widget_card_mode', next)
+        this.onUpdateForm(formId)
+      }
+    } catch (_) {}
+  }
+
   async onUpdateForm(formId: string): Promise<void> {
     const data = await this.buildData()
     await formProvider.updateForm(formId, data)
@@ -36,6 +47,7 @@ export default class WeatherFormAbility extends FormExtensionAbility {
       temp: temp,
       text: text,
       theme: Prefs.theme(),
+      cardMode: Prefs.getString('widget_card_mode', 'vendor'),
       hour: hour,
       updated: new Date().toISOString()
     }
