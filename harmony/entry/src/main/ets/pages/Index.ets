@@ -118,7 +118,7 @@ struct Index {
           this.DailyCard()
           // 空气质量
           this.AirCard()
-          // AI 建议
+          // 天气建议
           this.AdviceCard()
           // 观景
           this.GlowCard()
@@ -274,7 +274,7 @@ struct Index {
   @Builder
   AdviceCard() {
     Column({ space: 8 }) {
-      Text('AI 天气助手').fontSize(13).fontColor('#E6FFFFFF').width('100%')
+      Text('天气建议').fontSize(13).fontColor('#E6FFFFFF').width('100%')
       Text(DailyBriefing.advice(this.bundle, this.hour))
         .fontSize(13).fontColor('#F2FFFFFF').lineHeight(20)
     }
