@@ -861,19 +861,48 @@ object SkyAtmosphereRenderer {
                     Condition.SAND -> Color.argb(130, 214, 186, 142)
                     else -> Color.argb(110, 226, 230, 232)
                 }
-                // 多层横向雾带，自下而上渐薄
-                repeat(5) { i ->
-                    val y = h * (0.30f + i * 0.14f) + sin(t * 0.04f + i) * h * 0.01f
-                    paint.shader = LinearGradient(
-                        0f, y - h * 0.10f, 0f, y + h * 0.10f,
-                        intArrayOf(Color.TRANSPARENT, tint, Color.TRANSPARENT),
-                        floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+                // v2.9.1：旧实现把 5 条横向矩形渐变直接拼起来，矩形边缘就是用户看到的"条带分割"。
+                // 改为整屏纵向柔化渐变 + 多枚大半径径向雾团，雾团之间完全重叠、无硬边界；
+                // 再用极低透明度噪点打散 8bit 色带。所有主题共用这套雾层，雾天不再出现横条。
+                paint.shader = LinearGradient(
+                    0f, 0f, 0f, h,
+                    intArrayOf(
+                        Color.argb(18, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                        Color.argb(0, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                        Color.argb(58, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                        Color.argb(92, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                    ),
+                    floatArrayOf(0f, 0.24f, 0.62f, 1f), Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w, h, paint)
+                paint.shader = null
+                // 9 枚重叠雾团，圆心/半径带低频漂移，横向铺满且上下互为羽化
+                repeat(9) { i ->
+                    val cx = w * ((i % 3) * 0.5f + 0.10f) + sin(t * 0.03f + i * 1.7f) * w * 0.06f
+                    val cy = h * (0.28f + (i / 3) * 0.19f) + sin(t * 0.025f + i) * h * 0.035f
+                    val r = w * (0.52f + (i % 4) * 0.08f)
+                    paint.shader = RadialGradient(
+                        cx, cy, r,
+                        intArrayOf(
+                            Color.argb(74, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                            Color.argb(26, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                            Color.TRANSPARENT
+                        ),
+                        floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
                     )
-                    canvas.drawRect(0f, y - h * 0.10f, w, y + h * 0.10f, paint)
+                    canvas.drawRect(0f, 0f, w, h, paint)
                 }
                 paint.shader = null
-                paint.color = Color.argb(50, Color.red(tint), Color.green(tint), Color.blue(tint))
-                canvas.drawRect(0f, 0f, w, h, paint)
+                // dither：低透明噪点，专门压掉大面积同色渐变的色阶带
+                val rnd = java.util.Random((cond.ordinal * 97 + 7).toLong())
+                paint.color = Color.WHITE
+                repeat((w * h / 2600f).toInt().coerceIn(80, 320)) {
+                    val x = rnd.nextFloat() * w
+                    val y = rnd.nextFloat() * h
+                    paint.alpha = 3 + rnd.nextInt(7)
+                    canvas.drawCircle(x, y, 0.8f + rnd.nextFloat() * 1.2f, paint)
+                }
+                paint.alpha = 255
             }
             else -> Unit
         }

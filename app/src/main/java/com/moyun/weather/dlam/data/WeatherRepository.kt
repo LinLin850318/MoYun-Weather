@@ -24,8 +24,12 @@ object WeatherRepository {
 
     suspend fun load(context: Context): WeatherData = withContext(Dispatchers.IO) {
         val prefs = MoyunApp.prefs
-        // 未配置数据源时默认使用免 Key 的中国气象局，保证开箱即用
-        val providerId = prefs.providerId.ifBlank { PrefsManager.PROVIDER_CMA }
+        // 未配置数据源时：内置和风凭据可用就默认走和风（首启零配置），
+        // 失败时下面会回退到免 Key 的中国气象局，保证开箱即用。
+        val providerId = prefs.providerId.ifBlank {
+            if (PrefsManager.BUILTIN_QWEATHER_KEY.isNotBlank()) PrefsManager.PROVIDER_QWEATHER
+            else PrefsManager.PROVIDER_CMA
+        }
         val provider = ProviderFactory.get(providerId)
 
         var geo = resolveGeo(context)
@@ -70,9 +74,17 @@ object WeatherRepository {
         } catch (e: Exception) {
             // 网络异常：尝试恢复 LitePal 中最近一次缓存
             val cached = WeatherCacheStore.latest()
-            if (cached?.payload.isNullOrBlank()) throw e
-            AppLogger.logDataLoad("LitePal 离线缓存恢复")
-            gson.fromJson(cached.payload, WeatherData::class.java)
+            if (cached?.payload.isNullOrBlank()) {
+                // 内置令牌请求失败且无缓存：静默回退免 Key 的中国气象局，首启也不会白屏。
+                if (providerId == PrefsManager.PROVIDER_QWEATHER) {
+                    AppLogger.logDataLoad("和风不可用，回退中国气象局")
+                    ProviderFactory.get(PrefsManager.PROVIDER_CMA)
+                        .fetch(geo, flags, Credentials(key = "", baseUrl = "", user = ""))
+                } else throw e
+            } else {
+                AppLogger.logDataLoad("LitePal 离线缓存恢复")
+                gson.fromJson(cached.payload, WeatherData::class.java)
+            }
         }
 
         // 偏好缓存

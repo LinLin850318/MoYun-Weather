@@ -22,7 +22,7 @@ import com.moyun.weather.dlam.util.AppLogger
  * 1. 对**每个 Provider** 用 `getAppWidgetIds` 遍历，只要有实例就发标准 `ACTION_APPWIDGET_UPDATE`
  *    广播（带 ids extra），这是 AppWidget 框架最可靠的触发方式；
  * 2. 同时把全厂商服务卡片（OPPO AppCard / vivo 原子 / 荣耀 / 小米 / 华为 / 三星）广播再发一遍；
- * 3. 用 [schedule] 注册 AlarmManager 每 20 分钟兜底刷新（`updatePeriodMillis` 最小 30 分钟、
+ * 3. 用 [schedule] 注册 AlarmManager 每 30 分钟兜底刷新（`updatePeriodMillis` 最小 30 分钟、
  *    且厂商常裁剪，Alarm 是更可靠的兜底）。
  *
  * 所有操作均可安全重复调用，内部逐项 try/catch。
@@ -93,21 +93,20 @@ object WidgetRefresher {
     }
 
     /**
-     * 注册 AlarmManager 兜底刷新（每 20 分钟）。
+     * 注册 AlarmManager 兜底刷新（每 30 分钟）。
      * 与 `updatePeriodMillis` 互补，绕开厂商对周期更新的裁剪。
      */
     fun schedule(context: Context) {
         try {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val pi = alarmPi(context)
-            val interval = 20 * 60 * 1000L
+            val interval = 30 * 60 * 1000L
             am.setInexactRepeating(
                 AlarmManager.RTC,
                 System.currentTimeMillis() + interval,
                 interval,
                 pi
             )
-            AppLogger.info("WidgetRefresher", "已注册小组件兜底刷新 Alarm（20 分钟）")
         } catch (e: Exception) {
             AppLogger.logErrorWithStack("WidgetRefresher", "注册 Alarm 失败", e)
         }
@@ -187,13 +186,15 @@ object WidgetRefresher {
         return name
     }
 
-    /** 循环切换到「下一个组件样式」，返回新样式键。 */
+    /**
+     * 「切换样式」按钮：在「厂商原生卡片效果」与「自研引擎实时天色」之间切换。
+     */
     fun cycleStyle(): String {
-        val styles = PrefsManager.WIDGET_STYLES
-        val cur = runCatching { MoyunApp.prefs.widgetStyle }.getOrDefault(PrefsManager.WIDGET_STYLE_CLASSIC)
-        val idx = styles.indexOf(cur).let { if (it < 0) 0 else it }
-        val next = styles[(idx + 1) % styles.size]
-        runCatching { MoyunApp.prefs.widgetStyle = next }
+        val cur = runCatching { MoyunApp.prefs.widgetCardMode }
+            .getOrDefault(PrefsManager.WIGET_CARD_VENDOR)
+        val next = if (cur == PrefsManager.WIGET_CARD_SKY)
+            PrefsManager.WIGET_CARD_VENDOR else PrefsManager.WIGET_CARD_SKY
+        runCatching { MoyunApp.prefs.widgetCardMode = next }
         return next
     }
 

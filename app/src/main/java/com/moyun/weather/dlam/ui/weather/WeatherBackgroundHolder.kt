@@ -183,6 +183,9 @@ object WeatherBackgroundHolder {
             xiaomiView?.setWeather(weatherText)
         }
         nativeView?.pushWeather(nativeCondition(type), nativeDayPart(), 0.6f)
+        // v2.9.1：实景后端（墨韵/暮霭）此前只在主题切换时换图，实况一变仍停在旧画面。
+        // 这里把天气/昼夜同步推给实景候选，保证背景与实时天气一致。
+        runCatching { refreshScenicBackends() }
         atmosphereView?.post {
             atmosphereView?.setScene(
                 currentThemeKey, currentWeatherText, !currentIsDay,

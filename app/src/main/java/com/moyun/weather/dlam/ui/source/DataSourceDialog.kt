@@ -151,7 +151,9 @@ object DataSourceDialog {
             defaultRb.isChecked = true
             // 凭据加密存储：界面绝不回显明文，留空即沿用已保存密文
             keyEdit.setText("")
-            keyEdit.hint = if (prefs.apiKey.isNotBlank()) "已保存加密凭据（留空保持不变）" else "请输入令牌"
+            // 令牌一律不以明文出现：已保存/内置时用 * 占位；留空即沿用原值。
+            keyEdit.hint = if (prefs.apiKey.isNotBlank() || PrefsManager.BUILTIN_QWEATHER_KEY.isNotBlank())
+                "********（已内置，留空保持不变）" else "请输入令牌"
             baseEdit.setText(prefs.baseUrl)
             userEdit.setText(prefs.apiUser)
             nameEdit.setText(prefs.customName)
@@ -170,8 +172,9 @@ object DataSourceDialog {
 
             keyLayout.visibility = if (meta.needsKey) VISIBLE else GONE
             if (meta.needsKey) {
-                keyLayout.hint = if (MoyunApp.prefs.apiKey.isNotBlank())
-                    "已保存加密凭据（留空保持不变）" else meta.keyHint
+                keyLayout.hint = if (MoyunApp.prefs.apiKey.isNotBlank() ||
+                    (meta.id == PrefsManager.PROVIDER_QWEATHER && PrefsManager.BUILTIN_QWEATHER_KEY.isNotBlank()))
+                    "********（已内置，留空保持不变）" else meta.keyHint
             }
             baseLayout.visibility = if (meta.needsBase) VISIBLE else
                 if (meta.id == PrefsManager.PROVIDER_QWEATHER) VISIBLE else GONE

@@ -103,7 +103,6 @@ class WeatherWidget : AppWidgetProvider() {
                     }
                 }
                 v.safeClick(R.id.widget_root, pi)
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             }

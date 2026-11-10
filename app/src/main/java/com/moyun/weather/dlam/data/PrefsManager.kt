@@ -536,6 +536,26 @@ class PrefsManager(context: Context) {
         set(v) { kv.encode(KEY_W_STYLE, v) }
 
     /**
+     * 小组件卡片主题：vendor=厂商随包卡片效果，sky=自研引擎按实时天气/时辰渲染的天气背景。
+     * 由小组件右上角「切换样式」按钮在两者之间直接切换。
+     */
+    var widgetCardMode: String
+        get() = kv.decodeString(KEY_W_CARD_MODE, WIGET_CARD_VENDOR) ?: WIGET_CARD_VENDOR
+        set(v) { kv.encode(KEY_W_CARD_MODE, v) }
+
+    /**
+     * 原生引擎自愈开关：上一次启动在引擎初始化后 15s 内异常退出，
+     * 本次及以后直接跳过该引擎、回退自研渲染，避免部分 ROM 上反复原生闪退。
+     */
+    var coePending: Boolean
+        get() = kv.decodeBool(KEY_COE_PENDING, false)
+        set(v) { kv.encode(KEY_COE_PENDING, v) }
+
+    var coeDisabled: Boolean
+        get() = kv.decodeBool(KEY_COE_DISABLED, false)
+        set(v) { kv.encode(KEY_COE_DISABLED, v) }
+
+    /**
      * 小组件快照的**写入时刻**（epoch 毫秒，0=从未写入）。
      *
      * 此前小组件没有任何"数据新鲜度"标记，导致两个无法根治的问题：
@@ -647,6 +667,10 @@ class PrefsManager(context: Context) {
          * 边距 14/16/2dp、字号 14/30/40dp、天气图标 30dp@12dp、投影 #26000000 r5。
          */
         const val WIDGET_STYLE_OPPO = "oppo"
+        /** 小组件卡片主题：厂商原生卡片效果 / 自研实时天气背景 */
+        const val WIGET_CARD_VENDOR = "vendor"
+        const val WIGET_CARD_SKY = "sky"
+
         /** 小组件样式循环顺序 */
         val WIDGET_STYLES = listOf(
             WIDGET_STYLE_CLASSIC, WIDGET_STYLE_MINIMAL, WIDGET_STYLE_OPPO
@@ -778,6 +802,9 @@ class PrefsManager(context: Context) {
         private const val KEY_W_TYPHOON_POWER = "widget_typhoon_power"
         private const val KEY_W_TYPHOON_PRESSURE = "widget_typhoon_pressure"
         private const val KEY_W_STYLE = "widget_style"
+        private const val KEY_W_CARD_MODE = "widget_card_mode"
+        private const val KEY_COE_PENDING = "coe_pending"
+        private const val KEY_COE_DISABLED = "coe_disabled"
         private const val KEY_W_SNAPSHOT_AT = "widget_snapshot_at"
         private const val KEY_W_PENDING_CITY = "widget_pending_city"
         private const val KEY_EARTHQUAKE_ENABLED = "earthquake_enabled"

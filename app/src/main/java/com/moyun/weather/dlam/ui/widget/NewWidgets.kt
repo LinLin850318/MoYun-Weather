@@ -311,7 +311,6 @@ class RealtimeSmallWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -352,7 +351,6 @@ class RealtimeMediumWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -407,7 +405,6 @@ class RealtimeLargeWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -449,7 +446,6 @@ class DailyWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -478,7 +474,6 @@ class SunriseMediumWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -504,7 +499,6 @@ class SunriseSmallWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -543,7 +537,6 @@ class UvWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text)
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -580,7 +573,6 @@ class AlertWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text.ifBlank { "雷阵雨" })
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -617,7 +609,6 @@ class TyphoonWidget : AppWidgetProvider() {
                 WidgetWeatherAnim.applyToWidget(v, s.text.ifBlank { "中雨" })
                 v.safeClick(R.id.widget_root, pi)
                 // 刷新/切换按钮（仅含该元素的布局生效；其余布局该 id 不存在时被 RemoteViews 忽略）
-                v.safeClick(R.id.widget_refresh, WidgetRefresher.buttonPi(context))
                 v.safeClick(R.id.widget_switch_style, WidgetRefresher.stylePi(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {

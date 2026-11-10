@@ -30,8 +30,56 @@ object WidgetBackground {
 
     /** 新版：交给独立计数的分层场景引擎；失败时回退旧合成。 */
     fun compose(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
-        // 只走分层场景引擎：其内部已有完整天气画面兜底，绝不再退回"纯渐变"旧合成
-        return WidgetSceneEngine.compose(context, text, isNight, minW, minH)
+        val mode = runCatching { MoyunApp.prefs.widgetCardMode }
+            .getOrDefault(com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR)
+        if (mode == com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR) {
+            // 厂商卡片：直接取随包厂商整卡素材（圆形/圆角与厂商原版一致），
+            // 不再在自研引擎上"仿"一遍厂商卡。
+            return vendorCardBitmap(context, text, isNight, minW, minH)
+        }
+        // 自研实时天色：按真实天气 + 当前小时 + 昼夜 + 主题出图
+        // 输出按卡片圆角裁切，四角透明，叠在桌面上是"透明卡片 + 实时天色"，不是一块实色矩形。
+        val sky = WidgetSceneEngine.compose(context, text, isNight, minW, minH) ?: return null
+        return roundCorners(sky, 20f * context.resources.displayMetrics.density)
+    }
+
+    /** 把厂商整卡 drawable 解成位图，并按真实卡片圆角裁切，四角透明、露出桌面。 */
+    private fun vendorCardBitmap(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? =
+        runCatching {
+            val density = context.resources.displayMetrics.density
+            val w = (minW * density).toInt().coerceIn(160, 900)
+            val h = (minH * density).toInt().coerceIn(160, 1000)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            val drawable = androidx.core.content.ContextCompat.getDrawable(
+                context, cardBgResSized(text, isNight, minW, minH))
+                ?: return@runCatching null
+            drawable.setBounds(0, 0, w, h)
+            drawable.draw(c)
+            bmp
+        }.getOrNull()
+
+    private fun roundCorners(src: Bitmap, radius: Float): Bitmap {
+        val out = src.copy(Bitmap.Config.ARGB_8888, true)
+        val c = Canvas(out)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = 0x00000000
+        p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+        val r = android.graphics.RectF(0f, 0f, out.width.toFloat(), out.height.toFloat())
+        val path = android.graphics.Path().apply {
+            addRoundRect(r, radius, radius, android.graphics.Path.Direction.CW)
+        }
+        val inv = android.graphics.Path().apply {
+            addRect(r, android.graphics.Path.Direction.CW); op(path, android.graphics.Path.Op.INTERSECT)
+        }
+        // 裁掉圆角外的四个角
+        val outside = android.graphics.Path().apply {
+            addRect(r, android.graphics.Path.Direction.CW); op(path, android.graphics.Path.Op.DIFFERENCE)
+        }
+        c.drawPath(outside, p)
+        p.xfermode = null
+        if (src !== out) src.recycle()
+        return out
     }
 
     private fun composeLegacy(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
