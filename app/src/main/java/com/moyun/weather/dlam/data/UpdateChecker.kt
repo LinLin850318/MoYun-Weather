@@ -41,6 +41,11 @@ object UpdateChecker {
         val describe: String = "",
         val force: Boolean = false,
         val channel: String = "stable",
+        val downloadUrl: String = "",
+        val url: String = "",
+        val apkUrl: String = "",
+        val size: Long = 0L,
+        val sha256: String = "",
         val downloadLinks: List<DownloadLink> = emptyList()
     )
 
@@ -77,7 +82,7 @@ object UpdateChecker {
     fun giteeDirectUrl(versionName: String = BuildConfig.VERSION_NAME): String =
         // 发行版附件命名与上传保持一致：MoYun-Weather-v{版本号}-signedRelease.apk
         // （旧命名 MoYunWeather-v{版本}-release.apk 与实际附件不符，会 404）。
-        "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v$versionName/MoYun-Weather-v$versionName-signedRelease.apk"
+        "https://gitee.com/Xie-2010/MoYun-UpdateService/releases/download/v$versionName/MoYun-Weather-v$versionName-signedRelease.apk"
 
     val LOCAL_DOWNLOAD_LINKS: List<DownloadLink>
         get() = listOf(
@@ -117,7 +122,7 @@ object UpdateChecker {
 
             // 1. 拉取版本配置
             val configJson = Http.get(CONFIG_URL)
-            val config = gson.fromJson(configJson, UpdateConfig::class.java)
+            var config = gson.fromJson(configJson, UpdateConfig::class.java)
 
             // 2. 拉取公告
             val announcements = mutableListOf<Announcement>()
@@ -141,6 +146,18 @@ object UpdateChecker {
                     "本地=${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE}) " +
                     "有更新=$hasUpdate"
             )
+
+            // 部分旧清单没有 downloadLinks 数组，用单链字段补一条，避免更新弹窗无链接可点
+            val links = config.downloadLinks.ifEmpty {
+                listOfNotNull(
+                    config.downloadUrl.takeIf { it.isNotBlank() }
+                        ?: config.apkUrl.takeIf { it.isNotBlank() }
+                        ?: config.url.takeIf { it.isNotBlank() }
+                ).map { DownloadLink(label = "Gitee 直链", url = it) }
+            }
+            if (links.isNotEmpty()) {
+                config = config.copy(downloadLinks = links)
+            }
 
             UpdateResult(
                 hasUpdate = hasUpdate,

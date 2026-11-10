@@ -1,23 +1,20 @@
 package com.moyun.weather.dlam.data
 
-import android.app.DownloadManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.database.Cursor
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.provider.Settings
-import android.util.Log
 import com.moyun.weather.dlam.BuildConfig
+import com.moyun.weather.dlam.data.net.Http
 import com.moyun.weather.dlam.util.AppLogger
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import okhttp3.Request
 import java.io.File
-import kotlin.coroutines.resume
+import java.io.FileOutputStream
+import java.security.MessageDigest
 
 /**
  * 应用内 APK 直链下载器。
@@ -41,93 +38,114 @@ object InAppDownloader {
         "MoYun-Weather-v$versionName-signedRelease.apk"
 
     /**
-     * 发起应用内下载。返回 `true` 表示已成功入队。
+     * 发起应用内下载。返回 `true` 表示下载完成并已校验、已拉起安装器。
      *
-     * @param ctx 调用方 Context
-     * @param url 直链（Gitee releases/download/...）
-     * @param versionName 目标版本号（用于文件名与通知标题）
-     * @param onStatus 可选：进度/完成回调用（便于 UI 显示"正在下载"）
+     * 关键修复：不再使用系统 DownloadManager。Gitee 直链会 302 到独立 CDN 域名，
+     * 部分 ROM 的 DownloadManager 对这种跨域跳转直接判 FAILED，且失败原因不可读；
+     * 这里改用 OkHttp 跟随重定向流式下载，进度、HTTP 状态码和实际错误都能回传。
      */
     suspend fun download(
         ctx: Context,
         url: String,
         versionName: String,
+        expectedSha256: String? = null,
         onStatus: ((state: State) -> Unit)? = null
     ): Boolean = withContext(Dispatchers.IO) {
+        val fileName = apkFileName(versionName)
+        val dir = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+            ?: ctx.filesDir
+        val dest = File(dir, fileName)
+        val part = File(dir, "$fileName.part")
         try {
-            val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            val fileName = apkFileName(versionName)
-            val dest = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), fileName)
-            // 若已存在旧文件先删除，避免 DownloadManager 因重名失败
             if (dest.exists()) dest.delete()
+            if (part.exists()) part.delete()
 
-            val req = DownloadManager.Request(Uri.parse(url)).apply {
-                setTitle("墨云天气 v$versionName 更新包")
-                setDescription("正在下载，完成后将自动提示安装")
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalFilesDir(
-                    ctx, Environment.DIRECTORY_DOWNLOADS, fileName
-                )
-                setAllowedOverMetered(true)
-                setAllowedOverRoaming(true)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    // 媒体扫描排除，安装用 FileProvider
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) MoYunWeather/1.0")
+                .header("Accept", "application/vnd.android.package-archive,application/octet-stream,*/*")
+                .build()
+            // 复用全局 OkHttpClient（已配置代理/证书/超时），复制一份放宽读超时，避免大包慢网被掐断
+            val client = Http.client.newBuilder()
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    throw RuntimeException("HTTP ${resp.code} ${resp.message}")
+                }
+                val body = resp.body ?: throw RuntimeException("响应为空")
+                val total = body.contentLength()
+                var written = 0L
+                var lastPct = -1
+                FileOutputStream(part).use { out ->
+                    body.byteStream().use { input ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            out.write(buf, 0, n)
+                            written += n
+                            if (total > 0) {
+                                val pct = (written * 100 / total).toInt().coerceIn(0, 100)
+                                if (pct != lastPct) {
+                                    lastPct = pct
+                                    onStatus?.invoke(State.Progress(pct))
+                                }
+                            }
+                        }
+                        out.flush()
+                    }
+                }
+                AppLogger.logUserAction("应用内下载", "流式下载完成 $written/$total 字节")
+                if (written < 20L * 1024 * 1024) {
+                    throw RuntimeException("安装包不完整（${written / 1024 / 1024}MB）")
+                }
+                if (total > 0 && written != total) {
+                    throw RuntimeException("安装包大小不一致（$written/$total）")
                 }
             }
-            val id = dm.enqueue(req)
-            AppLogger.logUserAction("应用内下载", "已入队 Gitee 直链: $url (id=$id)")
-            onStatus?.invoke(State.Enqueued(id))
 
-            // 等待下载完成（轮询 + 广播兜底）
-            val done = waitForCompletion(ctx, dm, id, onStatus)
-            if (done) {
-                onStatus?.invoke(State.Completed(dest))
-                // 自动唤起安装
-                promptInstall(ctx, dest)
-                true
-            } else {
-                onStatus?.invoke(State.Failed("下载未完成或被系统暂停"))
-                false
+            // 校验清单 sha256，防止 CDN 缓存旧包或半包
+            if (!expectedSha256.isNullOrBlank()) {
+                val actual = sha256(part)
+                if (!actual.equals(expectedSha256, ignoreCase = true)) {
+                    part.delete()
+                    throw RuntimeException("校验失败：期望 ${expectedSha256.take(12)}… 实际 ${actual.take(12)}…")
+                }
+                AppLogger.logUserAction("应用内下载", "sha256 校验通过 ${actual.take(16)}…")
             }
+            if (dest.exists()) dest.delete()
+            if (!part.renameTo(dest)) {
+                part.copyTo(dest, overwrite = true)
+                part.delete()
+            }
+
+            onStatus?.invoke(State.Completed(dest))
+            promptInstall(ctx, dest)
+            true
         } catch (e: Exception) {
+            runCatching { part.delete() }
             AppLogger.logErrorWithStack(TAG, "应用内下载失败", e)
             onStatus?.invoke(State.Failed(e.message ?: "未知错误"))
             false
         }
     }
 
-    /** 轮询下载进度，最多等待 10 分钟 */
-    private suspend fun waitForCompletion(
-        ctx: Context,
-        dm: DownloadManager,
-        id: Long,
-        onStatus: ((State) -> Unit)?
-    ): Boolean {
-        val deadline = System.currentTimeMillis() + 10 * 60 * 1000L
-        while (System.currentTimeMillis() < deadline) {
-            val q = DownloadManager.Query().setFilterById(id)
-            val c: Cursor? = dm.query(q)
-            c?.use {
-                if (it.moveToFirst()) {
-                    val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                    val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                    val soFar = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                    if (total > 0) {
-                        val pct = (soFar * 100 / total).toInt()
-                        onStatus?.invoke(State.Progress(pct))
-                    }
-                    when (status) {
-                        DownloadManager.STATUS_SUCCESSFUL -> return true
-                        DownloadManager.STATUS_FAILED -> return false
-                        DownloadManager.STATUS_PAUSED -> {
-                            // 暂停（如等待 Wi-Fi）继续等待
-                        }
-                    }
-                }
+    private fun sha256(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                md.update(buf, 0, n)
             }
-            kotlinx.coroutines.delay(1000)
         }
-        return false
+        return md.digest().joinToString("") { "%02x".format(it) }
     }
 
     /**
