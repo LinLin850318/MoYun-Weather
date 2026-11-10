@@ -59,6 +59,12 @@ object WeatherBackgroundHolder {
     var nebulaView: com.moyun.weather.dlam.render.NebulaBackgroundView? = null
     /** v2.4.0：朝霞/晚霞体积光层（每主题独立配色），叠在背景之上、内容之下 */
     var sunriseGlow: com.moyun.weather.dlam.render.SunriseGlowView? = null
+    /**
+     * v2.7.0：六主题统一自研大气引擎（普通 View，非 SurfaceView）。
+     * 所有主题都走这一层：同一套绘制，不同主题只换配色与形态；
+     * 不再多视图叠加，因此没有切换白屏、没有条带、没有厂商库崩溃。
+     */
+    var atmosphereView: com.moyun.weather.dlam.render.SkyAtmosphereView? = null
     /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
     @Volatile var currentThemeKey: String = "classic"
     /**
@@ -84,6 +90,11 @@ object WeatherBackgroundHolder {
             xiaomiView?.setWeather(currentWeatherText)
         }
         nativeView?.pushWeather(nativeCondition(currentWeatherType), nativeDayPart(), 0.6f)
+        atmosphereView?.post {
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            atmosphereView?.setHour(hour, !isDay)
+            atmosphereView?.setScene(currentThemeKey, currentWeatherText, !isDay, hour)
+        }
     }
 
     /** 用当前天气/昼夜刷新实景背景（经典 + 暮霭）。 */
@@ -106,6 +117,8 @@ object WeatherBackgroundHolder {
 
     /** 供分享图截取：返回当前真正在渲染的背景视图。 */
     fun activeBackgroundView(): View? {
+        // 六主题统一自研引擎上线后，分享/截图直接取这一层，画面与主界面完全一致
+        atmosphereView?.let { return it }
         val theme = currentThemeKey
         return when (theme) {
             "classic" -> meizuBgView
@@ -162,6 +175,12 @@ object WeatherBackgroundHolder {
             xiaomiView?.setWeather(weatherText)
         }
         nativeView?.pushWeather(nativeCondition(type), nativeDayPart(), 0.6f)
+        atmosphereView?.post {
+            atmosphereView?.setScene(
+                currentThemeKey, currentWeatherText, !currentIsDay,
+                java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            )
+        }
         overlayFx?.setType(type)
         runCatching {
             val rain = type == DynamicWeatherBackground.WeatherType.RAIN ||
@@ -310,129 +329,28 @@ object WeatherBackgroundHolder {
      * 总开关关闭（bgEnabled=false）时：保留 Canvas 静态天空（isStaticMode），修复白天背景不随时间的观感。
      */
     fun applyVisibility() {
-        // 统一入口：先全部隐藏，再按主题点亮唯一后端，杜绝多层叠在一起互相遮挡
-        // （旧实现里 Canvas 常驻可见，把 GL 主题压在下面，导致"晨曦/流光无效果"）。
-        val layers = listOfNotNull<View>(
+        // v2.7.0：只点亮自研大气层。旧的多套厂商后端（COE/GL/实景图/原生 Surface）
+        // 全部隐藏并暂停，不再出现"两层天空叠加"造成的条带、明暗拼接与白屏闪烁。
+        val legacy = listOfNotNull<View>(
             glView, canvasView, naturalView, coeView, oppoView,
             weatherGLView, duskBgView, meizuBgView, vivoBgView, xiaomiView, nebulaView
         )
-        layers.forEach { it.visibility = View.GONE }
-        refreshSunriseGlow()
-        weatherGLView?.onPause()
-        glView?.onPause()
-        canvasView?.stop()
-        naturalView?.stop()
-        coeView?.stop()
-        oppoView?.stop()
-        meizuBgView?.stop()
-        vivoBgView?.stop()
-        xiaomiView?.stop()
-        nebulaView?.stop()
-        nativeView?.onPause()
-
-        // 总开关关闭：保留一张随时间变化的静态天空，避免纯黑/纯白
-        if (!bgEnabled) {
-            canvasView?.isStaticMode = true
-            canvasView?.visibility = View.VISIBLE
-            canvasView?.invalidate()
-            return
+        legacy.forEach { it.visibility = View.GONE }
+        runCatching {
+            weatherGLView?.onPause(); glView?.onPause(); canvasView?.stop()
+            naturalView?.stop(); coeView?.stop(); oppoView?.stop()
+            meizuBgView?.stop(); vivoBgView?.stop(); xiaomiView?.stop()
+            nebulaView?.stop(); nativeView?.onPause()
         }
-        canvasView?.isStaticMode = false
-        // 任何主题切换都先让 Canvas 天空垫底并保持可见：SurfaceView 首帧到达前
-        // 看到的是同色系天空而不是白屏，从根本上消除切换瞬间的白色闪烁。
-        canvasView?.visibility = View.VISIBLE
-        canvasView?.start()
-        // 其余后端先统一隐藏，避免上一主题的视图盖在新主题之上（旧版切换后
-        // 仍可见导致的"半白半旧"观感）。
-        meizuBgView?.takeIf { currentThemeKey != "classic" }?.visibility = View.GONE
-        coeView?.takeIf { currentThemeKey != "nebula" || coeFallback }?.visibility = View.GONE
-        weatherGLView?.takeIf { currentThemeKey != "flow" }?.visibility = View.GONE
-        xiaomiView?.takeIf { currentThemeKey != "dawn" && currentThemeKey != "dusk" }?.visibility = View.GONE
-        nativeView?.takeIf { currentThemeKey != "dawn" }?.visibility = View.GONE
-        vivoBgView?.visibility = View.GONE
-        nebulaView?.visibility = View.GONE
-        duskBgView?.visibility = View.GONE
-        naturalView?.visibility = View.GONE
-        oppoView?.visibility = View.GONE
+        // 朝霞光晕层已合并进统一引擎（每主题独立暖色），旧的独立光晕层不再叠加
+        sunriseGlow?.visibility = View.GONE
 
-        when (currentThemeKey) {
-            "classic" -> {
-                meizuBgView?.visibility = View.VISIBLE
-                meizuBgView?.start()
-                refreshScenicBackends()
-            }
-            "nebula" -> {
-                // 星云：自研 Canvas 星空/星云/流星，不依赖厂商 COE，任何 ROM 不崩溃
-                nebulaView?.visibility = View.VISIBLE
-                nebulaView?.setNight(!currentIsDay)
-                nebulaView?.setWeather(currentWeatherText)
-                nebulaView?.start()
-            }
-            "flow" -> {
-                weatherGLView?.visibility = View.VISIBLE
-                weatherGLView?.applyTheme(currentThemeKey)
-                weatherGLView?.onResume()
-                weatherGLView?.pushWeather(
-                    mapWeatherType(currentWeatherType), currentIsDay, windIntensity()
-                )
-            }
-            "dawn" -> {
-                xiaomiView?.setDuskMode(false)
-                // 晨曦：优先自研原生 GL 引擎，初始化失败自动回退 Canvas 引擎
-                xiaomiView?.setSunriseMode(false)
-                if (nativeView?.available == true) {
-                    nativeView?.visibility = View.VISIBLE
-                    nativeView?.onResume()
-                    nativeView?.pushWeather(
-                        nativeCondition(currentWeatherType), nativeDayPart(), windIntensity())
-                    xiaomiView?.stop()
-                } else {
-                    nativeView?.visibility = View.GONE
-                    xiaomiView?.visibility = View.VISIBLE
-                    xiaomiView?.setNight(!currentIsDay)
-                    xiaomiView?.setWeather(currentWeatherText)
-                    xiaomiView?.start()
-                }
-            }
-            "sunrise" -> {
-                // 朝霞：专属破晓背景（暖金地平线 + 光束 + 镶金云层）
-                xiaomiView?.setSunriseMode(true)
-                xiaomiView?.visibility = View.VISIBLE
-                xiaomiView?.setNight(!currentIsDay)
-                xiaomiView?.setWeather(currentWeatherText)
-                xiaomiView?.start()
-                vivoBgView?.visibility = View.GONE
-            }
-            "dusk" -> {
-                // 暮霭：实景暖灰云海 + 呼吸推镜（与晨曦的冷调程序云明显区分）
-                xiaomiView?.stop()
-                vivoBgView?.visibility = View.VISIBLE
-                vivoBgView?.load(com.moyun.weather.dlam.render.pickVivoMask(
-                    mapToVivoKey(currentWeatherType),
-                    if (currentIsDay) "day" else "night",
-                    false,
-                    true
-                ))
-                vivoBgView?.start()
-            }
-            else -> {
-                canvasView?.visibility = View.VISIBLE
-                canvasView?.start()
-            }
-        }
-
-        // 上层后端已自绘完整天空时，撤掉垫底的 Canvas 天空：
-        // 两层天空同时可见会形成明暗拼接、竖向条带与"天气割裂"。
-        // 延迟到 SurfaceView 首帧后执行，兼顾切换瞬间不闪白。
-        val hasOwnSky = currentThemeKey in setOf("classic", "nebula", "flow", "dawn", "sunrise", "dusk")
-        if (hasOwnSky) {
-            canvasView?.postDelayed({
-                if (bgEnabled && !coeFallback && currentThemeKey in
-                    setOf("classic", "nebula", "flow", "dawn", "sunrise", "dusk")) {
-                    canvasView?.visibility = View.GONE
-                    canvasView?.stop()
-                }
-            }, 420L)
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val night = !currentIsDay
+        atmosphereView?.let { av ->
+            av.visibility = View.VISIBLE
+            av.setScene(currentThemeKey, currentWeatherText, night, hour)
+            if (bgEnabled) av.start() else av.stop()
         }
     }
 

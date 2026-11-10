@@ -1,0 +1,8 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/CityManage",
+    "pages/Settings",
+    "pages/About"
+  ]
+}

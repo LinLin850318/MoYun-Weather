@@ -1,0 +1,8 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "墨云天气" },
+    { "name": "EntryAbility_desc", "value": "墨云天气主界面" },
+    { "name": "EntryAbility_label", "value": "墨云天气" },
+    { "name": "form_desc", "value": "墨云天气桌面卡片" }
+  ]
+}

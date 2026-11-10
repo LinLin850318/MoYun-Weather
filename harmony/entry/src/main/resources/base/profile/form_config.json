@@ -1,0 +1,18 @@
+{
+  "forms": [
+    {
+      "name": "WeatherCard2x2",
+      "description": "墨云天气 2x2 实时天气卡片",
+      "src": "./ets/widget/WeatherCard.ets",
+      "uiSyntax": "arkts",
+      "window": { "designWidth": 360, "autoDesignWidth": true },
+      "colorMode": "auto",
+      "isDefault": true,
+      "updateEnabled": true,
+      "scheduledUpdateTime": "07:00",
+      "updateDuration": 1,
+      "defaultDimension": "2*2",
+      "supportDimensions": ["2*2", "2*4", "4*4"]
+    }
+  ]
+}

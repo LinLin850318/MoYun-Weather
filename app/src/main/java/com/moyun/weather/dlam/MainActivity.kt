@@ -290,6 +290,15 @@ class MainActivity : BaseActivity() {
             )
             visibility = android.view.View.GONE
         }
+        // v2.7.0：六主题统一自研大气引擎（普通 View，无 Surface，无厂商依赖）
+        val atmosphereBg = com.moyun.weather.dlam.render.SkyAtmosphereView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+        }
+        WeatherBackgroundHolder.atmosphereView = atmosphereBg
         WeatherBackgroundHolder.weatherGLView = themeGL
         WeatherBackgroundHolder.duskBgView = duskBg
         WeatherBackgroundHolder.meizuBgView = meizuBg
@@ -331,6 +340,12 @@ class MainActivity : BaseActivity() {
             var bmp = com.moyun.weather.dlam.ui.share.BackgroundSnapshot.captureView(
                 WeatherBackgroundHolder.activeBackgroundView()
             )
+            if (bmp == null) {
+                bmp = runCatching {
+                    val v = WeatherBackgroundHolder.atmosphereView
+                    if (v != null && v.width > 0 && v.height > 0) v.snapBitmap(v.width, v.height) else null
+                }.getOrNull()
+            }
             if (bmp == null) {
                 val theme = MoyunApp.prefs.theme
                 val fallback = when (theme) {
@@ -435,7 +450,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg, xiaomiBg, nebulaBg, nativeBg, sunriseGlow)
+                            backgroundViews = listOfNotNull(atmosphereBg, glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, vivoBg, xiaomiBg, nebulaBg, nativeBg, sunriseGlow)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -443,7 +458,8 @@ class MainActivity : BaseActivity() {
                     // v2.6.0：卡片级雨滴与涟漪（星云/流光等主题同样可见）
                     AndroidView(factory = { rainOverlay }, modifier = Modifier.fillMaxSize())
                 } else {
-                    // 传统模式：动态背景 + container 全屏内容 + 底部 View 底栏
+                    // 传统模式：统一大气引擎在最底，其余旧后端保留但始终 GONE
+                    AndroidView(factory = { atmosphereBg }, modifier = Modifier.fillMaxSize())
                     if (glBg != null) {
                         AndroidView(factory = { glBg!! }, modifier = Modifier.fillMaxSize())
                     }
