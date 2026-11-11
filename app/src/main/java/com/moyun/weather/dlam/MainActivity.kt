@@ -331,7 +331,11 @@ class MainActivity : BaseActivity() {
             )
             visibility = android.view.View.GONE
             onUnavailable = {
-                com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder.markVendorFailed("dawn")
+                // 原生库缺失时不要永久标记 dawn 失败：让 showVendorFor 回退到厂商场景，
+                // 而不是掉到自研大气层。
+                com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder.applyThemeBackend(
+                    com.moyun.weather.dlam.MoyunApp.prefs.theme
+                )
             }
             onReady = {
                 com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder.applyThemeBackend(
