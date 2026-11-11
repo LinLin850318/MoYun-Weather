@@ -30,6 +30,7 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
     private var currentAsset: String? = null
     private var attached = false
     private var paused = false
+    private var prepared = false
     private var speed = 1f
 
     init {
@@ -58,8 +59,10 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
 
     fun start() {
         paused = false
-        player?.let { if (!it.isPlaying) runCatching { it.start() } }
-        if (currentAsset == null) pendingAsset?.let { if (texture.isAvailable) play(it) }
+        player?.let {
+            if (prepared && !it.isPlaying) runCatching { it.start() }
+        }
+        if (currentAsset == null && !prepared) pendingAsset?.let { if (texture.isAvailable) play(it) }
     }
 
     fun stop() {
@@ -120,10 +123,11 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
             mp.setVolume(0f, 0f)
             mp.setOnVideoSizeChangedListener { _, _, _ -> applyCenterCrop() }
             mp.setOnPreparedListener {
-                if (paused) return@setOnPreparedListener
-                it.start()
+                prepared = true
                 currentAsset = assetPath
                 applyCenterCrop()
+                if (paused) return@setOnPreparedListener
+                runCatching { it.start() }
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
                     runCatching { it.playbackParams = it.playbackParams.setSpeed(speed) }
                 }
@@ -131,6 +135,7 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
             }
             mp.setOnErrorListener { _, _, _ ->
                 currentAsset = null
+                prepared = false
                 false
             }
             player = mp
@@ -152,8 +157,8 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
             tmp.outputStream().use { output -> input.copyTo(output) }
         }
         if (out.exists()) out.delete()
-        tmp.renameTo(out)
-        return out
+        if (tmp.renameTo(out) && out.length() > 10 * 1024) return out
+        return tmp
     }
 
     private fun applyCenterCrop() {
@@ -171,6 +176,7 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
     }
 
     private fun releasePlayer() {
+        prepared = false
         runCatching { player?.stop() }
         runCatching { player?.reset() }
         runCatching { player?.release() }
