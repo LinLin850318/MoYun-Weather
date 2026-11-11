@@ -199,6 +199,10 @@ fun meizuVideoCandidates(
         "thunder", "thunder_rain", "thunderstorm" -> "rain_thunder"
         "sand" -> "sand"
         "dust", "duststorm" -> "duststorm"
+        "sleet", "rain_snow" -> "snow_light"
+        "hail" -> "rain_heavy"
+        "smoke" -> "haze"
+        "wind" -> "cloud"
         else -> "sunny"
     }
     val out = mutableListOf<String>()

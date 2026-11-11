@@ -35,7 +35,8 @@ object WeatherShareCard {
         data: WeatherData,
         style: String,
         width: Int = 720,
-        bgBitmap: Bitmap? = null
+        bgBitmap: Bitmap? = null,
+        vivoIconFrame: Bitmap? = null
     ): Bitmap {
         val height = (width * 1.66f).toInt()
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -87,8 +88,13 @@ object WeatherShareCard {
         drawText(c, timeStr, 40f, 132f, 22f, color = 0xCCFFFFFF.toInt())
 
         // 3. 天气天体
-        val iconRes = WeatherUtils.iconFor(data.now?.text, !isNight)
-        drawDrawableCentered(context, c, iconRes, 170f, 232f, 150f, tint = true)
+        if (vivoIconFrame != null && !vivoIconFrame.isRecycled) {
+            c.drawBitmap(vivoIconFrame, null,
+                Rect(95, 157, 245, 307), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        } else {
+            val iconRes = WeatherUtils.iconFor(data.now?.text, !isNight)
+            drawDrawableCentered(context, c, iconRes, 170f, 232f, 150f, tint = true)
+        }
 
         // 4. 大温度
         val now = data.now
