@@ -26,7 +26,7 @@ class MageWeatherBgView(context: Context) : FrameLayout(context) {
     private var engine: Any? = null
     private var surface: View? = null
     private var failed = false
-    private var started = false
+    private var loaded = false
     private var pendingWeather: String? = null
     private var pendingNight = false
 
@@ -39,7 +39,7 @@ class MageWeatherBgView(context: Context) : FrameLayout(context) {
             Log.e(TAG, "engine init failed", it)
         }
         handler.postDelayed({
-            if (!started && !failed) {
+            if (!loaded && !failed) {
                 failed = true
                 Log.w(TAG, "scene did not start in ${WATCHDOG_MS}ms")
                 onFatal?.invoke()
@@ -56,9 +56,6 @@ class MageWeatherBgView(context: Context) : FrameLayout(context) {
             ?: throw IllegalStateException("weather surface is null")
         surface = surfaceView
         addView(surfaceView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        runCatching { engineCls.getMethod("setWeatherEngineCallback", Class.forName("com.honor.mage.weather.MageWeatherEngine\$WeatherEngineCallback")) }
-        started = true
-        onStarted?.invoke()
         pendingWeather?.let { loadSceneNow(it, pendingNight) }
     }
 
@@ -86,6 +83,8 @@ class MageWeatherBgView(context: Context) : FrameLayout(context) {
                 Boolean::class.javaPrimitiveType, Bitmap::class.java, listenerCls, dayCls, devCls
             ).invoke(e, type, false, false, null, null, day, dev)
             runCatching { engineCls.getMethod("resumeRender").invoke(e) }
+            loaded = true
+            onStarted?.invoke()
         }.onFailure { Log.e(TAG, "load scene failed", it) }
     }
 
