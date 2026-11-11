@@ -17,6 +17,8 @@ object WeatherBackgroundHolder {
     var coeView: OppoCoeBgView? = null
     /** COE 引擎初始化失败时置位，运行时回退到 Canvas 全彩动态背景，避免白屏 */
     @Volatile var coeFallback = false
+    /** 晨曦主题原生场景引擎（weather_engine + libmage），失败后回退既有后端 */
+    var mageView: com.moyun.weather.dlam.render.MageWeatherBgView? = null
 
     /** 由 OppoCoeBgView 在致命失败时回调：切到 Canvas 动态背景。 */
     fun fallbackFromCoe() {
@@ -26,6 +28,7 @@ object WeatherBackgroundHolder {
         vendorFailed["sunrise"] = true
         coeView?.visibility = View.GONE
         coeView?.stop()
+        mageView?.stop()
         overlayFx?.setSplashOnly(false)
         android.util.Log.w("WeatherBg", "COE unavailable, fallback to Canvas dynamic bg")
         applyVisibility()
@@ -73,6 +76,8 @@ object WeatherBackgroundHolder {
     @Volatile var activeVendorKey: String? = null
     /** 厂商后端失败过的主题，避免反复重试导致黑屏；失败后该主题回退自研大气层 */
     private val vendorFailed = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    fun vendorFailedFor(theme: String) { vendorFailed[theme] = true }
     /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
     @Volatile var currentThemeKey: String = "classic"
     /**
@@ -151,7 +156,7 @@ object WeatherBackgroundHolder {
             "classic" -> meizuVideoView ?: meizuBgView
             "nebula" -> xiaomiView ?: nebulaView
             "flow" -> if (!coeFallback) coeView else xiaomiView
-            "dawn" -> if (nativeView?.available == true) nativeView else xiaomiView
+            "dawn" -> mageView?.takeIf { it.isUsable() } ?: if (nativeView?.available == true) nativeView else xiaomiView
             "dusk" -> vivoBgView
             "sunrise" -> if (!coeFallback) coeView else xiaomiView
             else -> null
@@ -399,14 +404,14 @@ object WeatherBackgroundHolder {
         //   朝霞 → COE 原生引擎（晚霞/体积光 prefab）
         // 厂商库缺失或该主题初始化失败时，才回退到 v2.7 自研大气层，保证不黑屏。
         val all = listOfNotNull<View>(
-            glView, canvasView, naturalView, coeView, oppoView,
+            glView, canvasView, naturalView, coeView, oppoView, mageView,
             weatherGLView, duskBgView, meizuBgView, meizuVideoView, vivoBgView, xiaomiView,
             nebulaView, nativeView, atmosphereView
         )
         all.forEach { it.visibility = View.GONE }
         runCatching {
             weatherGLView?.onPause(); glView?.onPause(); canvasView?.stop()
-            naturalView?.stop(); coeView?.stop(); oppoView?.stop()
+            naturalView?.stop(); coeView?.stop(); oppoView?.stop(); mageView?.stop()
             meizuBgView?.stop(); meizuVideoView?.stop(); vivoBgView?.stop(); xiaomiView?.stop()
             nebulaView?.stop(); nativeView?.onPause()
         }
@@ -444,7 +449,7 @@ object WeatherBackgroundHolder {
             "classic" -> meizuVideoView ?: meizuBgView
             "nebula" -> xiaomiView ?: nebulaView
             "flow" -> if (!coeFallback) coeView else xiaomiView
-            "dawn" -> if (nativeView?.available == true) nativeView else xiaomiView
+            "dawn" -> mageView?.takeIf { it.isUsable() } ?: if (nativeView?.available == true) nativeView else xiaomiView
             "dusk" -> vivoBgView
             "sunrise" -> if (!coeFallback) coeView else xiaomiView
             else -> null
@@ -484,6 +489,10 @@ object WeatherBackgroundHolder {
                     coeView?.setWeather(currentWeatherText, sunriseText, sunsetText)
                     coeView?.start()
                     coeView?.onForeground(true)
+                }
+                mageView -> {
+                    mageView?.setScene(currentWeatherText ?: "", !currentIsDay, if (currentIsDay) "noon" else "night")
+                    mageView?.start()
                 }
                 nativeView -> {
                     nativeView?.pushWeather(nativeCondition(currentWeatherType), nativeDayPart(), 0.6f)

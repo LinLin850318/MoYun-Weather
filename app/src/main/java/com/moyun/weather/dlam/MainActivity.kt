@@ -228,6 +228,21 @@ class MainActivity : BaseActivity() {
                 }
             }
         } else null
+        val mageBg: com.moyun.weather.dlam.render.MageWeatherBgView? = if (MoyunApp.prefs.dynamicBg) runCatching {
+            com.moyun.weather.dlam.render.MageWeatherBgView(this).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                visibility = android.view.View.GONE
+                onFatal = {
+                    WeatherBackgroundHolder.vendorFailedFor("dawn")
+                    WeatherBackgroundHolder.applyVisibility()
+                }
+            }
+        }.getOrNull() else null
+        WeatherBackgroundHolder.mageView = mageBg
+
         // v1.9.68：雨滴击打控件卡片的粒子覆盖层（叠加在 UI 之上，触摸穿透）
         val overlayFx = WeatherOverlayFxView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -470,7 +485,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(atmosphereBg, glBg, canvasBg, naturalBg, coeBg, themeGL, duskBg, meizuBg, meizuVideo, vivoBg, xiaomiBg, nebulaBg, nativeBg, sunriseGlow)
+                            backgroundViews = listOfNotNull(atmosphereBg, glBg, canvasBg, naturalBg, coeBg, mageBg, themeGL, duskBg, meizuBg, meizuVideo, vivoBg, xiaomiBg, nebulaBg, nativeBg, sunriseGlow)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -486,6 +501,7 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { canvasBg!! }, modifier = Modifier.fillMaxSize())
                     naturalBg?.let { nb -> AndroidView(factory = { nb }, modifier = Modifier.fillMaxSize()) }
                     coeBg?.let { cb -> AndroidView(factory = { cb }, modifier = Modifier.fillMaxSize()) }
+                    mageBg?.let { mb -> AndroidView(factory = { mb }, modifier = Modifier.fillMaxSize()) }
                     themeGL?.let { gl -> AndroidView(factory = { gl }, modifier = Modifier.fillMaxSize()) }
                     duskBg?.let { db -> AndroidView(factory = { db }, modifier = Modifier.fillMaxSize()) }
                     AndroidView(factory = { meizuBg }, modifier = Modifier.fillMaxSize())

@@ -1,0 +1,19 @@
+{
+  "__type__": "cc.Material",
+  "_name": "transparent_unlit_flip.mat",
+  "_objFlags": 0,
+  "_native": "",
+  "_effectAsset": {
+    "__uuid__": "transparent_unlit_effect.json"
+  },
+  "_techIdx": 1,
+  "_defines": [
+    {
+      "USE_TEXTURE": true
+    },
+    {},
+    {}
+  ],
+
+  "_props": []
+}
