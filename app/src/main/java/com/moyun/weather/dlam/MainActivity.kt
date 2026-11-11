@@ -77,11 +77,11 @@ class MainActivity : BaseActivity() {
         // 本次直接跳过该引擎并回退自研渲染，避免同一机型反复崩溃。
         runCatching {
             val p = com.moyun.weather.dlam.MoyunApp.prefs
-            if (p.coePending) p.coeDisabled = true
-            if (p.dynamicBg) p.coePending = true
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                runCatching { if (p.coePending) p.coePending = false }
-            }, 15_000L)
+            // 旧版把“15 秒内正常退出”误判成原生崩溃，置位后永久跳过 COE，
+            // 结果流光一直落到自研大气层。这里清掉旧标记，恢复厂商引擎尝试；
+            // 真正的运行期失败仍由 8 秒渲染看门狗回退。
+            p.coePending = false
+            p.coeDisabled = false
         }
         // 预热系统 TTS，避免首次点「语音播报」无反应
         try {

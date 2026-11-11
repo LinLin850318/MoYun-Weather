@@ -24,7 +24,13 @@ object VendorCoeSupport {
         // 只按引擎本体是否可用判断，不再按机型/品牌拦截。
         // 场景引擎的 Java 封装、NativeCallback 与 libnaiveEngine 都在包内，
         // 非特定 ROM 上同样可以尝试加载；失败由渲染看门狗回退，不再提前判死。
-        return hasNativeCallback() && hasNativeLibrary()
+        val callback = hasNativeCallback()
+        val library = hasNativeLibrary()
+        android.util.Log.i(
+            "MoYunCoe",
+            "isAvailable enabled=${isEnabled(context)} callback=$callback library=$library"
+        )
+        return callback && library
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
