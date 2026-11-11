@@ -113,9 +113,17 @@ object TyphoonRepository {
 
     /** 去掉 JSONP 包装，返回内部 JSON 对象 */
     private fun unwrap(body: String, callback: String): JSONObject {
-        val start = body.indexOf('(')
-        val end = body.lastIndexOf(')')
-        val json = if (start >= 0 && end > start) body.substring(start + 1, end) else body
+        var json = body.trim()
+        val start = json.indexOf('(')
+        val end = json.lastIndexOf(')')
+        if (start >= 0 && end > start) {
+            json = json.substring(start + 1, end).trim()
+        }
+        // 列表接口是 callback(({...}))，详情接口是 callback({...})；
+        // 逐层剥掉 JSONP 包装，直到剩下真正的 JSON 对象。
+        while (json.length >= 2 && json.startsWith("(") && json.endsWith(")")) {
+            json = json.substring(1, json.length - 1).trim()
+        }
         return JSONObject(json)
     }
 }
