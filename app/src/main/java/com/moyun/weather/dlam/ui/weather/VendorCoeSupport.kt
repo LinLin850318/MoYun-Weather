@@ -1,7 +1,6 @@
 package com.moyun.weather.dlam.ui.weather
 
 import android.content.Context
-import android.os.Build
 
 /**
  * 厂商 COE 原生渲染准入判断。
@@ -21,9 +20,11 @@ object VendorCoeSupport {
     /** 当前设备是否允许使用厂商 COE 渲染。 */
     fun isAvailable(context: Context): Boolean {
         if (runCatching { com.moyun.weather.dlam.MoyunApp.prefs.coeDisabled }.getOrDefault(false)) return false
-        if (!isVendorRom()) return false
         if (!isEnabled(context)) return false
-        return hasNativeCallback()
+        // 只按引擎本体是否可用判断，不再按机型/品牌拦截。
+        // 场景引擎的 Java 封装、NativeCallback 与 libnaiveEngine 都在包内，
+        // 非特定 ROM 上同样可以尝试加载；失败由渲染看门狗回退，不再提前判死。
+        return hasNativeCallback() && hasNativeLibrary()
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
@@ -34,12 +35,10 @@ object VendorCoeSupport {
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(KEY, true)
 
-    /** 只认 OPPO/OnePlus/realme 系 ROM，其它品牌直接拒绝。 */
-    private fun isVendorRom(): Boolean {
-        val brand = (Build.BRAND + " " + Build.MANUFACTURER).lowercase()
-        return brand.contains("oppo") || brand.contains("oneplus") ||
-            brand.contains("realme") || brand.contains("oplus")
-    }
+    private fun hasNativeLibrary(): Boolean = runCatching {
+        System.loadLibrary("naiveEngine")
+        true
+    }.getOrDefault(false)
 
     /** 反射确认 NativeCallback 的回调方法没有被裁剪或缺失。 */
     private fun hasNativeCallback(): Boolean = runCatching {
