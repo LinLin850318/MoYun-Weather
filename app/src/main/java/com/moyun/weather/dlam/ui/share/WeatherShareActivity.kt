@@ -36,6 +36,8 @@ import java.io.OutputStream
 class WeatherShareActivity : AppCompatActivity() {
 
     private var bitmaps: List<Pair<String, Bitmap>> = emptyList()
+    private var shareWeatherText: String? = null
+    private var shareIsNight: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,12 +62,24 @@ class WeatherShareActivity : AppCompatActivity() {
                     if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.absolutePath) else null
                 }.getOrNull()
             }
+            shareWeatherText = data.now?.text
+            shareIsNight = com.moyun.weather.dlam.render.VivoIconAnim.isNightNow(
+                data.astronomy?.sunrise, data.astronomy?.sunset)
+            val vivoFrame = if (MoyunApp.prefs.theme == PrefsManager.THEME_DUSK) {
+                com.moyun.weather.dlam.render.VivoIconAnim.renderFrame(
+                    this@WeatherShareActivity,
+                    com.moyun.weather.dlam.render.VivoIconAnim.assetFor(shareWeatherText, shareIsNight),
+                    300
+                )
+            } else null
             bitmaps = withContext(Dispatchers.Default) {
                 listOf(
                     PrefsManager.DAILY_VIEW_CURVE to WeatherShareCard.build(
-                        this@WeatherShareActivity, data, PrefsManager.DAILY_VIEW_CURVE, 720, bgSnapshot),
+                        this@WeatherShareActivity, data, PrefsManager.DAILY_VIEW_CURVE, 720, bgSnapshot,
+                        vivoIconFrame = vivoFrame),
                     PrefsManager.DAILY_VIEW_LIST to WeatherShareCard.build(
-                        this@WeatherShareActivity, data, PrefsManager.DAILY_VIEW_LIST, 720, bgSnapshot)
+                        this@WeatherShareActivity, data, PrefsManager.DAILY_VIEW_LIST, 720, bgSnapshot,
+                        vivoIconFrame = vivoFrame)
                 )
             }
             setContentView(buildContent())
@@ -118,20 +132,42 @@ class WeatherShareActivity : AppCompatActivity() {
         }
         val snap = PagerSnapHelper(); snap.attachToRecyclerView(rv)
         rv.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-            inner class H(val iv: ImageView) : RecyclerView.ViewHolder(iv)
+            inner class H(val page: android.widget.FrameLayout, val iv: ImageView) :
+                RecyclerView.ViewHolder(page)
             override fun onCreateViewHolder(parent: android.view.ViewGroup, vt: Int): RecyclerView.ViewHolder {
+                val page = android.widget.FrameLayout(this@WeatherShareActivity)
+                page.layoutParams = RecyclerView.LayoutParams(
+                    RecyclerView.LayoutParams.MATCH_PARENT,
+                    RecyclerView.LayoutParams.MATCH_PARENT
+                )
                 val iv = ImageView(this@WeatherShareActivity).apply {
-                    layoutParams = RecyclerView.LayoutParams(
-                        RecyclerView.LayoutParams.MATCH_PARENT,
-                        RecyclerView.LayoutParams.MATCH_PARENT
+                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT
                     )
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 }
-                return H(iv)
+                page.addView(iv)
+                if (MoyunApp.prefs.theme == PrefsManager.THEME_DUSK) {
+                    val anim = com.moyun.weather.dlam.render.VivoIconAnim.createView(
+                        this@WeatherShareActivity,
+                        com.moyun.weather.dlam.render.VivoIconAnim.assetFor(shareWeatherText, shareIsNight)
+                    )
+                    val s = UiKit.dp(74f)
+                    anim.layoutParams = android.widget.FrameLayout.LayoutParams(s, s).apply {
+                        gravity = Gravity.TOP or Gravity.START
+                        marginStart = UiKit.dp(48f)
+                        topMargin = UiKit.dp(34f)
+                    }
+                    anim.alpha = 0.96f
+                    page.addView(anim)
+                }
+                return H(page, iv)
             }
             override fun getItemCount(): Int = bitmaps.size
             override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
                 (holder as H).iv.setImageBitmap(bitmaps[position].second)
+                (holder as H).page.contentDescription = "天气分享卡"
             }
         }
         rv.layoutParams = LinearLayout.LayoutParams(

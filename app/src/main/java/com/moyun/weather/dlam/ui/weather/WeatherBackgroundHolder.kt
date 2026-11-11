@@ -109,17 +109,29 @@ object WeatherBackgroundHolder {
     private fun refreshScenicBackends() {
         val cond = mapWeatherType(currentWeatherType)
         val tag = if (currentIsDay) "day" else "night"
+        val nowMin = java.util.Calendar.getInstance().let {
+            it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE)
+        }
+        fun toMin(t: String?): Int? {
+            val p = t?.trim()?.split(":") ?: return null
+            if (p.size < 2) return null
+            return (p[0].toIntOrNull() ?: return null) * 60 + (p[1].take(2).toIntOrNull() ?: return null)
+        }
+        val sr = toMin(sunriseText)
+        val ss = toMin(sunsetText)
+        val isSunrise = sr != null && kotlin.math.abs(nowMin - sr) <= 40
+        val isSunset = ss != null && kotlin.math.abs(nowMin - ss) <= 40
         meizuBgView?.post {
             meizuBgView?.loadAny(
                 com.moyun.weather.dlam.render.meizuSceneCandidates(
-                    cond, tag, isSunrise = false, isSunset = false
+                    cond, tag, isSunrise = isSunrise, isSunset = isSunset
                 )
             )
         }
         meizuVideoView?.post {
             meizuVideoView?.load(
                 com.moyun.weather.dlam.render.meizuVideoCandidates(
-                    cond, tag, isSunrise = false, isSunset = false
+                    cond, tag, isSunrise = isSunrise, isSunset = isSunset
                 ).firstOrNull()
             )
         }
@@ -158,6 +170,10 @@ object WeatherBackgroundHolder {
         DynamicWeatherBackground.WeatherType.FOG -> "fog"
         DynamicWeatherBackground.WeatherType.HAZE -> "fog"
         DynamicWeatherBackground.WeatherType.SAND -> "sand"
+        DynamicWeatherBackground.WeatherType.SLEET -> "sleet"
+        DynamicWeatherBackground.WeatherType.HAIL -> "hail"
+        DynamicWeatherBackground.WeatherType.SMOKE -> "smoke"
+        DynamicWeatherBackground.WeatherType.WIND -> "wind"
         else -> "sunny"
     }
 
@@ -171,6 +187,10 @@ object WeatherBackgroundHolder {
         DynamicWeatherBackground.WeatherType.FOG -> "fog"
         DynamicWeatherBackground.WeatherType.HAZE -> "haze"
         DynamicWeatherBackground.WeatherType.SAND -> "dust"
+        DynamicWeatherBackground.WeatherType.SLEET -> "light_snow"
+        DynamicWeatherBackground.WeatherType.HAIL -> "heavy_rain"
+        DynamicWeatherBackground.WeatherType.SMOKE -> "haze"
+        DynamicWeatherBackground.WeatherType.WIND -> "cloudy"
         else -> "sunny"
     }
 
@@ -181,6 +201,25 @@ object WeatherBackgroundHolder {
         if (windDir != null) windDirText = windDir
         if (windScale != null) windScaleText = windScale
         currentWeatherText = weatherText
+        // 昼夜用真实日出日落判定，不能再用固定 6:00–18:00：
+        // 冬季 7 点天还黑、夏季 19 点天还亮，固定阈值会让背景与实际天色错位。
+        if (sunrise != null && sunset != null) {
+            runCatching {
+                fun toMin(t: String): Int? {
+                    val p = t.trim().split(":")
+                    if (p.size < 2) return null
+                    val h = p[0].toIntOrNull() ?: return null
+                    val m = p[1].take(2).toIntOrNull() ?: return null
+                    return h * 60 + m
+                }
+                val sr = toMin(sunrise) ?: return@runCatching
+                val ss = toMin(sunset) ?: return@runCatching
+                val cal = java.util.Calendar.getInstance()
+                val now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 +
+                    cal.get(java.util.Calendar.MINUTE)
+                currentIsDay = if (sr <= ss) now in sr..ss else (now !in ss..sr)
+            }
+        }
         val type = parseWeatherType(weatherText)
         currentWeatherType = type
         glView?.post { glView?.setWeatherType(type) }
@@ -476,6 +515,10 @@ object WeatherBackgroundHolder {
         DynamicWeatherBackground.WeatherType.FOG -> 13
         DynamicWeatherBackground.WeatherType.HAZE -> 14
         DynamicWeatherBackground.WeatherType.SAND -> 15
+        DynamicWeatherBackground.WeatherType.SLEET -> 9
+        DynamicWeatherBackground.WeatherType.HAIL -> 8
+        DynamicWeatherBackground.WeatherType.SMOKE -> 14
+        DynamicWeatherBackground.WeatherType.WIND -> 1
         else -> 1
     }
 

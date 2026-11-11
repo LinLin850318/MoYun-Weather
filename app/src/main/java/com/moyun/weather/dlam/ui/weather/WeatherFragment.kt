@@ -20,6 +20,7 @@ import com.moyun.weather.dlam.R
 import com.moyun.weather.dlam.data.model.WeatherData
 import com.moyun.weather.dlam.ui.UiKit
 import com.moyun.weather.dlam.ui.WeatherViewModel
+import com.moyun.weather.dlam.data.PrefsManager
 import com.moyun.weather.dlam.ui.theme.Palette
 import com.moyun.weather.dlam.ui.theme.ThemeController
 import com.moyun.weather.dlam.util.WeatherUtils
@@ -921,10 +922,35 @@ class WeatherFragment : Fragment() {
         data.sunGlow?.let { glow ->
             val c = UiKit.card(p)
             val icon = if (glow.type == "sunset") "🌇" else "🌅"
-            val name = if (glow.type == "sunset") "晚霞预告" else "朝霞预告"
+            val name = if (glow.type == "sunset") "晚霞" else "朝霞"
+            // ColorOS 主题沿用系统天气的朝霞分享卡辉光原图，不另画天空。
+            if (MoyunApp.prefs.theme == com.moyun.weather.dlam.data.PrefsManager.THEME_FLOW) {
+                runCatching {
+                    val asset = if (glow.type == "sunset")
+                        "vendor_ui/oppo/sunset_halo.webp" else "vendor_ui/oppo/morning_glow.png"
+                    val bmp = requireContext().assets.open(asset).use {
+                        android.graphics.BitmapFactory.decodeStream(it)
+                    }
+                    c.addView(android.widget.ImageView(requireContext()).apply {
+                        setImageBitmap(bmp)
+                        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                        alpha = 0.92f
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                            UiKit.dp(78f)
+                        ).apply { bottomMargin = UiKit.dp(4f) }
+                    })
+                }
+            }
+            val headline = when {
+                glow.probability >= 80 -> "很大机会有绝美$name"
+                glow.probability >= 65 -> "很大机会有美丽$name"
+                glow.probability >= 40 -> "${name}可能出现"
+                else -> "${if (glow.type == "sunset") "今晚" else "明早"}${name}几乎不出现"
+            }
             c.addView(UiKit.tv(
-                "$icon $name · ${glow.level}（${glow.probability}%）",
-                15f, p.textColor, bold = true))
+                "$icon $headline（${glow.probability}%）",
+                16f, p.textColor, bold = true))
             val spotScore = runCatching {
                 com.moyun.weather.dlam.astro.ViewingSpots.score(
                     type = glow.type,
@@ -938,7 +964,7 @@ class WeatherFragment : Fragment() {
             }.getOrNull()
             spotScore?.let { sc ->
                 c.addView(UiKit.tv(
-                    "最佳时段 ${sc.window} · 朝${com.moyun.weather.dlam.astro.ViewingSpots.azimuthText(sc.azimuth)}看 · 观景指数 ${sc.percent}%",
+                    "最佳观赏时段 ${sc.window} · 朝${com.moyun.weather.dlam.astro.ViewingSpots.azimuthText(sc.azimuth)}看 · 出现概率 ${glow.probability}%",
                     12f, p.subTextColor).apply { setPadding(0, UiKit.dp(6f), 0, 0) })
                 c.addView(UiKit.tv("点此查看观景建议与地图方位", 11f, p.subTextColor).apply {
                     setPadding(0, UiKit.dp(4f), 0, 0)

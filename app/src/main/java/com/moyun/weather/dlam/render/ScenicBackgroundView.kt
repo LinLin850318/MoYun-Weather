@@ -242,6 +242,10 @@ fun meizuSceneCandidates(
         "haze" -> "haze"
         "thunder", "thunder_rain", "thunderstorm" -> "thunder"
         "sand", "dust", "duststorm" -> "sand"
+        "sleet", "rain_snow" -> "light_snow"
+        "hail" -> "heavy_rain"
+        "smoke" -> "haze"
+        "wind" -> "cloudy"
         else -> "unknown"
     }
     val isNight = dayNight.lowercase() == "night"

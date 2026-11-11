@@ -147,6 +147,10 @@ fun pickVivoMask(
         "dust" -> "dust"
         "duststorm" -> "duststorm"
         "haze" -> "haze"
+        "sleet", "rain_snow" -> "light_snow"
+        "hail" -> "heavy_rain"
+        "smoke" -> "haze"
+        "wind" -> "cloudy"
         else -> "sunny"
     }
     // 特殊天气（dust/duststorm/haze）不分昼夜
