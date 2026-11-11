@@ -33,6 +33,7 @@ class SunriseGlowView(context: Context) : View(context) {
     private var theme = "classic"
     private var duskSide = false
     private var morningSky: Bitmap? = null
+    private var eveningSky: Bitmap? = null
 
     private data class Palette(
         val core: Int,
@@ -53,12 +54,21 @@ class SunriseGlowView(context: Context) : View(context) {
 
     fun setTheme(key: String) {
         theme = key
-        if (key == "flow" && morningSky == null) {
-            morningSky = runCatching {
-                context.assets.open("vendor_ui/oppo/morning_sky.png").use {
-                    BitmapFactory.decodeStream(it)
-                }
-            }.getOrNull()
+        if (key == "flow") {
+            if (morningSky == null) {
+                morningSky = runCatching {
+                    context.assets.open("vendor_ui/oppo/morning_sky.png").use {
+                        BitmapFactory.decodeStream(it)
+                    }
+                }.getOrNull()
+            }
+            if (eveningSky == null) {
+                eveningSky = runCatching {
+                    context.assets.open("vendor_ui/oppo/evening_sky.png").use {
+                        BitmapFactory.decodeStream(it)
+                    }
+                }.getOrNull()
+            }
         }
         invalidate()
     }
@@ -100,14 +110,14 @@ class SunriseGlowView(context: Context) : View(context) {
         if (w <= 0f || h <= 0f || intensity <= 0.01f) return
         // 流光主题的朝霞底图直接用厂商随包原图，并做极缓慢的横向漂移与 1.06 倍呼吸缩放，
         // 让云层像真实朝霞一样流动；不再用自绘渐变替代。
-        if (theme == "flow" && !duskSide) {
-            morningSky?.let { bmp ->
+        if (theme == "flow") {
+            (if (duskSide) eveningSky else morningSky)?.let { bmp ->
                 val zoom = 1.06f + sin(phase * 0.35f) * 0.012f
                 val bw = bmp.width
                 val bh = bmp.height
                 val srcW = (bw / zoom).coerceAtMost(bw.toFloat())
                 val srcH = (bh / zoom).coerceAtMost(bh.toFloat())
-                val drift = sin(phase * 0.45f) * (bw - srcW) * 0.22f
+                val drift = sin(phase * 0.45f) * (bw - srcW) * 0.22f * if (duskSide) -1f else 1f
                 val left = ((bw - srcW) / 2f + drift).coerceIn(0f, bw - srcW)
                 val top = ((bh - srcH) / 2f).coerceIn(0f, bh - srcH)
                 paint.shader = null

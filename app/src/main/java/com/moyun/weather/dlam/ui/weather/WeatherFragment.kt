@@ -927,7 +927,7 @@ class WeatherFragment : Fragment() {
             if (MoyunApp.prefs.theme == com.moyun.weather.dlam.data.PrefsManager.THEME_FLOW) {
                 runCatching {
                     val asset = if (glow.type == "sunset")
-                        "vendor_ui/oppo/sunset_halo.webp" else "vendor_ui/oppo/morning_glow.png"
+                        "vendor_ui/oppo/evening_sky.png" else "vendor_ui/oppo/morning_sky.png"
                     val bmp = requireContext().assets.open(asset).use {
                         android.graphics.BitmapFactory.decodeStream(it)
                     }
@@ -937,7 +937,7 @@ class WeatherFragment : Fragment() {
                         alpha = 0.92f
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                            UiKit.dp(78f)
+                            UiKit.dp(96f)
                         ).apply { bottomMargin = UiKit.dp(4f) }
                     })
                 }
