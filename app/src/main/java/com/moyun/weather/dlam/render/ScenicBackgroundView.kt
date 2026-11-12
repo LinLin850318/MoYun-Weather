@@ -197,11 +197,13 @@ class ScenicBackgroundView @JvmOverloads constructor(
         val top = (h - dh) / 2f + panY
         val src = Rect(0, 0, cur.width, cur.height)
         val dst = RectF(left, top, left + dw, top + dh)
-        val alpha = (((0.72f + breath * 0.28f) * fade) * 255f).toInt().coerceIn(0, 255)
+        // 底图按不透明绘制：任何 0.72 级别的透明度都会把下层残留的色阶透出来，
+        // 在灰雾底色上形成横带。呼吸感只保留推镜位移，不再改变 alpha。
+        val alpha = (fade * 255f).toInt().coerceIn(0, 255)
         if (fade < 1f) {
             prevBitmap?.let { old ->
                 val oldSrc = Rect(0, 0, old.width, old.height)
-                imagePaint.alpha = ((0.72f + breath * 0.28f) * 255f).toInt().coerceIn(0, 255)
+                imagePaint.alpha = (fade * 255f).toInt().coerceIn(0, 255)
                 canvas.drawBitmap(old, oldSrc, dst, imagePaint)
             }
         }
