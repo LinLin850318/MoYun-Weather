@@ -50,7 +50,7 @@ class OppoCoeBgView @JvmOverloads constructor(
         private const val EVT_BACKGROUND = 40000
         private const val ANIM_FADE = "0"      // 过渡动画
         private const val ANIM_CUT = "1"       // 一帧切
-        private const val WATCHDOG_MS = 8000L  // 渲染启动看门狗超时
+        private const val WATCHDOG_MS = 18000L // 首次编译 shader 可能较慢，避免误判回退
 
         /** 引擎全局单例，跨页面复用，避免反复初始化 native 引擎 */
         @Volatile private var engine: COEEngine? = null
