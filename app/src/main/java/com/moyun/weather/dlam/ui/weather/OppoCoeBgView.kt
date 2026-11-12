@@ -120,9 +120,13 @@ class OppoCoeBgView @JvmOverloads constructor(
         if (initInFlight) return
         initInFlight = true
         manualStop = false
+        val app = context.applicationContext
+        // 厂商实现是在主线程构造 COEEngine（NativeEngine 内部会建渲染线程与回调），
+        // 只有解压/loadCOE2 放到 IO 线程。放在无 Looper 的后台线程构造会导致
+        // native 回调没有消息循环，表现为 load 成功但 onRenderStart 永不触发。
+        val eng = engine ?: synchronized(this) { engine ?: createEngine(app) }
         Thread({
             runCatching {
-                val app = context.applicationContext
                 // 显式预加载 native 引擎（幂等），避免首次 native 调用时序问题
                 NativeObject.loadLibrary()
                 val dir = File(app.cacheDir, COE_CACHE_DIR + "_" + COE_VERSION)
@@ -132,34 +136,14 @@ class OppoCoeBgView @JvmOverloads constructor(
                     dir.mkdirs()
                     extractZip(app.assets.open(ASSET_COZ2), dir)
                 }
-                val eng = engine ?: synchronized(this) {
-                    engine ?: COEEngine(app, COEOptions(0, TAG)).also { ce ->
-                        ce.setEngineListener(object : ICOEEngineListener {
-                            override fun onDestroyed() {
-                                engine = null; engineReady = false
-                            }
-                            override fun onInit() {}
-                            override fun onLoaded() {}
-                            override fun onRenderQuit() {
-                                // 非主动停止下渲染退出，视为运行期失败，降级兜底
-                                if (!manualStop && running) {
-                                    post { reportFatal("COE render quit unexpectedly") }
-                                }
-                            }
-                            override fun onRenderStart() {
-                                renderStarted = true
-                                cancelWatchdog()
-                            }
-                            override fun onStart() {}
-                            override fun onSurfaceChange() {}
-                        })
-                        engine = ce
-                    }
-                }
+                // 厂商原实现是先拿到 Surface 再 load；这里同样先绑 Surface，
+                // 并 immediate flush，避免 native 渲染线程在没有窗口表面时提前启动后空转。
+                bindSurfaceIfReady(eng)
                 // loadCOE2 接收解压后的场景目录；true=加载完成即渲染
-                eng.loadCOE2(dir.absolutePath, true, false)
+                val loadRet = eng.loadCOE2(dir.absolutePath, true, false)
+                android.util.Log.i(TAG, "loadCOE2 ret=$loadRet dir=${dir.absolutePath}")
                 engineReady = true
-                // 若 surface 已就绪，补绑
+                // 若 surface 刚就绪，补一次尺寸；已绑定的不会重复创建
                 bindSurfaceIfReady(eng)
                 if (running) runCatching { if (!eng.isPlaying) eng.start() }
                 // 启动渲染看门狗：在等待 native 出画面期间兜底
@@ -167,14 +151,42 @@ class OppoCoeBgView @JvmOverloads constructor(
                 // 资源就绪后补一次当前天气
                 lastAnim = null
                 applyWeatherInternal(eng)
-                onReady(eng)
+                post { onReady(eng) }
             }.onFailure {
                 initInFlight = false
+                engineReady = false
                 android.util.Log.e(TAG, "COE engine init failed, fallback", it)
                 reportFatal("COE init exception: ${it.message}")
             }
         }, "moyun-coe-init").start()
     }
+
+    /** 必须在主线程调用：构造 native 引擎并挂监听。 */
+    private fun createEngine(app: Context): COEEngine =
+        COEEngine(app, COEOptions(0, TAG)).also { ce ->
+            ce.setEngineListener(object : ICOEEngineListener {
+                override fun onDestroyed() {
+                    engine = null; engineReady = false
+                }
+                override fun onInit() {}
+                override fun onLoaded() {}
+                override fun onRenderQuit() {
+                    // 非主动停止下渲染退出，视为运行期失败，降级兜底
+                    if (!manualStop && running) {
+                        post { reportFatal("COE render quit unexpectedly") }
+                    }
+                }
+                override fun onRenderStart() {
+                    renderStarted = true
+                    cancelWatchdog()
+                    android.util.Log.i(TAG, "COE onRenderStart")
+                }
+                override fun onStart() {
+                    android.util.Log.i(TAG, "COE onStart")
+                }
+                override fun onSurfaceChange() {}
+            })
+        }
 
     /** 解压 coz2（标准 zip）到目标目录，按目录结构还原。 */
     private fun extractZip(input: InputStream, dest: File) {
@@ -198,7 +210,10 @@ class OppoCoeBgView @JvmOverloads constructor(
     private fun bindSurfaceIfReady(eng: COEEngine) {
         val s = curSurface ?: return
         if (surfaceW > 0 && surfaceH > 0) {
-            runCatching { eng.onSurfaceAvailable(s, surfaceW, surfaceH, false) }
+            runCatching { eng.onSurfaceAvailable(s, surfaceW, surfaceH, true) }
+            // 厂商在 surfaceChanged 里还会补一次尺寸，native 侧据此创建/重建交换链。
+            runCatching { eng.onSurfaceSizeChanged(s, surfaceW, surfaceH) }
+            android.util.Log.i(TAG, "surface bind ${surfaceW}x${surfaceH} valid=${s.isValid}")
         }
     }
 

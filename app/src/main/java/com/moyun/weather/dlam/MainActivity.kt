@@ -209,9 +209,10 @@ class MainActivity : BaseActivity() {
         // 旧 weathereffect shader 方案作为后备。
         // v2.9.0：厂商 COE 原生引擎不再受「动态背景样式」限制——六主题都要走厂商后端，
         // 流光/朝霞直接由 COE 的 weather.coz2 prefab 渲染；初始化失败时 Holder 自动回退。
-        val coeBg: OppoCoeBgView? = if (com.moyun.weather.dlam.ui.weather.VendorCoeSupport.isAvailable(this) &&
-            MoyunApp.prefs.dynamicBg
-        ) {
+        // 不再用准入判断直接拦截创建：先建出来，由引擎自己加载并在看门狗超时后回退。
+        // 否则一旦某个 ROM 上反射/库判断偏保守，流光会直接没有 COE 视图可用。
+        com.moyun.weather.dlam.ui.weather.VendorCoeSupport.isAvailable(this)
+        val coeBg: OppoCoeBgView? = if (MoyunApp.prefs.dynamicBg) {
             OppoCoeBgView(this).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -314,6 +315,24 @@ class MainActivity : BaseActivity() {
             )
             visibility = android.view.View.GONE
         }
+        // v2.10：HyperOS 天气 MGL 场景（随包附加 dex + 原生库；失败自动回退）
+        val xiaomiMglBg = com.moyun.weather.dlam.render.XiaomiMglBgView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = android.view.View.GONE
+            onFatal = {
+                com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder.applyThemeBackend(
+                    com.moyun.weather.dlam.MoyunApp.prefs.theme
+                )
+            }
+            onStarted = {
+                com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder.applyThemeBackend(
+                    com.moyun.weather.dlam.MoyunApp.prefs.theme
+                )
+            }
+        }
         // v2.5.4：星云主题自研背景（纯 Canvas，取代厂商 COE 星云场景）
         val nebulaBg = com.moyun.weather.dlam.render.NebulaBackgroundView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -337,6 +356,7 @@ class MainActivity : BaseActivity() {
         WeatherBackgroundHolder.meizuVideoView = meizuVideo
         WeatherBackgroundHolder.vivoBgView = vivoBg
         WeatherBackgroundHolder.xiaomiView = xiaomiBg
+        WeatherBackgroundHolder.xiaomiMglView = xiaomiMglBg
         WeatherBackgroundHolder.nebulaView = nebulaBg
         // v2.3.0：晨曦原生渲染（自研 libhyper_opengl），失败回退 Canvas 引擎
         val nativeBg = com.moyun.weather.dlam.render.NativeWeatherSurfaceView(this).apply {
@@ -387,7 +407,7 @@ class MainActivity : BaseActivity() {
                     "dawn" -> WeatherBackgroundHolder.xiaomiView ?: WeatherBackgroundHolder.weatherGLView
                     "dusk" -> WeatherBackgroundHolder.xiaomiView ?: WeatherBackgroundHolder.vivoBgView
                     "flow" -> WeatherBackgroundHolder.canvasView
-                    "nebula" -> WeatherBackgroundHolder.nebulaView ?: WeatherBackgroundHolder.canvasView
+                    "nebula" -> WeatherBackgroundHolder.xiaomiMglView ?: WeatherBackgroundHolder.nebulaView ?: WeatherBackgroundHolder.canvasView
                     else -> WeatherBackgroundHolder.meizuBgView ?: WeatherBackgroundHolder.canvasView
                 }
                 bmp = com.moyun.weather.dlam.ui.share.BackgroundSnapshot.captureView(fallback)
@@ -485,7 +505,7 @@ class MainActivity : BaseActivity() {
                             // 修复：玻璃模式下把动态天气背景（GL/Canvas）放进录制层，
                             // 让 layerBackdrop 能真正采样到背景（顶栏/底栏玻璃实时反映天气背景），
                             // 同时背景对用户可见（图3 雾蒙效果）。
-                            backgroundViews = listOfNotNull(atmosphereBg, glBg, canvasBg, naturalBg, coeBg, mageBg, themeGL, duskBg, meizuBg, meizuVideo, vivoBg, xiaomiBg, nebulaBg, nativeBg, sunriseGlow)
+                            backgroundViews = listOfNotNull(atmosphereBg, glBg, canvasBg, naturalBg, coeBg, mageBg, themeGL, duskBg, meizuBg, meizuVideo, vivoBg, xiaomiBg, xiaomiMglBg, nebulaBg, nativeBg, sunriseGlow)
                         )
                     }
                     // v1.9.68：雨滴击打卡片粒子层（玻璃模式同样叠加在 UI 之上）
@@ -508,6 +528,7 @@ class MainActivity : BaseActivity() {
                     AndroidView(factory = { meizuVideo }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { vivoBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { xiaomiBg }, modifier = Modifier.fillMaxSize())
+                    AndroidView(factory = { xiaomiMglBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { nebulaBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { nativeBg }, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { sunriseGlow }, modifier = Modifier.fillMaxSize())

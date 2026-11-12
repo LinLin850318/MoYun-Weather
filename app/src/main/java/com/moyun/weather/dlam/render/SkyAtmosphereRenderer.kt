@@ -47,9 +47,10 @@ object SkyAtmosphereRenderer {
     private class Puff(val x: Float, val y: Float, val rx: Float, val ry: Float, val a: Float, val layer: Int)
     private class Star(val x: Float, val y: Float, val r: Float, val a: Int, val ph: Float, val sp: Float)
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val soft = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isDither = true }
+    private val soft = Paint(Paint.ANTI_ALIAS_FLAG).apply { isDither = true }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        isDither = true
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
@@ -142,6 +143,30 @@ object SkyAtmosphereRenderer {
         drawVendorPolish(canvas, w, h, key, p, hour, night, timeSec, cond)
         drawPrecipitation(canvas, w, h, key, p, timeSec, cond)
         drawGrade(canvas, w, h, key, p, night, cond)
+        drawDither(canvas, w, h)
+    }
+
+    /** 整屏低透明噪点，专门打散软件绘制在 8bit 色深下的大面积色阶带。 */
+    private var noiseShader: android.graphics.BitmapShader? = null
+    private fun drawDither(canvas: Canvas, w: Float, h: Float) {
+        val shader = noiseShader ?: runCatching {
+            val n = 256
+            val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+            val px = IntArray(n * n)
+            val rnd = java.util.Random(20261112L)
+            for (i in px.indices) {
+                val v = 96 + rnd.nextInt(64)
+                px[i] = Color.argb(255, v, v, v)
+            }
+            bmp.setPixels(px, 0, n, 0, 0, n, n)
+            android.graphics.BitmapShader(bmp, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+                .also { noiseShader = it }
+        }.getOrNull() ?: return
+        paint.shader = shader
+        paint.alpha = 9
+        canvas.drawRect(0f, 0f, w, h, paint)
+        paint.alpha = 255
+        paint.shader = null
     }
 
     fun renderToBitmap(
@@ -782,8 +807,15 @@ object SkyAtmosphereRenderer {
 
         // 3) 云底压暗 + 顶部微光：只当前三主题有云时，强调体积感
         if (cond == Condition.CLOUDY || cond == Condition.OVERCAST) {
-            paint.color = alphaOf(p.cloudShade, 46)
-            canvas.drawRect(0f, h * 0.10f, w, h * 0.22f, paint)
+            // 旧实现是一条实心矩形，上下沿就是雾天最明显的两条横带。
+            // 改成上下透明的纵向渐变，只保留云底压暗的观感，不留硬边。
+            paint.shader = LinearGradient(
+                0f, h * 0.06f, 0f, h * 0.28f,
+                intArrayOf(Color.TRANSPARENT, alphaOf(p.cloudShade, 42), Color.TRANSPARENT),
+                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, h * 0.06f, w, h * 0.28f, paint)
+            paint.shader = null
         }
 
         // 4) 雨天地面水花：底部一圈小椭圆涟漪，随时间扩散

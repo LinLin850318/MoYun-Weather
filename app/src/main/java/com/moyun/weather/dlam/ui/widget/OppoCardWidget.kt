@@ -18,6 +18,8 @@ import com.moyun.weather.dlam.util.AppLogger
 class OppoCardWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+        VendorWidgets.update(context, mgr, ids, VendorWidgetKind.CARD)
+        if (true) return
         for (id in ids) updateOne(context, mgr, id)
     }
 

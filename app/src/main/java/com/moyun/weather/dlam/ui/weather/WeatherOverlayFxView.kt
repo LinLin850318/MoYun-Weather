@@ -147,7 +147,7 @@ class WeatherOverlayFxView @JvmOverloads constructor(
                 }
                 repeat((14 * boost).toInt()) {
                     lenses.add(Lens(rnd.nextFloat() * w, h * (0.5f + rnd.nextFloat() * 0.45f),
-                        r = dp(4f + rnd.nextFloat() * 9f), t = 0f, max = 90f + rnd.nextFloat() * 60f))
+                        r = dp(1.5f + rnd.nextFloat() * 3.0f), t = 0f, max = 45f + rnd.nextFloat() * 30f))
                 }
             }
             WeatherType.SNOW -> if (!splashOnly) repeat((36 * boost).toInt()) {
@@ -163,7 +163,7 @@ class WeatherOverlayFxView @JvmOverloads constructor(
                 }
                 repeat((10 * boost).toInt()) {
                     lenses.add(Lens(rnd.nextFloat() * w, h * (0.5f + rnd.nextFloat() * 0.45f),
-                        r = dp(5f + rnd.nextFloat() * 8f), t = 0f, max = 70f + rnd.nextFloat() * 40f))
+                        r = dp(1.5f + rnd.nextFloat() * 2.6f), t = 0f, max = 40f + rnd.nextFloat() * 26f))
                 }
             }
             WeatherType.SAND, WeatherType.WIND -> if (!splashOnly) repeat((30 * boost).toInt()) {
@@ -217,11 +217,11 @@ class WeatherOverlayFxView @JvmOverloads constructor(
         // ---- 雨滴击打卡片：任何主题（含星云走原生引擎、覆盖层只做水花）都持续命中卡片顶边 ----
         if (type == WeatherType.RAIN || type == WeatherType.THUNDER || type == WeatherType.HAIL) {
             splashClock += 0.016f * speed
-            val spawn = if (type == WeatherType.HAIL) 0.16f else 0.09f
+            val spawn = if (type == WeatherType.HAIL) 0.24f else 0.18f
             while (splashClock > spawn) {
                 splashClock -= spawn
                 val x = Random.nextFloat() * w
-                val y = cardTop + Random.nextFloat() * dp(14f) + (if (Random.nextFloat() < 0.35f) dp(40f) else 0f)
+                val y = cardTop + Random.nextFloat() * dp(4f)
                 splashAt(x, y)
             }
         }
@@ -233,7 +233,7 @@ class WeatherOverlayFxView @JvmOverloads constructor(
                 repeat(3) {
                     lenses.add(Lens(Random.nextFloat() * w,
                         cardTop + Random.nextFloat() * (cardBottom - cardTop),
-                        r = dp(4f + Random.nextFloat() * 9f), t = 0f, max = 90f + Random.nextFloat() * 60f))
+                        r = dp(1.5f + Random.nextFloat() * 3.0f), t = 0f, max = 45f + Random.nextFloat() * 30f))
                 }
             }
             // 滑落水珠
@@ -263,19 +263,19 @@ class WeatherOverlayFxView @JvmOverloads constructor(
                 l.t += 1f * step
                 val life = (1f - l.t / l.max).coerceIn(0f, 1f)
                 if (life <= 0f) { li.remove(); continue }
-                val r = l.r * (0.85f + 0.15f * life)
+                val r = l.r * (0.55f + 0.12f * life)
                 lensPaint.shader = RadialGradient(
                     l.x, l.y, r,
-                    intArrayOf(0x33FFFFFF, 0x14FFFFFF, 0x8CFFFFFF.toInt()),
-                    floatArrayOf(0f, 0.72f, 1f), Shader.TileMode.CLAMP
+                    intArrayOf(0x1CFFFFFF, 0x0CFFFFFF, 0x2EFFFFFF),
+                    floatArrayOf(0f, 0.78f, 1f), Shader.TileMode.CLAMP
                 )
-                lensPaint.alpha = (life * 190).toInt()
+                lensPaint.alpha = (life * 110).toInt()
                 canvas.drawCircle(l.x, l.y, r, lensPaint)
                 lensPaint.shader = null
-                // 顶部高光点
+                // 顶部一点高光，尺寸不超过水滴本身
                 lensPaint.color = 0xFFFFFFFF.toInt()
-                lensPaint.alpha = (life * 150).toInt()
-                canvas.drawCircle(l.x - r * 0.28f, l.y - r * 0.3f, r * 0.2f, lensPaint)
+                lensPaint.alpha = (life * 120).toInt()
+                canvas.drawCircle(l.x - r * 0.30f, l.y - r * 0.32f, r * 0.16f, lensPaint)
                 // 缓慢下滑
                 l.y += 0.35f * step
             }
@@ -387,17 +387,17 @@ class WeatherOverlayFxView @JvmOverloads constructor(
             s.t += 0.9f * speed
             if (s.t >= s.max) { it.remove(); continue }
             val p = s.t / s.max
-            val r = dp(2.5f) + dp(16f) * p
-            splashPaint.alpha = ((1f - p) * 205f).toInt().coerceIn(0, 255)
-            splashPaint.color = 0xFFD6ECFF.toInt()
-            splashPaint.strokeWidth = dp(1.5f)
-            canvas.drawCircle(s.x, s.y, r, splashPaint)
-            // 溅起的细小水珠
+            // 模板是卡面小水花：只画贴着表面的实心小水滴，不画任何环形轮廓。
+            val r = dp(0.7f) + dp(2.1f) * p
             splashPaint.style = Paint.Style.FILL
-            splashPaint.alpha = ((1f - p) * 160f).toInt().coerceIn(0, 255)
-            canvas.drawCircle(s.x - r * 0.55f, s.y - r * 0.35f, dp(1.6f), splashPaint)
-            canvas.drawCircle(s.x + r * 0.6f, s.y - r * 0.3f, dp(1.2f), splashPaint)
-            splashPaint.style = Paint.Style.STROKE
+            splashPaint.color = 0xFFD6ECFF.toInt()
+            splashPaint.alpha = ((1f - p) * 130f).toInt().coerceIn(0, 255)
+            canvas.drawCircle(s.x, s.y, r, splashPaint)
+            // 两粒更小的飞溅水珠，保持“打湿”而不是“画圈”
+            splashPaint.alpha = ((1f - p) * 170f).toInt().coerceIn(0, 255)
+            canvas.drawCircle(s.x - r * 0.9f, s.y - r * 0.35f, dp(0.9f), splashPaint)
+            canvas.drawCircle(s.x + r * 0.95f, s.y - r * 0.25f, dp(0.7f), splashPaint)
+            splashPaint.style = Paint.Style.FILL
         }
     }
 

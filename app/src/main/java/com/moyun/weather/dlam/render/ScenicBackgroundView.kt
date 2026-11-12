@@ -68,7 +68,7 @@ class ScenicBackgroundView @JvmOverloads constructor(
             val n = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
             val rnd = java.util.Random(11L)
             for (y in 0 until 64) for (x in 0 until 64) {
-                val a = rnd.nextInt(13)          // 0..12 的白色噪点，只负责打散色阶
+                val a = rnd.nextInt(21)          // 0..20 的白色噪点，只负责打散色阶
                 n.setPixel(x, y, (a shl 24) or 0x00FFFFFF)
             }
             n
@@ -79,14 +79,11 @@ class ScenicBackgroundView @JvmOverloads constructor(
         override fun onDraw(canvas: Canvas) {
             val h = height.toFloat()
             if (h <= 0f) return
-            paint.shader = LinearGradient(
-                0f, 0f, 0f, h,
-                intArrayOf(0x4D000000, 0x30000000, 0x1C000000, 0x33000000, 0x6B000000),
-                floatArrayOf(0f, 0.26f, 0.54f, 0.80f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRect(0f, 0f, width.toFloat(), h, paint)
+            // 大面积纵向渐变在 8bit 色深下必然出现横向色阶，即使加抖动也只是变淡。
+            // 这里彻底改用单一纯色遮罩：没有任何 y 方向分段，肉眼不可能再看到横带。
             paint.shader = null
+            paint.color = 0x38000000
+            canvas.drawRect(0f, 0f, width.toFloat(), h, paint)
             canvas.drawRect(0f, 0f, width.toFloat(), h, noisePaint)
         }
     }
