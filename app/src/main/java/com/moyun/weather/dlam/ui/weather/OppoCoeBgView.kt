@@ -16,6 +16,8 @@ import com.oplus.vfxsdk.naive.coe.model.COEOptions
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 
 /**
@@ -136,22 +138,25 @@ class OppoCoeBgView @JvmOverloads constructor(
                     dir.mkdirs()
                     extractZip(app.assets.open(ASSET_COZ2), dir)
                 }
-                // 厂商原实现是先拿到 Surface 再 load；这里同样先绑 Surface，
-                // 并 immediate flush，避免 native 渲染线程在没有窗口表面时提前启动后空转。
-                bindSurfaceIfReady(eng)
+                // 厂商的 onSurfaceAvailable 是在 SurfaceHolder 回调（主线程）里调的。
+                // native 侧会在这个调用里建 EGL/交换链，必须在主线程执行；
+                // 后台线程只负责解压与 loadCOE2。
+                val bound = CountDownLatch(1)
+                post { runCatching { bindSurfaceIfReady(eng) }; bound.countDown() }
+                runCatching { bound.await(2, TimeUnit.SECONDS) }
                 // loadCOE2 接收解压后的场景目录；true=加载完成即渲染
                 val loadRet = eng.loadCOE2(dir.absolutePath, true, false)
                 android.util.Log.i(TAG, "loadCOE2 ret=$loadRet dir=${dir.absolutePath}")
                 engineReady = true
-                // 若 surface 刚就绪，补一次尺寸；已绑定的不会重复创建
-                bindSurfaceIfReady(eng)
-                if (running) runCatching { if (!eng.isPlaying) eng.start() }
-                // 启动渲染看门狗：在等待 native 出画面期间兜底
-                armWatchdog()
-                // 资源就绪后补一次当前天气
-                lastAnim = null
-                applyWeatherInternal(eng)
-                post { onReady(eng) }
+                // 资源就绪后回主线程补绑 Surface、启动与天气事件
+                post {
+                    bindSurfaceIfReady(eng)
+                    if (running) runCatching { if (!eng.isPlaying) eng.start() }
+                    armWatchdog()
+                    lastAnim = null
+                    applyWeatherInternal(eng)
+                    onReady(eng)
+                }
             }.onFailure {
                 initInFlight = false
                 engineReady = false

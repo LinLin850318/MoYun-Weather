@@ -591,8 +591,10 @@ object WeatherBackgroundHolder {
         // 部分机型把整层模糊切成多条横向缓冲，缓冲边界就是用户看到的横向条带（雾天尤其明显）。
         // 雾/霾改为实景背景内部「降采样→放大」的柔化，完全在软件 Canvas 内完成，没有分块边界。
         runCatching {
-            meizuBgView?.setFogSoft(radius > 0f)
-            vivoBgView?.setFogSoft(radius > 0f)
+            // 雾天不使用降采样柔化：1/8 缩放再放大会在灰底上留下块状/横向边界。
+            // 底图本身已是柔焦素材，保持原始采样即可。
+            meizuBgView?.setFogSoft(false)
+            vivoBgView?.setFogSoft(false)
         }
     }
 

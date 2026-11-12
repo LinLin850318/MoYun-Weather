@@ -99,6 +99,14 @@ object VendorWidgets {
 
     private fun drawBackground(context: Context, c: Canvas, w: Int, h: Int, text: String, night: Boolean, wDp: Int, hDp: Int) {
         val res = runCatching { cardBgResSized(text, night, wDp, hDp) }.getOrDefault(R.drawable.widget_bg_sunny)
+        // 厂商底图大量是 layer-list 渐变而不是位图；BitmapFactory 解不出来会落成纯色渐变。
+        // 先按 Drawable 直接铺满，保留真实的底色、圆角和暗色托底。
+        val drawable = runCatching { context.getDrawable(res) }.getOrNull()
+        if (drawable != null && drawable !is android.graphics.drawable.BitmapDrawable) {
+            drawable.setBounds(0, 0, w, h)
+            drawable.draw(c)
+            return
+        }
         val b = runCatching { BitmapFactory.decodeResource(context.resources, res) }.getOrNull()
         if (b == null) {
             val p = Paint().apply { shader = LinearGradient(0f, 0f, 0f, h.toFloat(),
@@ -188,19 +196,27 @@ object VendorWidgets {
     }
 
     private fun drawLarge(c: Canvas, w: Int, h: Int, s: WidgetData.Snapshot) {
-        drawMedium(c, w, (h * .62f).toInt(), s, false)
+        // 旧实现把 drawMedium 画进上方 62% 区域，再在全卡 66% 起画逐日行，
+        // 逐时温度与逐日首行会在 62%–66% 之间叠在一起。这里重排为独立三块：
+        // 头部（城市/温度/天气）——分隔线——逐日预报。
+        val city = textPaint(w * .056f)
+        c.drawText(ellipsize(s.city, city, w * .55f), w * .07f, h * .10f, city)
+        c.drawText(s.temp + "°", w * .07f, h * .28f, textPaint(w * .15f, true))
+        c.drawText("${s.text}  ${s.range}", w * .07f, h * .36f, textPaint(w * .052f))
+        drawIcon(c, appContext, s.text, w * .84f, h * .22f, w * .14f)
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x24FFFFFF }
+        c.drawRect(w * .07f, h * .41f, w * .93f, h * .414f, line)
         val days = s.daily.ifEmpty {
-            listOf("今天", "明天", "后天", "周四").map { WidgetData.DayItem(it, "", "晴", "--/--") }
+            listOf("今天", "明天", "后天").map { WidgetData.DayItem(it, "", "晴", "--/--") }
         }.take(3)
-        val top = h * .66f
-        val rowH = (h - top) / days.size.coerceAtLeast(1)
+        val top = h * .44f
+        val rowH = (h * .92f - top) / days.size.coerceAtLeast(1)
         days.forEachIndexed { i, d ->
-            val y = top + rowH * (i + .55f)
-            val dp = textPaint(w * .046f)
-            c.drawText(d.day.ifBlank { "今天" }, w * .07f, y, dp)
+            val y = top + rowH * (i + .58f)
+            c.drawText(d.day.ifBlank { "今天" }, w * .07f, y, textPaint(w * .050f))
             c.drawText(d.date, w * .30f, y, textPaint(w * .040f))
-            drawIcon(c, appContext, d.icon, w * .58f, y - rowH * .18f, w * .065f)
-            c.drawText(d.range, w * .93f, y, textPaint(w * .046f).apply { textAlign = Paint.Align.RIGHT })
+            drawIcon(c, appContext, d.icon, w * .60f, y - rowH * .16f, w * .060f)
+            c.drawText(d.range, w * .93f, y, textPaint(w * .048f).apply { textAlign = Paint.Align.RIGHT })
         }
     }
 

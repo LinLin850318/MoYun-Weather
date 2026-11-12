@@ -143,7 +143,8 @@ object SkyAtmosphereRenderer {
         drawVendorPolish(canvas, w, h, key, p, hour, night, timeSec, cond)
         drawPrecipitation(canvas, w, h, key, p, timeSec, cond)
         drawGrade(canvas, w, h, key, p, night, cond)
-        drawDither(canvas, w, h)
+        // 不再整屏平铺 256×256 噪点：平铺边界在部分 GPU 上会形成横向接缝。
+        // 各画笔已开启 isDither，色阶由绘制阶段打散。
     }
 
     /** 整屏低透明噪点，专门打散软件绘制在 8bit 色深下的大面积色阶带。 */
