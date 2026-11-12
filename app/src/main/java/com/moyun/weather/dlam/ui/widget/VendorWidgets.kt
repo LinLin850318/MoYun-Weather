@@ -98,6 +98,17 @@ object VendorWidgets {
     }
 
     private fun drawBackground(context: Context, c: Canvas, w: Int, h: Int, text: String, night: Boolean, wDp: Int, hDp: Int) {
+        // 双主题：sky=历史动态天色（WidgetSceneEngine 逐层合成），vendor=随包系统整卡。
+        val mode = runCatching { MoyunApp.prefs.widgetCardMode }
+            .getOrDefault(com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_SKY)
+        if (mode == com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_SKY) {
+            val sky = runCatching { WidgetBackground.compose(context, text, night, wDp, hDp) }.getOrNull()
+            if (sky != null && !sky.isRecycled) {
+                c.drawBitmap(sky, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), null)
+                if (sky !== null) sky.recycle()
+                return
+            }
+        }
         val res = runCatching { cardBgResSized(text, night, wDp, hDp) }.getOrDefault(R.drawable.widget_bg_sunny)
         // 厂商底图大量是 layer-list 渐变而不是位图；BitmapFactory 解不出来会落成纯色渐变。
         // 先按 Drawable 直接铺满，保留真实的底色、圆角和暗色托底。

@@ -127,7 +127,7 @@ class WeatherLiveUpdateService : Service() {
             this, 0, launchIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val builder = NotificationCompat.Builder(this, MoyunApp.CHANNEL_LIVE_UPDATE)
+        val builder = NotificationCompat.Builder(this, MoyunApp.CHANNEL_FLUID_CLOUD)
             .setSmallIcon(R.drawable.w_cloudy)
             .setContentTitle(title)
             .setContentText(text)
@@ -176,7 +176,7 @@ class WeatherLiveUpdateService : Service() {
         builder.extras.putString("android.liveUpdate.type", "weather")
 
         // OPPO/一加/真我/ColorOS 流体云/实时通知
-        builder.extras.putString("com.oplus.liveupdate.type", "weather")
+        builder.extras.putString("com.oplus.liveupdate.type", "text")
         builder.extras.putBoolean("com.oplus.liveupdate.enable", true)
 
         // vivo/iQOO/OriginOS 原子通知
@@ -207,7 +207,7 @@ class WeatherLiveUpdateService : Service() {
         // vivo vivo_atomnotification_*、荣耀 honor_capsule_*、华为 huawei_dynamicisland_*、
         // 三星 samsung_island_* 等字段，被厂商服务判为字段不全而直接丢弃 → 有通知无卡片。
         // 统一复用 IslandNotificationHelper 的全量厂商上岛元数据，确保卡片资格。
-        IslandNotificationHelper.applyIslandExtras(builder, title, text, "weather")
+        IslandNotificationHelper.applyIslandExtras(builder, title, text, "text")
 
         return builder.build()
     }

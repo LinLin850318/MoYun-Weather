@@ -24,13 +24,12 @@ object WeatherBackgroundHolder {
     fun fallbackFromCoe() {
         if (coeFallback) return
         coeFallback = true
-        vendorFailed["flow"] = true
-        vendorFailed["sunrise"] = true
-        coeView?.visibility = View.GONE
+        // 不再把 flow/sunrise 标成永久失败：失败后优先接系统 MGL 引擎，
+        // 只有系统引擎也不可用时才保留 COE 视图重试，绝不切回自研云层。
         coeView?.stop()
         mageView?.stop()
         overlayFx?.setSplashOnly(false)
-        android.util.Log.w("WeatherBg", "COE unavailable, fallback to Canvas dynamic bg")
+        android.util.Log.w("WeatherBg", "COE unavailable, switch to system MGL")
         applyVisibility()
     }
     /** v1.9.68：叠加在 UI 之上的天气粒子覆盖层（雨滴击打控件卡片效果） */
@@ -160,10 +159,12 @@ object WeatherBackgroundHolder {
         val vendor = when (theme) {
             "classic" -> meizuVideoView ?: meizuBgView
             "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
-            "flow" -> if (!coeFallback) coeView else xiaomiView
+            "flow" -> if (!coeFallback) coeView
+                else xiaomiMglView?.takeIf { it.isUsable() } ?: coeView
             "dawn" -> mageView?.takeIf { it.isUsable() } ?: if (nativeView?.available == true) nativeView else xiaomiView
             "dusk" -> vivoBgView
-            "sunrise" -> if (!coeFallback) coeView else xiaomiView
+            "sunrise" -> if (!coeFallback) coeView
+                else xiaomiMglView?.takeIf { it.isUsable() } ?: coeView
             else -> null
         }
         if (vendor != null && vendor.visibility == View.VISIBLE) return vendor
@@ -456,10 +457,12 @@ object WeatherBackgroundHolder {
         return when (theme) {
             "classic" -> meizuVideoView ?: meizuBgView
             "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
-            "flow" -> if (!coeFallback) coeView else xiaomiView
+            "flow" -> if (!coeFallback) coeView
+                else xiaomiMglView?.takeIf { it.isUsable() } ?: coeView
             "dawn" -> mageView?.takeIf { it.isUsable() } ?: if (nativeView?.available == true) nativeView else xiaomiView
             "dusk" -> vivoBgView
-            "sunrise" -> if (!coeFallback) coeView else xiaomiView
+            "sunrise" -> if (!coeFallback) coeView
+                else xiaomiMglView?.takeIf { it.isUsable() } ?: coeView
             else -> null
         }
     }

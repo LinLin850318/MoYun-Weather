@@ -179,7 +179,19 @@ class MoyunApp : Application() {
                 enableLights(true)
                 setShowBadge(true)
             }
-            nm.createNotificationChannels(listOf(ch, alert, island, liveUpdate))
+            // 流体云专用通道：与实时更新分离，便于系统按通道识别持续卡片。
+            val fluid = NotificationChannel(
+                CHANNEL_FLUID_CLOUD,
+                "流体云实时卡片",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "天气实况持续卡片（流体云 / 超级岛 / 原子通知）"
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+            }
+            nm.createNotificationChannels(listOf(ch, alert, island, liveUpdate, fluid))
 
             // 地震预警专用通道（新ID，显式提示音+振动，解决旧通道无声音问题）
             val earthquake = NotificationChannel(
@@ -276,6 +288,7 @@ class MoyunApp : Application() {
         const val CHANNEL_ALERT = "moyun_alert"
         const val CHANNEL_ALERT_ISLAND = "moyun_alert_island"
         const val CHANNEL_LIVE_UPDATE = "moyun_live_update"
+        const val CHANNEL_FLUID_CLOUD = "moyun_fluid_cloud"
         const val CHANNEL_EARTHQUAKE = "moyun_earthquake_v2"
         const val CHANNEL_WEATHER_CHANGE = "moyun_weather_change"
 

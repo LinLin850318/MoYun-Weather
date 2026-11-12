@@ -124,6 +124,9 @@ class SettingsActivity : BaseActivity() {
         // 分享卡背景双方案：绝美天气背景 / 实时天气显示背景
         card.addView(UiKit.actionRow(p, "分享卡背景", shareBgName()) { showShareBgDialog() })
         card.addView(UiKit.divider(p))
+        // 桌面组件双背景：历史动态天色 / 跟随主题（系统整卡）
+        card.addView(UiKit.actionRow(p, "桌面组件背景", widgetBgName()) { showWidgetStyleDialog() })
+        card.addView(UiKit.divider(p))
         // 跟随系统深浅色：浅色主题 ↔ 深色主题 自动切换（深蓝系主题为全天候深色设计，不参与）
         card.addView(UiKit.switchRow(
             p, "跟随系统深浅色",
@@ -569,23 +572,25 @@ class SettingsActivity : BaseActivity() {
             }
     }
 
-    private fun widgetStyleName(): String =
-        PrefsManager.widgetStyleName(MoyunApp.prefs.widgetStyle)
+    private fun widgetBgName(): String =
+        if (MoyunApp.prefs.widgetCardMode == PrefsManager.WIGET_CARD_SKY)
+            "历史动态天色" else "跟随主题（系统卡片）"
 
-    /** 桌面小组件卡片样式：墨韵渐变 / 极简透明 / 炫彩天气（与小组件上的「切换样式」按钮同步） */
+    /** 桌面组件双背景：历史动态天色 / 跟随主题（系统整卡），切换后立即重绘全部组件。 */
     private fun showWidgetStyleDialog() {
         val p = ThemeController.current()
-        val keys = PrefsManager.WIDGET_STYLES
-        val names = arrayOf("墨韵渐变（默认）", "极简透明", "炫彩天气")
-        val checked = keys.indexOf(MoyunApp.prefs.widgetStyle).coerceAtLeast(0)
+        val names = arrayOf("历史动态天色", "跟随主题（系统卡片）")
+        val modes = arrayOf(PrefsManager.WIGET_CARD_SKY, PrefsManager.WIGET_CARD_VENDOR)
+        val checked = modes.indexOf(MoyunApp.prefs.widgetCardMode).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
-            .setTitle("小组件样式")
+            .setTitle("桌面组件背景")
             .setSingleChoiceItems(names, checked) { d, which ->
-                MoyunApp.prefs.widgetStyle = keys[which]
+                MoyunApp.prefs.widgetCardMode = modes[which]
                 d.dismiss()
                 runCatching {
                     com.moyun.weather.dlam.ui.widget.WidgetRefresher.refreshAll(this@SettingsActivity)
                 }
+                recreate()
             }
             .setNegativeButton("取消", null)
             .create().apply {
