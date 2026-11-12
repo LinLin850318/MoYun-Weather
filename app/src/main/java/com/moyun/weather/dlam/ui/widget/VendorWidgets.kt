@@ -347,12 +347,24 @@ class RealtimeTinyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.TINY)
     }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.TINY)
+    }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, RealtimeTinyWidget::class.java) }
 }
 
 class RealtimeSmallWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.SMALL)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.SMALL)
     }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, RealtimeSmallWidget::class.java) }
 }
@@ -361,12 +373,24 @@ class RealtimeMediumWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.MEDIUM)
     }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.MEDIUM)
+    }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, RealtimeMediumWidget::class.java) }
 }
 
 class RealtimeLargeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.LARGE)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.LARGE)
     }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, RealtimeLargeWidget::class.java) }
 }
@@ -375,12 +399,24 @@ class DailyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.DAILY)
     }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.DAILY)
+    }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, DailyWidget::class.java) }
 }
 
 class SunriseMediumWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.SUNRISE)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.SUNRISE)
     }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, SunriseMediumWidget::class.java) }
 }
@@ -389,12 +425,24 @@ class SunriseSmallWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.SUNRISE)
     }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.SUNRISE)
+    }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, SunriseSmallWidget::class.java) }
 }
 
 class UvWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.UV)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.UV)
     }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, UvWidget::class.java) }
 }
@@ -403,12 +451,24 @@ class AlertWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.ALERT)
     }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.ALERT)
+    }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, AlertWidget::class.java) }
 }
 
 class TyphoonWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         VendorWidgets.update(context, manager, ids, VendorWidgetKind.TYPHOON)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        VendorWidgets.update(context, manager, intArrayOf(id), VendorWidgetKind.TYPHOON)
     }
     companion object { fun refreshAll(c: Context) = refreshVendor(c, TyphoonWidget::class.java) }
 }
