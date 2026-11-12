@@ -21,6 +21,8 @@ class WeatherWidget : AppWidgetProvider() {
         manager: AppWidgetManager,
         ids: IntArray
     ) {
+        VendorWidgets.update(context, manager, ids, VendorWidgetKind.LARGE)
+        if (true) return
         // 与「小时天气 / 灵动天气卡」共用 WidgetData.snapshot()：
         // 旧实现直读 prefs.widget*，绕过了 snapshot() 的整份同源兜底，
         // 在快照字段缺失时会与其它组件拼出不同的城市/温度/天气组合。

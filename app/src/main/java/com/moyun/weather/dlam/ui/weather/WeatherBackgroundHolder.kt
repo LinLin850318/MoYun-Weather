@@ -58,8 +58,10 @@ object WeatherBackgroundHolder {
     var meizuVideoView: com.moyun.weather.dlam.render.VendorVideoBackgroundView? = null
     /** v2.2.0：暮霭主题实景动态背景（呼吸推镜 + 粒子，替代纯静态 jpg） */
     var vivoBgView: com.moyun.weather.dlam.render.ScenicBackgroundView? = null
-    /** v2.2.1：晨曦主题天气引擎（自研驱动 + 随包渲染资源：云层/降水/雷电/雾） */
+    /** v2.2.1：小米天气引擎（自研驱动 + 随包渲染资源：云层/降水/雷电/雾） */
     var xiaomiView: com.moyun.weather.dlam.render.XiaomiCloudView? = null
+    /** v2.10：HyperOS 天气 MGL 场景（随包 classes6.dex + libmglnative） */
+    var xiaomiMglView: com.moyun.weather.dlam.render.XiaomiMglBgView? = null
     /** v2.3.0：晨曦原生渲染视图（自研 libhyper_opengl.so），失败时回退 Canvas 引擎 */
     var nativeView: com.moyun.weather.dlam.render.NativeWeatherSurfaceView? = null
     /** v2.5.4：星云主题自研 Canvas 背景（替代厂商 COE，避免 COE_Render 崩溃） */
@@ -101,6 +103,9 @@ object WeatherBackgroundHolder {
         xiaomiView?.post {
             xiaomiView?.setNight(!isDay)
             xiaomiView?.setWeather(currentWeatherText)
+        }
+        xiaomiMglView?.post {
+            xiaomiMglView?.setScene(currentWeatherText, !isDay)
         }
         nativeView?.pushWeather(nativeCondition(currentWeatherType), nativeDayPart(), 0.6f)
         atmosphereView?.post {
@@ -154,7 +159,7 @@ object WeatherBackgroundHolder {
         val theme = normalizeThemeKey(activeVendorKey ?: currentThemeKey)
         val vendor = when (theme) {
             "classic" -> meizuVideoView ?: meizuBgView
-            "nebula" -> xiaomiView ?: nebulaView
+            "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
             "flow" -> if (!coeFallback) coeView else xiaomiView
             "dawn" -> mageView?.takeIf { it.isUsable() } ?: if (nativeView?.available == true) nativeView else xiaomiView
             "dusk" -> vivoBgView
@@ -235,6 +240,9 @@ object WeatherBackgroundHolder {
         xiaomiView?.post {
             xiaomiView?.setNight(!currentIsDay)
             xiaomiView?.setWeather(weatherText)
+        }
+        xiaomiMglView?.post {
+            xiaomiMglView?.setScene(weatherText, !currentIsDay)
         }
         nativeView?.pushWeather(nativeCondition(type), nativeDayPart(), 0.6f)
         // v2.9.1：实景后端（墨韵/暮霭）此前只在主题切换时换图，实况一变仍停在旧画面。
@@ -406,14 +414,14 @@ object WeatherBackgroundHolder {
         val all = listOfNotNull<View>(
             glView, canvasView, naturalView, coeView, oppoView, mageView,
             weatherGLView, duskBgView, meizuBgView, meizuVideoView, vivoBgView, xiaomiView,
-            nebulaView, nativeView, atmosphereView
+            xiaomiMglView, nebulaView, nativeView, atmosphereView
         )
         all.forEach { it.visibility = View.GONE }
         runCatching {
             weatherGLView?.onPause(); glView?.onPause(); canvasView?.stop()
             naturalView?.stop(); coeView?.stop(); oppoView?.stop(); mageView?.stop()
             meizuBgView?.stop(); meizuVideoView?.stop(); vivoBgView?.stop(); xiaomiView?.stop()
-            nebulaView?.stop(); nativeView?.onPause()
+            xiaomiMglView?.stop(); nebulaView?.stop(); nativeView?.onPause()
         }
         sunriseGlow?.visibility = View.GONE
 
@@ -447,7 +455,7 @@ object WeatherBackgroundHolder {
         if (vendorFailed[theme] == true) return null
         return when (theme) {
             "classic" -> meizuVideoView ?: meizuBgView
-            "nebula" -> xiaomiView ?: nebulaView
+            "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
             "flow" -> if (!coeFallback) coeView else xiaomiView
             "dawn" -> mageView?.takeIf { it.isUsable() } ?: if (nativeView?.available == true) nativeView else xiaomiView
             "dusk" -> vivoBgView
@@ -475,6 +483,10 @@ object WeatherBackgroundHolder {
                     vivoBgView?.load(com.moyun.weather.dlam.render.pickVivoMask(
                         mapToVivoKey(currentWeatherType), tag, false, false))
                     vivoBgView?.start()
+                }
+                xiaomiMglView -> {
+                    xiaomiMglView?.setScene(currentWeatherText, !currentIsDay)
+                    xiaomiMglView?.start()
                 }
                 xiaomiView -> {
                     xiaomiView?.setNight(!currentIsDay)

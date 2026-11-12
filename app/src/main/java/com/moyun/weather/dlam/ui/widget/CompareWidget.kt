@@ -34,6 +34,8 @@ import kotlinx.coroutines.launch
 class CompareWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        VendorWidgets.update(context, manager, ids, VendorWidgetKind.COMPARE)
+        if (true) return
         val pi = clickPi(context)
         for (id in ids) {
             runCatching {

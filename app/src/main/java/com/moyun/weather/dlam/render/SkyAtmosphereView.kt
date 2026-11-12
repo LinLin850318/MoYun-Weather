@@ -39,7 +39,9 @@ class SkyAtmosphereView @JvmOverloads constructor(
         isClickable = false
         isFocusable = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        setLayerType(LAYER_TYPE_HARDWARE, null)
+        // 整层硬件层在 1256×2760 这类大画布上会被 GPU 切成多条缓冲区，
+        // 雾天的大面积同色渐变正好把接缝显出来。改用直接绘制，条带消失。
+        setLayerType(LAYER_TYPE_NONE, null)
     }
 
     fun setScene(theme: String?, weather: String?, nightOverride: Boolean? = null, hourOverride: Int? = null) {

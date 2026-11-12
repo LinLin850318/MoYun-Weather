@@ -185,30 +185,25 @@ class RainOverlayView @JvmOverloads constructor(
         }
         ripples.forEach { r ->
             val progress = r.life / r.maxLife
-            val radius = 3f + progress * 16f
+            // 模板要求的是“小水花/小水滴”，不是大圆环。
+            // 半径压到 1.2–3.4px，彻底取消 STROKE 圆环，只保留实心水珠与两粒飞溅。
+            val radius = 1.2f + progress * 2.2f
             val fade = (1f - progress)
-            // 1) 水膜折射：撞击点上方一小段压暗+高光，模拟玻璃被雨滴打湿
-            wetPaint.color = Color.argb((fade * 70).toInt().coerceIn(0, 255), 20, 40, 66)
+            wetPaint.color = Color.argb((fade * 55).toInt().coerceIn(0, 255), 18, 38, 62)
             canvas.drawOval(android.graphics.RectF(
-                r.x - radius * 0.55f, r.y - radius * 0.5f,
-                r.x + radius * 0.55f, r.y + radius * 0.22f), wetPaint)
-            wetPaint.color = Color.argb((fade * 120).toInt().coerceIn(0, 255), 235, 246, 255)
-            canvas.drawArc(android.graphics.RectF(
-                r.x - radius * 0.42f, r.y - radius * 0.55f,
-                r.x + radius * 0.42f, r.y + radius * 0.1f), 200f, 120f, false, wetPaint)
-            // 2) 涟漪：两圈不同速度的细环，避免单环看起来像“画圆”
-            ripplePaint.alpha = (fade * 170f).toInt().coerceIn(0, 255)
-            canvas.drawCircle(r.x, r.y, radius, ripplePaint)
-            ripplePaint.alpha = (fade * 80f).toInt().coerceIn(0, 255)
-            canvas.drawCircle(r.x, r.y, radius * 0.62f, ripplePaint)
-            // 3) 溅起的小水珠：每颗涟漪固定 3 个方向，随进度抛射后落下
-            val lift = (1f - progress) * (6f + radius * 0.5f)
-            val spread = radius * 0.8f
-            splashPaint.alpha = (fade * 200f).toInt().coerceIn(0, 255)
-            for (k in -1..1) {
-                val px = r.x + k * spread * 0.6f
-                val py = r.y - lift * (0.4f + 0.12f * k)
-                canvas.drawCircle(px, py, 1.2f + fade * 0.8f, splashPaint)
+                r.x - radius, r.y - radius * 0.72f,
+                r.x + radius, r.y + radius * 0.5f), wetPaint)
+            wetPaint.color = Color.argb((fade * 150).toInt().coerceIn(0, 255), 238, 248, 255)
+            canvas.drawOval(android.graphics.RectF(
+                r.x - radius * 0.62f, r.y - radius * 0.78f,
+                r.x + radius * 0.10f, r.y - radius * 0.18f), wetPaint)
+            val lift = (1f - progress) * (3.2f + radius * 0.35f)
+            val spread = radius * 0.55f
+            splashPaint.alpha = (fade * 190f).toInt().coerceIn(0, 255)
+            for (k in -1..1 step 2) {
+                val px = r.x + k * spread
+                val py = r.y - lift
+                canvas.drawCircle(px, py, 0.65f + fade * 0.55f, splashPaint)
             }
         }
         // 夜景/雷暴的微弱冷光，让雨幕更立体
