@@ -121,14 +121,9 @@ fun LiquidGlassTopBar(
                     },
                     onDrawSurface = {
                         // 颜色渐变是**第二套独立**的衰减曲线，与上面的几何渐变都要保留。
-                        drawRect(
-                            Brush.verticalGradient(
-                                0f to surfaceColor.copy(alpha = glassSurfaceAlpha),
-                                0.42f to surfaceColor.copy(alpha = glassSurfaceAlpha * 0.78f),
-                                0.78f to surfaceColor.copy(alpha = glassSurfaceAlpha * 0.34f),
-                                1f to Color.Transparent
-                            )
-                        )
+                        // 大面积纵向色阶在灰雾背景上会形成横带；顶栏改用单一底色。
+                        // 上方的 DstIn 仍保留渐隐，边缘不会出现硬切。
+                        drawRect(surfaceColor.copy(alpha = glassSurfaceAlpha * 0.72f))
                     }
                 )
         )
