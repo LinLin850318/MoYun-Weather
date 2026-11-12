@@ -147,6 +147,13 @@ class OppoCoeBgView @JvmOverloads constructor(
                 // loadCOE2 接收解压后的场景目录；true=加载完成即渲染
                 val loadRet = eng.loadCOE2(dir.absolutePath, true, false)
                 android.util.Log.i(TAG, "loadCOE2 ret=$loadRet dir=${dir.absolutePath}")
+                if (loadRet != 0) {
+                    // 加载失败不能继续当成功，否则只会空等看门狗再回退自研层。
+                    initInFlight = false
+                    engineReady = false
+                    reportFatal("loadCOE2 ret=$loadRet")
+                    return@runCatching
+                }
                 engineReady = true
                 // 资源就绪后回主线程补绑 Surface、启动与天气事件
                 post {
