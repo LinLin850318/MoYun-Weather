@@ -55,14 +55,8 @@ object WidgetSceneEngine {
         // 时段细分：黎明/黄昏用暖色霞光，正午提亮，避免小组件背景一天不变
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val golden = hour in 5..7 || hour in 17..19
-        // v2.7.0：小组件背景直接由主界面同一套大气引擎出图：
-        // 主题、真实天气、当前小时、昼夜全部参与，早/晚/雨/雪/雾各有对应天色，
-        // 不再是固定场景表 + 渐变。分享卡也复用这条路径，保证三处画面一致。
-        runCatching {
-            return@runCatching com.moyun.weather.dlam.render.SkyAtmosphereRenderer.renderToBitmap(
-                w, h, theme, text, hour, isNight
-            )
-        }
+        // 历史动态天色走组件自己的场景表与逐层合成：不同卡片比例有独立云层构图，
+        // 不再直接复用主界面整屏天空图（那会把 4x4 的云层中心裁到 2x1 里，构图全错）。
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
