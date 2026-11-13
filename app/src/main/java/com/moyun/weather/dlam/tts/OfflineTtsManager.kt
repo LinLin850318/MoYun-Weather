@@ -94,7 +94,7 @@ object OfflineTtsManager {
             isInitialized = success
             Log.d(TAG, "离线TTS引擎初始化: ${if (success) "成功" else "失败"}")
             success
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "离线TTS初始化失败", e)
             isInitialized = false
             false
