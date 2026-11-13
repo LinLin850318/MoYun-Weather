@@ -1,9 +1,9 @@
 #!/bin/sh
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APK="$ROOT/../MoYun-Weather-v2.9.8-xiaomi-unsigned.apk"
-ALIGNED="$ROOT/../MoYun-Weather-v2.9.8-xiaomi-aligned.apk"
-SIGNED="$ROOT/../MoYun-Weather-v2.9.8-signedRelease.apk"
+APK="$ROOT/../MoYun-Weather-v2.9.9-xiaomi-unsigned.apk"
+ALIGNED="$ROOT/../MoYun-Weather-v2.9.9-xiaomi-aligned.apk"
+SIGNED="$ROOT/../MoYun-Weather-v2.9.9-signedRelease.apk"
 cp "$ROOT/app/build/outputs/apk/release/app-release.apk" "$APK"
 rm -rf /tmp/moyun-xiaomi-dex && mkdir -p /tmp/moyun-xiaomi-dex
 cp "$ROOT/tools/xiaomi-engine/classes6.dex" /tmp/moyun-xiaomi-dex/
