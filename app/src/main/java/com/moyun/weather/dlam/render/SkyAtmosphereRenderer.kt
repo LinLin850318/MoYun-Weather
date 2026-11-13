@@ -894,21 +894,11 @@ object SkyAtmosphereRenderer {
                     Condition.SAND -> Color.argb(130, 214, 186, 142)
                     else -> Color.argb(110, 226, 230, 232)
                 }
-                // v2.9.1：旧实现把 5 条横向矩形渐变直接拼起来，矩形边缘就是用户看到的"条带分割"。
-                // 改为整屏纵向柔化渐变 + 多枚大半径径向雾团，雾团之间完全重叠、无硬边界；
-                // 再用极低透明度噪点打散 8bit 色带。所有主题共用这套雾层，雾天不再出现横条。
-                paint.shader = LinearGradient(
-                    0f, 0f, 0f, h,
-                    intArrayOf(
-                        Color.argb(18, Color.red(tint), Color.green(tint), Color.blue(tint)),
-                        Color.argb(0, Color.red(tint), Color.green(tint), Color.blue(tint)),
-                        Color.argb(58, Color.red(tint), Color.green(tint), Color.blue(tint)),
-                        Color.argb(92, Color.red(tint), Color.green(tint), Color.blue(tint)),
-                    ),
-                    floatArrayOf(0f, 0.24f, 0.62f, 1f), Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, 0f, w, h, paint)
+                // 整屏纵向透明度渐变在 8bit 合成下一定会出现横向断层；雾天改为
+                // 单一纯色底 + 完全重叠的径向雾团，纵向没有任何分段，肉眼不再有横带。
                 paint.shader = null
+                paint.color = Color.argb(38, Color.red(tint), Color.green(tint), Color.blue(tint))
+                canvas.drawRect(0f, 0f, w, h, paint)
                 // 9 枚重叠雾团，圆心/半径带低频漂移，横向铺满且上下互为羽化
                 repeat(9) { i ->
                     val cx = w * ((i % 3) * 0.5f + 0.10f) + sin(t * 0.03f + i * 1.7f) * w * 0.06f
@@ -946,6 +936,14 @@ object SkyAtmosphereRenderer {
     private fun drawGrade(
         canvas: Canvas, w: Float, h: Float, theme: String, p: Palette, night: Boolean, cond: Condition
     ) {
+        // 雾/霾/沙尘本身是低对比灰面，再叠四段纵向 alpha 渐变会把 8bit 色阶放大成
+        // 一条条横带。这里整屏只用同一档纯色压暗，不做任何 y 方向分段。
+        if (cond == Condition.FOG || cond == Condition.HAZE || cond == Condition.SAND) {
+            paint.shader = null
+            paint.color = Color.argb(if (night) 44 else 32, 0, 0, 0)
+            canvas.drawRect(0f, 0f, w, h, paint)
+            return
+        }
         // 顶部压暗保证状态栏可读，底部压暗托住卡片
         val topA = if (theme == THEME_DUSK) 30 else 52
         paint.shader = LinearGradient(
