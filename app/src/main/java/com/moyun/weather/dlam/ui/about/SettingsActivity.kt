@@ -124,7 +124,7 @@ class SettingsActivity : BaseActivity() {
         // 分享卡背景双方案：绝美天气背景 / 实时天气显示背景
         card.addView(UiKit.actionRow(p, "分享卡背景", shareBgName()) { showShareBgDialog() })
         card.addView(UiKit.divider(p))
-        // 桌面组件双背景：历史动态天色 / 跟随主题（系统整卡）
+        // 桌面组件双背景：动态天空 / 跟随主题（系统整卡）
         card.addView(UiKit.actionRow(p, "桌面组件背景", widgetBgName()) { showWidgetStyleDialog() })
         card.addView(UiKit.divider(p))
         // 跟随系统深浅色：浅色主题 ↔ 深色主题 自动切换（深蓝系主题为全天候深色设计，不参与）
@@ -414,7 +414,7 @@ class SettingsActivity : BaseActivity() {
     private fun themeName(): String = when (MoyunApp.prefs.theme) {
         PrefsManager.THEME_NEBULA -> "星云"
         PrefsManager.THEME_FLOW -> "流光"
-        PrefsManager.THEME_DAWN -> "晨曦"
+        PrefsManager.THEME_DAWN, PrefsManager.THEME_SUNRISE -> "星云"
         PrefsManager.THEME_DUSK -> "暮霭"
         else -> "墨韵"
     }
@@ -447,12 +447,8 @@ class SettingsActivity : BaseActivity() {
 
     private fun showThemeDialog() {
         val p = ThemeController.current()
-        val names = arrayOf("墨韵", "星云", "流光", "晨曦", "暮霭", "朝霞")
-        val keys = arrayOf(
-            PrefsManager.THEME_CLASSIC, PrefsManager.THEME_NEBULA,
-            PrefsManager.THEME_FLOW, PrefsManager.THEME_DAWN, PrefsManager.THEME_DUSK,
-            PrefsManager.THEME_SUNRISE
-        )
+        val names = com.moyun.weather.dlam.ui.theme.ThemeCatalog.names
+        val keys = com.moyun.weather.dlam.ui.theme.ThemeCatalog.keys
         val checked = keys.indexOf(MoyunApp.prefs.theme).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
             .setTitle("界面主题")
@@ -574,12 +570,12 @@ class SettingsActivity : BaseActivity() {
 
     private fun widgetBgName(): String =
         if (MoyunApp.prefs.widgetCardMode == PrefsManager.WIGET_CARD_SKY)
-            "历史动态天色" else "跟随主题（系统卡片）"
+            "动态天空" else "跟随主题（系统卡片）"
 
     /** 桌面组件双背景：历史动态天色 / 跟随主题（系统整卡），切换后立即重绘全部组件。 */
     private fun showWidgetStyleDialog() {
         val p = ThemeController.current()
-        val names = arrayOf("历史动态天色", "跟随主题（系统卡片）")
+        val names = arrayOf("动态天空", "跟随主题（系统卡片）")
         val modes = arrayOf(PrefsManager.WIGET_CARD_SKY, PrefsManager.WIGET_CARD_VENDOR)
         val checked = modes.indexOf(MoyunApp.prefs.widgetCardMode).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)

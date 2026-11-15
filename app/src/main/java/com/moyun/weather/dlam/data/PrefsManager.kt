@@ -278,7 +278,7 @@ class PrefsManager(context: Context) {
      *  - [SHARE_BG_LIVE] 实时天气显示背景：优先使用主界面当前帧，所见即所分享。
      */
     var shareBgMode: String
-        get() = kv.decodeString(KEY_SHARE_BG_MODE, SHARE_BG_ART) ?: SHARE_BG_ART
+        get() = kv.decodeString(KEY_SHARE_BG_MODE, SHARE_BG_LIVE) ?: SHARE_BG_LIVE
         set(v) { kv.encode(KEY_SHARE_BG_MODE, v) }
 
     /** 是否启用液态玻璃动态模糊底栏/顶栏（由 navStyle 派生，单一数据源避免状态不一致） */
@@ -318,17 +318,14 @@ class PrefsManager(context: Context) {
                 weatherAnimStyle = "coloros"   // 流光（复用融合雨/雪动画）
                 widgetStyle = WIDGET_STYLE_OPPO
             }
-            THEME_DAWN -> {
-                weatherAnimStyle = "oppo"      // 晨曦
-                widgetStyle = WIDGET_STYLE_CLASSIC
+            THEME_DAWN, THEME_SUNRISE -> {
+                // 晨曦 / 朝霞已合并进星云，旧选择按星云联动，避免只换背景不换动画/组件
+                weatherAnimStyle = "coloros"
+                widgetStyle = WIDGET_STYLE_OPPO
             }
             THEME_DUSK -> {
                 weatherAnimStyle = "vivo"      // 暮色
                 widgetStyle = WIDGET_STYLE_CLASSIC
-            }
-            THEME_SUNRISE -> {
-                weatherAnimStyle = "oppo"     // 朝霞：暖金云澜
-                widgetStyle = WIDGET_STYLE_OPPO
             }
             else -> { // classic 经典
                 weatherAnimStyle = "oppo"     // 云澜
@@ -639,8 +636,8 @@ class PrefsManager(context: Context) {
             THEME_COLOROS -> THEME_NEBULA
             THEME_OPPO -> THEME_CLASSIC
             THEME_NOTIF, THEME_BILIPAI, THEME_ENDFIELD -> THEME_CLASSIC
-            THEME_CLASSIC, THEME_NEBULA, THEME_FLOW, THEME_DAWN, THEME_DUSK,
-            THEME_SUNRISE -> raw
+            THEME_CLASSIC, THEME_NEBULA, THEME_FLOW, THEME_DUSK -> raw
+            THEME_DAWN, THEME_SUNRISE -> THEME_NEBULA
             else -> THEME_CLASSIC
         }
 

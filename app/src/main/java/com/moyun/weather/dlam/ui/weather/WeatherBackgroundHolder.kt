@@ -157,14 +157,12 @@ object WeatherBackgroundHolder {
         // 只有厂商后端失败时才落到自研大气层。
         val theme = normalizeThemeKey(activeVendorKey ?: currentThemeKey)
         val vendor = when (theme) {
-            "classic" -> meizuVideoView ?: meizuBgView
-            "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
-            "flow" -> if (!coeFallback) coeView
-                else xiaomiMglView?.takeIf { it.isUsable() } ?: coeView
-            "dawn" -> mageView?.takeIf { it.isUsable() } ?: if (nativeView?.available == true) nativeView else xiaomiView
+            "classic" -> meizuBgView ?: meizuVideoView
+            "nebula" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            // 流光优先走 COE（ColorOS weather.coz2 原生引擎），失败再回退 GLES。
+            "flow" -> coeView ?: weatherGLView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            "dawn", "sunrise" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dusk" -> vivoBgView
-            "sunrise" -> if (!coeFallback) coeView
-                else xiaomiMglView?.takeIf { it.isUsable() } ?: coeView
             else -> null
         }
         if (vendor != null && vendor.visibility == View.VISIBLE) return vendor
@@ -447,7 +445,8 @@ object WeatherBackgroundHolder {
     }
 
     private fun normalizeThemeKey(t: String?): String = when (t) {
-        "nebula", "flow", "dawn", "dusk", "sunrise", "classic" -> t!!
+        "nebula", "flow", "dusk", "classic" -> t!!
+        "dawn", "sunrise" -> "nebula"
         else -> "classic"
     }
 
@@ -455,14 +454,12 @@ object WeatherBackgroundHolder {
     private fun showVendorFor(theme: String): View? {
         if (vendorFailed[theme] == true) return null
         return when (theme) {
-            "classic" -> meizuVideoView ?: meizuBgView
-            "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
-            "flow" -> if (!coeFallback) coeView
-                else xiaomiMglView?.takeIf { it.isUsable() } ?: coeView
-            "dawn" -> mageView?.takeIf { it.isUsable() } ?: if (nativeView?.available == true) nativeView else xiaomiView
+            "classic" -> meizuBgView ?: meizuVideoView
+            "nebula" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            // 流光优先走 COE（ColorOS weather.coz2 原生引擎），失败再回退 GLES。
+            "flow" -> coeView ?: weatherGLView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            "dawn", "sunrise" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dusk" -> vivoBgView
-            "sunrise" -> if (!coeFallback) coeView
-                else xiaomiMglView?.takeIf { it.isUsable() } ?: coeView
             else -> null
         }
     }

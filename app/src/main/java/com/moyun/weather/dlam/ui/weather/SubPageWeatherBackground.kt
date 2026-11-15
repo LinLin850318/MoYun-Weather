@@ -72,16 +72,8 @@ object SubPageWeatherBackground {
                     )
                     start()
                 }
-                "dawn" -> XiaomiCloudView(ctx).apply {
+                "dawn", "sunrise" -> NebulaBackgroundView(ctx).apply {
                     layoutParams = wrap()
-                    setSunriseMode(false)
-                    setNight(!isDay)
-                    setWeather(weatherText)
-                    start()
-                }
-                "sunrise" -> XiaomiCloudView(ctx).apply {
-                    layoutParams = wrap()
-                    setSunriseMode(true)
                     setNight(!isDay)
                     setWeather(weatherText)
                     start()

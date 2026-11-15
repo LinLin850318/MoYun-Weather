@@ -705,7 +705,7 @@ class AboutFragment : Fragment() {
     private fun themeName() = when (MoyunApp.prefs.theme) {
         PrefsManager.THEME_NEBULA -> "星云"
         PrefsManager.THEME_FLOW -> "流光"
-        PrefsManager.THEME_DAWN -> "晨曦"
+        PrefsManager.THEME_DAWN, PrefsManager.THEME_SUNRISE -> "星云"
         PrefsManager.THEME_DUSK -> "暮霭"
         else -> "墨韵"
     }
@@ -863,17 +863,13 @@ class AboutFragment : Fragment() {
         DataSourceDialog.providerName(MoyunApp.prefs.providerId)
 
     private fun showThemeDialog() {
-        val names = arrayOf("墨韵", "星云", "流光", "晨曦", "暮霭", "朝霞")
-        val keys = arrayOf(
-            PrefsManager.THEME_CLASSIC, PrefsManager.THEME_NEBULA,
-            PrefsManager.THEME_FLOW, PrefsManager.THEME_DAWN, PrefsManager.THEME_DUSK,
-            PrefsManager.THEME_SUNRISE
-        )
+        val names = com.moyun.weather.dlam.ui.theme.ThemeCatalog.names
+        val keys = com.moyun.weather.dlam.ui.theme.ThemeCatalog.keys
         val checked = keys.indexOf(MoyunApp.prefs.theme).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("界面主题")
             .setSingleChoiceItems(names, checked) { dialog, which ->
-                MoyunApp.prefs.theme = keys[which]
+                MoyunApp.prefs.applyThemeLinked(keys[which])
                 dialog.dismiss()
                 (activity as? MainActivity)?.restyle()
             }

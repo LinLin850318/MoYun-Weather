@@ -32,7 +32,15 @@ object WidgetBackground {
     fun compose(context: Context, text: String, isNight: Boolean, minW: Int, minH: Int): Bitmap? {
         val mode = runCatching { MoyunApp.prefs.widgetCardMode }
             .getOrDefault(com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR)
-        if (mode == com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR) {
+        val style = runCatching { MoyunApp.prefs.dynamicBgStyle }.getOrDefault("coloros17")
+        // 用户显式选择“动态天空”时优先走历史动态天色引擎；
+        // 只有默认的“跟随主题”才使用随包厂商整卡资源。
+        if (mode == com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_SKY) {
+            val sky = WidgetSceneEngine.compose(context, text, isNight, minW, minH) ?: return null
+            return roundCorners(sky, 20f * context.resources.displayMetrics.density)
+        }
+        if (mode == com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR ||
+            style == "coloros17" || style == "oppo") {
             // 厂商卡片：直接取随包厂商整卡素材（圆形/圆角与厂商原版一致），
             // 不再在自研引擎上"仿"一遍厂商卡。
             return vendorCardBitmap(context, text, isNight, minW, minH)

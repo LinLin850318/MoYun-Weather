@@ -85,11 +85,21 @@ object OppoCardBg {
         (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
 
-    /** 按真实宽高选 OPPO OOS 卡型：2x2 / 2x4（横条）/ 4x4（大方卡） */
+    /**
+     * 按真实宽高比选 OPPO OOS 卡型，而不是只看 dp 阈值。
+     * 桌面组件可任意拉伸：比例 1.4~2.6 用 2x4 横卡，接近方形用 2x2/4x4，
+     * 极端扁长或竖长也选最接近的一档，再由绘制层按目标矩形拉伸铺满。
+     */
     fun cardSize(minW: Int, minH: Int): String {
-        val isBig = minW >= 240 && minH >= 240
-        val isMiddle = !isBig && minW >= 240
-        return when { isBig -> "4x4"; isMiddle -> "2x4"; else -> "2x2" }
+        if (minW <= 0 || minH <= 0) return "2x2"
+        val ratio = minW.toFloat() / minH.toFloat()
+        val big = minW >= 200 && minH >= 200
+        return when {
+            ratio >= 1.38f -> "2x4"
+            ratio <= 0.78f -> "4x4"
+            big -> "4x4"
+            else -> "2x2"
+        }
     }
 
     /** 反射取资源 id，命中返回 */

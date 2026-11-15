@@ -368,14 +368,8 @@ class WeatherFragment : Fragment() {
         root.addView(UiKit.tv("界面主题", 18f, p.textColor, bold = true).apply {
             setPadding(UiKit.dp(14f), 0, UiKit.dp(14f), UiKit.dp(8f))
         })
-        val names = listOf("经典", "星云", "流光", "晨曦", "暮霭")
-        val keys = listOf(
-            com.moyun.weather.dlam.data.PrefsManager.THEME_CLASSIC,
-            com.moyun.weather.dlam.data.PrefsManager.THEME_NEBULA,
-            com.moyun.weather.dlam.data.PrefsManager.THEME_FLOW,
-            com.moyun.weather.dlam.data.PrefsManager.THEME_DAWN,
-            com.moyun.weather.dlam.data.PrefsManager.THEME_DUSK
-        )
+        val names = com.moyun.weather.dlam.ui.theme.ThemeCatalog.names
+        val keys = com.moyun.weather.dlam.ui.theme.ThemeCatalog.keys
         val cur = MoyunApp.prefs.theme
         keys.forEachIndexed { i, k ->
             val mark = if (k == cur) "● " else "○ "
