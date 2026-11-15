@@ -75,6 +75,8 @@ object WeatherBackgroundHolder {
     var atmosphereView: com.moyun.weather.dlam.render.SkyAtmosphereView? = null
     /** v2.9.0：当前真正在显示的厂商后端 key（classic=实景，nebula=星云场景，flow=COE，dawn=原生，dusk=vivo，sunrise=COE） */
     @Volatile var activeVendorKey: String? = null
+    /** 当前真正可见的背景 View；用于幂等判断，避免重复 stop/start 把 Surface 打碎。 */
+    @Volatile private var currentActiveView: View? = null
     /** 厂商后端失败过的主题，避免反复重试导致黑屏；失败后该主题回退自研大气层 */
     private val vendorFailed = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
@@ -157,10 +159,10 @@ object WeatherBackgroundHolder {
         // 只有厂商后端失败时才落到自研大气层。
         val theme = normalizeThemeKey(activeVendorKey ?: currentThemeKey)
         val vendor = when (theme) {
-            "classic" -> meizuBgView ?: meizuVideoView
-            "nebula" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            "classic" -> meizuVideoView ?: meizuBgView
+            "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
             // 流光优先走 COE（ColorOS weather.coz2 原生引擎），失败再回退 GLES。
-            "flow" -> coeView ?: weatherGLView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            "flow" -> if (!coeFallback) (coeView ?: weatherGLView) else weatherGLView
             "dawn", "sunrise" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dusk" -> vivoBgView
             else -> null
@@ -291,6 +293,9 @@ object WeatherBackgroundHolder {
      *  - 暮霭 → 实景动态（呼吸推镜 + 雨雪粒子）
      */
     fun applyThemeBackend(themeKey: String) {
+        // 重新进入流光主题时给 COE 一次干净的重试机会；否则某一次慢启动看门狗置位后，
+        // coeFallback 会永久为 true，流光就再也回不到 ColorOS 原生引擎（“时不时失效”）。
+        if (themeKey == "flow" && currentThemeKey != "flow") coeFallback = false
         currentThemeKey = themeKey
         runCatching { applyVisibility() }
     }
@@ -337,10 +342,18 @@ object WeatherBackgroundHolder {
         overlayFx?.stop()
         fxController?.stop()
         meizuBgView?.stop()
+        meizuVideoView?.stop()
         vivoBgView?.stop()
         xiaomiView?.stop()
+        xiaomiMglView?.stop()
+        nebulaView?.stop()
+        nativeView?.onPause()
+        atmosphereView?.stop()
         // v2.1.0：五主题专用后端随全局停止（省电，切回时由 start/applyThemeBackend 恢复）
         weatherGLView?.onPause()
+        // 清掉幂等标记，让下次 start() 真正把后端重新拉起来；否则会误判“还在显示”而空转。
+        currentActiveView = null
+        activeVendorKey = null
     }
 
     /** GL 是否是当前应当渲染的路径：非 natural/holographic 风格 + 用户启用 GL 引擎 + 背景总开关开 */
@@ -402,45 +415,78 @@ object WeatherBackgroundHolder {
      * 总开关关闭（bgEnabled=false）时：保留 Canvas 静态天空（isStaticMode），修复白天背景不随时间的观感。
      */
     fun applyVisibility() {
-        // v2.9.0：厂商私有库优先。每个主题绑定它在厂商自家天气 App 里对应的那套后端：
-        //   墨韵 → 实景推镜（厂商随包素材，逐帧推镜/呼吸）
-        //   星云 → 星云场景（厂商 galaxy 着色器 + 星点/尘埃）
-        //   流光 → COE 原生引擎（weather.coz2 极光/流光 prefab）
-        //   晨曦 → 原生 Surface 引擎（厂商 libhyper_opengl）
-        //   暮霭 → 实景动态（厂商暮霭素材 + 粒子）
-        //   朝霞 → COE 原生引擎（晚霞/体积光 prefab）
-        // 厂商库缺失或该主题初始化失败时，才回退到 v2.7 自研大气层，保证不黑屏。
-        val all = listOfNotNull<View>(
-            glView, canvasView, naturalView, coeView, oppoView, mageView,
-            weatherGLView, duskBgView, meizuBgView, meizuVideoView, vivoBgView, xiaomiView,
-            xiaomiMglView, nebulaView, nativeView, atmosphereView
-        )
-        all.forEach { it.visibility = View.GONE }
-        runCatching {
-            weatherGLView?.onPause(); glView?.onPause(); canvasView?.stop()
-            naturalView?.stop(); coeView?.stop(); oppoView?.stop(); mageView?.stop()
-            meizuBgView?.stop(); meizuVideoView?.stop(); vivoBgView?.stop(); xiaomiView?.stop()
-            xiaomiMglView?.stop(); nebulaView?.stop(); nativeView?.onPause()
+        // v2.10.2：切换“显隐”不再等于“销毁重建”。
+        // 旧实现每次 applyVisibility 先把所有视图 GONE 并 stop，再启动目标视图；
+        // Fragment/Activity 每次 resume、昼夜刷新、天气刷新都会触发一次，于是 COE/GL 的
+        // Surface 被反复销毁重建（日志里 surfaceDestroyed/start 每 2 秒一轮），
+        // 表现为暮霭黑屏闪烁、流光时不时失效。
+        // 现在只处理“目标视图”的变化：目标没变就保持原样，只把其它视图隐藏。
+        val theme = normalizeThemeKey(currentThemeKey)
+        val target = if (bgEnabled) showVendorFor(theme) else null
+        if (target != null && activeVendorKey == theme &&
+            currentActiveView === target && target.visibility == View.VISIBLE) {
+            allBackgroundViews().forEach { v ->
+                if (v !== target && v.visibility != View.GONE) v.visibility = View.GONE
+            }
+            sunriseGlow?.visibility = View.GONE
+            return
+        }
+
+        allBackgroundViews().forEach { v ->
+            if (v !== target) {
+                if (v.visibility != View.GONE) v.visibility = View.GONE
+                stopView(v)
+            }
         }
         sunriseGlow?.visibility = View.GONE
 
-        val theme = normalizeThemeKey(currentThemeKey)
-        activeVendorKey = null
-        val shown = showVendorFor(theme)
-        if (shown != null) {
-            shown.visibility = View.VISIBLE
+        if (target != null) {
+            target.visibility = View.VISIBLE
             activeVendorKey = theme
-            startVendor(theme, shown)
+            currentActiveView = target
+            startVendor(theme, target)
             return
         }
 
         // 厂商后端不可用：自研大气层兜底
+        activeVendorKey = null
+        currentActiveView = null
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val night = !currentIsDay
         atmosphereView?.let { av ->
             av.visibility = View.VISIBLE
+            currentActiveView = av
             av.setScene(currentThemeKey, currentWeatherText, night, hour)
             if (bgEnabled) av.start() else av.stop()
+        }
+    }
+
+    private fun allBackgroundViews(): List<View> = listOfNotNull(
+        glView, canvasView, naturalView, coeView, oppoView, mageView,
+        weatherGLView, duskBgView, meizuBgView, meizuVideoView, vivoBgView, xiaomiView,
+        xiaomiMglView, nebulaView, nativeView, atmosphereView
+    )
+
+    /** 只停当前这一个后端，不再对所有视图无差别调用 stop。 */
+    private fun stopView(v: View) {
+        runCatching {
+            when (v) {
+                weatherGLView -> weatherGLView?.onPause()
+                glView -> glView?.onPause()
+                canvasView -> canvasView?.stop()
+                naturalView -> naturalView?.stop()
+                coeView -> coeView?.stop()
+                oppoView -> oppoView?.stop()
+                mageView -> mageView?.stop()
+                meizuBgView -> meizuBgView?.stop()
+                meizuVideoView -> meizuVideoView?.stop()
+                vivoBgView -> vivoBgView?.stop()
+                xiaomiView -> xiaomiView?.stop()
+                xiaomiMglView -> xiaomiMglView?.stop()
+                nebulaView -> nebulaView?.stop()
+                nativeView -> nativeView?.onPause()
+                atmosphereView -> atmosphereView?.stop()
+            }
         }
     }
 
@@ -454,10 +500,13 @@ object WeatherBackgroundHolder {
     private fun showVendorFor(theme: String): View? {
         if (vendorFailed[theme] == true) return null
         return when (theme) {
-            "classic" -> meizuBgView ?: meizuVideoView
-            "nebula" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
-            // 流光优先走 COE（ColorOS weather.coz2 原生引擎），失败再回退 GLES。
-            "flow" -> coeView ?: weatherGLView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            // 墨韵：厂商原始天气视频优先，缺失才用实景推镜。
+            "classic" -> meizuVideoView ?: meizuBgView
+            // 星云：先用历史 MGL 场景，再退小米云图，最后才用自研 Canvas。
+            "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
+            // 流光：COE 原生引擎失败后才切 GLES，不再回到自研云层。
+            "flow" -> if (!coeFallback) (coeView ?: weatherGLView)
+            else weatherGLView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dawn", "sunrise" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dusk" -> vivoBgView
             else -> null

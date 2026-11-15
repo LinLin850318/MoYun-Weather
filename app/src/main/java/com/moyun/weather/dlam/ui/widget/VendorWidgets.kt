@@ -48,14 +48,18 @@ object VendorWidgets {
             runCatching {
                 val opts = manager.getAppWidgetOptions(id)
                 val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-                    ?.takeIf { it > 0 } ?: 250
+                    ?.takeIf { it > 0 }
+                    ?: opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
+                    ?: 160
                 val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-                    ?.takeIf { it > 0 } ?: 120
+                    ?.takeIf { it > 0 }
+                    ?: opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)?.takeIf { it > 0 }
+                    ?: wDp.coerceAtLeast(160)
                 val views = RemoteViews(context.packageName, R.layout.widget_vendor_frame)
-                views.setImageViewBitmap(
-                    R.id.widget_vendor_image,
-                    render(context, kind, s, wDp, hDp)
-                )
+                // RemoteViews 走 Binder 传位图，单次事务超过约 1MB 就会整块丢弃（桌面表现为纯黑卡）。
+                // 先按目标比例渲染，再压到安全像素预算，避免 4x4 大卡直接黑掉。
+                val card = shrinkForRemoteViews(render(context, kind, s, wDp, hDp))
+                views.setImageViewBitmap(R.id.widget_vendor_image, card)
                 views.setOnClickPendingIntent(R.id.widget_vendor_image, pi)
                 manager.updateAppWidget(id, views)
             }.onFailure { android.util.Log.w(TAG, "update $kind failed", it) }
@@ -68,6 +72,22 @@ object VendorWidgets {
         sunrise = "--", sunset = "--", uv = "", uvLevel = ""
     )
 
+    /** RemoteViews 安全预算：ARGB_8888 约 0.9MB 上限，避免 Binder 事务超限导致整卡黑屏。 */
+    private fun shrinkForRemoteViews(src: Bitmap): Bitmap {
+        val maxSide = 640
+        val maxPixels = 230_000
+        val sideScale = minOf(1f, maxSide.toFloat() / maxOf(src.width, src.height).coerceAtLeast(1))
+        val pxScale = minOf(1f, kotlin.math.sqrt(maxPixels.toFloat() /
+            (src.width.toLong() * src.height).coerceAtLeast(1L)))
+        val scale = minOf(sideScale, pxScale)
+        if (scale >= 0.999f) return src
+        val w = (src.width * scale).toInt().coerceAtLeast(1)
+        val h = (src.height * scale).toInt().coerceAtLeast(1)
+        val scaled = Bitmap.createScaledBitmap(src, w, h, true)
+        if (scaled !== src) src.recycle()
+        return scaled
+    }
+
     fun render(context: Context, kind: VendorWidgetKind, s: WidgetData.Snapshot, wDp: Int, hDp: Int): Bitmap {
         appContext = context.applicationContext
         val density = context.resources.displayMetrics.density
@@ -79,9 +99,19 @@ object VendorWidgets {
         val radius = min(w, h) * 0.075f
         val clip = Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW) }
         c.clipPath(clip)
+        val mode = runCatching { MoyunApp.prefs.widgetCardMode }
+            .getOrDefault(com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR)
+        val style = runCatching { MoyunApp.prefs.dynamicBgStyle }.getOrDefault("coloros17")
+        // 厂商整卡资源本身已经包含天气天空、光影与暗色托底；再叠天气粒子/压暗层会变成
+        // “黑卡 + 重影”。只有自研动态天空才需要补特效层。
+        val vendorCard = mode == com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR ||
+            ((style == "coloros17" || style == "oppo") &&
+                mode != com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_SKY)
         drawBackground(context, c, w, h, s.text, night, wDp, hDp)
-        drawWeatherFx(c, w, h, s.text, night)
-        drawShade(c, w, h)
+        if (!vendorCard) {
+            drawWeatherFx(c, w, h, s.text, night)
+            drawShade(c, w, h)
+        }
         when (kind) {
             VendorWidgetKind.TINY -> drawTiny(c, w, h, s)
             VendorWidgetKind.SMALL -> drawSmall(c, w, h, s)
