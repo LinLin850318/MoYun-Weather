@@ -210,9 +210,8 @@ object ThemeController {
         var p = when (key) {
             PrefsManager.THEME_NEBULA -> nebula
             PrefsManager.THEME_FLOW -> flow
-            PrefsManager.THEME_DAWN -> dawn
+            PrefsManager.THEME_DAWN, PrefsManager.THEME_SUNRISE -> nebula
             PrefsManager.THEME_DUSK -> dusk
-            PrefsManager.THEME_SUNRISE -> sunrise
             PrefsManager.THEME_NOTIF -> notif
             PrefsManager.THEME_BILIPAI -> biliPai
             PrefsManager.THEME_ENDFIELD -> endfield

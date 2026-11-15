@@ -64,15 +64,27 @@ object WeatherShareCard {
                     android.graphics.Shader.TileMode.CLAMP)
             })
         } else {
-            // 双方案之二：绝美天气背景 —— 与主界面同一套自研大气引擎，
-            // 按主题 + 实时天气 + 当前小时 + 昼夜离屏生成纯天色插画（不含状态栏/卡片），
-            // 画幅按分享卡比例重算，云层与天体构图比整屏截屏更干净。
-            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-            val sky = com.moyun.weather.dlam.render.SkyAtmosphereRenderer.renderToBitmap(
-                720, cardH.toInt(), MoyunApp.prefs.theme,
-                data.now?.text.orEmpty(), hour, isNight, 0f)
-            drawCenterCrop(c, sky, 720f, cardH)
-            sky.recycle()
+            // 实时天气背景：ColorOS 动态引擎主题下直接取随包资源生成的当前天气画面，
+            // 其余主题走同一套大气引擎；两者都使用“此刻真实天气 + 当前小时 + 昼夜”。
+            val weatherText = data.now?.text.orEmpty()
+            val style = runCatching { MoyunApp.prefs.dynamicBgStyle }.getOrDefault("coloros17")
+            val coloros = style == "coloros17" || style == "oppo"
+            val live = if (coloros) {
+                com.moyun.weather.dlam.ui.widget.WidgetBackground.compose(
+                    context, weatherText, isNight, 360, 600
+                )
+            } else null
+            if (live != null && !live.isRecycled) {
+                drawCenterCrop(c, live, 720f, cardH)
+                live.recycle()
+            } else {
+                val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                val sky = com.moyun.weather.dlam.render.SkyAtmosphereRenderer.renderToBitmap(
+                    720, cardH.toInt(), MoyunApp.prefs.theme,
+                    weatherText, hour, isNight, 0f)
+                drawCenterCrop(c, sky, 720f, cardH)
+                sky.recycle()
+            }
         }
         // 底部柔和压暗，保证曲线 / 列表区域白色文字清晰
         c.drawRect(0f, (height / scale) * 0.42f, 720f, height / scale, Paint().apply {

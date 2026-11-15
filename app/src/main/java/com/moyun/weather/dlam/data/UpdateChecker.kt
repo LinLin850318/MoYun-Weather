@@ -82,7 +82,7 @@ object UpdateChecker {
     fun giteeDirectUrl(versionName: String = BuildConfig.VERSION_NAME): String =
         // 发行版附件命名与上传保持一致：MoYun-Weather-v{版本号}-signedRelease.apk
         // （旧命名 MoYunWeather-v{版本}-release.apk 与实际附件不符，会 404）。
-        "https://gitee.com/Xie-2010/MoYun-UpdateService/releases/download/v$versionName/MoYun-Weather-v$versionName-signedRelease.apk"
+        "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v$versionName/MoYun-Weather-v$versionName-signedRelease.apk"
 
     val LOCAL_DOWNLOAD_LINKS: List<DownloadLink>
         get() = listOf(

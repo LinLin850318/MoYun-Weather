@@ -13,9 +13,10 @@ fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
     //  4x2 扁横条(≈250x110, 比2.3)        -> middle 专用(2.14)
     //  4x3 横卡  (≈250x180, 比1.39)       -> 标准 2x4(1.87)
     //  2x2 小方卡(≈110x110, 比1.0)        -> 2x2(0.94)
-    val isBig = minW >= 240 && minH >= 240
-    val isMiddle = !isBig && minW >= 240 && minH in 1..140   // 很扁的横条
-    val isWide = !isBig && !isMiddle && minW >= 240          // 普通横卡
+    val ratio = if (minW > 0 && minH > 0) minW.toFloat() / minH.toFloat() else 1f
+    val isBig = ratio <= 0.82f || (minW >= 240 && minH >= 240 && ratio in 0.82f..1.28f)
+    val isMiddle = ratio >= 1.90f                           // 很扁的横条，2x4/4x2
+    val isWide = !isBig && !isMiddle && ratio >= 1.30f       // 普通横卡
     val size = when { isBig -> "4x4"; (isWide || isMiddle) -> "2x4"; else -> "2x2" }
     val period = if (isNight) "night" else periodOfDay()
     val dayFallbacks = when (period) {

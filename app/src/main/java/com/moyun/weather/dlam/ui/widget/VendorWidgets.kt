@@ -80,6 +80,7 @@ object VendorWidgets {
         val clip = Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW) }
         c.clipPath(clip)
         drawBackground(context, c, w, h, s.text, night, wDp, hDp)
+        drawWeatherFx(c, w, h, s.text, night)
         drawShade(c, w, h)
         when (kind) {
             VendorWidgetKind.TINY -> drawTiny(c, w, h, s)
@@ -100,7 +101,12 @@ object VendorWidgets {
     private fun drawBackground(context: Context, c: Canvas, w: Int, h: Int, text: String, night: Boolean, wDp: Int, hDp: Int) {
         // 双主题：sky=历史动态天色（WidgetSceneEngine 逐层合成），vendor=随包系统整卡。
         val mode = runCatching { MoyunApp.prefs.widgetCardMode }
-            .getOrDefault(com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_SKY)
+            .getOrDefault(com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR)
+        // ColorOS/OPPO 动态引擎主题：组件卡一律使用随包 OPPO 资源，
+        // 不允许再走自研天色，否则桌面卡与主界面主题不是同一套资源。
+        val style = runCatching { MoyunApp.prefs.dynamicBgStyle }.getOrDefault("coloros17")
+        val forceVendor = (style == "coloros17" || style == "oppo") &&
+            mode != com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_SKY
         if (mode == com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_SKY) {
             val sky = runCatching { WidgetBackground.compose(context, text, night, wDp, hDp) }.getOrNull()
             if (sky != null && !sky.isRecycled) {
@@ -126,15 +132,71 @@ object VendorWidgets {
             c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
             return
         }
-        // center-crop，避免不同组件比例把厂商底图拉扁
-        val scale = maxOf(w.toFloat() / b.width, h.toFloat() / b.height)
-        val sw = (w / scale).toInt().coerceAtMost(b.width)
-        val sh = (h / scale).toInt().coerceAtMost(b.height)
-        val sx = (b.width - sw) / 2
-        val sy = (b.height - sh) / 2
-        c.drawBitmap(b, Rect(sx, sy, sx + sw, sy + sh), Rect(0, 0, w, h),
-            Paint(Paint.FILTER_BITMAP_FLAG).apply { isDither = true })
+        // 组件可任意拉伸。比例接近时 center-crop 保画质；比例差得远时直接铺满目标矩形，
+        // 避免把 4x1 / 2x3 这类非标准比例裁掉主体云层。
+        val srcRatio = b.width.toFloat() / b.height.toFloat()
+        val dstRatio = w.toFloat() / h.toFloat()
+        val filter = Paint(Paint.FILTER_BITMAP_FLAG).apply { isDither = true }
+        if (kotlin.math.abs(srcRatio - dstRatio) > 0.35f) {
+            c.drawBitmap(b, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), filter)
+        } else {
+            val scale = maxOf(w.toFloat() / b.width, h.toFloat() / b.height)
+            val sw = (w / scale).toInt().coerceAtMost(b.width)
+            val sh = (h / scale).toInt().coerceAtMost(b.height)
+            val sx = (b.width - sw) / 2
+            val sy = (b.height - sh) / 2
+            c.drawBitmap(b, Rect(sx, sy, sx + sw, sy + sh), Rect(0, 0, w, h), filter)
+        }
         b.recycle()
+    }
+
+    /**
+     * 组件卡天气效果层：与资源包背景同一套天气族，按组件实际比例绘制。
+     * 雾/霾只铺整屏连续径向柔光，禁止横向条带；雨/雪按宽高自适应数量。
+     */
+    private fun drawWeatherFx(c: Canvas, w: Int, h: Int, text: String, night: Boolean) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { isDither = true }
+        when {
+            text.contains("雾") || text.contains("霾") || text.contains("烟") -> {
+                p.shader = android.graphics.RadialGradient(
+                    w * 0.5f, h * 0.64f, maxOf(w, h) * 0.78f,
+                    intArrayOf(0x33FFFFFF, 0x18FFFFFF, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+                )
+                c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+                p.shader = null
+            }
+            text.contains("雨") || text.contains("雷") || text.contains("冰雹") -> {
+                p.color = if (night) 0x33D8E6F5 else 0x40FFFFFF
+                p.strokeWidth = maxOf(1f, w * 0.004f)
+                val n = (w / 26).coerceIn(10, 48)
+                val rnd = java.util.Random((w * 31 + h * 17).toLong())
+                repeat(n) {
+                    val x = rnd.nextFloat() * w
+                    val y = rnd.nextFloat() * h
+                    val len = h * (0.035f + rnd.nextFloat() * 0.055f)
+                    c.drawLine(x, y, x - len * 0.28f, y + len, p)
+                }
+            }
+            text.contains("雪") || text.contains("霜") -> {
+                p.color = 0x66FFFFFF
+                val n = (w / 34).coerceIn(8, 36)
+                val rnd = java.util.Random((w * 13 + h * 7).toLong())
+                repeat(n) {
+                    c.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h,
+                        maxOf(1.2f, w * (0.003f + rnd.nextFloat() * 0.006f)), p)
+                }
+            }
+            text.contains("晴") -> {
+                p.shader = android.graphics.RadialGradient(
+                    w * 0.78f, h * 0.08f, maxOf(w, h) * 0.55f,
+                    intArrayOf(0x2EFFE7A8, 0x10FFE7A8, 0x00FFE7A8),
+                    floatArrayOf(0f, 0.42f, 1f), Shader.TileMode.CLAMP
+                )
+                c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+                p.shader = null
+            }
+        }
     }
 
     private fun drawShade(c: Canvas, w: Int, h: Int) {
