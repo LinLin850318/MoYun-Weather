@@ -143,31 +143,38 @@ object SkyAtmosphereRenderer {
         drawVendorPolish(canvas, w, h, key, p, hour, night, timeSec, cond)
         drawPrecipitation(canvas, w, h, key, p, timeSec, cond)
         drawGrade(canvas, w, h, key, p, night, cond)
-        // 不再整屏平铺 256×256 噪点：平铺边界在部分 GPU 上会形成横向接缝。
-        // 各画笔已开启 isDither，色阶由绘制阶段打散。
+        // 雾/霾/沙尘是低对比灰面，最容易被 8bit 色深放大成横向条带。
+        // 这里铺一层与画布同尺寸的真实噪点（不缩放、不平铺，不会产生 tile 接缝），
+        // 把相邻色阶的边界打散；其它天气不铺，避免画面发脏。
+        if (cond == Condition.FOG || cond == Condition.HAZE || cond == Condition.SAND) {
+            drawDither(canvas, w, h)
+        }
     }
 
-    /** 整屏低透明噪点，专门打散软件绘制在 8bit 色深下的大面积色阶带。 */
-    private var noiseShader: android.graphics.BitmapShader? = null
+    /** 与画布同尺寸的低透明噪声层，专门打散雾霾大面积色阶带（无平铺接缝）。 */
+    private var noiseBitmap: Bitmap? = null
+    private var noiseKey = ""
+
     private fun drawDither(canvas: Canvas, w: Float, h: Float) {
-        val shader = noiseShader ?: runCatching {
-            val n = 256
-            val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-            val px = IntArray(n * n)
-            val rnd = java.util.Random(20261112L)
+        val iw = w.toInt().coerceAtLeast(1)
+        val ih = h.toInt().coerceAtLeast(1)
+        val key = "${iw}x$ih"
+        val bmp = if (key == noiseKey && noiseBitmap != null) noiseBitmap!! else runCatching {
+            val px = IntArray(iw * ih)
+            val rnd = java.util.Random(20261114L)
             for (i in px.indices) {
-                val v = 96 + rnd.nextInt(64)
-                px[i] = Color.argb(255, v, v, v)
+                // 透明为主，少量白/黑点；亮度随机，避免规则网格形成新的纹理
+                val a = if (rnd.nextInt(100) < 12) 2 + rnd.nextInt(7) else 0
+                val v = if (rnd.nextBoolean()) 255 else 0
+                px[i] = Color.argb(a, v, v, v)
             }
-            bmp.setPixels(px, 0, n, 0, 0, n, n)
-            android.graphics.BitmapShader(bmp, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-                .also { noiseShader = it }
+            Bitmap.createBitmap(iw, ih, Bitmap.Config.ARGB_8888).also {
+                it.setPixels(px, 0, iw, 0, 0, iw, ih)
+            }.also { noiseBitmap = it; noiseKey = key }
         }.getOrNull() ?: return
-        paint.shader = shader
-        paint.alpha = 9
-        canvas.drawRect(0f, 0f, w, h, paint)
-        paint.alpha = 255
         paint.shader = null
+        paint.alpha = 255
+        canvas.drawBitmap(bmp, 0f, 0f, paint)
     }
 
     fun renderToBitmap(
@@ -185,8 +192,9 @@ object SkyAtmosphereRenderer {
         return bmp
     }
 
-    fun normalizeTheme(theme: String?): String = when (theme) {
-        THEME_NEBULA, THEME_FLOW, THEME_DAWN, THEME_DUSK, THEME_SUNRISE -> theme!!
+    fun normalizeTheme(raw: String?): String = when (raw) {
+        THEME_CLASSIC, THEME_NEBULA, THEME_FLOW, THEME_DUSK -> raw!!
+        THEME_DAWN, THEME_SUNRISE -> THEME_NEBULA
         else -> THEME_CLASSIC
     }
 
@@ -453,7 +461,7 @@ object SkyAtmosphereRenderer {
                 }
             }
             THEME_FLOW -> drawAurora(canvas, w, h, p, night, t, cond)
-            THEME_DAWN -> if (!night) drawMistBands(canvas, w, h, p, t)
+            THEME_DAWN -> if (!night) drawMistVeil(canvas, w, h, p, t)
             THEME_DUSK -> drawDuskSea(canvas, w, h, p, t, cond)
             THEME_SUNRISE -> if (!night) drawSunriseRays(canvas, w, h, p, t)
             else -> if (night) drawStarField(canvas, w, h, p, true, t)
@@ -624,16 +632,38 @@ object SkyAtmosphereRenderer {
         }
     }
 
-    private fun drawMistBands(canvas: Canvas, w: Float, h: Float, p: Palette, t: Float) {
-        repeat(4) { i ->
-            val y = h * (0.52f + i * 0.10f) + sin(t * 0.05f + i) * h * 0.012f
-            paint.shader = LinearGradient(
-                0f, y - h * 0.06f, 0f, y + h * 0.06f,
-                intArrayOf(Color.TRANSPARENT, alphaOf(p.haze, 46), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
-            )
-            canvas.drawRect(0f, y - h * 0.06f, w, y + h * 0.06f, paint)
-        }
+    /**
+     * 晨曦雾霭：整屏连续雾幕，不再画 4 条独立横带。
+     * 之前按 0.52/0.62/0.72/0.82 四条 LinearGradient 矩形叠画，条带上下沿是硬边界，
+     * 在灰雾底色上就是用户看到的“横向分割线”。现在用一层覆盖全屏的纵向渐变 +
+     * 一层大半径径向柔光，边缘全部落在屏幕外，任何机型都不会出现条带。
+     */
+    private fun drawMistVeil(canvas: Canvas, w: Float, h: Float, p: Palette, t: Float) {
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, h,
+            intArrayOf(
+                Color.TRANSPARENT,
+                alphaOf(p.haze, 22),
+                alphaOf(p.haze, 52),
+                alphaOf(p.haze, 60),
+                alphaOf(p.haze, 28),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.28f, 0.56f, 0.74f, 0.90f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w, h, paint)
+        paint.shader = null
+
+        val breathe = 0.5f + 0.5f * sin(t * 0.035f)
+        val cx = w * (0.5f + 0.08f * sin(t * 0.02f))
+        val cy = h * (0.64f + 0.03f * breathe)
+        paint.shader = RadialGradient(
+            cx, cy, w * 0.92f,
+            intArrayOf(alphaOf(p.haze, (70 + 22 * breathe).toInt()), alphaOf(p.haze, 26), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.46f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, w * 0.92f, paint)
         paint.shader = null
     }
 
