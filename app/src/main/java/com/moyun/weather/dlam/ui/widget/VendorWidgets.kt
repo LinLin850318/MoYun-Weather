@@ -117,7 +117,10 @@ object VendorWidgets {
             VendorWidgetKind.SMALL -> drawSmall(c, w, h, s)
             VendorWidgetKind.MEDIUM -> drawMedium(c, w, h, s, false)
             VendorWidgetKind.LARGE -> drawLarge(c, w, h, s)
-            VendorWidgetKind.CARD -> drawMedium(c, w, h, s, true)
+            // 通用 4x4 卡默认 4x3（ratio 1.39），但用户可拉到 2x4/1x4 竖卡。
+            // 竖卡继续走 medium 会把逐时预报压到中间、下半张全空，改为按实际宽高比切到 large 布局。
+            VendorWidgetKind.CARD ->
+                if (h > w * 1.12f) drawLarge(c, w, h, s) else drawMedium(c, w, h, s, true)
             VendorWidgetKind.DAILY -> drawDaily(c, w, h, s)
             VendorWidgetKind.SUNRISE -> drawSunrise(c, w, h, s)
             VendorWidgetKind.UV -> drawUv(c, w, h, s)
@@ -142,6 +145,17 @@ object VendorWidgets {
             if (sky != null && !sky.isRecycled) {
                 c.drawBitmap(sky, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), null)
                 if (sky !== null) sky.recycle()
+                return
+            }
+        }
+        // ColorOS/OPPO 主题必须使用随包 OPPO 原始整卡背景（OppoCardBg），
+        // 不能再落到 NewWidgets 的 dark_* 深色变体：后者会把晴天画成黑卡，
+        // 与 OPPO 天气的云层整卡明显不一致，也会出现“晴却配深色底”的错配。
+        if (forceVendor) {
+            val oppo = runCatching { OppoCardBg.compose(context, text, night, wDp, hDp) }.getOrNull()
+            if (oppo != null && !oppo.isRecycled) {
+                c.drawBitmap(oppo, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), null)
+                oppo.recycle()
                 return
             }
         }
