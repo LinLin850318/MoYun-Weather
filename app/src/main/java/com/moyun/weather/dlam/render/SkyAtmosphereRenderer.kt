@@ -697,6 +697,10 @@ object SkyAtmosphereRenderer {
         canvas: Canvas, w: Float, h: Float, theme: String, p: Palette,
         hour: Int, night: Boolean, t: Float, cond: Condition
     ) {
+        // 雾/霾/沙尘本身是一整片低对比灰面：再叠 7 层横向云带，就会被 8bit 色深
+        // 放大成一条条水平分割线（用户反馈的“条带”）。这类天气只用下面
+        // Condition.FOG/HAZE/SAND 分支的全屏连续雾幕，不画云带。
+        if (cond == Condition.FOG || cond == Condition.HAZE || cond == Condition.SAND) return
         val density = when (cond) {
             Condition.SUNNY -> if (theme == THEME_CLASSIC) 5 else 2
             Condition.CLOUDY -> 8
@@ -929,16 +933,19 @@ object SkyAtmosphereRenderer {
                 paint.shader = null
                 paint.color = Color.argb(38, Color.red(tint), Color.green(tint), Color.blue(tint))
                 canvas.drawRect(0f, 0f, w, h, paint)
-                // 9 枚重叠雾团，圆心/半径带低频漂移，横向铺满且上下互为羽化
-                repeat(9) { i ->
-                    val cx = w * ((i % 3) * 0.5f + 0.10f) + sin(t * 0.03f + i * 1.7f) * w * 0.06f
-                    val cy = h * (0.28f + (i / 3) * 0.19f) + sin(t * 0.025f + i) * h * 0.035f
-                    val r = w * (0.52f + (i % 4) * 0.08f)
+                // 14 枚圆心/半径全部错开的柔雾团。旧实现按 (i%3, i/3) 排成三行，
+                // 三行圆心固定，叠出来就是三条水平“带”。现在用固定种子随机分布，
+                // 上下左右都互相咬合，没有任何一行能被看成分割线。
+                val rnd = java.util.Random((cond.ordinal * 733L) + 20261115L)
+                repeat(14) { i ->
+                    val cx = w * (rnd.nextFloat() * 1.06f - 0.03f) + sin(t * 0.03f + i * 1.7f) * w * 0.04f
+                    val cy = h * (rnd.nextFloat() * 1.02f - 0.01f) + sin(t * 0.025f + i) * h * 0.025f
+                    val r = w * (0.40f + rnd.nextFloat() * 0.55f)
                     paint.shader = RadialGradient(
                         cx, cy, r,
                         intArrayOf(
-                            Color.argb(74, Color.red(tint), Color.green(tint), Color.blue(tint)),
-                            Color.argb(26, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                            Color.argb(58, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                            Color.argb(20, Color.red(tint), Color.green(tint), Color.blue(tint)),
                             Color.TRANSPARENT
                         ),
                         floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
@@ -947,13 +954,14 @@ object SkyAtmosphereRenderer {
                 }
                 paint.shader = null
                 // dither：低透明噪点，专门压掉大面积同色渐变的色阶带
-                val rnd = java.util.Random((cond.ordinal * 97 + 7).toLong())
-                paint.color = Color.WHITE
-                repeat((w * h / 2600f).toInt().coerceIn(80, 320)) {
-                    val x = rnd.nextFloat() * w
-                    val y = rnd.nextFloat() * h
-                    paint.alpha = 3 + rnd.nextInt(7)
-                    canvas.drawCircle(x, y, 0.8f + rnd.nextFloat() * 1.2f, paint)
+                val dots = java.util.Random((cond.ordinal * 97 + 7).toLong())
+                repeat((w * h / 900f).toInt().coerceIn(240, 900)) {
+                    val x = dots.nextFloat() * w
+                    val y = dots.nextFloat() * h
+                    val white = dots.nextBoolean()
+                    paint.color = if (white) Color.WHITE else Color.BLACK
+                    paint.alpha = 4 + dots.nextInt(9)
+                    canvas.drawCircle(x, y, 0.7f + dots.nextFloat() * 1.4f, paint)
                 }
                 paint.alpha = 255
             }

@@ -311,6 +311,10 @@ class WeatherFragment : Fragment() {
                         // 先抓取主页当前真实渲染的背景帧并缓存，分享页读取同一张，
                         // 保证分享卡背景与用户此刻看到的天气背景一致。
                         runCatching {
+                            val cache = java.io.File(ctx.cacheDir, "share_bg.png")
+                            // 先删旧帧：本次抓取失败时宁可让分享卡走实时天色，也不能拿上一次
+                            // 的旧背景，否则会出现“分享卡背景与当前天气不符”。
+                            cache.delete()
                             val snap = com.moyun.weather.dlam.ui.share.BackgroundSnapshot.capture()
                             if (snap != null) {
                                 val targetW = 720
@@ -320,7 +324,7 @@ class WeatherFragment : Fragment() {
                                         (snap.height * targetW / snap.width).coerceAtLeast(1), true
                                     )
                                 } else snap
-                                java.io.File(ctx.cacheDir, "share_bg.png").outputStream().use { out ->
+                                cache.outputStream().use { out ->
                                     scaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, out)
                                 }
                                 if (scaled !== snap) scaled.recycle()
