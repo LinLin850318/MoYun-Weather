@@ -15,10 +15,16 @@ local.properties
 /MOYUN.jks
 *.jks
 *.keystore
+*.p12
+*.key
+*.cer
+*.pem
 /release/
 *.apk
 
-# JVM/构建崩溃日志
+# JVM/构建崩溃日志与临时反编译资源
 hs_err_pid*.log
 replay_pid*.log
+*.log
 .tmp_work/
+.kotlin/
