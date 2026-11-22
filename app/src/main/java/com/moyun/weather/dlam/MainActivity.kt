@@ -272,6 +272,14 @@ class MainActivity : BaseActivity() {
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
                 visibility = android.view.View.GONE
+                // GL 上下文/渲染致命失败时通知 Holder：把流光标记为厂商后端不可用，
+                // 回退自研大气层兜底；否则 GL 仅自身 GONE，其余背景又被隐藏，会整屏空白。
+                onFatal = {
+                    WeatherBackgroundHolder.vendorFailedFor(
+                        com.moyun.weather.dlam.data.PrefsManager.THEME_FLOW
+                    )
+                    WeatherBackgroundHolder.applyVisibility()
+                }
             }
         }.getOrNull()
         val duskBg: com.moyun.weather.dlam.render.DuskBackgroundView? = runCatching {

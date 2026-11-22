@@ -684,10 +684,6 @@ class WeatherFragment : Fragment() {
         cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_volume, 42f) {
             com.moyun.weather.dlam.data.WeatherSpeech.speak(requireContext(), data)
         })
-        // 天气页右侧城市列表按钮：直达城市切换面板（OPPO 天气同款右侧入口）
-        cityRow.addView(UiKit.glassCircleButton(R.drawable.ic_location, 42f) {
-            showCitySwitchSheet()
-        })
         // 右上角三点菜单（OPPO 同款：主题换肤 / 反馈当前天气 / 分享天气 / 城市管理 / 设置）
         val moreBtn = UiKit.glassCircleButton(R.drawable.ic_more, 42f) {}
         moreBtn.setOnClickListener { showMoreMenu(moreBtn) }
@@ -771,46 +767,49 @@ class WeatherFragment : Fragment() {
                 })
             }
             content.addView(head)
-
-            // ---- 信息 chips ----（语音播报已移至右上角玻璃按钮）
-            val chips = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, UiKit.dp(16f), 0, UiKit.dp(2f))
-            }
-            n.windDir?.let {
-                chips.addView(UiKit.chip("$it${n.windScale.orEmpty()}", p))
-            }
-            n.humidity?.let { chips.addView(UiKit.chip("湿度 $it%", p)) }
-            n.pressure?.let { chips.addView(UiKit.chip("气压 ${Math.round(it)}hPa", p)) }
-            n.visibility?.let { chips.addView(UiKit.chip("能见度 ${Math.round(it)}km", p)) }
-            content.addView(chips)
+            // 风/湿度/气压/能见度等实况指标收进「详情」页，主页按 ColorOS 原生样式不铺指标胶囊。
         }
 
-        // ---- 预警 ----
-        data.alerts.forEach { alert ->
-            val c = UiKit.card(p)
-            val titleRow = LinearLayout(requireContext()).apply {
+        // ---- 预警胶囊（ColorOS 原生：单行圆角 pill，完整预警内容点击展开）----
+        if (data.alerts.isNotEmpty()) {
+            val alertRow = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(0, UiKit.dp(4f), 0, UiKit.dp(6f))
             }
-            val ic = ImageView(requireContext()).apply {
-                setImageResource(R.drawable.ic_warning)
-                setColorFilter(0xFFFF9F0A.toInt())
-                layoutParams = LinearLayout.LayoutParams(UiKit.dp(20f), UiKit.dp(20f))
-                    .apply { marginEnd = UiKit.dp(8f) }
+            data.alerts.forEach { alert ->
+                val alertTitle = alert.title.ifBlank { "气象${alert.level}预警" }
+                val pill = LinearLayout(requireContext()).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = ThemeController.pill(p, 0xFF2F6BFF.toInt())
+                    setPadding(UiKit.dp(16f), UiKit.dp(9f), UiKit.dp(16f), UiKit.dp(9f))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = UiKit.dp(10f) }
+                    isClickable = true
+                    setOnClickListener {
+                        if (alert.content.isBlank()) return@setOnClickListener
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(alertTitle)
+                            .setMessage(alert.content)
+                            .setPositiveButton("知道了", null)
+                            .show()
+                    }
+                }
+                val ic = ImageView(requireContext()).apply {
+                    setImageResource(R.drawable.ic_warning)
+                    setColorFilter(0xFFFFFFFF.toInt())
+                    layoutParams = LinearLayout.LayoutParams(UiKit.dp(18f), UiKit.dp(18f))
+                        .apply { marginEnd = UiKit.dp(8f) }
+                }
+                pill.addView(ic)
+                pill.addView(UiKit.tv(alertTitle, 14f, 0xFFFFFFFF.toInt(), bold = true))
+                alertRow.addView(pill)
             }
-            titleRow.addView(ic)
-            titleRow.addView(UiKit.tv(alert.title.ifBlank { "气象${alert.level}预警" },
-                15f, p.textColor, bold = true))
-            c.addView(titleRow)
-            if (alert.content.isNotBlank()) {
-                c.addView(UiKit.tv(alert.content, 13f, p.subTextColor).apply {
-                    setPadding(0, UiKit.dp(8f), 0, 0)
-                })
-            }
-            c.tag = "alert"
-            content.addView(c)
+            alertRow.tag = "alert"
+            content.addView(alertRow)
         }
 
         // ---- 分钟降水 ----

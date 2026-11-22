@@ -17,7 +17,7 @@ android {
     buildFeatures { aidl = true }
     ndkVersion = "27.2.12479018"
     namespace = "com.moyun.weather.dlam"
-    compileSdk = 36
+    compileSdk = 37
 
     signingConfigs {
         create("release") {
@@ -35,8 +35,8 @@ android {
 
     defaultConfig {
         applicationId = "com.moyun.weather.dlam"
-        minSdk = 26
-        targetSdk = 35
+        minSdk = 24
+        targetSdk = 37
         versionCode = versionProps.getProperty("versionCode")?.toIntOrNull() ?: 193
         versionName = versionProps.getProperty("versionName") ?: "2.5.7"
         vectorDrawables { useSupportLibrary = true }
@@ -142,24 +142,26 @@ kotlin {
 
 dependencies {
     // ---- AndroidX 基础 ----
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.1")
     implementation("androidx.preference:preference-ktx:1.2.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // 协程 ↔ RxJava3 官方桥接：仓库层 suspend 链路以 Single/Completable 暴露响应式入口
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-rx3:1.10.2")
 
     // ---- Material Components for Android ----
     implementation("com.google.android.material:material:1.13.0")
 
     // ---- Jetpack Compose（androidx） ----
-    val composeBom = platform("androidx.compose:compose-bom:2025.12.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.02.00")
     implementation(composeBom)
-    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
@@ -208,6 +210,13 @@ dependencies {
 
     // ---- Lottie 动画（天气动画/UI动画，从 ColorOS/vivo天气APK提取） ----
     implementation("com.airbnb.android:lottie:6.5.2")
+
+    // ---- ReactiveX(RxJava3)：异步链路响应式化 ----
+    implementation("io.reactivex.rxjava3:rxjava:3.1.10")
+    implementation("io.reactivex.rxjava3:rxandroid:3.0.0")
+
+    // ---- 金标联盟 SharedView Kit：一镜到底/无缝动画（免鉴权，运行时按设备能力回退） ----
+    implementation("gsai.sdk:sharedview-kit:1.0.0.5")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

@@ -15,6 +15,8 @@ import com.moyun.weather.dlam.data.provider.OpenMeteoProvider
 import com.moyun.weather.dlam.data.provider.ProviderFactory
 import com.moyun.weather.dlam.location.LocationHelper
 import com.moyun.weather.dlam.util.AppLogger
+import com.moyun.weather.dlam.util.rxSingleIo
+import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -96,6 +98,9 @@ object WeatherRepository {
         }
         data
     }
+
+    /** 天气加载响应式入口（RxJava3，IO 执行 / 主线程回调）。 */
+    fun loadRx(context: Context): Single<WeatherData> = rxSingleIo { load(context) }
 
     /**
      * 按指定坐标拉取天气（用于「特别关注城市」预警巡检）：

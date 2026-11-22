@@ -27,20 +27,18 @@ class WeatherGLSurfaceView @JvmOverloads constructor(
 
     val renderer: WeatherGLRenderer
 
+    /** 致命失败回调：宿主（Holder）在 GL 不可用时切换到自研大气层兜底，避免整屏空白。 */
+    var onFatal: (() -> Unit)? = null
+
     init {
         // 优先 ES2，ES3 设备自动向下兼容（ES3 上下文也能跑 ES2 shader）
         runCatching { setEGLContextClientVersion(2) }
         runCatching { setEGLConfigChooser(8, 8, 8, 8, 16, 0) }
         renderer = WeatherGLRenderer(context) { err ->
-            Log.e(TAG, "GL 渲染致命错误，请求降级", err)
+            Log.e(TAG, "GL 渲染致命错误，降级到大气层兜底", err)
             post {
-                runCatching {
-                    this@WeatherGLSurfaceView.visibility = GONE
-                    (parent as? FrameLayout)?.background = GradientDrawable(
-                        GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(0xFF1a2a4a.toInt(), 0xFF2a4a6a.toInt())
-                    )
-                }
+                visibility = GONE
+                onFatal?.invoke()
             }
         }
         runCatching {
@@ -50,6 +48,7 @@ class WeatherGLSurfaceView @JvmOverloads constructor(
         }.onFailure {
             Log.e(TAG, "GLSurfaceView init failure", it)
             visibility = GONE
+            onFatal?.invoke()
         }
     }
 

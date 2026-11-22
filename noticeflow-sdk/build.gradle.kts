@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.spark.noticeflow.sdk"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 24
