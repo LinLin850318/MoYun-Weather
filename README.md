@@ -7,7 +7,7 @@
 一款纯净、可扩展的多源天气客户端（Android）
 
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
-![MinSdk](https://img.shields.io/badge/minSdk-26-6DB33F)
+![MinSdk](https://img.shields.io/badge/minSdk-24-6DB33F)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.12-4285F4?logo=jetpackcompose&logoColor=white)
 ![Version](https://img.shields.io/badge/version-1.9.70-blue)
@@ -19,7 +19,7 @@
 
 ## 简介
 
-**墨云天气（MoYun Weather）** 是一款面向 Android 平台的多天气数据源客户端，功能参考 OPPO 天气并扩展更多天气能力。应用本身不内置任何天气数据，所有天气数据均来自用户自行选择并配置的服务提供商（彩云天气、和风天气、墨迹天气、中国气象局或其它国内外主流天气服务）。
+**墨云天气（MoYun Weather）** 是一款面向 Android 平台的多天气数据源客户端，参考主流天气应用的交互并扩展更多天气能力。应用本身不内置任何天气数据，所有天气数据均来自用户自行选择并配置的服务提供商（彩云天气、和风天气、墨迹天气、中国气象局或其它国内外主流天气服务）。
 
 应用提供三套风格迥异的界面主题、可自由调节透明度的悬浮底拦、完整的运行日志与崩溃收集，以及离线缓存能力。
 
@@ -41,14 +41,14 @@
   - 气象预警通知
   - 日出日落与月相
 - 三套 UI 主题（关于页面个性化设置中随时切换）：
-  - **OPPO 天气**：蓝白渐变、清爽通透
+  - **清爽蓝白**：蓝白渐变、清爽通透
   - **实况通知**：深色通知卡风格
   - **BiliPai 原生**：Material 设计、粉色点缀
 - 悬浮底拦（天气 / 详情 / 功能 / 关于），透明度自由调节
 - 首次启动引导：权限申请 + 数据源选择与 API 配置
 - 通知栏天气提醒与气象预警推送
 - **紧急天气预警**：预警列表页 + 详情页，展示等级 / 发布与失效时间 / 详情
-- **上岛通知**：高重要性专属渠道，Heads-up 横幅 + 锁屏 + 全屏意图跳详情；识别小米 / OPPO(ColorOS) / vivo / 华为荣耀 / 三星并引导开启系统悬浮通知，无公开胶囊 API 处用官方高优先级通知兜底
+- **上岛通知**：高重要性专属渠道，Heads-up 横幅 + 锁屏 + 全屏意图跳详情；识别主流厂商系统并引导开启系统悬浮通知，无公开胶囊 API 处用高优先级通知兜底
 - 预警数据源：国家 / 省市气象局预警信号；ICL 地震预警、中国地震台网已预留数据模型与推送通道
 - 完整运行日志（生命周期、网络、权限、错误），支持导出
 - 崩溃报告本地化收集
@@ -57,7 +57,7 @@
 
 ## 系统要求
 
-- Android 8.0（API 26）及以上
+- Android 7.0（API 24）及以上
 - 需要定位权限（获取当地天气）
 - 需要通知权限（天气提醒与预警）
 - 需要网络权限（拉取天气数据）
@@ -89,13 +89,12 @@
 | MaterialKolor | 动态 Material 取色 | [jordond/MaterialKolor](https://github.com/jordond/MaterialKolor) |
 | Material Components | Material Design 组件 | [material-components/material-components-android](https://github.com/material-components/material-components-android) |
 
-> UI 风格灵感参考：OPPO 天气、实况通知 以及 [jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai)。
-> 日志系统移植自 xinLiu Notebook。
+> UI 风格参考：[jay3-yy/BiliPai](https://github.com/jay3-yy/BiliPai) 等开源项目。
 
 ## 下载安装
 
 - **Release 页面**：[Gitee Releases](https://gitee.com/Xie-2010/MoYun-Weather/releases)
-- APK 使用证书 `MoYun By DLAM` 签名，请认准官方发布渠道。
+- APK 使用项目签名证书签名，请认准官方发布渠道。
 
 ## 自行构建
 
@@ -134,7 +133,7 @@ app/build/outputs/apk/release/app-release.apk
 ## 许可证
 
 ```
-Copyright 2026 DLAM
+Copyright 2026 snowy
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -159,7 +158,7 @@ limitations under the License.
 
 <div align="center">
 
-**墨云天气 MoYun Weather · By DLAM 2026**
+**墨云天气 MoYun Weather · By snowy 2026**
 
 如果本项目对你有帮助，欢迎 Star ⭐
 

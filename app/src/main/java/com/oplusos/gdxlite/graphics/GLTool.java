@@ -4,7 +4,6 @@ import android.opengl.GLES20;
 import android.util.Log;
 import com.oplusos.gdxlite.utils.IdPool;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class GLTool {
     public static int glGenBuffer() {
         int[] bufferId = IdPool.getBufferId();

@@ -9,7 +9,7 @@ import androidx.core.app.NotificationCompat
 
 /**
  * 各厂商通知上岛辅助类
- * 支持：OPPO流体云、小米超级岛、vivo原子通知、荣耀胶囊、华为灵动岛、三星通知岛
+ * 支持：各厂商流体云/超级岛/原子通知/胶囊/灵动岛/通知岛
  * 天气预警和天气预报通知自动适配各厂商上岛样式
  */
 object IslandNotificationHelper {
@@ -177,14 +177,14 @@ object IslandNotificationHelper {
         builder.extras.putBoolean("android.liveUpdate", true)
         builder.extras.putString("android.liveUpdate.type", type)
 
-        // ---- OPPO/一加/真我 流体云（realme 亦随 OPPO 通道）----
+        // ---- 流体云 ----
         builder.extras.putString("oplus_fluidcloud_title", title)
         builder.extras.putString("oplus_fluidcloud_content", content)
         builder.extras.putString("oplus_fluidcloud_big_title", title)
         builder.extras.putString("oplus_fluidcloud_big_content", content)
         builder.extras.putString("oplus_fluidcloud_type", type)
         builder.extras.putBoolean("oplus_fluidcloud_enable", true)
-        // 流体云卡片跳转（缺少该项时部分 ColorOS 版本不渲染卡片）
+        // 流体云卡片跳转（缺少该项时部分系统版本不渲染卡片）
         builder.extras.putString("oplus_fluidcloud_content_intent", "com.moyun.weather.dlam/.MainActivity")
 
         // ---- 小米/红米/POCO 超级岛 ----

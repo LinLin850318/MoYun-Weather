@@ -22,7 +22,6 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public class BaseRenderer implements NativeCallback, IAnimator {
     public static final String TAG = "BaseRenderer";
     private AbsAnimator animator;

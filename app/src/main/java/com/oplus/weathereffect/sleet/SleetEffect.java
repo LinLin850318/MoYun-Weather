@@ -13,7 +13,6 @@ import com.oplusos.gdxlite.graphics.texture.DefaultTextureBinder;
 import com.oplusos.gdxlite.graphics.texture.TextureBinder;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class SleetEffect extends WeatherEffect {
     public float mAlphaStrength;
     public RainSprite mRainSprite;

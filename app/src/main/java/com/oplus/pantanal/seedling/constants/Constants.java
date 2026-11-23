@@ -7,7 +7,6 @@ import java.lang.annotation.RetentionPolicy;
 import kotlin.Metadata;
 import kotlin.annotation.AnnotationRetention;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes.dex */
 public final class Constants {
     public static final String ASSISTANT_PERMISSION = "com.oplus.permission.safe.ASSISTANT";
     public static final String ASSISTANT_SCREEN_CARD_SERVICE_AUTHORITY = "com.oplus.cardservice.repository.provider.CardServiceServerProvider";
@@ -91,7 +90,6 @@ public final class Constants {
     }
     @Retention(RetentionPolicy.SOURCE)
     @kotlin.annotation.Retention(AnnotationRetention.SOURCE)
-    /* loaded from: classes4.dex */
     public @interface FluidCloudSize {
 
         /* renamed from: Companion, reason: from kotlin metadata */
@@ -100,7 +98,6 @@ public final class Constants {
         public static final int NOTIFICATION_MD = 8;
         public static final int NOTIFICATION_SM = 7;
         public static final int UNKNOWN = -1;
-        /* loaded from: classes4.dex */
         public static final class Companion {
             static final /* synthetic */ Companion $$INSTANCE = new Companion();
             public static final int NOTIFICATION_LG = 9;

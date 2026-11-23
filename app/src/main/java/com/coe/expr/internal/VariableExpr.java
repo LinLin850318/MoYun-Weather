@@ -2,7 +2,6 @@ package com.coe.expr.internal;
 
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class VariableExpr extends Expr {
     public final Token name;
 

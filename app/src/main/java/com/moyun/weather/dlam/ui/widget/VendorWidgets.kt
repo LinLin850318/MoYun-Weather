@@ -135,7 +135,7 @@ object VendorWidgets {
         // 双主题：sky=历史动态天色（WidgetSceneEngine 逐层合成），vendor=随包系统整卡。
         val mode = runCatching { MoyunApp.prefs.widgetCardMode }
             .getOrDefault(com.moyun.weather.dlam.data.PrefsManager.WIGET_CARD_VENDOR)
-        // ColorOS/OPPO 动态引擎主题：组件卡一律使用随包 OPPO 资源，
+        // 动态引擎主题：组件卡一律使用随包资源，
         // 不允许再走自研天色，否则桌面卡与主界面主题不是同一套资源。
         val style = runCatching { MoyunApp.prefs.dynamicBgStyle }.getOrDefault("coloros17")
         val forceVendor = (style == "coloros17" || style == "oppo") &&
@@ -148,9 +148,9 @@ object VendorWidgets {
                 return
             }
         }
-        // ColorOS/OPPO 主题必须使用随包 OPPO 原始整卡背景（OppoCardBg），
+        // 主题必须使用随包原始整卡背景（OppoCardBg），
         // 不能再落到 NewWidgets 的 dark_* 深色变体：后者会把晴天画成黑卡，
-        // 与 OPPO 天气的云层整卡明显不一致，也会出现“晴却配深色底”的错配。
+        // 与云层整卡明显不一致，也会出现“晴却配深色底”的错配。
         if (forceVendor) {
             val oppo = runCatching { OppoCardBg.compose(context, text, night, wDp, hDp) }.getOrNull()
             if (oppo != null && !oppo.isRecycled) {

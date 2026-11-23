@@ -116,7 +116,7 @@ class AboutFragment : Fragment() {
             .setPositiveButton("关闭", null)
             .create()
         dialog.show()
-        // 弹窗窗口背景设为主题卡片色，避免 ColorOS 等白字主题下白字白底
+        // 弹窗窗口背景设为主题卡片色，避免白字主题下白字白底
         com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dialog.window, p)
     }
 

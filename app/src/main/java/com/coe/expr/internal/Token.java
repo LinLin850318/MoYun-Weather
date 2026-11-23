@@ -2,7 +2,6 @@ package com.coe.expr.internal;
 
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class Token {
     public final String lexeme;
     public final Object literal;

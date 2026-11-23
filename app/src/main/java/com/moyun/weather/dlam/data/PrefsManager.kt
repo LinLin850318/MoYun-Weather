@@ -236,7 +236,7 @@ class PrefsManager(context: Context) {
 
     /**
      * 跟随系统深浅色：开启后，明/暗双主题对（BiliPai 原生 ↔ 实况通知）按系统日夜模式自动切换；
-     * OPPO 天气 / ColorOS 17 这类"全天候深蓝设计"主题不受影响（它们本身就是深色设计）。
+     * 深蓝极光这类"全天候深蓝设计"主题不受影响（它们本身就是深色设计）。
      */
     var followSystemDark: Boolean
         get() = kv.decodeBool(KEY_FOLLOW_SYSTEM_DARK, false)
@@ -611,9 +611,9 @@ class PrefsManager(context: Context) {
         const val THEME_ENDFIELD = "endfield"
 
         // ---- v2.0.0 五套皮肤体系（新 key）----
-        /** 墨韵（深蓝渐变，原 oppo 配色） */
+        /** 墨韵（深蓝渐变） */
         const val THEME_CLASSIC = "classic"
-        /** 星云（深蓝极光，原 coloros 配色） */
+        /** 星云（深蓝极光） */
         const val THEME_NEBULA = "nebula"
         /** 流光（青紫极光） */
         const val THEME_FLOW = "flow"
@@ -645,7 +645,7 @@ class PrefsManager(context: Context) {
         const val NAV_STYLE_PILL = "pill"
         const val NAV_STYLE_COMPACT = "compact"
         const val NAV_STYLE_ICON = "icon"
-        /** 果冻液态：1:1 对齐 FusionUpdater 悬浮底栏的胶囊样式（标签常显 + 弹性 Q 弹） */
+        /** 果冻液态：悬浮底栏胶囊样式（标签常显 + 弹性 Q 弹） */
         const val NAV_STYLE_CAPSULE = "capsule"
 
         const val NAV_UI_THEME = "theme"
@@ -659,8 +659,7 @@ class PrefsManager(context: Context) {
         /** 极简透明 */
         const val WIDGET_STYLE_MINIMAL = "minimal"
         /**
-         * OPPO 原生（新增，v1.9.34）：1:1 对齐 com.coloros.weather2 v17.8.2
-         * 的 `weather_quick_card_big.xml` —— 28dp 卡片圆角、OPPO 天空色系、
+         * 炫彩天气（新增，v1.9.34）：28dp 卡片圆角、天空色系、
          * 边距 14/16/2dp、字号 14/30/40dp、天气图标 30dp@12dp、投影 #26000000 r5。
          */
         const val WIDGET_STYLE_OPPO = "oppo"

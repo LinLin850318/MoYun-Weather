@@ -1,9 +1,7 @@
 package com.oplus.quickgame.sdk.hall;
 
-/* loaded from: classes4.dex */
 public class Constant {
 
-    /* loaded from: classes4.dex */
     public class Host {
         public static final String QG = "qg";
         public static final String RPK_QG = "app/com.nearme.quickgame";
@@ -13,7 +11,6 @@ public class Constant {
         }
     }
 
-    /* loaded from: classes4.dex */
     public class Param {
         public static final String ALGORITHM = "algorithm";
         public static final String KEY_DATA_SRC = "datasrc";
@@ -48,7 +45,6 @@ public class Constant {
         }
     }
 
-    /* loaded from: classes4.dex */
     public class ParamObjKey {
         public static final String KEY_EXTERNAL_TARGET_PKG = "targetPkg";
 
@@ -56,7 +52,6 @@ public class Constant {
         }
     }
 
-    /* loaded from: classes4.dex */
     public class Path {
         public static final String CARD_LIST = "/cardlist";
         public static final String CATEGORY = "/category";
@@ -88,7 +83,6 @@ public class Constant {
         }
     }
 
-    /* loaded from: classes4.dex */
     public class Pkg {
         public static final String HALL_PKG = "com.nearme.play";
         public static final String RPK_HALL_PKG = "com.nearme.instant.platform";
@@ -97,7 +91,6 @@ public class Constant {
         }
     }
 
-    /* loaded from: classes4.dex */
     public class Scheme {
         public static final String HAP = "hap";
         public static final String OAPS = "oaps";

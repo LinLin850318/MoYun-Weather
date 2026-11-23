@@ -434,7 +434,7 @@ class WeatherFragment : Fragment() {
     }
 
     /**
-     * 分段切换控件（仿 OPPO 天气 折线/列表 小胶囊）。
+     * 分段切换控件（折线/列表 小胶囊）。
      * @param options (显示文案, 值) 列表
      * @param selected 当前选中值
      * @param onSelect 选中回调
@@ -473,7 +473,7 @@ class WeatherFragment : Fragment() {
     }
 
     /**
-     * 生活指数水平滑动轮播（仿 OPPO 天气，每页一个指数 + 圆点指示）。
+     * 生活指数水平滑动轮播（每页一个指数 + 圆点指示）。
      */
     private fun lifeIndexCarousel(
         items: List<com.moyun.weather.dlam.data.model.LifeIndex>,

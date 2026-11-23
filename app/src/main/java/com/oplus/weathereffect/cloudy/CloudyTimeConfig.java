@@ -2,7 +2,6 @@ package com.oplus.weathereffect.cloudy;
 
 import com.oplusos.gdxlite.math.Vector3;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum CloudyTimeConfig {
     MORNING(new Vector3(255.0f, 250.0f, 250.0f), new Vector3(192.0f, 185.0f, 173.0f)),
     NOON(new Vector3(255.0f, 255.0f, 255.0f), new Vector3(180.0f, 200.0f, 240.0f)),

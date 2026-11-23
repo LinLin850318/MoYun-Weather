@@ -219,7 +219,7 @@ class AlertListActivity : BaseActivity() {
             12f, p.subTextColor).apply { setPadding(0, UiKit.dp(2f), 0, 0) })
         row.addView(texts)
         card.addView(row)
-        // ColorOS 风格入场：淡入 + 上移 + 轻微缩放
+        // 深色主题风格入场：淡入 + 上移 + 轻微缩放
         card.startAnimation(android.view.animation.AnimationUtils.loadAnimation(this, R.anim.alert_card_in))
         return card
     }

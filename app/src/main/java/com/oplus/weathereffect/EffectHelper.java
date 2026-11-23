@@ -29,7 +29,6 @@ import com.oplus.weathereffect.thundershower.ThunderShowerEffect;
 import com.oplus.weathereffect.thundershower.ThunderShowerHailEffect;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class EffectHelper implements WeatherEffect.OnWeatherEffectDisappearListener {
     public static final int[] EFFECT_DAYTIME_TABLE = {-1, -1, 10, -1, 22, 20, 0, 1, 2, 9, 3, 4, 5, 24, 8, 6, 7, 11, 14, 12, 13, 49, 51, 53, 55, 57};
     public static final int[] EFFECT_NIGHT_TABLE = {-1, -1, 29, -1, 23, 21, 32, 33, 34, 38, 35, 36, 37, 25, 28, 26, 27, 40, 39, 30, 31, 50, 52, 54, 56, 58};

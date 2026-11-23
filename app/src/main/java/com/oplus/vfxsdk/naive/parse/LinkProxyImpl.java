@@ -13,7 +13,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class LinkProxyImpl implements ILinkProxy {
     public final Map notifiers;
     public final HashMap playMap;

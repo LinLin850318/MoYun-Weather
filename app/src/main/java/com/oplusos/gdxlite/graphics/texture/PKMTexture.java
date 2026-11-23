@@ -6,7 +6,6 @@ import android.os.Trace;
 import com.oplusos.gdxlite.graphics.GLTool;
 import com.oplusos.gdxlite.utils.FileUtil;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class PKMTexture extends GLTexture {
     public final String mFilename;
     public final int mFormat;

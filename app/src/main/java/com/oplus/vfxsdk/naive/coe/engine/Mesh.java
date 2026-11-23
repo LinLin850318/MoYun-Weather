@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.naive.coe.engine;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/* loaded from: classes4.dex */
 public class Mesh extends NativeObject {
     public static ByteBuffer quadMesh;
 

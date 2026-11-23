@@ -1,6 +1,5 @@
 package com.oplus.weathereffect.overcast;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum OverCastConfig {
     LIGHT_WIND(1.0f, 1.0f, 1.0f),
     MIDDLE_WIND(1.5f, 4.0f, 4.0f),

@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  * 小组件后台更新服务（服务组件格式）
  *
  * 为全部12个小组件提供实时数据更新能力，支持：
- * - OPPO/ColorOS 服务卡片（AppCard）实时更新
+ * - 服务卡片（AppCard）实时更新
  * - 小米/澎湃OS 万能小组件实时更新
  * - vivo/OriginOS 原子组件实时更新
  * - 标准 Android AppWidget 更新

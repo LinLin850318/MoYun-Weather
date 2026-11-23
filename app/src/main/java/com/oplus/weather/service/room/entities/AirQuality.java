@@ -1,7 +1,6 @@
 package com.oplus.weather.service.room.entities;
 
 import kotlin.Metadata;
-/* loaded from: classes2.dex */
 public final class AirQuality {
     public static final String AD_LINK = "ad_Link";
     public static final String CITY_ID = "city_id";

@@ -4,7 +4,6 @@ import com.oplus.smartenginehelper.OJson;
 
 import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
-/* loaded from: classes4.dex */
 public final class TryStartActivityClickEntity extends ClickEntity {
     private ContentProviderClickEntity contentProviderClickEntity;
     private StartActivityClickEntity startActivityClickEntity;

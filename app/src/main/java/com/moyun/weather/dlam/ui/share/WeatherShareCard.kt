@@ -23,7 +23,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 生成「天气分享」卡片位图（仿 OPPO ColorOS 天气分享卡）。
+ * 生成「天气分享」卡片位图。
  * 支持两种样式：
  *  - [PrefsManager.DAILY_VIEW_CURVE] 曲线：多日预报为温度曲线；
  *  - [PrefsManager.DAILY_VIEW_LIST]  列表：多日预报为行列表。

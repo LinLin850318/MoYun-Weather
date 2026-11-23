@@ -1,6 +1,5 @@
 package com.oplus.weathereffect.fog;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum FogConfig {
     LIGHT_WIND(0.25f, 0.25f, 3.5f, 5.0f),
     MIDDLE_WIND(0.25f, 0.25f, 3.5f, 5.0f),

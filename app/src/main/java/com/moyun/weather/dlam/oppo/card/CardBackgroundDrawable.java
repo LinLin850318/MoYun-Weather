@@ -14,7 +14,6 @@ import com.moyun.weather.dlam.oppo.card.AppFeatureUtils;
 import com.moyun.weather.dlam.oppo.card.ResourcesUtils;
 import com.moyun.weather.dlam.oppo.card.WeatherTypeUtils;
 import kotlin.Pair;
-/* loaded from: classes2.dex */
 public final class CardBackgroundDrawable extends GradientDrawable {
 
     /* renamed from: Companion, reason: from kotlin metadata */
@@ -59,7 +58,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
         setCornerRadius(ExtensionKt.getDp(16.0f));
         setGradientType(0);
     }
-    /* loaded from: classes2.dex */
     public static final class Companion {
         private Companion() {
         }
@@ -197,7 +195,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
     public final int changeToDefaultDrawable() {
         return new Cloudy().getDrawable(1);
     }
-    /* loaded from: classes2.dex */
     public static abstract class WeatherCardColor {
         private boolean isUseThemeColor = true;
 
@@ -364,7 +361,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return weatherCardColor.getColorsOffset(i, z);
         }
     }
-    /* loaded from: classes2.dex */
     public static final class Cloudy extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -460,7 +456,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 2, 88, 168)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class PartlyCloudy extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -561,7 +556,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 2, 88, 168)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class MostlyCloudy extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -657,7 +651,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 2, 88, 168)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class Fog extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -724,7 +717,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 71, 86, 100)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class Hail extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -791,7 +783,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 105, 106, 139)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class HeavyRain extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -858,7 +849,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 69, 77, 88)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class HeavySnow extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -925,7 +915,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 70, 79, 104)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class LightRain extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -992,7 +981,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 69, 77, 88)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class LightSnow extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1059,7 +1047,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 70, 79, 104)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes2.dex */
     public static final class MiddleRain extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1126,7 +1113,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 69, 77, 88)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class MiddleSnow extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1193,7 +1179,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 70, 79, 104)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class Overcast extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1288,7 +1273,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 77, 81, 86)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class SandDust extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1355,7 +1339,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 94, 84, 68)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class Sleet extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1422,7 +1405,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 85, 97, 116)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class Smog extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1489,7 +1471,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 71, 72, 80)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class Storm extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1546,7 +1527,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 108, 110, 115)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class SunDay extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1655,7 +1635,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 42, 68, 138)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class MostlySunDay extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1764,7 +1743,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 42, 68, 138)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class Thundershower extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1831,7 +1809,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 59, 50, 114)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class ThunderStorm extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1898,7 +1875,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 59, 50, 114)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class ThundershowerWithHail extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {
@@ -1965,7 +1941,6 @@ public final class CardBackgroundDrawable extends GradientDrawable {
             return new Pair<>(Integer.valueOf(Color.argb(255, 53, 57, 104)), Boolean.FALSE);
         }
     }
-    /* loaded from: classes5.dex */
     public static final class Wind extends WeatherCardColor {
         @Override // com.oplus.weather.widget.CardBackgroundDrawable.WeatherCardColor
         public int getNightDrawable() {

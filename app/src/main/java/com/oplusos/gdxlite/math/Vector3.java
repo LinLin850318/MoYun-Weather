@@ -3,7 +3,6 @@ package com.oplusos.gdxlite.math;
 import com.oplusos.gdxlite.utils.NumberUtils;
 import java.io.Serializable;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class Vector3 implements Serializable {
     public static final Vector3 X = new Vector3(1.0f, 0.0f, 0.0f);
     public static final Vector3 Y = new Vector3(0.0f, 1.0f, 0.0f);

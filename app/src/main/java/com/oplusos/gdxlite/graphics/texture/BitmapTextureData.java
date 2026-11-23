@@ -4,7 +4,6 @@ import android.graphics.Bitmap;
 import com.oplusos.gdxlite.graphics.texture.TextureData;
 import com.oplusos.gdxlite.utils.GdxRuntimeException;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class BitmapTextureData implements TextureData {
     public Bitmap mBitmap;
     public boolean mDisposeEnable;

@@ -4,7 +4,6 @@ import com.oplus.smartenginehelper.OJson;
 
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final class RoundImageEntity extends ImageEntity {
     public static final String TAG_BORDER_COLOR = "borderColor";
     public static final String TAG_BORDER_RADIUS = "borderRadius";

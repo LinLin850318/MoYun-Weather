@@ -21,7 +21,7 @@ import java.util.Locale
 
 /**
  * 每日7点天气推送接收器
- * 参考OPPO天气的每日早安天气播报。
+ * 每日早安天气播报。
  *
  * 可靠性策略：
  *  - 主闹钟使用 [AlarmManager.setAlarmClock]：无需 SCHEDULE_EXACT_ALARM 授权，

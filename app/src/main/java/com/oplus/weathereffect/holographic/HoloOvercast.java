@@ -25,7 +25,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class HoloOvercast extends WeatherEffect {
     public static final float[] PLANE_TEXTURE_DAY_COLOR = {0.4862745f, 0.5294118f, 0.59607846f, 1.0f, 0.28627452f, 0.32156864f, 0.38431373f, 1.0f};
     public static final float[] PLANE_TEXTURE_NIGHT_COLOR = {0.11372549f, 0.12941177f, 0.17254902f, 1.0f, 0.02745098f, 0.05490196f, 0.11372549f, 1.0f};

@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.common.perf;
 import java.util.ArrayList;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes4.dex */
 public final class FileStat {
     public int fileSize;
     public int loadAnimatorTime;

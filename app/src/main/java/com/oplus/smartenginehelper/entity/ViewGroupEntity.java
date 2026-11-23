@@ -6,7 +6,6 @@ import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
 import org.json.JSONArray;
-/* loaded from: classes4.dex */
 public abstract class ViewGroupEntity extends ViewEntity {
     private JSONArray mChildJSONArray;
 

@@ -1,6 +1,5 @@
 package com.oplusos.gdxlite.rebound;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class OrigamiValueConverter {
     public static double frictionFromOrigamiValue(double d2) {
         if (d2 == 0.0d) {

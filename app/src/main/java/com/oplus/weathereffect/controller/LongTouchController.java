@@ -3,7 +3,6 @@ package com.oplus.weathereffect.controller;
 import android.view.MotionEvent;
 import android.view.View;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class LongTouchController {
     public float mDownX;
     public float mDownY;

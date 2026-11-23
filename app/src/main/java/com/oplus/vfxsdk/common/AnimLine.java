@@ -7,7 +7,6 @@ import java.util.Arrays;
 import kotlin.Metadata;
 import kotlin.Pair;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes.dex */
 public final /* data */ class AnimLine {
     private final IKey[] animKeys;
     private ChannelData channelData;

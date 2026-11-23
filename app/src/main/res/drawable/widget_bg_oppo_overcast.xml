@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  oppo · overcast（阴） · 1:1 对齐 OPPO 天气 weather_quick_card_big.xml
-  圆角 28dp（OPPO 卡片几何）；双层：天气色 + 暗色 scrim 托白字
-  逆向参数：边距 14/16/2dp、字号 14/30/40dp、图标 30dp@12dp、投影 #26000000 r5
+  overcast（阴）
+  圆角 28dp；双层：天气色 + 暗色 scrim 托白字
+  参数：边距 14/16/2dp、字号 14/30/40dp、图标 30dp@12dp、投影 #26000000 r5
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>

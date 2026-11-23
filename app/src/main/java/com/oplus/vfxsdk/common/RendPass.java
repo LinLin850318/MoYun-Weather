@@ -6,7 +6,6 @@ import java.util.HashMap;
 import kotlin.Metadata;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class RendPass {
     private final String cs;
     private final Effect[] effects;

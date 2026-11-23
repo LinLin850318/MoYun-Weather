@@ -5,7 +5,6 @@ import android.opengl.GLES20;
 import com.oplusos.gdxlite.graphics.GLTool;
 import com.oplusos.gdxlite.graphics.texture.TextureData;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class Texture extends GLTexture {
     public TextureData mData;
 

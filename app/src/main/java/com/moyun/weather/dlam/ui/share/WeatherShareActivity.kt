@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
 import java.io.OutputStream
 
 /**
- * 天气分享页（仿 OPPO ColorOS 天气）：
+ * 天气分享页：
  *  - 左右滑动查看「曲线 / 列表」两种卡片；
  *  - 底部「保存」到相册 /「分享」到其他应用。
  */

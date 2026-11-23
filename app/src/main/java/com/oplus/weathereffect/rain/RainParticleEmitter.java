@@ -4,7 +4,6 @@ import com.oplusos.gdxlite.math.Vector2;
 import com.oplusos.gdxlite.math.Vector3;
 import java.util.Random;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class RainParticleEmitter {
     public float mCPSizeScale;
     public float mCPSpeedScale;

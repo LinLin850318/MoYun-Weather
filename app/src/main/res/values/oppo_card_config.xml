@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  OPPO/ColorOS 服务卡片（AppCard）配置数组
+  服务卡片（AppCard）配置数组
   每个item对应一个服务卡片，name为卡片标识，与AppWidgetProvider对应。
-  参考：https://open.oppomobile.com/documentation/page/info?id=12965
 -->
 <resources>
     <string-array name="oppo_card_providers">

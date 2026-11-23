@@ -7,7 +7,6 @@ import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
 import org.json.JSONArray;
 import org.json.JSONObject;
-/* loaded from: classes4.dex */
 public final class DrawInfo {
     private final JSONObject mDrawJsonObject = new JSONObject();
     private final JSONArray mDrawDataArray = new JSONArray();

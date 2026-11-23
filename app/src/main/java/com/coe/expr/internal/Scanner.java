@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class Scanner {
     public int current;
     public final MathContext mathContext;

@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.common.perf;
 
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes4.dex */
 public final class ImgStat {
     public final int fileSize;
     public final int loadTime;

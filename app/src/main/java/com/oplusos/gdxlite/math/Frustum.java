@@ -1,6 +1,5 @@
 package com.oplusos.gdxlite.math;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class Frustum {
     public static final Vector3[] clipSpacePlanePoints;
     public static final float[] clipSpacePlanePointsArray;

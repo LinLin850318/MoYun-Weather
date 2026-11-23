@@ -2,7 +2,6 @@ package com.oplusos.gdxlite.math;
 
 import java.util.Random;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class RandomXS128 extends Random {
     private long seed0;
     private long seed1;

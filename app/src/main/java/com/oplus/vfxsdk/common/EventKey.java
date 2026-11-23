@@ -6,7 +6,6 @@ import java.util.Arrays;
 import kotlin.Metadata;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes.dex */
 public final /* data */ class EventKey implements IKey {
     private final String action;
     private float cacheValue;

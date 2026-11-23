@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.naive.parse;
 import com.oplus.vfxsdk.common.Uniform;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class SystemUniform {
     private final int passIndex;
     private final Uniform uniform;

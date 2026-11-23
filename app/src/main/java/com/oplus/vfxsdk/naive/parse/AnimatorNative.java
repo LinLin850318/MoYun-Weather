@@ -16,7 +16,6 @@ import kotlin.collections.ArraysKt;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class AnimatorNative extends AbsAnimator {
     public AnimatorNative animator;
     public HashMap builtinAnimMap;
@@ -59,7 +58,6 @@ public final class AnimatorNative extends AbsAnimator {
         }
     };
 
-    /* loaded from: classes.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();

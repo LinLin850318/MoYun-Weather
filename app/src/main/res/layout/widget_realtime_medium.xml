@@ -120,7 +120,7 @@
             android:src="@drawable/ic_widget_style"
             android:contentDescription="切换样式" />
     
-        <!-- OPPO 1:1 底部标题 -->
+        <!-- 底部标题 -->
         <TextView
             android:id="@+id/hourly_title"
             android:layout_width="match_parent"

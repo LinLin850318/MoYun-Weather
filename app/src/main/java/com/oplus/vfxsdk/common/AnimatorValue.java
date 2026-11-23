@@ -4,7 +4,6 @@ import java.util.Arrays;
 import kotlin.Metadata;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes.dex */
 public final /* data */ class AnimatorValue {
     private final AnimLine[] animLines;
     private final float currentTime;

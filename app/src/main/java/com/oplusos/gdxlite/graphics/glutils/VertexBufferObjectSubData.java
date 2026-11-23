@@ -6,7 +6,6 @@ import com.oplusos.gdxlite.utils.BufferUtils;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class VertexBufferObjectSubData implements VertexData {
     public final VertexAttributes attributes;
     public final FloatBuffer buffer;

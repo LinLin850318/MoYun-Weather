@@ -2,7 +2,6 @@ package com.oplus.smartenginehelper.entity;
 
 import kotlin.Metadata;
 import org.json.JSONObject;
-/* loaded from: classes4.dex */
 public class AnimListenerEntity {
     private final JSONObject mJSONObject = new JSONObject();
 

@@ -1,7 +1,6 @@
 package com.oplus.pantanal.seedling.constants;
 
 import kotlin.Metadata;
-/* loaded from: classes4.dex */
 public final class TraceConstants {
     public static final int ERROR_CODE_INTENT_RESULT_ERROR = 9200004;
     public static final int ERROR_CODE_NOT_SUPPORT_SYSTEM_INTENT = 9200002;

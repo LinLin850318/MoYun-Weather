@@ -10,7 +10,7 @@ import android.util.Log
 
 /**
  * OPPO小布建议(Breeno Suggestions)内容提供者
- * 向小布助手提供天气建议卡片数据
+ * 提供天气建议卡片数据
  */
 class BreenoSuggestionProvider : ContentProvider() {
 

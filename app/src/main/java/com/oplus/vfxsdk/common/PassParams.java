@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.common;
 import java.util.Arrays;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class PassParams {
     private final UniformValue[] uniformPrams;
 

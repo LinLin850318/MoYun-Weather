@@ -2,7 +2,6 @@ package com.oplusos.gdxlite.graphics.texture;
 
 import com.oplusos.gdxlite.graphics.texture.Texture;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class TextureDescriptor implements Comparable<TextureDescriptor> {
     public GLTexture mTexture = null;
     public Texture.TextureFilter magFilter;

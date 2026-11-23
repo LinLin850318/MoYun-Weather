@@ -7,7 +7,7 @@ import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 
 /**
- * OPPO物光引擎(Material Engine)助手
+ * 物光引擎助手
  * 提供动态取色、材质渲染、光影效果
  */
 object MaterialEngineHelper {
@@ -16,7 +16,7 @@ object MaterialEngineHelper {
 
     fun isSupported(): Boolean {
         // 物光引擎的动态取色底层为标准 Android/AOSP 能力（MaterialKolor），
-        // 不强制限定 OPPO 机型，保证在所有设备上都能真实生效。
+        // 不强制限定特定机型，保证在所有设备上都能真实生效。
         return true
     }
 

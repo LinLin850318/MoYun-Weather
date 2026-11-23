@@ -1,6 +1,5 @@
 package com.oplus.vfxsdk.naive.coe.engine;
 
-/* loaded from: classes4.dex */
 public class NativeRenderer extends NativeObject {
     public Material material;
     public Mesh mesh;

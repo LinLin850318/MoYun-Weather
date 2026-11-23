@@ -14,7 +14,7 @@ import com.moyun.weather.dlam.data.model.DailyItem
 import com.moyun.weather.dlam.util.WeatherUtils
 
 /**
- * 多日天气「曲线」视图（仿 OPPO ColorOS 天气）。
+ * 多日天气「曲线」视图。
  *
  *  - 上方为最高气温平滑曲线（暖色），下方为最低气温平滑曲线（冷色）；
  *  - 每列：日期 / 天气图标 / 最高·最低温；
@@ -54,7 +54,7 @@ class DailyCurveView @JvmOverloads constructor(
         // Kotlin 对超出 Int 范围（> 0x7FFFFFFF）的整数字面量会推断为 Long，
         // 从而命中 API 29+ 的 setShadowLayer(FFFI)/(FFFJ) 中的 @ColorLong 重载，
         // 把 2281701375 当色彩长整型解析 → 低 12 位全 1 → ColorSpace 非法 ID 63
-        // → IllegalArgumentException 直接崩进程（OPPO 机型实测必崩）。
+        // → IllegalArgumentException 直接崩进程（部分机型实测必崩）。
         // 用 Color.argb() 得到确定 Int，稳定命中 @ColorInt 重载。
         setShadowLayer(dp(3f).toFloat(), 0f, 0f, Color.argb(0x88, 0xFF, 0xFF, 0xFF))
     }

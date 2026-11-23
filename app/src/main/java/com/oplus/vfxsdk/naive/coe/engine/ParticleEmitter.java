@@ -1,6 +1,5 @@
 package com.oplus.vfxsdk.naive.coe.engine;
 
-/* loaded from: classes4.dex */
 public class ParticleEmitter extends NativeObject {
     private static native long nativeInit(long j, String str);
 

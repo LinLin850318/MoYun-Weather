@@ -153,7 +153,7 @@ object InAppDownloader {
      *
      * 兼容性要点：
      *  - FileProvider 必须以 content:// 暴露外部下载目录（file_paths.xml 的 external-files-path）
-     *  - 优先 ACTION_INSTALL_PACKAGE；部分 ROM（含 ColorOS）对 ACTION_INSTALL_PACKAGE 无接收者，
+     *  - 优先 ACTION_INSTALL_PACKAGE；部分 ROM对 ACTION_INSTALL_PACKAGE 无接收者，
      *    回落 ACTION_VIEW + package-archive
      *  - 未授予「安装未知应用」时引导到系统授权页，否则系统安装器会被直接拒绝
      */

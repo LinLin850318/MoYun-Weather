@@ -1,10 +1,8 @@
 package com.oplus.vfxsdk.naive.coe.api;
 
-/* loaded from: classes.dex */
 public interface ICOEEngine {
     int loadCOE2(String str, boolean z, boolean z2);
 
-    /* loaded from: classes.dex */
     public static final class DefaultImpls {
         public static /* synthetic */ int loadCOE2$default(ICOEEngine iCOEEngine, String str, boolean z, boolean z2, int i, Object obj) {
             if (obj != null) {

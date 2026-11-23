@@ -5,7 +5,6 @@ import com.oplus.vfxsdk.common.Animator;
 import java.util.concurrent.ConcurrentHashMap;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class COEAnimator {
     public final String TAG = "VFX:COEAnimator";
     public ConcurrentHashMap animatorMap = new ConcurrentHashMap();

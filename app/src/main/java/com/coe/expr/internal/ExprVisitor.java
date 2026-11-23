@@ -1,6 +1,5 @@
 package com.coe.expr.internal;
 
-/* loaded from: classes.dex */
 public interface ExprVisitor {
     Object visitAssignExpr(AssignExpr assignExpr);
 

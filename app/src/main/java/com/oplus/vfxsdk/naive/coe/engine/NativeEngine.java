@@ -11,7 +11,6 @@ import com.oplus.vfxsdk.naive.coe.engine.Event.EventCenter;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 
-/* loaded from: classes.dex */
 public class NativeEngine extends NativeObject implements EventCenter.Listener {
     private static final String TAG = "VFX:NativeEngine";
     final ArrayList<NativeObject> mRetainedObjects;

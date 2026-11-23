@@ -10,7 +10,7 @@
     <string name="tab_about">关于</string>
 
     <string name="onboarding_welcome">欢迎使用墨云天气</string>
-    <string name="onboarding_welcome_sub">墨染天际，云知冷暖\nMoYun Weather · By DLAM</string>
+    <string name="onboarding_welcome_sub">墨染天际，云知冷暖\nMoYun Weather · By snowy</string>
     <string name="onboarding_perm_title">授予必要权限</string>
     <string name="onboarding_perm_desc">墨云天气需要定位权限以获取当地天气，需要通知权限以推送天气提醒与预警。</string>
     <string name="onboarding_provider_title">选择天气服务</string>
@@ -67,7 +67,7 @@
     <string name="widget_desc_uv">紫外线指数：实时紫外线强度</string>
     <string name="widget_desc_alert">气象预警：实时气象灾害预警</string>
     <string name="widget_desc_typhoon">台风路径：实时台风路径追踪</string>
-    <!-- OPPO AppCard 服务卡片 -->
+    <!-- AppCard 服务卡片 -->
     <string name="appcard_group_title">墨云天气</string>
     <string name="appcard_name_small">实时天气·小</string>
     <string name="appcard_name_middle">实时天气·中</string>

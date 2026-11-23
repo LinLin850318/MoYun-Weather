@@ -23,14 +23,14 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * OPPO / ColorOS17 风格的应用内全屏动态天气背景。
+ * 应用内全屏动态天气背景。
  *
- * 与旧的纯程序化渐变背景不同，这里**直接使用从 OPPO 天气提取的真实素材**：
- *  - 底层天空：按「天气 + 昼夜」选取 OPPO 原版整卡天空位图（weather_quick_card_*_4x4），
- *    centerCrop 铺满，再做极缓慢的 KenBurns 呼吸/平移，保证天空的颜色、云层、氛围与 OPPO 一致；
- *  - 动态层：太阳用 OPPO 的 sun.webp（呼吸+自转+光晕），雨用 rain_001.png 雨丝纹理，
+ * 与旧的纯程序化渐变背景不同，这里直接使用随包内置的真实素材：
+ *  - 底层天空：按「天气 + 昼夜」选取整卡天空位图（weather_quick_card_*_4x4），
+ *    centerCrop 铺满，再做极缓慢的 KenBurns 呼吸/平移；
+ *  - 动态层：太阳用 sun.webp（呼吸+自转+光晕），雨用 rain_001.png 雨丝纹理，
  *    雷用 lightning0~9.webp 序列帧+全屏闪光，云用 storm cloud 位图漂移，
- *    雪/雾/霾/沙/风/雹等 OPPO 靠程序化着色器生成的天气，用视觉等效的粒子/云带实现。
+ *    雪/雾/霾/沙/风/雹等由程序化着色器生成的天气，用视觉等效的粒子/云带实现。
  *
  * 全部用硬件加速 Canvas 绘制，不依赖 ASTC/ETC 纹理扩展或第三方 native 引擎，
  * 任何素材解码失败都静默降级，绝不黑屏。
@@ -227,7 +227,7 @@ class OppoDynamicBgView @JvmOverloads constructor(
         }
     }
 
-    /** OPPO 真实天空底图 centerCrop + 极缓慢 KenBurns 呼吸 */
+    /** 内置天空底图 centerCrop + 极缓慢 KenBurns 呼吸 */
     private fun drawSky(canvas: Canvas, w: Float, h: Float) {
         val b = bg
         if (b == null) { canvas.drawColor(0xFF1E63C4.toInt()); return }

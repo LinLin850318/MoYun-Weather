@@ -8,7 +8,6 @@ import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.Charsets;
 import org.json.JSONArray;
-/* loaded from: classes4.dex */
 public final class SliverBuilder {
     private JSONArray mChildJSONArray = new JSONArray();
 

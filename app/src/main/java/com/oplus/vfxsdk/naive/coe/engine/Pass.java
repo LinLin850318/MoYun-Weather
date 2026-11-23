@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.naive.coe.engine;
 
 import java.lang.ref.WeakReference;
 
-/* loaded from: classes4.dex */
 public class Pass extends NativeObject {
     public RenderStateInfo state = new RenderStateInfo();
     public WeakReference attachedMaterial = null;

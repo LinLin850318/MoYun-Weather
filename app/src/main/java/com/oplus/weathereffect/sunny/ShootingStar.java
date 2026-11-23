@@ -6,7 +6,6 @@ import com.oplusos.gdxlite.graphics.glutils.VertexAttribute;
 import com.oplusos.gdxlite.graphics.glutils.VertexBufferObject;
 import com.oplusos.gdxlite.math.Vector3;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class ShootingStar extends VertexBufferObject {
     public static final Vector3 DIR = new Vector3(-1.0f, -0.35f, 0.0f).nor();
 

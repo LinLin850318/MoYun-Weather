@@ -16,12 +16,12 @@ import com.moyun.weather.dlam.util.AppLogger
  *
  * ## 修复“大部分小组件不实时更新”
  * 之前 [WidgetUpdateService] 逐个 `sendBroadcast(Intent(context, clazz))` 直接拉起 Provider，
- * 在部分 ROM（尤其后台限制严格的 OPPO/小米/vivo）会被拦截，导致组件停在旧数据。
+ * 在部分 ROM（尤其后台限制严格的部分厂商）会被拦截，导致组件停在旧数据。
  *
  * 现在统一走本对象的 [refreshAll]：
  * 1. 对**每个 Provider** 用 `getAppWidgetIds` 遍历，只要有实例就发标准 `ACTION_APPWIDGET_UPDATE`
  *    广播（带 ids extra），这是 AppWidget 框架最可靠的触发方式；
- * 2. 同时把全厂商服务卡片（OPPO AppCard / vivo 原子 / 荣耀 / 小米 / 华为 / 三星）广播再发一遍；
+ * 2. 同时把全厂商服务卡片（各厂商服务卡片）广播再发一遍；
  * 3. 用 [schedule] 注册 AlarmManager 每 30 分钟兜底刷新（`updatePeriodMillis` 最小 30 分钟、
  *    且厂商常裁剪，Alarm 是更可靠的兜底）。
  *

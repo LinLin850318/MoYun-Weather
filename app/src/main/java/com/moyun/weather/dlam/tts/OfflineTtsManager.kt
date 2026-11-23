@@ -13,7 +13,7 @@ import java.io.FileOutputStream
 
 /**
  * 离线TTS管理器
- * 使用OPPO/HeyTap离线TTS引擎作为本地兜底源
+ * 使用离线TTS引擎作为本地兜底源
  * 当系统TTS不可用时使用
  */
 object OfflineTtsManager {

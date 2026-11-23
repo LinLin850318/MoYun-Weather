@@ -20,7 +20,6 @@ import javax.microedition.khronos.egl.EGLSurface;
 import javax.microedition.khronos.opengles.GL;
 import javax.microedition.khronos.opengles.GL10;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class GLTextureView extends TextureView implements TextureView.SurfaceTextureListener {
     public static final GLThreadManager sGLThreadManager = new GLThreadManager();
     public int mDebugFlags;

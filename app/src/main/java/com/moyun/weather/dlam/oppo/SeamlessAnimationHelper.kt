@@ -6,7 +6,7 @@ import android.util.Log
 import android.view.View
 
 /**
- * OPPO无缝动画(Seamless Animation)助手
+ * 无缝动画助手
  * 提供Activity转场共享元素动画
  */
 object SeamlessAnimationHelper {

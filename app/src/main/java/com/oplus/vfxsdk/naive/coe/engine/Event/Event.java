@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.naive.coe.engine.Event;
 
 import java.util.Arrays;
 
-/* loaded from: classes.dex */
 public class Event {
     public static final int ANIMATION = 10002;
     public static final int ANIMATION_END = 2;

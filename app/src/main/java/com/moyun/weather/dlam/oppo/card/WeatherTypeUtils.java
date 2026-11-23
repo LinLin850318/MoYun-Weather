@@ -1,6 +1,6 @@
 package com.moyun.weather.dlam.oppo.card;
 
-/** OPPO 天气码 → 卡片渲染屏类型映射（按原版完整移植） */
+/** 天气码 → 卡片渲染屏类型映射 */
 public final class WeatherTypeUtils {
     private WeatherTypeUtils() {}
 

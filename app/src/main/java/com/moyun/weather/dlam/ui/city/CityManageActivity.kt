@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 城市管理页（对齐 OPPO 天气城市管理）：
+ * 城市管理页：
  * 深色背景 + 顶部圆角搜索框「搜索城市或景点」+ 独立渐变城市卡
  * （城市名 + 定位/爱心标记，右侧大温度，下方空气/天气），右下角圆形 + 按钮添加。
  *
@@ -351,7 +351,7 @@ class CityManageActivity : BaseActivity() {
         return intArrayOf(mix(topBottom.first, theme.bgTop), mix(topBottom.second, theme.bgBottom))
     }
 
-    /** OPPO 风格渐变城市卡 */
+    /** 渐变城市卡 */
     private fun gradientCityCard(
         title: String,
         mark: String,

@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.common;
 import java.util.HashMap;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class PostProcessorData {
     private final String id;
     private final HashMap<String, Uniform> properties;

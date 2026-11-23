@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.naive.coe.engine;
 import java.util.Arrays;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class ParameterEntry<T> {
     private final String paraName;
     private final int passIndex;

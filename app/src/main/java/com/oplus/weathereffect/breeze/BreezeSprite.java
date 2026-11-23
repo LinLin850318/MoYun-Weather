@@ -16,7 +16,6 @@ import com.oplusos.gdxlite.math.MathUtils;
 import com.oplusos.gdxlite.objects.BackgroundVertices;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class BreezeSprite extends Sprite {
     public AdditionInfo mAdditionInfo;
     public float mAlpha;

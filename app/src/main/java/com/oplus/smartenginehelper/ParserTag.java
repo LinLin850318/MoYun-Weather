@@ -1,7 +1,6 @@
 package com.oplus.smartenginehelper;
 
 import kotlin.Metadata;
-/* loaded from: classes4.dex */
 public final class ParserTag {
     public static final String ASSET_NAME = "asset";
     public static final String AUTO_PLAY = "autoPlay";

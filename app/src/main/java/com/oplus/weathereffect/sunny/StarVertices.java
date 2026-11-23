@@ -7,7 +7,6 @@ import com.oplusos.gdxlite.graphics.glutils.VertexBufferObject;
 import com.oplusos.gdxlite.math.MathUtils;
 import com.oplusos.gdxlite.math.Vector2;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class StarVertices extends VertexBufferObject {
     public StarVertices(int i) {
         super(true, i, VertexAttribute.Position(), new VertexAttribute(1, "a_size"), new VertexAttribute(1, "a_alpha"), new VertexAttribute(1, "a_start"), new VertexAttribute(1, "a_interval"));

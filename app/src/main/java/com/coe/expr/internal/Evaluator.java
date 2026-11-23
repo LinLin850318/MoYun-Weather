@@ -15,13 +15,11 @@ import kotlin.TuplesKt;
 import kotlin.collections.CollectionsKt;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class Evaluator implements ExprVisitor {
     public final Map functions;
     public MathContext mathContext;
     public final LinkedHashMap variables;
 
-    /* loaded from: classes.dex */
     public /* synthetic */ class WhenMappings {
         public static final /* synthetic */ int[] $EnumSwitchMapping$0;
 

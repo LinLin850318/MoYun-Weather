@@ -5,7 +5,6 @@ import com.oplus.smartenginehelper.OJson;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
 import org.json.JSONArray;
-/* loaded from: classes4.dex */
 public final class AnimSetEntity {
     private final JSONArray mJSONArray = new JSONArray();
 

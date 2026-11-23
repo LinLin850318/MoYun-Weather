@@ -11,7 +11,6 @@ import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
 import org.json.JSONArray;
 import org.json.JSONObject;
-/* loaded from: classes.dex */
 public final class DSLUtils {
     public static final DSLUtils INSTANCE = new DSLUtils();
     public static final String SMART_PACKAGE = "com.oplus.smartengine";

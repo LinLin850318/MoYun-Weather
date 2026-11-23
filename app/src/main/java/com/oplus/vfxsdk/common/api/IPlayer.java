@@ -1,6 +1,5 @@
 package com.oplus.vfxsdk.common.api;
 
-/* loaded from: classes.dex */
 public interface IPlayer {
     void pause();
 

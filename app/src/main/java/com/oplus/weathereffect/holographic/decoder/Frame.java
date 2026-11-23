@@ -2,7 +2,6 @@ package com.oplus.weathereffect.holographic.decoder;
 
 import java.nio.ByteBuffer;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class Frame {
     public ByteBuffer byteBuffer;
     public int height;

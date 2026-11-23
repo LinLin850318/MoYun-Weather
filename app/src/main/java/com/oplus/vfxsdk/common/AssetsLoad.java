@@ -11,11 +11,9 @@ import java.nio.channels.ReadableByteChannel;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes4.dex */
 public abstract class AssetsLoad {
     public static final Companion Companion = new Companion(null);
 
-    /* loaded from: classes4.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();

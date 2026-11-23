@@ -1,6 +1,5 @@
 package com.oplus.vfxsdk.naive.coe.engine;
 
-/* loaded from: classes4.dex */
 public class RenderTexture extends Texture {
     private static native long nativeInit(long j, TexCreateInfo[] texCreateInfoArr);
 

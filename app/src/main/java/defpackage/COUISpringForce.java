@@ -4,7 +4,6 @@ import kotlin.Pair;
 import kotlin.TuplesKt;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes3.dex */
 public final class COUISpringForce {
     public Float dampedFreq;
     public float finalPosition;

@@ -3,7 +3,6 @@ package com.oplus.weathereffect.snow;
 import com.oplusos.gdxlite.math.Vector3;
 import java.util.Random;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class SnowParticleShooter {
     public final Vector3 mCenter;
     public final Vector3 mShift;

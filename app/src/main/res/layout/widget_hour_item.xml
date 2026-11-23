@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 逐小时条目：OPPO weather_quick_card_item_hourly_oos 1:1 规格
+<!-- 逐小时条目规格
      时间 10sp(400) / 图标 24dp / 温度 12sp sans-serif-medium -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"

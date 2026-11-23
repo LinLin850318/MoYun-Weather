@@ -5,10 +5,9 @@ import com.moyun.weather.dlam.ui.weather.GLWeatherView
 import com.moyun.weather.dlam.ui.weather.WeatherBackgroundHolder
 
 /**
- * Aurora 极光融合渲染引擎（应用内实现，对标 ColorOS 17 Aurora Engine 的跨后端一体化绘制）。
+ * Aurora 极光融合渲染引擎（应用内实现的跨后端一体化绘制调度）。
  *
- * 说明：ColorOS 的 Aurora 是系统级渲染引擎，第三方应用无法直接调用；这里在应用内实现等效的
- * 「渲染后端融合调度」——把 OpenGL ES、Canvas、自然写实三套渲染后端统一管理，按
+ * 说明：在应用内实现「渲染后端融合调度」——把 OpenGL ES、Canvas、自然写实三套渲染后端统一管理，按
  * 天气样式、设备 GL 能力、省电与低内存状态实时选择最优后端，并支持运行时无缝切换（不黑屏）。
  */
 object AuroraRenderer {
@@ -34,7 +33,7 @@ object AuroraRenderer {
         lowMemory: Boolean = PolarLight.quality == PolarLight.Quality.LOW
     ): Backend = when {
         style == STYLE_NATURAL -> Backend.NATURAL
-        // 全息 / ColorOS17 的扫描辉光层在 Canvas 实现，强制 Canvas
+        // 全息 / 深蓝极光样式的扫描辉光层在 Canvas 实现，强制 Canvas
         style in FORCE_CANVAS_STYLES -> Backend.CANVAS
         // 其余样式优先 GL；省电或低内存设备回退 Canvas 以降低 GPU/功耗
         glSupported && !lowPower && !lowMemory -> Backend.GL

@@ -1,6 +1,5 @@
 package com.heytap.voiceassistant.sdk.tts.constant;
 
-/* loaded from: classes4.dex */
 public final class SpeechConstant {
     public static final String AUDIO_FORMAT_MP3 = "mp3";
     public static final String AUDIO_FORMAT_OPUS = "OPUS";

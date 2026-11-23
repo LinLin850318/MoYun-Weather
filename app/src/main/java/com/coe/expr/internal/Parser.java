@@ -7,7 +7,6 @@ import java.util.List;
 import kotlin.Pair;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class Parser {
     public int current;
     public final List tokens;

@@ -1,6 +1,6 @@
 package com.moyun.weather.dlam.oppo.card;
 
-/** OPPO 天气时段常量与判定（按原版移植） */
+/** 天气时段常量与判定 */
 public final class Period {
     private Period() {}
     public static boolean getNightTime(int period) {

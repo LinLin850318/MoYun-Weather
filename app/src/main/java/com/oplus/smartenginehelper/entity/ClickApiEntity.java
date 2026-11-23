@@ -5,7 +5,6 @@ import com.oplus.smartenginehelper.OJson;
 import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final class ClickApiEntity extends ClickEntity {
     public static final String ANIMATE_ENABLE = "animateEnable";
     public static final String DELAY = "delay";

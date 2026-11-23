@@ -109,7 +109,7 @@
             android:gravity="center_vertical"
             android:layout_marginTop="6dp" />
 
-        <!-- OPPO 1:1 底部标题 -->
+        <!-- 底部标题 -->
         <TextView
             android:id="@+id/daily_title"
             android:layout_width="match_parent"

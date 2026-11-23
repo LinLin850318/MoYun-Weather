@@ -216,7 +216,7 @@ object UiKit {
         return row
     }
 
-    /** OPPO天气风格圆形玻璃按钮：半透明白底+细边框+居中图标 */
+    /** 圆形玻璃按钮：半透明白底+细边框+居中图标 */
     fun glassCircleButton(iconRes: Int, sizeDp: Float = 40f, onClick: (() -> Unit)? = null): android.widget.FrameLayout {
         val box = android.widget.FrameLayout(MoyunApp.instance).apply {
             background = android.graphics.drawable.GradientDrawable().apply {

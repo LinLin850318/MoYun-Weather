@@ -3,7 +3,6 @@ package com.oplus.weathereffect.holothunder;
 import com.oplusos.gdxlite.math.MathUtils;
 import com.oplusos.gdxlite.math.Vector2;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class LightningStartEndInfo {
     public float mWinHeight;
     public float mWinWidth;

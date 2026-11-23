@@ -8,7 +8,6 @@ import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
 import org.json.JSONArray;
 import org.json.JSONObject;
-/* loaded from: classes4.dex */
 public final class ListLayoutEntity {
     private final JSONArray mJSONArray = new JSONArray();
     private final ArrayList<JSONObject> mLayoutList = new ArrayList<>();

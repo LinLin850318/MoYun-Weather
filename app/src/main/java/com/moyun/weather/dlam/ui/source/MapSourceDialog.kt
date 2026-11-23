@@ -179,7 +179,7 @@ object MapSourceDialog {
         val saveBtn = TextView(dc).apply {
             text = "保存"
             textSize = 14f
-            // 修复：OPPO/ColorOS 主题 accentColor 为白色，白底白字会显示成「右下角白块」
+            // 修复：深色主题 accentColor 为白色，白底白字会显示成「右下角白块」
             setTextColor(
                 if (androidx.core.graphics.ColorUtils.calculateLuminance(palette.accentColor) > 0.5f)
                     0xFF1E2327.toInt() else 0xFFFFFFFF.toInt()

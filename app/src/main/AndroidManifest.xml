@@ -34,17 +34,20 @@
     <uses-permission android:name="com.hihonor.capsulenotification.permission.USE" />
     <uses-permission android:name="com.huawei.dynamicisland.permission.USE" />
     <uses-permission android:name="com.samsung.android.notificationisland.permission.USE" />
-    <!-- OPPO/ColorOS 服务卡片/组件安全权限 -->
+    <!-- 服务卡片/组件安全权限 -->
     <uses-permission android:name="com.oplus.permission.safe.ASSISTANT" />
     <uses-permission android:name="oplus.permission.OPLUS_COMPONENT_SAFE" />
     <uses-permission android:name="oppo.permission.OPPO_COMPONENT_SAFE" />
-    <!-- OPPO服务框架权限（使用系统已有权限，避免自定义权限导致安装问题） -->
+    <!-- 系统服务框架权限（使用系统已有权限，避免自定义权限导致安装问题） -->
     <uses-permission android:name="com.coloros.mcs.permission.RECIEVE_MCS_MESSAGE" />
     <uses-permission android:name="com.heytap.mcs.permission.RECIEVE_MCS_MESSAGE" />
     <!-- 保活相关权限 -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!-- SharedView Kit 库声明 minSdk 26；本应用 minSdk 24，封装层已按设备能力与类缺失做降级，强制合并 -->
+    <uses-sdk tools:overrideLibrary="com.itgsa.animation.sharedview" />
 
     <!-- Android 11+ 包可见性：允许查询 TTS 引擎 + 系统安装器（拉起安装必须） -->
     <queries>
@@ -79,38 +82,38 @@
         android:theme="@style/Theme.MoYun"
         tools:targetApi="31">
 
-        <!-- OPPO/ColorOS 服务卡片(AppCard)配置 -->
+        <!-- 服务卡片(AppCard)配置 -->
         <meta-data android:name="com.oplus.weather.quickCard.versionCode" android:value="7" />
         <meta-data android:name="com.oplus.ocs.card.AUTH_CODE" android:value="" />
 
-        <!-- OPPO 无缝动画(Seamless Animation) - id=11379 -->
+        <!-- 无缝动画(Seamless Animation) -->
         <meta-data android:name="com.oplus.seamless_animation.enable" android:value="true" />
         <meta-data android:name="com.oplus.seamless_animation.version" android:value="2" />
         <meta-data android:name="com.oplus.seamless_animation.support_transitions" android:value="shared_element,activity_enter,activity_exit" />
-        <!-- OPPO 物光引擎(Material Engine) - id=13772 -->
+        <!-- 物光引擎(Material Engine) -->
         <meta-data android:name="com.oplus.material_engine.enable" android:value="true" />
         <meta-data android:name="com.oplus.material_engine.version" android:value="3" />
         <meta-data android:name="com.oplus.material_engine.dynamic_color" android:value="true" />
         <meta-data android:name="com.oplus.material_engine.glass_effect" android:value="true" />
-        <!-- OPPO 小布建议(Breeno Suggestions) - id=12718 -->
+        <!-- 小布建议(Breeno Suggestions) -->
         <meta-data android:name="com.oplus.breeno.suggestion.enable" android:value="true" />
         <meta-data android:name="com.oplus.breeno.suggestion.category" android:value="weather" />
         <meta-data android:name="com.oplus.breeno.suggestion.provider" android:value="${applicationId}.breeno.suggestion" />
-        <!-- OPPO 负一屏(Negative Screen) - id=13875 -->
+        <!-- 负一屏(Negative Screen) -->
         <meta-data android:name="com.oplus.negative_screen.enable" android:value="true" />
         <meta-data android:name="com.oplus.negative_screen.card_provider" android:value="${applicationId}.negative.card" />
         <meta-data android:name="com.oplus.negative_screen.card_types" android:value="weather,weather_alert,weather_forecast" />
-        <!-- OPPO 跨端设备(Cross-device) - id=13377 -->
+        <!-- 跨端设备(Cross-device) -->
         <meta-data android:name="com.oplus.cross_device.enable" android:value="true" />
         <meta-data android:name="com.oplus.cross_device.service" android:value="${applicationId}.oppo.CrossDeviceService" />
         <meta-data android:name="com.oplus.cross_device.sync_types" android:value="weather,alert,forecast,city" />
-        <!-- OPPO AI机密计算系统(AI Confidential Computing) -->
+        <!-- AI 机密计算系统(AI Confidential Computing) -->
         <meta-data android:name="com.oplus.ai.confidential_computing.enable" android:value="true" />
         <meta-data android:name="com.oplus.ai.confidential_computing.version" android:value="1" />
         <meta-data android:name="com.oplus.ai.confidential_computing.encryption" android:value="AES-256,SHA-256" />
 
         <!-- 各厂商通知上岛/灵动岛配置 -->
-        <!-- OPPO/一加/真我 流体云(Fluid Cloud) -->
+        <!-- 流体云(Fluid Cloud) -->
         <meta-data android:name="com.oplus.fluidcloud.enable" android:value="true" />
         <meta-data android:name="com.oplus.fluidcloud.channel.weather_alert" android:value="weather_alert" />
         <meta-data android:name="com.oplus.fluidcloud.channel.weather_daily" android:value="weather_daily" />
@@ -264,8 +267,8 @@
             </intent-filter>
         </receiver>
 
-        <!-- ========== OPPO服务框架组件 ========== -->
-        <!-- 小布建议(Breeno Suggestions)内容提供者 -->
+        <!-- ========== 服务框架组件 ========== -->
+        <!-- 建议内容提供者 -->
         <provider
             android:name=".oppo.BreenoSuggestionProvider"
             android:authorities="${applicationId}.breeno.suggestion"
@@ -279,7 +282,7 @@
             <meta-data android:name="com.oplus.breeno.suggestion.version" android:value="2" />
         </provider>
 
-        <!-- 负一屏(Negative Screen)卡片提供者 -->
+        <!-- 负一屏卡片提供者 -->
         <provider
             android:name=".oppo.NegativeScreenCardProvider"
             android:authorities="${applicationId}.negative.card"
@@ -328,7 +331,7 @@
             android:exported="false" />
 
         <!-- ========== 小组件（全厂商服务组件格式） ========== -->
-        <!-- OPPO/一加/真我/ColorOS 服务卡片配置 -->
+        <!-- 服务卡片配置 -->
         <meta-data android:name="android.card.provider.array" android:resource="@array/oppo_card_providers" />
         <!-- vivo/iQOO/OriginOS 原子组件配置 -->
         <meta-data android:name="com.vivo.atomwidget.provider" android:value="true" />
@@ -360,7 +363,7 @@
             <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
 
-        <!-- 灵动天气卡（OPPO风格实时天气卡片） -->
+        <!-- 灵动天气卡（实时天气卡片） -->
         <receiver android:name=".ui.widget.OppoCardWidget" android:exported="true" android:label="灵动天气卡">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -599,7 +602,7 @@
             <meta-data android:name="com.zui.widget.category" android:value="weather" />
         </receiver>
 
-        <!-- OPPO/ColorOS AppCard 服务卡片 ContentProvider（使应用出现在OPPO卡片中心） -->
+        <!-- AppCard 服务卡片 ContentProvider（使应用出现在卡片中心） -->
         <provider
             android:name=".ui.widget.WeatherAppCardProvider"
             android:authorities="${applicationId}.appcard.provider"
@@ -691,13 +694,6 @@
         <receiver
             android:name=".notif.DailyWeatherReceiver"
             android:exported="false" />
-
-        <!-- 篡改拦截页：签名校检失败时由 MoyunApp 拉起 -->
-        <activity
-            android:name=".ui.TamperActivity"
-            android:exported="false"
-            android:theme="@style/Theme.MoYun.NoActionBar"
-            android:excludeFromRecents="true" />
 
             <provider
             android:name="com.moyun.engine.MoyunEngineInitProvider"

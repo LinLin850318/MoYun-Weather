@@ -34,10 +34,7 @@ class FloatingNavBar @JvmOverloads constructor(
     )
 
     /**
-     * 胶囊指示器 / 底栏几何 —— 1:1 对齐 FusionUpdater（com.bloom.fusionupdater v2.2.8）资源表。
-     *
-     * 逆向依据（该包 drawable 文件名被 R8 混淆为 `_xxx__0_res_0x7f...xml`，
-     * 但 `resources.arsc` 保留了真实资源名，据此取到其内嵌的 M3 NavigationBar 尺寸）：
+     * 胶囊指示器 / 底栏几何（M3 NavigationBar 尺寸）：
      *   m3_bottom_nav_item_active_indicator_width             = 64dp
      *   m3_bottom_nav_item_active_indicator_height            = 32dp
      *   m3_bottom_nav_item_active_indicator_margin_horizontal = 4dp
@@ -45,7 +42,6 @@ class FloatingNavBar @JvmOverloads constructor(
      *   m3_bottom_nav_item_padding_top / bottom               = 12dp / 16dp
      *   m3_navigation_item_shape_inset_start / end            = 12dp
      *
-     * 实测（FusionUpdater_spec.json + ReconstructedUI.kt）：
      *   底栏：高 64dp、圆角 28dp、阴影 8dp、水平外边距 16dp、surfaceContainer 底色
      *   单 item 指示胶囊：54×24dp 全圆角（CircleShape）
      *   选中态 scaleY = 0.975，非选中 = 1.0，spring(dampingRatio=0.74, stiffness=400)
@@ -55,25 +51,22 @@ class FloatingNavBar @JvmOverloads constructor(
         const val FU_INDICATOR_WIDTH_DP = 64f
         const val FU_INDICATOR_HEIGHT_DP = 32f
         const val FU_INDICATOR_MARGIN_H_DP = 4f
-        /** 单 item 指示胶囊尺寸（ReconstructedUI.kt BottomBarItem：54×24dp 全圆角） */
+        /** 单 item 指示胶囊尺寸（54×24dp 全圆角） */
         const val FU_ITEM_PILL_W_DP = 54f
         const val FU_ITEM_PILL_H_DP = 24f
-        /** 底栏外框：28dp 圆角 + 16dp 水平外边距（FU FloatingNavigationBar） */
+        /** 底栏外框：28dp 圆角 + 16dp 水平外边距 */
         const val FU_BAR_CORNER_DP = 28f
         const val FU_BAR_MARGIN_H_DP = 16f
         const val FU_BAR_SHADOW_DP = 8f
     }
 
     /**
-     * 胶囊指示器 / item 的动效曲线与时长 —— 取自 FusionUpdater 实测。
-     *
-     * 逆向依据（apk res/values/dimens.xml → m3_sys_motion_easing_*_control_x1/y1/x2/y2）：
+     * 胶囊指示器 / item 的动效曲线与时长。
      *  - emphasized_accelerate = (0.3, 0.0) → (0.8, 0.2)   420ms
      *  - standard_decelerate   = (0.0, 0.0) → (0.0, 1.0)   420ms
-     *  - 指示器位移 duration = 420ms（与 splash_arrow_enter 的 scaleX/Y 420ms 同值）
+     *  - 指示器位移 duration = 420ms
      *
-     * 原实现用 OvershootInterpolator(2.2f)（过冲回弹），现改为 M3 标准缓动：
-     * 落位更干脆、无过冲，与 FU 的观感一致；「Q 弹」改由 item 的 scaleY 呼吸承担。
+     * 采用 M3 标准缓动，落位干脆、无过冲；「Q 弹」由 item 的 scaleY 呼吸承担。
      */
     private val fuEaseAccelerate = PathInterpolator(0.3f, 0.0f, 0.8f, 0.2f)
     private val fuEaseDecelerate = PathInterpolator(0.0f, 0.0f, 0.0f, 1.0f)
@@ -112,7 +105,7 @@ class FloatingNavBar @JvmOverloads constructor(
 
     /**
      * 果冻液态主题：用于「液态玻璃」与「果冻液态」两款样式。
-     * 「果冻液态」1:1 对齐 FusionUpdater 的悬浮底栏（FloatingNavigationBar）：
+     * 「果冻液态」悬浮底栏：
      * 标签常显、tint 由 onSurfaceVariant@72% 按 progress 插值到 primary、
      * 选中项 scaleY=0.975（spring 0.74/400）、54×24dp 全圆角指示胶囊。
      */
@@ -124,7 +117,7 @@ class FloatingNavBar @JvmOverloads constructor(
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER
-        // 【对齐 FusionUpdater 规格】底栏最小高度 80dp、item 上内边距 12dp / 下 16dp、
+        // 底栏最小高度 80dp、item 上内边距 12dp / 下 16dp、
         // 水平外边距 8dp（item 形状左右内缩各 12dp 由 indicatorInset 承担）。
         setPadding(8.dp(), 12.dp(), 8.dp(), 16.dp())
         minimumHeight = 80.dp()
@@ -132,10 +125,9 @@ class FloatingNavBar @JvmOverloads constructor(
         // ViewGroup 默认不调用 onDraw；果冻液态胶囊指示器需要自绘，故显式开启。
         setWillNotDraw(false)
 
-        // 底栏 UI 样式：pill 浮动胶囊(图标在上) / compact 紧凑横条(图标左标签右) / icon 极简(仅图标) / 果冻液态(对齐 FU)
+        // 底栏 UI 样式：pill 浮动胶囊(图标在上) / compact 紧凑横条(图标左标签右) / icon 极简(仅图标) / 果冻液态
         val navStyle = MoyunApp.prefs.navStyle
-        // 果冻液态：1:1 对齐 FusionUpdater 的悬浮底栏 —— 标签常显（不再仅图标），
-        // 与 FU BottomBarItem（labelMedium + alpha gated at progress>0.5）一致。
+        // 果冻液态：悬浮底栏 —— 标签常显（不再仅图标）。
         val isCapsule = navStyle == PrefsManager.NAV_STYLE_CAPSULE
         val iconOnly = navStyle == PrefsManager.NAV_STYLE_ICON
 
@@ -398,7 +390,7 @@ class FloatingNavBar @JvmOverloads constructor(
         indicatorAnimator?.cancel()
         indicatorAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = fuIndicatorDurationMs
-            // M3 emphasized_accelerate：起步快、收尾稳（逆向实测值）
+            // M3 emphasized_accelerate：起步快、收尾稳
             interpolator = fuEaseAccelerate
             addUpdateListener {
                 indicatorProgress = it.animatedValue as Float

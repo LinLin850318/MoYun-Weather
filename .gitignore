@@ -10,6 +10,7 @@
 local.properties
 /app/build
 /app/release
+**/build/
 
 # 签名证书（严禁提交）
 /MOYUN.jks

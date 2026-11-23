@@ -7,7 +7,6 @@ import com.oplusos.gdxlite.math.MathUtils;
 import com.oplusos.gdxlite.utils.Disposable;
 import java.util.ArrayList;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class WeatherEffect implements LongTouchListener, Disposable {
     public float mAspect;
     public int mDeviceDpi;

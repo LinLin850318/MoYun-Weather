@@ -1,6 +1,5 @@
 package com.oplus.weathereffect.breeze;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum BreezeConfig {
     LIGHT_WIND(2.16f, 0.6f, 0.397f, 2.674f, 0.3f, 0.06804f, 0.01728f, 1.0f, 0.991f, 0.991f, 0.99f, 0.108f, 0.0f),
     MIDDLE_WIND(2.48f, 0.7f, 5.941f, 2.872f, 0.81f, 0.06588f, 0.06048f, 1.0f, 2.278f, 0.892f, 0.9f, 0.108f, 0.0f),

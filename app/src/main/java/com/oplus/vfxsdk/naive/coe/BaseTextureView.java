@@ -35,7 +35,6 @@ import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.StringsKt;
 
-/* loaded from: classes4.dex */
 public abstract class BaseTextureView extends TextureView implements TextureView.SurfaceTextureListener, Application.ActivityLifecycleCallbacks {
     public static final Companion Companion = new Companion(null);
     public static final String TAG = "VFX:BaseTextureView";
@@ -198,7 +197,6 @@ public abstract class BaseTextureView extends TextureView implements TextureView
         return this._caps;
     }
 
-    /* loaded from: classes4.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();

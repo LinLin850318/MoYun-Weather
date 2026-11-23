@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.common;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public abstract class AnimatorKt {
     public static final int binarySearchByKey(Object[] objArr, Comparable key, Function1 selector) {
         Intrinsics.checkNotNullParameter(objArr, "<this>");

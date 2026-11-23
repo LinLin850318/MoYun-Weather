@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.naive.coe.engine;
 
 import android.util.Log;
 
-/* loaded from: classes.dex */
 public abstract class NativeObject {
     private static boolean libraryFound = false;
     protected NativeEngine mEngine;

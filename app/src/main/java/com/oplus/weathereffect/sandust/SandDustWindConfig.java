@@ -1,6 +1,5 @@
 package com.oplus.weathereffect.sandust;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum SandDustWindConfig {
     LIGHT(0.1f, 0.5f, 0.5f, 0.0f, 0.01f, 0.6f, 4, 1000, 100, 1.0f, 1.0f),
     MIDDLE(0.3f, 1.2f, 0.5f, 0.0f, 0.005f, 0.6f, 7, 1700, 100, 1.0f, 1.0f),

@@ -4,7 +4,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes.dex */
 public final /* data */ class COEMiniData {
     private HashMap<String, AnimatorValue> animParams;
     private ExprExtra[] exprExtras;

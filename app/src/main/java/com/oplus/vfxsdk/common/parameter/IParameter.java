@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.common.parameter;
 
 import kotlin.jvm.functions.Function0;
 
-/* loaded from: classes4.dex */
 public interface IParameter {
     Object copyValue();
 

@@ -3,7 +3,6 @@ package com.oplus.weathereffect.thunder;
 import com.oplusos.gdxlite.math.Vector2;
 import java.util.Vector;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class LineSeg {
     public int branchChildCount;
     public Vector2 branchEndPoint;

@@ -6,7 +6,7 @@ import com.moyun.weather.dlam.MoyunApp
 import kotlin.math.max
 
 /**
- * PolarLight 极光内存与渲染优化（应用内实现，对标 ColorOS 17 Polar Light Engine）。
+ * PolarLight 极光内存与渲染优化（应用内实现）。
  *
  * 职责：
  *  - 按设备内存 / CPU 核心做渲染质量分级

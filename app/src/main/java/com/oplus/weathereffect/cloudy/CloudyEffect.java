@@ -27,7 +27,6 @@ import com.oplusos.gdxlite.math.Vector3;
 import com.oplusos.gdxlite.objects.BackgroundVertices;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class CloudyEffect extends WeatherEffect {
     public static final String[] BG_ASTC_MAP = {"bg/bg_cloudy_morning.astc", "bg/bg_cloudy_noon.astc", "bg/bg_cloudy_nightfall.astc", "bg/bg_cloudy_nightfall.astc", "bg/bg_cloudy_nightfall.astc", "bg/bg_night.astc"};
     public static final float[] BG_CLOUDY_NOON_COLOR = {0.5058824f, 0.69803923f, 0.87058824f, 1.0f, 0.03529412f, 0.43137255f, 0.8f, 1.0f};

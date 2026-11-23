@@ -4,7 +4,6 @@ import com.oplus.smartenginehelper.OJson;
 
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final class LineBatteryEntity extends ViewEntity {
     private static final String ISCHARGING = "ischanging";
     private static final String POWER = "power";

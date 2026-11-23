@@ -2,7 +2,6 @@ package com.oplus.weathereffect.fsm;
 
 import com.oplus.weathereffect.WeatherEffectViewInterface;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class FSMState {
     public FSMManager mFSMManager;
     public StateID mNextStateID = StateID.NULL_STATE;

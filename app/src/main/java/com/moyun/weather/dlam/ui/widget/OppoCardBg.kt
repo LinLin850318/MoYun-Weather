@@ -13,21 +13,10 @@ import android.graphics.Shader
 import com.moyun.weather.dlam.R
 
 /**
- * OPPO 炫彩小组件背景真实渲染方案（v1.9.66 对齐 ColorOS16/17 OOS 路径）
+ * 炫彩小组件背景渲染方案
  *
- * 依据 OPPO 天气 APK 反编译（com.oplus.weather.quickcard）：
- * - OOS（ColorOS16/17）小组件走 CardBackgroundRes.WeatherCardBg 的 OOS 子类：
- *   SunnyBackgroundResOOS / CloudyBackgroundResOOS / OvercastBackgroundResOOS /
- *   RainBackgroundResOOS / SnowBackgroundResOOS / ThunderBackgroundResOOS /
- *   FogBackgroundResOOS / HazeBackgroundResOOS / SandStormBackgroundResOOS /
- *   SleetBackgroundResOOS / WindBackgroundResOOS / StormsBackgroundResOOS /
- *   HailstoneBackgroundResOOS —— 各尺寸×天气×时段选择「云层整卡」：
- *   weather_quick_card_{type}[_dark]_{period}_{size}（period∈morning/evening/daytime，
- *   size∈2x2/2x4/4x4，夜间另用 _night_{size}）。
- * - OOS 子类仅 override getCardBg/getCardDarkBg/getCardNightBg/getWeatherType，
- *   继承 WeatherCardBg 默认（getCardBgNeedCover=false / StartEnd=-1 / DarkCover=-1），
- *   因此 ColorOS16/17 渲染 = 云层整卡直接使用（图内已含天空+云层+光影），无需再合成。
- * - 回退链：本实现仍保留 15UI 的 _bg 合成路径（半透明底图 + LinearGradient +
+ * - 各尺寸×天气×时段选择「云层整卡」背景（图内已含天空+云层+光影）；
+ * - 回退链：保留 _bg 合成路径（半透明底图 + LinearGradient +
  *   darkCoverColor SRC_OVER 罩）作为兜底，保证资源缺失时绝不出纯色/透壁纸。
  */
 object OppoCardBg {

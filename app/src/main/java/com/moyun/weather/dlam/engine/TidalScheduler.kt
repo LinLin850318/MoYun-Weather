@@ -5,7 +5,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingDeque
 
 /**
- * Tidal 潮汐资源调度器（应用内实现，对标 ColorOS 潮汐引擎的资源/能效调度）。
+ * Tidal 潮汐资源调度器（应用内实现的资源/能效调度）。
  *
  * 职责：
  *  - 天气资源（组件背景、纹理、Lottie、着色器等）按需加载，统一 LRU + 引用计数缓存

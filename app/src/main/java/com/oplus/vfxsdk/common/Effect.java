@@ -5,7 +5,6 @@ import com.oplus.weather.utils.LanguageCodeUtils;
 import java.util.HashMap;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class Effect {
     private final String cs;
     private final HashMap<String, Uniform> uniforms;

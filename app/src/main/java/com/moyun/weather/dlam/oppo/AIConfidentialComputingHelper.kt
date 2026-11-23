@@ -7,7 +7,7 @@ import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * OPPO AI机密计算系统(AI Confidential Computing)助手
+ * AI 机密计算系统助手
  * 提供AI推理数据加密、隐私保护计算
  */
 object AIConfidentialComputingHelper {

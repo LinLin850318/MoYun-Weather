@@ -185,21 +185,16 @@ object WeatherNotifier {
     /**
      * 「上岛」高紧急预警通知。
      *
-     * 真实配置来自对 ColorOS 天气（com.coloros.weather2，WarnReminder / PushChannelManager /
-     * NotificationUtils）的反编译，逐条对齐：
+     * 渠道参数：
      *  - 渠道 importance=4(IMPORTANCE_HIGH)，setLockscreenVisibility(1)=PUBLIC；
-     *    ColorOS 实际渠道名 "oppo.oplus.weather.remind_info" / WARN "oppo.oplus.weather.warnWeather"。
      *  - Notification.Builder(...).setCategory("msg")、setSmallIcon、标题="城市 预警标题"、
      *    .setAutoCancel(true)、.setTimeoutAfter(86400000L=24h)、BigTextStyle。
-     *  - PendingIntent flag=201326592 = FLAG_IMMUTABLE|FLAG_UPDATE_CURRENT（与反编译一致）。
+     *  - PendingIntent flag=201326592 = FLAG_IMMUTABLE|FLAG_UPDATE_CURRENT。
      *  - 去重：notify id 取 (标题+后缀).hashCode()，同日不重复弹。
      *
-     * 本应用在其基础上的公开 API 增强（ColorOS 原版未做）：
-     *  setColor(等级色)、setFullScreenIntent(锁屏全屏)、声音/振动。ColorOS 的「流体云/胶囊」
-     *  由系统在高优先级 heads-up 通知到达时自动呈现，应用侧无公开 extras 可直接打开；
-     *  它另发给系统的 com.coloros.remoteguardservice 私有广播（action
-     *  rgs.intent.aciton.WEATHER_WARNING_NOTIFY，extras city_code/city_name/warning_msg）
-     *  需系统签名，第三方应用无法发送，故不移植（见 sendWeatherWarningNotifyBroadcast）。
+     * 公开 API 增强：
+     *  setColor(等级色)、setFullScreenIntent(锁屏全屏)、声音/振动。系统「流体云/胶囊」
+     *  由系统在高优先级 heads-up 通知到达时自动呈现，应用侧无公开 extras 可直接打开。
      */
     fun postIslandAlert(context: Context, alert: EmergencyAlert, notifyId: Int) {
         if (ContextCompat.checkSelfPermission(
@@ -220,11 +215,11 @@ object WeatherNotifier {
             putExtra(AlertDetailActivity.EXTRA_PUBLISH, alert.publishTime)
             putExtra(AlertDetailActivity.EXTRA_EXPIRE, alert.expireTime)
         }
-        val piFlags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT // =201326592 对齐 ColorOS
+        val piFlags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT // =201326592
         val contentPi = PendingIntent.getActivity(
             context, notifyId, detailIntent, piFlags
         )
-        // 锁屏全屏唤起（我们的增强；ColorOS 原版未用 fullScreenIntent）
+        // 锁屏全屏唤起（本实现的增强）
         val fullScreenPi = PendingIntent.getActivity(
             context, notifyId + 10000, detailIntent, piFlags
         )
@@ -235,7 +230,7 @@ object WeatherNotifier {
             MoyunApp.CHANNEL_ALERT
         }
 
-        // 对齐 ColorOS：标题 = "区域 标题"
+        // 标题 = "区域 标题"
         val title = listOf(alert.region, alert.title).filter { it.isNotBlank() }
             .joinToString(" ").ifBlank { "紧急预警" }
 
@@ -247,7 +242,7 @@ object WeatherNotifier {
                 NotificationCompat.BigTextStyle()
                     .bigText("【${alert.level}】${alert.region}\n${alert.content}")
             )
-            // ColorOS 反编译用 setCategory("msg")，对齐之
+            // 分类设为消息类通知
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             // 我们的增强：按预警等级着色
             .setColor(levelColor(alert.level))
@@ -256,7 +251,7 @@ object WeatherNotifier {
             .setContentIntent(contentPi)
             .setFullScreenIntent(fullScreenPi, true)
             .setAutoCancel(true)
-            // 对齐 ColorOS：24 小时后自动移除
+            // 24 小时后自动移除
             .setTimeoutAfter(24 * 60 * 60 * 1000L)
             .setShowWhen(true)
 

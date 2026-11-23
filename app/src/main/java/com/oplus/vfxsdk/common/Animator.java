@@ -28,7 +28,6 @@ import kotlin.enums.EnumEntries;
 import kotlin.enums.EnumEntriesKt;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
-/* loaded from: classes.dex */
 public final class Animator implements IPlayer {
     public static final String TAG = "VFX:Animator";
     private final COEExpressions coeExpressions;
@@ -132,7 +131,6 @@ public final class Animator implements IPlayer {
         this.isPlayMainLooper = z;
     }
 
-    /* loaded from: classes.dex */
     public final class AnimatorLine {
         public float currentTime;
         public float lastUpdateTime;
@@ -646,7 +644,6 @@ public final class Animator implements IPlayer {
         this.mSyncPreTime = time;
     }
 
-    /* loaded from: classes.dex */
     public static final class FrameCallbackWrapper implements Choreographer.FrameCallback {
         public final WeakReference weakAnimator;
 

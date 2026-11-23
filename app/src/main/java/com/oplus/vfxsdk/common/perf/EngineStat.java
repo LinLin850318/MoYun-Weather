@@ -1,6 +1,5 @@
 package com.oplus.vfxsdk.common.perf;
 
-/* loaded from: classes4.dex */
 public final class EngineStat {
     public int destroyEngineTime;
     public long engineHandle;

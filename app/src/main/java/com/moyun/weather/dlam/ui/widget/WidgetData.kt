@@ -145,7 +145,7 @@ object WidgetData {
     data class HourItem(val time: String, val temp: String, val icon: String)
 
     /**
-     * OPPO 组件卡逐时时间格式：第一列"现在"，其余转为绝对时间 "HH:00"
+     * 组件卡逐时时间格式：第一列"现在"，其余转为绝对时间 "HH:00"
      * （"14时"→"14:00"、"14:00"→"14:00"、已是"现在"→"现在"、其余原样）。
      */
     fun widgetHourLabel(time: String): String = when {

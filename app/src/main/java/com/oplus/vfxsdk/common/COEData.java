@@ -5,7 +5,6 @@ import java.util.HashMap;
 import kotlin.Metadata;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class COEData {
     private HashMap<String, AnimatorValue> animParams;
     private long cT;

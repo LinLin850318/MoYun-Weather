@@ -1,6 +1,5 @@
 package com.oplus.vfxsdk.naive.coe.engine;
 
-/* loaded from: classes4.dex */
 public class Texture extends NativeObject {
     protected int texId;
     protected int texType;

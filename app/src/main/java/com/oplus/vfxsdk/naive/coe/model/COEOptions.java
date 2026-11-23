@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.naive.coe.model;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class COEOptions {
     public int caps;
     public String renderThreadName;

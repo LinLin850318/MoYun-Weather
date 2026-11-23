@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.common;
 import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes.dex */
 public final /* data */ class ExprExtra {
     private final String nodeId;
     private final String type;

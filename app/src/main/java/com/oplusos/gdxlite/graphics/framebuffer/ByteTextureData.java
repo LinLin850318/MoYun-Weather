@@ -8,7 +8,6 @@ import com.oplusos.gdxlite.utils.GdxRuntimeException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class ByteTextureData implements TextureData {
     public ByteBuffer mBuffer;
     public final PixelFormat mFormat;

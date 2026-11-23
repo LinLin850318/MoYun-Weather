@@ -9,7 +9,7 @@ import android.os.Bundle
 import android.util.Log
 
 /**
- * OPPO负一屏(Negative Screen)卡片提供者
+ * 负一屏卡片提供者
  * 向负一屏提供天气卡片数据
  */
 class NegativeScreenCardProvider : ContentProvider() {

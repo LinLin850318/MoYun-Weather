@@ -3,12 +3,10 @@ package com.oplus.vfxsdk.common.perf;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes4.dex */
 public abstract class StatUtil {
     public static final Companion Companion = new Companion(null);
     public static Stat stats = new Stat();
 
-    /* loaded from: classes4.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();

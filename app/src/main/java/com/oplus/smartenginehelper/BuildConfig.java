@@ -1,6 +1,5 @@
 package com.oplus.smartenginehelper;
 
-/* loaded from: classes4.dex */
 public final class BuildConfig {
     public static final String BUILD_TYPE = "release";
     public static final boolean DEBUG = false;

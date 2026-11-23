@@ -2,7 +2,6 @@ package com.coe.expr.internal;
 
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes3.dex */
 public final class AssignExpr extends Expr {
     public final Token name;
     public final Expr value;

@@ -5,7 +5,6 @@ import kotlin.Metadata;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 import okio.Segment;
-/* loaded from: classes4.dex */
 public final /* data */ class Uniform {
     private final Integer colorMode;
     private final Integer filterMode;

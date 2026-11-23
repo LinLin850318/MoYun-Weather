@@ -4,7 +4,6 @@ import com.oplusos.gdxlite.math.Frustum;
 import com.oplusos.gdxlite.math.Matrix4;
 import com.oplusos.gdxlite.math.Vector3;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class Camera {
     public final Vector3 position = new Vector3();
     public final Vector3 direction = new Vector3(0.0f, 0.0f, -1.0f);

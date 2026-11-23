@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.naive.coe.engine;
 import android.graphics.Bitmap;
 import java.nio.ByteBuffer;
 
-/* loaded from: classes4.dex */
 public class TexCreateInfo {
     private Bitmap bitmap;
     private Boolean createInMainCtx;
@@ -17,13 +16,11 @@ public class TexCreateInfo {
     private int width;
     private WrapMode wrapMode;
 
-    /* loaded from: classes4.dex */
     public enum FilterMode {
         NEAREST,
         LINEAR
     }
 
-    /* loaded from: classes4.dex */
     public enum ImageType {
         INVALID,
         TEXTURE_2D,
@@ -32,7 +29,6 @@ public class TexCreateInfo {
         TEXTURE_EXTERNAL
     }
 
-    /* loaded from: classes4.dex */
     public enum PixelFormat {
         INVALID,
         RGB8Unorm,
@@ -58,7 +54,6 @@ public class TexCreateInfo {
         ETC1_RGB8Unorm
     }
 
-    /* loaded from: classes4.dex */
     public enum WrapMode {
         REPEAT,
         CLAMP,

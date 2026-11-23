@@ -23,7 +23,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * 动态天气背景（参考OPPO天气全息渲染效果，Canvas实现）。
+ * 动态天气背景（全息渲染效果，Canvas实现）。
  *
  * 集成至应用底层，根据天气和时间实时渲染：
  *  - 渐变天空（黎明/白天/黄昏/夜间）
@@ -160,7 +160,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     private var lightningAlpha = 0f
     private var nextLightning = 3f + Random.nextFloat() * 5f
 
-    // 长按加速：OPPO天气风格，长按背景加速云/雨/雪移动并振动
+    // 长按加速：长按背景加速云/雨/雪移动并振动
     private var speedMultiplier = 1f
     fun setSpeedMultiplier(multiplier: Float) { speedMultiplier = multiplier }
     private var isLongPressing = false
@@ -290,7 +290,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         birds.clear()
         lightningBolt = null
 
-        // 星星（夜间）— OPPO风格：密集明亮的小星星
+        // 星星（夜间）— 密集明亮的小星星
         if (isNight && weatherType != WeatherType.FOG && weatherType != WeatherType.HAZE) {
             repeat(pn(120)) {
                 stars.add(Star(
@@ -322,7 +322,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             }
         }
 
-        // 云朵 — OPPO风格：大尺寸、多层、缓慢飘动
+        // 云朵 — 大尺寸、多层、缓慢飘动
         val cloudCount = when (weatherType) {
             WeatherType.SUNNY -> 4
             WeatherType.CLOUDY -> 8
@@ -631,7 +631,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
         }
 
         // 15. 全息天气动效覆盖层（扫描线 + 辉光 + 动态光斑）
-        // ColorOS17 复用全息扫描层，并额外叠加专属鲜艳辉光（更通透、饱和度更高）
+        // 深蓝极光复用全息扫描层，并额外叠加专属鲜艳辉光（更通透、饱和度更高）
         val bgStyle = com.moyun.weather.dlam.MoyunApp.prefs.dynamicBgStyle
         if (bgStyle == "holographic" || bgStyle == "coloros17") {
             drawHolographicOverlay(canvas, w, h)
@@ -642,8 +642,8 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     /**
-     * ColorOS17 专属鲜艳辉光：在全息层之上叠加随时间缓慢流动的青蓝/暖橙双色光晕，
-     * 并整体轻微提亮，呈现 ColorOS17 标志性的通透高饱和天空。
+     * 深蓝极光专属鲜艳辉光：在全息层之上叠加随时间缓慢流动的青蓝/暖橙双色光晕，
+     * 并整体轻微提亮，呈现通透高饱和天空。
      */
     private fun drawColorOS17Glow(canvas: Canvas, w: Float, h: Float) {
         val t = animTime
@@ -733,7 +733,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
 
     // ---- 雨天特效：地面湿润反光 ----
     private fun drawWetGround(canvas: Canvas, w: Float, h: Float) {
-        // 底部湿润地面渐变（模拟OPPO天气的地面反光）
+        // 底部湿润地面渐变（模拟地面反光）
         val groundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         groundPaint.shader = LinearGradient(0f, h * 0.75f, 0f, h,
             intArrayOf(0x00000000, 0x224A90D9.toInt(), 0x443A7BC8.toInt()),
@@ -832,7 +832,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     /**
-     * 全息天气动效覆盖层（OPPO 风格）。
+     * 全息天气动效覆盖层（风格化）。
      * 由三部分叠加而成：
      *  1. 缓慢漂移的极光光斑（青 / 紫 / 品红 RadialGradient）——全息光感主体；
      *  2. 竖向扫描线——营造"全息屏幕"扫描质感；
@@ -901,8 +901,8 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     /**
      * 按所选背景风格对天空色做风格化处理：
      *  - default：经典原色
-     *  - oppo：提升饱和与明度，色彩更通透鲜艳（参考 OPPO 天气全息渐变）
-     *  - miui：轻微降饱和、提亮，色调更柔和写实（参考小米天气）
+     *  - oppo：提升饱和与明度，色彩更通透鲜艳
+     *  - miui：轻微降饱和、提亮，色调更柔和写实
      *  - holographic：全息天气动效，高饱和 + 青紫色调偏移 + 扫描光覆盖层
      */
     private fun applyBgStyle(colors: IntArray): IntArray {
@@ -1104,7 +1104,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     private fun drawMoon(canvas: Canvas, w: Float, h: Float) {
-        // OPPO风格：月亮位于左上方，明亮白光晕
+        // 月亮位于左上方，明亮白光晕
         val cx = w * 0.2f
         val cy = h * 0.16f
         val radius = w * 0.07f
@@ -1144,7 +1144,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
             val s = c.scale
             val cx = c.x
 
-            // OPPO风格体积云：多层径向渐变+顶部高光+底部阴影
+            // 体积云：多层径向渐变+顶部高光+底部阴影
             val cloudColor = when (weatherType) {
                 WeatherType.SUNNY -> if (isNight) 0xFF5a6a8a.toInt() else 0xFFFFFFFF.toInt()
                 WeatherType.CLOUDY -> if (isNight) 0xFF6a7a9a.toInt() else 0xFFF5F8FA.toInt()
@@ -1247,7 +1247,7 @@ class DynamicWeatherBackground @JvmOverloads constructor(
     }
 
     private fun drawRain(canvas: Canvas) {
-        // OPPO风格：细而长的白色半透明雨滴，带轻微模糊
+        // 细而长的白色半透明雨滴，带轻微模糊
         rainPaint.color = Color.argb(140, 200, 215, 235)
         rainPaint.strokeWidth = 1.5f
         rainPaint.strokeCap = Paint.Cap.ROUND

@@ -118,7 +118,7 @@ object WidgetWeatherAnim {
                 else -> R.drawable.widget_bg_min_cloudy
             }
             PrefsManager.WIDGET_STYLE_OPPO -> {
-                // 炫彩天气：按组件真实尺寸选 OPPO 原版完整背景（2x2/2x4/4x4），
+                // 炫彩天气：按组件真实尺寸选原版完整背景（2x2/2x4/4x4），
                 // 整卡不透明、不透壁纸；尺寸由调用方按 AppWidgetOptions 传入，避免拉伸变形
                 cardBgResSized(text, isNightNow("", ""), minW, minH)
             }

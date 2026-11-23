@@ -42,7 +42,7 @@ open class BaseActivity : AppCompatActivity() {
         // targetSdk 35+ 时 Window.setStatusBarColor() 已废弃且不再生效，
         // 必须用 enableEdgeToEdge() 才能拿到「状态栏/导航栏透明 + 内容延伸到系统栏下方」。
         enableEdgeToEdge()
-        // 启用 OPPO 无缝动画（底层为 AOSP 共享元素/内容转场，全机型可用）
+        // 启用无缝动画（底层为 AOSP 共享元素/内容转场，全机型可用）
         try {
             com.moyun.weather.dlam.oppo.SeamlessAnimationHelper.enableSeamlessTransition(this)
         } catch (_: Exception) {}

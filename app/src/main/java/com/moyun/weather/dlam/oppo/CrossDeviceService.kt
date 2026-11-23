@@ -6,7 +6,7 @@ import android.os.IBinder
 import android.util.Log
 
 /**
- * OPPO跨端设备(Cross-device)协同服务
+ * 跨端设备协同服务
  * 支持手机/平板/手表/电视间天气数据同步
  */
 class CrossDeviceService : Service() {

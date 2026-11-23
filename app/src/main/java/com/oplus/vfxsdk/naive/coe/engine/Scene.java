@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.naive.coe.engine;
 
 import java.util.ArrayList;
 
-/* loaded from: classes.dex */
 public class Scene {
     public final ArrayList mRetainedObjects = new ArrayList();
     public final Object mLock = new Object();

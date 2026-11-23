@@ -10,7 +10,7 @@ import java.util.TimeZone
 
 object WeatherUtils {
 
-    /** 根据天气描述文字与昼夜返回矢量图标（OPPO天气风格） */
+    /** 根据天气描述文字与昼夜返回矢量图标（天气风格） */
     fun iconFor(text: String?, isDay: Boolean = true): Int {
         val t = text.orEmpty()
         return when {

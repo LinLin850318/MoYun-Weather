@@ -6,7 +6,6 @@ import java.util.Arrays;
 import kotlin.Metadata;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes.dex */
 public final /* data */ class AnimKey implements IKey {
     private final float[] bezier;
     private float cacheValue;

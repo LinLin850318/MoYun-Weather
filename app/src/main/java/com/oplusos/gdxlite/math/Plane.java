@@ -2,7 +2,6 @@ package com.oplusos.gdxlite.math;
 
 import java.io.Serializable;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class Plane implements Serializable {
 
     /* renamed from: d, reason: collision with root package name */

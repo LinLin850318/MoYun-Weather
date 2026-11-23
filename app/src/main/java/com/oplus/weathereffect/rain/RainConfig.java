@@ -1,6 +1,5 @@
 package com.oplus.weathereffect.rain;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum RainConfig {
     LIGHT_RAIN_LIGHT_WIND(0.24f, 0.492f, 0.5f, 0.0f, 1.175f, 11.9f, 123.6f, 4.2f, 5.0f, 3.0f),
     LIGHT_RAIN_MIDDLE_WIND(0.29f, 0.492f, 0.69f, 7.2f, 1.325f, 25.2f, 123.6f, 7.8f, 5.0f, 3.0f),

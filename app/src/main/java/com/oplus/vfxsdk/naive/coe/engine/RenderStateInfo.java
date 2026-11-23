@@ -1,6 +1,5 @@
 package com.oplus.vfxsdk.naive.coe.engine;
 
-/* loaded from: classes4.dex */
 public class RenderStateInfo {
     private int blendDstFactor;
     private boolean blendEnable;

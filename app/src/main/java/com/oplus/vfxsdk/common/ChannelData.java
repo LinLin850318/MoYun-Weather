@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.common;
 import com.oplus.vfxsdk.common.parameter.IUpdate;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class ChannelData {
     public IUpdate update;
     public Object values;
@@ -12,7 +11,6 @@ public final class ChannelData {
     public UniformType type = UniformType.Float;
     public int passId = -1;
 
-    /* loaded from: classes.dex */
     public /* synthetic */ class WhenMappings {
         public static final /* synthetic */ int[] $EnumSwitchMapping$0;
 

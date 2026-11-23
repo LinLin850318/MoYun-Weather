@@ -2,7 +2,6 @@ package com.oplus.weathereffect.snow;
 
 import com.oplusos.gdxlite.math.Vector3;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum SnowConfig {
     LIGHT_SNOW_LIGHT_WIND(1.0f, 300, 0, 0, 1.6f, false, new Vector3(0.0f, 1.2f, 0.0f), new Vector3(0.4f, 0.0f, 0.28f), new Vector3(0.0f, 0.3f, 0.42f)),
     LIGHT_SNOW_MIDDLE_WIND(1.8f, 1000, 6, 12, 3.6f, true, new Vector3(0.4f, 1.2f, 0.0f), new Vector3(0.6f, 0.2f, 0.28f), new Vector3(0.3f, 0.3f, 0.52f)),

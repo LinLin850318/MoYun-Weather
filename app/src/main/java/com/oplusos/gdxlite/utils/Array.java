@@ -3,7 +3,6 @@ package com.oplusos.gdxlite.utils;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class Array implements Iterable {
     public Object[] items;
     public ArrayIterable iterable;

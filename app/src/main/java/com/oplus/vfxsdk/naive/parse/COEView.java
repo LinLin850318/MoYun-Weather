@@ -34,7 +34,6 @@ import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.StringsKt;
-/* loaded from: classes4.dex */
 public class COEView extends BaseTextureView implements TextureView.SurfaceTextureListener {
     public static final String TAG = "COEView";
     private String fileName;

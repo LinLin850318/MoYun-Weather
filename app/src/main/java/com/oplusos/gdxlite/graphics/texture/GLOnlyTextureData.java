@@ -6,7 +6,6 @@ import com.oplusos.gdxlite.graphics.PixelFormat;
 import com.oplusos.gdxlite.graphics.texture.TextureData;
 import com.oplusos.gdxlite.utils.GdxRuntimeException;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class GLOnlyTextureData implements TextureData {
     public final int mFormat;
     public final int mHeight;

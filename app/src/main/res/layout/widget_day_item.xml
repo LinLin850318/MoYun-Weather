@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 多日天气条目：OPPO 1:1（星期 / 日期 / 图标 / 温度区间，竖排两行文字） -->
+<!-- 多日天气条目：（星期 / 日期 / 图标 / 温度区间，竖排两行文字） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="wrap_content"

@@ -5,7 +5,6 @@ import com.oplus.smartenginehelper.OJson;
 import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final class ConstraintEntity extends ViewGroupEntity {
     public static final String BASELINE_TO_BASELINE = "layout_constraintBaseline_toBaselineOf";
     public static final String BOTTOM_TO_BOTTOM = "layout_constraintBottom_toBottomOf";

@@ -7,7 +7,6 @@ import android.os.Handler;
 import android.provider.Settings;
 import android.util.Log;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class Debugger {
     public static boolean sDebug = isAssertPanicLog();
     public static boolean sIsDevelopMode = false;

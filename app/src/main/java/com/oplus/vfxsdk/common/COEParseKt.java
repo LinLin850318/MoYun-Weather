@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.common;
 
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public abstract class COEParseKt {
     public static final float[] DefaultSpring = {0.0f, 0.6f, 0.0f};
     public static final float[] DefaultBezier = {0.3f, 0.0f, 0.1f, 1.0f};

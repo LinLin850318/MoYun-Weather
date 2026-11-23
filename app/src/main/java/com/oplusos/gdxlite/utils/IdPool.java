@@ -3,7 +3,6 @@ package com.oplusos.gdxlite.utils;
 import java.util.ArrayDeque;
 import java.util.Queue;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class IdPool {
     public static final Queue IdList = new ArrayDeque();
 

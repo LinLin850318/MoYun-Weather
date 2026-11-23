@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- 动态天气背景（底层，参考OPPO天气全息渲染） -->
+    <!-- 动态天气背景（底层，全息渲染） -->
     <com.moyun.weather.dlam.ui.weather.DynamicWeatherBackground
         android:id="@+id/dynamicBg"
         android:layout_width="match_parent"

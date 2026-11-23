@@ -6,7 +6,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class RenderUpdateListener {
     public final String TAG;
     public final ConcurrentHashMap animEndListenerMap;

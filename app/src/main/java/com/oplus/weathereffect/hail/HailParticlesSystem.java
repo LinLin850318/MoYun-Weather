@@ -9,7 +9,6 @@ import com.oplusos.gdxlite.math.Vector2;
 import com.oplusos.gdxlite.utils.Disposable;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class HailParticlesSystem implements Disposable {
     public float mCOR;
     public int mCurrentParticleCount;

@@ -51,7 +51,6 @@ import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.text.Charsets;
 
-/* loaded from: classes.dex */
 public class COEEngine implements ICOEEngine {
     public static final Companion Companion = new Companion(null);
     public ICOEEngineListener coeEngineListener;
@@ -529,7 +528,6 @@ public class COEEngine implements ICOEEngine {
         return this.coeEngineListener;
     }
 
-    /* loaded from: classes.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();

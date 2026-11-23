@@ -1,6 +1,5 @@
 package com.heytap.log.consts;
 
-/* loaded from: classes4.dex */
 public class BusinessType {
     public static final String ADS_SDK = "advertise_sdk";
     public static final String FAST_APP = "jits";

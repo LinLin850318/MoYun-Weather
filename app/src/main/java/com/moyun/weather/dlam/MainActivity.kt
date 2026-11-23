@@ -141,7 +141,7 @@ class MainActivity : BaseActivity() {
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
                     visibility = android.view.View.VISIBLE
-                    // 夜间长按星空触发流星雨（仿 OPPO 天气）；白天不响应
+                    // 夜间长按星空触发流星雨；白天不响应
                     setOnLongClickListener {
                         triggerMeteorShowerIfNight()
                         true
@@ -939,7 +939,7 @@ class MainActivity : BaseActivity() {
      * 项目自己的深色主题判定。
      *
      * 液态玻璃的取色/淡化曲线依赖它（坑 10）。这里以**主题调色板**为准而不是系统
-     * `uiMode`，因为墨云有「通知深色 / 浅色 / ColorOS」等**应用内独立主题**，
+     * `uiMode`，因为墨云有「通知深色 / 浅色 / 深蓝极光」等**应用内独立主题**，
      * 与系统日夜模式可以不一致；若用 `isSystemInDarkTheme()`，
      * 应用内切到深色主题时玻璃仍按浅色取色，指示器会在深色底上变成一块灰斑。
      */

@@ -31,7 +31,6 @@ import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Reflection;
 import kotlin.sequences.SequencesKt;
 
-/* loaded from: classes.dex */
 public abstract class AbsAnimator implements IAnimator {
     public static final Companion Companion = new Companion(null);
     public static final String TAG = "VFX:AbsAnimator";
@@ -46,7 +45,6 @@ public abstract class AbsAnimator implements IAnimator {
     public int stateAnimatorStartedCount;
     public HashMap uniformMapList;
 
-    /* loaded from: classes4.dex */
     public /* synthetic */ class WhenMappings {
         public static final /* synthetic */ int[] $EnumSwitchMapping$0;
 
@@ -118,7 +116,6 @@ public abstract class AbsAnimator implements IAnimator {
         return this.animatorHandler;
     }
 
-    /* loaded from: classes.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();
@@ -689,7 +686,6 @@ public abstract class AbsAnimator implements IAnimator {
         }
     }
 
-    /* loaded from: classes4.dex */
     public static final class StateAnimParam {
         public final AbsParameter defaultParameter;
         public final Object deltaValue;

@@ -3,7 +3,6 @@ package com.oplusos.gdxlite.math;
 import android.opengl.Matrix;
 import java.io.Serializable;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class Matrix4 implements Serializable {
     public final float[] val;
     public static final float[] tmp = new float[16];

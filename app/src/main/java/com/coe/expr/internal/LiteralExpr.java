@@ -3,7 +3,6 @@ package com.coe.expr.internal;
 import java.math.BigDecimal;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public final class LiteralExpr extends Expr {
     public final BigDecimal value;
 

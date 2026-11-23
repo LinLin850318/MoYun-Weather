@@ -17,8 +17,6 @@ import org.acra.ACRA
 import org.acra.config.CoreConfigurationBuilder
 import org.acra.data.StringFormat
 import org.acra.plugins.SimplePluginLoader
-import android.content.Intent
-import com.moyun.weather.dlam.util.SecurityCheck
 import java.util.concurrent.TimeUnit
 
 class MoyunApp : Application() {
@@ -31,16 +29,6 @@ class MoyunApp : Application() {
             Thread {
                 com.moyun.weather.dlam.engine.NativeEngines.probe()
             }.start()
-        }
-
-        // 签名校检：非官方签名（被重打包 / 篡改）直接拦截，跳转警告页并退出
-        if (!SecurityCheck.isOfficialSignature(this)) {
-            android.util.Log.w("MoyunApp", "签名校检失败：非官方签名，拒绝启动")
-            startActivity(
-                Intent(this, com.moyun.weather.dlam.ui.TamperActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-            return
         }
 
         // 应用使用自有的多套调色板（含深色「实况通知」主题），
@@ -152,7 +140,7 @@ class MoyunApp : Application() {
             }
             // 专属「上岛」高优先级渠道：地震/红色预警等高紧急度事件走这里，
             // 允许全屏意图（setFullScreenIntent）直接在锁屏唤起详情。
-            // 渠道参数对齐 ColorOS 天气反编译：IMPORTANCE_HIGH(4) + VISIBILITY_PUBLIC(1)
+            // 渠道参数：IMPORTANCE_HIGH(4) + VISIBILITY_PUBLIC(1)
             // + enableVibration(true)（其 PushChannelManager.createPushChannel 同款）。
             val island = NotificationChannel(
                 CHANNEL_ALERT_ISLAND,

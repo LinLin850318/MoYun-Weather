@@ -4,7 +4,6 @@ import com.oplus.smartenginehelper.OJson;
 
 import kotlin.Metadata;
 import org.json.JSONObject;
-/* loaded from: classes4.dex */
 public final class DrawData {
     private final JSONObject mJSONObject = new JSONObject();
 

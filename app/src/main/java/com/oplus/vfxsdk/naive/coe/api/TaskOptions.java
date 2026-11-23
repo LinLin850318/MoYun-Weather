@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.naive.coe.api;
 import kotlin.Metadata;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class TaskOptions {
     public final boolean taskBindWithGLContext;
     public final long taskDelay;

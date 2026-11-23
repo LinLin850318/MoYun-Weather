@@ -6,7 +6,6 @@ import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
 import org.json.JSONObject;
-/* loaded from: classes4.dex */
 public final class StartActivityClickEntity extends ClickEntity {
     private JSONObject mParamsJSONObject;
 

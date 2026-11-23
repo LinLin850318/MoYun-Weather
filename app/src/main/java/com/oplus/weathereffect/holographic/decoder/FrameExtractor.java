@@ -9,7 +9,6 @@ import android.media.MediaMetadataRetriever;
 import android.os.Build;
 import java.io.IOException;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class FrameExtractor implements Runnable {
     public VideoFrameExtractor listener;
     public AssetFileDescriptor mAfd;

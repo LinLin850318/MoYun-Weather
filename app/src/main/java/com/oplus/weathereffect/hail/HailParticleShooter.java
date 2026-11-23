@@ -3,7 +3,6 @@ package com.oplus.weathereffect.hail;
 import com.oplusos.gdxlite.math.MathUtils;
 import com.oplusos.gdxlite.math.Vector2;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class HailParticleShooter {
     public float mDegreeMax;
     public float mDegreeMin;

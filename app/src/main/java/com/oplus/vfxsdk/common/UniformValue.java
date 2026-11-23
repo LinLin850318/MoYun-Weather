@@ -6,7 +6,6 @@ import java.util.Arrays;
 import kotlin.Metadata;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class UniformValue {
     private final float[] bezier;
     private final int delay;

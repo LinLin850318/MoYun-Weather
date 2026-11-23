@@ -5,7 +5,7 @@ import android.content.Context
 /**
  * 厂商 COE 原生渲染准入判断。
  *
- * 背景：OPPO 的 vfxsdk COE 引擎由系统私有 Java 类 + libnaiveEngine.so 组成，
+ * 背景：厂商 vfxsdk COE 引擎由系统私有 Java 类 + libnaiveEngine.so 组成，
  * 通过 JNI 反射回调 `NativeCallback.onRenderStart/onUpdate`。这些方法在
  * AOSP/第三方 ROM 上不存在，COE_Render 线程会抛 NoSuchMethodError 并 SIGABRT。
  *

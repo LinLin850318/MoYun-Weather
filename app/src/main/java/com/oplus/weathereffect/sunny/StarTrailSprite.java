@@ -18,7 +18,6 @@ import com.oplusos.gdxlite.objects.BackgroundVertices;
 import com.oplusos.gdxlite.objects.RectangleVertices;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class StarTrailSprite extends Sprite {
     public static final float[] ANGLE_VEL_ANIM_PATH = {0.66f, 0.0f, 0.34f, 1.0f};
     public static final float[] VERTICES_ANTI = {-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f};

@@ -10,7 +10,6 @@ import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 import org.json.JSONArray;
 import org.json.JSONObject;
-/* loaded from: classes4.dex */
 public final class ListDataEntity {
     private final JSONArray mJSONArray = new JSONArray();
 
@@ -88,7 +87,6 @@ public final class ListDataEntity {
     public final JSONArray getMJSONArray() {
         return this.mJSONArray;
     }
-    /* loaded from: classes4.dex */
     public static final /* data */ class ListItemData {
         private final int count;
         private final List<? extends ViewEntity> value;

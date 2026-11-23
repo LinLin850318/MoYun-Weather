@@ -4,7 +4,6 @@ import com.oplusos.gdxlite.Debugger;
 import com.oplusos.gdxlite.math.MathUtils;
 import com.oplusos.gdxlite.utils.Disposable;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class Sprite implements Disposable {
     public int mWidth = 1;
     public int mHeight = 1;

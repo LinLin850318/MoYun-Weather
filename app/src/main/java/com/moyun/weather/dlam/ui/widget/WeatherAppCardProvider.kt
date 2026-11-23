@@ -10,8 +10,8 @@ import com.moyun.weather.dlam.MoyunApp
 import com.moyun.weather.dlam.util.AppLogger
 
 /**
- * OPPO/ColorOS AppCard 服务卡片 ContentProvider
- * 使墨云天气出现在OPPO卡片中心，支持小/中/大三种尺寸服务卡片
+ * AppCard 服务卡片 ContentProvider
+ * 使墨云天气出现在卡片中心，支持小/中/大三种尺寸服务卡片
  */
 class WeatherAppCardProvider : ContentProvider() {
 

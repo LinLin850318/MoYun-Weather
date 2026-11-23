@@ -10,7 +10,6 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class VertexBufferObjectWithVAO implements VertexData {
     public static final IntBuffer tmpHandle = BufferUtils.newIntBuffer(1);
     public final VertexAttributes attributes;

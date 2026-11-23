@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.common.parameter;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes4.dex */
 public abstract class AbsParameter implements IParameter {
     public Function0 endCb;
     public final Param param;

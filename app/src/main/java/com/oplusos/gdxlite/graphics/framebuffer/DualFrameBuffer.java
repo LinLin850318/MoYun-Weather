@@ -7,7 +7,6 @@ import com.oplusos.gdxlite.math.MathUtils;
 import com.oplusos.gdxlite.utils.Disposable;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class DualFrameBuffer implements Disposable {
     public final PixelFormat mFormat;
     public final boolean mHasDepth;

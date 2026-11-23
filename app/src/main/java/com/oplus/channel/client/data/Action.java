@@ -9,7 +9,6 @@ import kotlin.annotation.AnnotationRetention;
 import kotlin.collections.MapsKt;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class Action {
     public static final String CLICK_ID_KEY = "click_id";
     public static final String CONFIGURATION_LIST_KEY = "configuration_list_key";
@@ -112,7 +111,6 @@ public final /* data */ class Action {
     }
     @Retention(RetentionPolicy.SOURCE)
     @kotlin.annotation.Retention(AnnotationRetention.SOURCE)
-    /* loaded from: classes4.dex */
     public @interface ACTION {
         public static final int CLICK = 1;
         public static final int CONFIGURATION_LIST = 5;
@@ -122,7 +120,6 @@ public final /* data */ class Action {
         public static final int EXPOSED_STATE = 3;
         public static final int INVALIDATE = 4;
         public static final int LIFE_CIRCLE = 2;
-        /* loaded from: classes4.dex */
         public static final class Companion {
             static final /* synthetic */ Companion $$INSTANCE = new Companion();
             public static final int CLICK = 1;
@@ -135,7 +132,6 @@ public final /* data */ class Action {
             }
         }
     }
-    /* loaded from: classes4.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();

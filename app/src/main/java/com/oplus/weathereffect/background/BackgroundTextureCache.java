@@ -11,7 +11,6 @@ import com.oplusos.gdxlite.graphics.texture.TextureBinder;
 import com.oplusos.gdxlite.utils.Disposable;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class BackgroundTextureCache implements Disposable {
     public FrameBuffer mFrameBufferDst;
     public FrameBuffer mFrameBufferPeriodSrc;

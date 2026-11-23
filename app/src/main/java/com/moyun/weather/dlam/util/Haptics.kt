@@ -12,7 +12,7 @@ import android.view.View
  * 原生震感波形封装（免鉴权，系统 API）。
  *
  * 基础点击/双击/重按与自定义波形、单次脉冲均走 [VibrationEffect]；
- * API 26 以下自动回退（不振动）。厂商高级波形（小米 MiHaptic、OPPO HyperBoost 等）
+ * API 26 以下自动回退（不振动）。厂商高级波形（各厂商专属波形 SDK 等）
  * 需各自鉴权 SDK，不在本封装范围。需 Manifest 声明 `VIBRATE` 权限。
  */
 object Haptics {

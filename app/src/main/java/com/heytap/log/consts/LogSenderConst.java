@@ -1,6 +1,5 @@
 package com.heytap.log.consts;
 
-/* loaded from: classes4.dex */
 public class LogSenderConst {
     public static final String ANDROIDVERSION = "androidVersion";
     public static final String BRAND = "brand";

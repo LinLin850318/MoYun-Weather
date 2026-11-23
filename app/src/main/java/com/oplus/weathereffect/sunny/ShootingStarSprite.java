@@ -8,7 +8,6 @@ import com.oplusos.gdxlite.graphics.texture.TextureBinder;
 import com.oplusos.gdxlite.math.Vector3;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class ShootingStarSprite extends Sprite {
     public static final Vector3 STAR0_POSITION = new Vector3(1.0f, 0.7f, 0.0f);
     public static final Vector3 STAR1_POSITION = new Vector3(1.0f, 0.73f, 0.0f);

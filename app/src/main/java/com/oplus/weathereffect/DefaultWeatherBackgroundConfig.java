@@ -1,6 +1,5 @@
 package com.oplus.weathereffect;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class DefaultWeatherBackgroundConfig {
     public static final Object LOCK = new Object();
     public static int sGradientBottomRgb = 4619220;

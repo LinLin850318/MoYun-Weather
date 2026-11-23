@@ -6,11 +6,9 @@ import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes.dex */
 public interface IAnimator {
     AbsAnimator getAnimator();
 
-    /* loaded from: classes4.dex */
     public static final class DefaultImpls {
         public static void playAnim(IAnimator iAnimator, String key) {
             Intrinsics.checkNotNullParameter(key, "key");

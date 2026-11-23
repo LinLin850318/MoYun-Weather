@@ -3,7 +3,7 @@ package com.moyun.weather.dlam.oppo.card;
 import android.graphics.Color;
 import kotlin.Pair;
 
-/** 主题色拾取（原版按主题取色，墨云统一走天气配色） */
+/** 主题色拾取（统一走天气配色） */
 public final class ThemeColor {
     private ThemeColor() {}
     public static Pair<Integer, Boolean> pick(int colorRes, int fallbackColor, boolean useThemeColor) {

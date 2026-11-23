@@ -4,7 +4,6 @@ import android.animation.TimeInterpolator;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 
-/* loaded from: classes4.dex */
 public final class Param {
     public Object defaultValue;
     public final long delay;

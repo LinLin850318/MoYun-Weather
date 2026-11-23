@@ -3,7 +3,6 @@ package com.oplusos.gdxlite.math;
 import com.oplusos.gdxlite.utils.NumberUtils;
 import java.io.Serializable;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class Color implements Serializable {
     public static final Color BLACK;
     public static final Color BLUE;

@@ -2,7 +2,6 @@ package com.oplus.weathereffect.sunny;
 
 import com.oplusos.gdxlite.math.Vector2;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum SunnyConfig {
     MORNING(new Vector2(0.2f, 0.65f), new Vector2(1.1f, 0.9f), 25.0f, 30.0f, 30.0f, 25.0f, 12.0f, 2.0f),
     NOON(new Vector2(0.5f, 1.0f), new Vector2(1.1f, 0.65f), 20.0f, 25.0f, 20.0f, 25.0f, 18.0f, 5.0f),

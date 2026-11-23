@@ -9,7 +9,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/* loaded from: classes.dex */
 public class EventCenter {
     private static final String TAG = "EventCenter";
     private static final List<Listener> listeners = new CopyOnWriteArrayList();
@@ -17,7 +16,6 @@ public class EventCenter {
     private static HandlerThread eventCenterThread = null;
     private static final Object lck = new Object();
 
-    /* loaded from: classes.dex */
     public interface Listener {
         void onEventReceived(Event event);
     }
@@ -141,7 +139,6 @@ public class EventCenter {
         }
     }
 
-    /* loaded from: classes.dex */
     public static class EventHandler extends Handler {
         public EventHandler(Looper looper) {
             super(looper);

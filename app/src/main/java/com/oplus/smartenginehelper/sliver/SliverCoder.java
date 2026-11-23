@@ -14,7 +14,6 @@ import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.Charsets;
 import org.json.JSONArray;
 import org.json.JSONObject;
-/* loaded from: classes4.dex */
 public final class SliverCoder {
     private final JSONArray jsonArray;
 

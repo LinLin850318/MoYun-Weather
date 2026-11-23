@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.common;
 import defpackage.COUISpringAnimation;
 import defpackage.COUISpringForce;
 
-/* loaded from: classes.dex */
 public abstract class AbsAnimatorKt {
     public static final COUISpringAnimation createSpringAnimation(float f, float f2, float f3) {
         COUISpringAnimation cOUISpringAnimation = new COUISpringAnimation(null, 1, null);

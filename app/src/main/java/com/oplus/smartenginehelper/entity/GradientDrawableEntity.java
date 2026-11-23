@@ -7,7 +7,6 @@ import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
 import org.json.JSONArray;
-/* loaded from: classes4.dex */
 public final class GradientDrawableEntity extends DrawableEntity {
     public GradientDrawableEntity() {
         OJson.put(getMJSONObject(), "type", ParserTag.TAG_GRADIENT_DRAWABLE);

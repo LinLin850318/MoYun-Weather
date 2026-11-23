@@ -3,7 +3,6 @@ package com.oplusos.gdxlite.utils;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class ShaderUtils {
     public static String replaceIncludeFiles(String str) {
         Matcher matcher = Pattern.compile("#include\\s+(<([^>]+)>|\"([^\"]+)\")").matcher(str);

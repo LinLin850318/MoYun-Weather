@@ -1,6 +1,5 @@
 package com.oplus.weathereffect.hail;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public enum HailConfig {
     HAIL(10.0f, 36.0f, -1.7f, 0.8f, 260, 5.5f, 1.0f, 1.0f, 1.0f),
     HAIL_WITH_RAIN_THUNDER(-10.0f, -20.0f, -1.0f, 1.5f, 130, 3.0f, 0.7f, 1.0f, 1.0f),

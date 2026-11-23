@@ -1,6 +1,5 @@
 package com.oplus.vfxsdk.naive.coe.engine;
 
-/* loaded from: classes4.dex */
 public class ParticleEffect extends NativeObject {
     private static native long nativeInitEffect(long j, String str);
 

@@ -11,7 +11,6 @@ import com.oplusos.gdxlite.utils.Array;
 import com.oplusos.gdxlite.utils.Disposable;
 import java.util.Iterator;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class GLFrameBuffer implements Disposable {
     public static boolean defaultFramebufferHandleInitialized = false;
     public static int mDefaultFBOHandle;

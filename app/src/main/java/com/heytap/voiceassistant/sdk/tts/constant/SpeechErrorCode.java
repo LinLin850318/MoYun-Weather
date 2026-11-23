@@ -1,6 +1,5 @@
 package com.heytap.voiceassistant.sdk.tts.constant;
 
-/* loaded from: classes4.dex */
 public final class SpeechErrorCode {
     public static final int ERROR_AUDIO_DECODE_DOWNLOAD_FAIL = 26001;
     public static final int ERROR_AUDIO_DECODE_DOWNLOAD_FILE_ERROR = 26002;

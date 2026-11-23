@@ -8,7 +8,6 @@ import kotlin.Unit;
 import kotlin.jvm.JvmStatic;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final class Material extends NativeObject {
 
     /* renamed from: Companion, reason: from kotlin metadata */
@@ -127,7 +126,6 @@ public final class Material extends NativeObject {
         }
     }
 
-    /* loaded from: classes4.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();

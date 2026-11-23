@@ -1,9 +1,7 @@
 package com.oplus.vfxsdk.naive.coe.api;
 
-/* loaded from: classes.dex */
 public interface ICOEEngineListener {
 
-    /* loaded from: classes.dex */
     public static final class DefaultImpls {
         public static void onDestroyed(ICOEEngineListener iCOEEngineListener) {
         }

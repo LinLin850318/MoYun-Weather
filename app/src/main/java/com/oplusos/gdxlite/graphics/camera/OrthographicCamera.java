@@ -3,7 +3,6 @@ package com.oplusos.gdxlite.graphics.camera;
 import com.oplusos.gdxlite.math.Matrix4;
 import com.oplusos.gdxlite.math.Vector3;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class OrthographicCamera extends Camera {
     public float zoom = 1.0f;
     public final Vector3 tmp = new Vector3();

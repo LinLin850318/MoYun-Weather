@@ -1,6 +1,5 @@
 package com.oplus.weathereffect.holographic;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class HoloThunderConfig {
     public final int NUM_FRAMES = 56;
     public final int NUM_PACK_ROWS = 1;

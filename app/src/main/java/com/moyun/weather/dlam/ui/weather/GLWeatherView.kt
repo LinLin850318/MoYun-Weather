@@ -28,7 +28,7 @@ private const val TAG = "GLWeatherView"
 
 /**
  * OpenGL ES 天气动画渲染器
- * 使用点精灵(Point Sprite)粒子系统 + 3D投影矩阵，参考OPPO天气GLSL渲染
+ * 使用点精灵(Point Sprite)粒子系统 + 3D投影矩阵，参考主流天气应用 GLSL 渲染
  * 支持：雨、雪、沙尘、大风、雾、霾、雷暴等天气的GPU加速粒子动画
  */
 class GLWeatherView @JvmOverloads constructor(
@@ -415,7 +415,7 @@ class GLWeatherRenderer(
         """
 
         // ===== 云点精灵着色器 =====
-        // 直接复用 A 套 WeatherShaders 中的 OPPO 移植版（片元级旋转 / 四通道噪声位移 /
+        // 直接复用 A 套 WeatherShaders 移植版（片元级旋转 / 四通道噪声位移 /
         // 深度雾化 / 立方距离衰减 / 云顶云底渐变），不复制 GLSL 字符串，避免两份实现漂移。
         // 两者同为 `#version 300 es`，与本渲染器的 ES3 硬依赖一致。
         private const val CLOUD_VERTEX = WeatherShaders.CLOUD_VERTEX
@@ -704,7 +704,7 @@ class GLWeatherRenderer(
     }
 
     /**
-     * 绘制云层（OPPO 移植版）
+     * 绘制云层（移植版）
      *
      * 与其余 pass 的差异：
      * - 顶点属性打包为 2 个 vec4（stride 32B），`layout(location=)` 显式绑定，

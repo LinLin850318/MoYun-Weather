@@ -23,7 +23,6 @@ import com.oplusos.gdxlite.rebound.Spring;
 import com.oplusos.gdxlite.rebound.SpringConfig;
 import com.oplusos.gdxlite.utils.Dispose;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class SunnyDaytimeEffect extends WeatherEffect {
     public AdditionInfo mAdditionInfo;
     public final BackgroundVertices mBackgroundAnti;

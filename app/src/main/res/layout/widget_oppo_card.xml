@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 炫彩天气组件卡：OPPO weather_quick_card_big 1:1 骨架（apktool 反编译迁移）
+<!-- 炫彩天气组件卡骨架
      结构：城市顶行(14sp 500) / 右上 30dp 天气图标+动效 / 次行 大温度30sp + 右侧天气文本+温度区间14sp
            / 逐时行(10sp/24dp/12sp) / 1dp #1affffff 分隔线 / 底部标题 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"

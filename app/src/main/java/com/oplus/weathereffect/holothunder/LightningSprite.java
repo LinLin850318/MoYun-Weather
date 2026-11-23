@@ -19,7 +19,6 @@ import com.oplusos.gdxlite.objects.BackgroundVertices;
 import com.oplusos.gdxlite.utils.Dispose;
 import java.util.Vector;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class LightningSprite extends Sprite {
     public short[] indices;
     public BackgroundVertices mBackground;

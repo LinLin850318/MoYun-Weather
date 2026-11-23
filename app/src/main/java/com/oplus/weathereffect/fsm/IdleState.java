@@ -6,7 +6,6 @@ import com.oplus.weathereffect.WeatherEffectViewInterface;
 import com.oplus.weathereffect.WeatherUpdateParams;
 import com.oplus.weathereffect.fsm.FSMState;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class IdleState extends FSMState {
     @Override // com.oplus.weathereffect.fsm.FSMState
     public void doBeforeEnterState() {

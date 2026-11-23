@@ -34,7 +34,7 @@ class XiaomiCloudView(context: Context) : View(context) {
 
     private var weather: String = "晴"
     private var isNight = false
-    /** 暮霭模式：灰调云层、柔化对比、不绘制日月，用于复刻既定视觉。 */
+    /** 暮霭模式：灰调云层、柔化对比、不绘制日月，用于实现既定视觉。 */
     private var duskMode = false
     /** 朝霞模式：地平线暖金破晓 + 层云镶金边 + 光束，专用于「朝霞」主题。 */
     private var sunriseMode = false

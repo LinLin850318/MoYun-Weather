@@ -23,7 +23,6 @@ import java.util.Set;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class WeatherSurfaceView extends GLSurfaceView implements GLSurfaceView.Renderer, LongTouchListener, WeatherEffectViewInterface {
     public BackgroundEffect mBackgroundEffect;
     public boolean mContinuousRendering;

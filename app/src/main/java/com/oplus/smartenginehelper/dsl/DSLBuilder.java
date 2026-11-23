@@ -19,7 +19,6 @@ import kotlin.text.Charsets;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONException;
-/* loaded from: classes4.dex */
 public final class DSLBuilder {
     private JSONArray mChildJSONArray;
     private final JSONObject mJSONObject;

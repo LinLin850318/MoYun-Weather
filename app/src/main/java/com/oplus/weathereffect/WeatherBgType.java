@@ -2,7 +2,6 @@ package com.oplus.weathereffect;
 
 import com.oplusos.gdxlite.math.Vector3;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class WeatherBgType {
     public static final float[] BG_BREEZE_COLOR;
     public static final float[] BG_BUILTIN_DEFAULT_GRADIENT;

@@ -8,7 +8,6 @@ import com.oplusos.gdxlite.math.MathUtils;
 import com.oplusos.gdxlite.math.Vector3;
 import com.oplusos.gdxlite.utils.Disposable;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class SandDustParticlesSystem implements Disposable {
     public int mCurrentParticleCount;
     public final int mMaxParticleCount;

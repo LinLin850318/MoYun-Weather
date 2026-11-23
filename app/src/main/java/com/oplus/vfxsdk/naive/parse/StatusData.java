@@ -3,7 +3,6 @@ package com.oplus.vfxsdk.naive.parse;
 import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final /* data */ class StatusData {
     private final Object anim;
     private final Object value;

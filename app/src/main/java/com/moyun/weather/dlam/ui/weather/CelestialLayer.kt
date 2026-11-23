@@ -12,7 +12,7 @@ import kotlin.random.Random
 /**
  * 天空天体层（自包含 GL，不污染现有粒子系统）。
  *
- * 参考 OPPO 天气（com.coloros.weather2）的晴天太阳/夜间星空/雷暴闪电效果，
+ * 晴天太阳/夜间星空/雷暴闪电效果，
  * 用项目自有着色器实现：
  *  - 白天 SUNNY：发光太阳（核心 + 光晕）
  *  - 夜间：闪烁星星 + 月亮（SUNNY/CLOUDY）
@@ -46,7 +46,7 @@ class CelestialLayer {
     /** 下一场「自动流星雨」的触发时刻（秒）；-1 表示尚未初始化 */
     private var nextAutoShower = -1f
 
-    /** 夜间自动偶发流星雨（仿 OPPO 天气，无需手动），每隔 22~46 秒随机来一波 */
+    /** 夜间自动偶发流星雨（无需手动），每隔 22~46 秒随机来一波 */
     private fun maybeAutoShower(time: Float) {
         if (nextAutoShower < 0f) nextAutoShower = time + 8f + Random.nextFloat() * 14f
         if (time >= nextAutoShower) {
@@ -69,7 +69,7 @@ class CelestialLayer {
     }
 
     /**
-     * 触发一场流星雨（夜间长按星空调用，仿 OPPO 天气）。
+     * 触发一场流星雨（夜间长按星空调用）。
      * 一批流星错峰出生，从屏幕上/右侧划向左下，带渐隐拖尾。
      */
     fun triggerMeteorShower() {

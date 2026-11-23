@@ -6,7 +6,6 @@ import android.widget.ImageView;
 import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public class ImageEntity extends ViewEntity {
     public static final String SCALE_TYPE_CENTER = "center";
     public static final String SCALE_TYPE_CENTER_CROP = "centerCrop";
@@ -16,7 +15,6 @@ public class ImageEntity extends ViewEntity {
     public static final String SCALE_TYPE_FIT_START = "fitStart";
     public static final String SCALE_TYPE_FIT_XY = "fitXY";
     public static final String SCALE_TYPE_MATRIX = "matrix";
-    /* loaded from: classes4.dex */
     public final /* synthetic */ class WhenMappings {
         public static final /* synthetic */ int[] $EnumSwitchMapping$0;
 

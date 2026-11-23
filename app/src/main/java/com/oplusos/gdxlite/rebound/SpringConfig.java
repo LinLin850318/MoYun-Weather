@@ -1,6 +1,5 @@
 package com.oplusos.gdxlite.rebound;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class SpringConfig {
     public static SpringConfig defaultConfig = fromOrigamiTensionAndFriction(40.0d, 7.0d);
     public double friction;

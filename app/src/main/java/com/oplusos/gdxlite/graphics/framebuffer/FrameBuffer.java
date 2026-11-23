@@ -7,7 +7,6 @@ import com.oplusos.gdxlite.graphics.texture.GLTexture;
 import com.oplusos.gdxlite.graphics.texture.Texture;
 import com.oplusos.gdxlite.graphics.texture.TextureData;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class FrameBuffer extends GLFrameBuffer {
     public FrameBuffer(PixelFormat pixelFormat, int i, int i2, boolean z) {
         this(pixelFormat, i, i2, z, false);

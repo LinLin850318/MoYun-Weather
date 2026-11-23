@@ -5,7 +5,6 @@ import com.oplus.smartenginehelper.OJson;
 import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public class TextEntity extends ViewEntity {
     public static final String ALIGN_CENTER = "center";
     public static final String ALIGN_GRAVITY = "gravity";

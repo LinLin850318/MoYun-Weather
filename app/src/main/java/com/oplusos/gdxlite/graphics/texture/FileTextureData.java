@@ -5,7 +5,6 @@ import com.oplusos.gdxlite.graphics.texture.TextureData;
 import com.oplusos.gdxlite.utils.FileUtil;
 import com.oplusos.gdxlite.utils.GdxRuntimeException;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class FileTextureData implements TextureData {
     public Bitmap mBitmap;
     public final String mFilename;

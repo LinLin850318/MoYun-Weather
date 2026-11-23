@@ -6,9 +6,8 @@ import com.moyun.weather.dlam.MoyunApp
 
 /**
  * 天气动画管理器。
- * 集成自 ColorOS 天气（com.coloros.weather2）、vivo 天气（com.vivo.weather）等
- * 动画资产，在「关于 → 个性化设置」中可切换动画样式：
- * 静态图标 / ColorOS 动画 / vivo 动画 / OPPO 动画 / 小米动画。
+ * 集成多套天气动画资产，在「关于 → 个性化设置」中可切换动画样式：
+ * 静态图标 / 极光 / 流光 / 云澜 / 极简动画。
  *
  * ## 资产格式与加载方式（重要）
  * - ColorOS：`assets/weather_anims/coloros/` 下的 `.lottie` 文件 —— **dotLottie（ZIP 容器）**，
@@ -44,9 +43,9 @@ object WeatherAnimManager {
         if (style == STYLE_STATIC) return null
         val t = weatherText ?: ""
         return when (style) {
-            // v1.9.65：OPPO 动画样式与 ColorOS 动画样式合二为一——
-            // 融合样式优先使用 OPPO 原版 Lottie（雨/雪/暴雨），其余沿用 ColorOS；
-            // 旧版已选 OPPO 动画的用户（prefs 残留）自动并入融合样式。
+            // v1.9.65：两套动画样式合二为一——
+            // 融合样式优先使用主套 Lottie（雨/雪/暴雨），其余沿用另一套；
+            // 旧版已选旧动画的用户（prefs 残留）自动并入融合样式。
             STYLE_COLOROS, STYLE_OPPO -> colorosAnimFor(t)
             STYLE_VIVO -> vivoAnimFor(t, isDay)
             STYLE_XIAOMI -> xiaomiAnimFor(t, isDay)
@@ -55,19 +54,19 @@ object WeatherAnimManager {
     }
 
     /**
-     * OPPO 天气动画（1:1 复刻，v1.9.65 起与 ColorOS 合并为「融合动画」）。
-     * 资产来自 OPPO 天气 APK 解包：assets/weather_anims/oppo/ 下 rain/snow/heavy_rain 等
-     * 原版 Lottie；由 [colorosAnimFor] 统一分发（旧 STYLE_OPPO 值兼容映射到融合样式）。
+     * 云澜动画（v1.9.65 起合并为「融合动画」）。
+     * 资产位于 assets/weather_anims/oppo/ 下 rain/snow/heavy_rain 等
+     * Lottie；由 [colorosAnimFor] 统一分发（旧 STYLE_OPPO 值兼容映射到融合样式）。
      */
     private fun oppoAnimFor(text: String, isDay: Boolean): String? = colorosAnimFor(text)
 
-    /** 小米天气动画（1:1 复刻，待解包 assets 后填充路径） */
+    /** 小米动画（待填充路径） */
     private fun xiaomiAnimFor(text: String, isDay: Boolean): String? = null
 
     /**
-     * ColorOS×OPPO 融合动画（v1.9.65）：
-     * 雨/雪/暴雨优先使用 OPPO 原版 Lottie（assets/weather_anims/oppo/，
-     * 解包自 OPPO 天气 APK，动画更精细），缺失时回退 ColorOS 资产。
+     * 融合动画（v1.9.65）：
+     * 雨/雪/暴雨优先使用主套 Lottie（assets/weather_anims/oppo/，
+     * 动画更精细），缺失时回退另一套资产。
      */
     private fun colorosAnimFor(text: String): String? {
         return when {
@@ -75,7 +74,7 @@ object WeatherAnimManager {
                 "weather_anims/oppo/heavy_rain.lottie"
             text.contains("雨") -> "weather_anims/oppo/rain.lottie"
             text.contains("雪") -> "weather_anims/oppo/snow.lottie"
-            else -> null // 晴/多云/阴等由 OPPO gdxlite 引擎的 GL 着色器动画负责（coloros17 背景）
+            else -> null // 晴/多云/阴等由 gdxlite 引擎的 GL 着色器动画负责（coloros17 背景）
         }
     }
 

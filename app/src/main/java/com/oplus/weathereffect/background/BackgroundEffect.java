@@ -16,7 +16,6 @@ import com.oplusos.gdxlite.objects.BackgroundVertices;
 import com.oplusos.gdxlite.utils.Dispose;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class BackgroundEffect extends WeatherEffect {
     public float mAnimateAlpha;
     public final BackgroundVertices mBackground;

@@ -1,6 +1,5 @@
 package com.oplus.weathereffect.holothunder;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public abstract class WeatherConstants {
     public static final String[] LIGHTNING_TEXTURES = {"thunder/lightning0.webp", "thunder/lightning1.webp", "thunder/lightning2.webp", "thunder/lightning3.webp", "thunder/lightning4.webp"};
     public static final String[] LIGHTNING_TEXTURES_WIDESCREEN = {"thunder/lightning5.webp", "thunder/lightning6.webp", "thunder/lightning7.webp", "thunder/lightning8.webp", "thunder/lightning9.webp"};

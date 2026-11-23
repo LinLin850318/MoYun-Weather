@@ -5,7 +5,6 @@ import kotlin.jvm.internal.DefaultConstructorMarker;
 import kotlin.jvm.internal.Intrinsics;
 import kotlin.ranges.RangesKt;
 
-/* loaded from: classes.dex */
 public final class COUISpringAnimation implements TimeInterpolator {
     public float defaultStartVelocity;
     public boolean endRequested;

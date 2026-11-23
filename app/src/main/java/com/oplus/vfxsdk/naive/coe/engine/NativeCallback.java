@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.naive.coe.engine;
 
 import com.oplus.vfxsdk.naive.coe.engine.Event.Event;
 
-/* loaded from: classes.dex */
 public interface NativeCallback {
     int getID();
 

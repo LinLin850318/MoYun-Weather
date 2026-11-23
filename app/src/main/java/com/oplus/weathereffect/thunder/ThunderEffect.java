@@ -7,7 +7,6 @@ import com.oplus.weathereffect.WeatherEffectViewInterface;
 import com.oplusos.gdxlite.graphics.texture.DefaultTextureBinder;
 import com.oplusos.gdxlite.graphics.texture.TextureBinder;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public class ThunderEffect extends WeatherEffect {
     public final LightningWrapper mLBoltSpWrapper;
     public final TextureBinder mTextureBinder;

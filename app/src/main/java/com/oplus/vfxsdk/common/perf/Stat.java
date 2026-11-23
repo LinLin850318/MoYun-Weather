@@ -2,7 +2,6 @@ package com.oplus.vfxsdk.common.perf;
 
 import java.util.HashMap;
 
-/* loaded from: classes4.dex */
 public final class Stat {
     public HashMap FileStats = new HashMap();
     public HashMap EngineStats = new HashMap();

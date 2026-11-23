@@ -12,7 +12,7 @@ import com.moyun.weather.dlam.R
 
 /**
  * 前台保活服务：保证应用在后台运行，通知正常推送
- * 参考OPPO天气的常驻通知机制
+ * 常驻通知机制
  */
 class WeatherKeepAliveService : Service() {
 

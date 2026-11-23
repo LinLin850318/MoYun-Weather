@@ -3,12 +3,12 @@ package com.moyun.weather.dlam.ui.widget
 import com.moyun.weather.dlam.R
 
 /**
- * OPPO 1:1 卡片背景（card_* 整卡背景，随天气 + 昼夜切换）。
- * 完整复制自 OPPO 天气 APK 的 26 张背景；夜间优先使用 *_night 变体，缺省回退日间版。
+ * 卡片背景（card_* 整卡背景，随天气 + 昼夜切换）。
+ * 随包内置的 26 张背景；夜间优先使用 *_night 变体，缺省回退日间版。
  */
 fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
     val k = keyForBg(text)
-    // 按真实宽高比匹配 OPPO 原版背景，避免错用比例导致拉伸变形：
+    // 按真实宽高比匹配内置背景，避免错用比例导致拉伸变形：
     //  4x4 大方卡(≈250x250, 比1.0)        -> 4x4(0.94)
     //  4x2 扁横条(≈250x110, 比2.3)        -> middle 专用(2.14)
     //  4x3 横卡  (≈250x180, 比1.39)       -> 标准 2x4(1.87)
@@ -31,9 +31,9 @@ fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
         return if (v != null && v != 0) v else null
     }
 
-    // ① 宽卡（4x2 实况/小时卡）：优先 OPPO middle 专用完整背景（图1同款紫色天空，944x444，整卡深色不透壁纸）
+    // ① 宽卡（4x2 实况/小时卡）：优先 middle 专用完整背景（图1同款紫色天空，944x444，整卡深色不透壁纸）
     if (isMiddle) {
-        // 仅很扁的 4x2 横条才用 OPPO middle 专用背景（比例 2.14）；
+        // 仅很扁的 4x2 横条才用 middle 专用背景（比例 2.14）；
         // 4x3 横卡若误用会被纵向拉长，故只在此处走 middle
         middleDarkRes(k, period)?.let { n -> tryRes(n)?.let { return it } }
     }
@@ -66,7 +66,7 @@ fun cardBgResSized(text: String, isNight: Boolean, minW: Int, minH: Int): Int {
     }
 }
 
-/** 宽卡 middle 专用完整背景（OPPO 4x2 小时/实况卡，特殊命名），无此资源返回 null */
+/** 宽卡 middle 专用完整背景（4x2 小时/实况卡，特殊命名），无此资源返回 null */
 private fun middleDarkRes(k: String, period: String): String? = when (k) {
     "sunny" -> if (period == "evening" || period == "morning")
         "weather_quick_card_sunning_evening_middle_dark_bg" else null

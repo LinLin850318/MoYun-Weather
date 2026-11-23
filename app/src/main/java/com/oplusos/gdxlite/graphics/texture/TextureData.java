@@ -6,7 +6,6 @@ import com.oplusos.gdxlite.graphics.framebuffer.ByteTextureData;
 import com.oplusos.gdxlite.graphics.framebuffer.FloatTextureData;
 import com.oplusos.gdxlite.utils.Disposable;
 
-/* loaded from: /home/user/Doubao/chats/38446150607730434/.tmp_work/oppo_dex/classes5.dex */
 public interface TextureData extends Disposable {
 
     public enum TextureDataType {

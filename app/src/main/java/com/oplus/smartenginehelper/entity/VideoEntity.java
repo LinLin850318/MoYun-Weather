@@ -6,7 +6,6 @@ import com.heytap.voiceassistant.sdk.tts.constant.SpeechConstant;
 import com.oplus.smartenginehelper.ParserTag;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
-/* loaded from: classes4.dex */
 public final class VideoEntity extends ViewEntity {
     public static final String INVISIBLE_AUTO_PAUSE = "invisible_auto_pause";
     public static final String PLAY_SPEED = "playSpeed";

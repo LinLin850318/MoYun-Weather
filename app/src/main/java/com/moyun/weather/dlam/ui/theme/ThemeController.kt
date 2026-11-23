@@ -45,7 +45,7 @@ object ThemeController {
 
     /**
      * 经典皮肤（v2.0.0）：深蓝渐变，白字半透明玻璃卡。
-     * 配色沿用原 oppo palette（bgTop #1a2a4a → bgBottom #2a4a6a）。
+     * 配色沿用原有 palette（bgTop #1a2a4a → bgBottom #2a4a6a）。
      */
     val classic = Palette(
         key = PrefsManager.THEME_CLASSIC,
@@ -112,7 +112,7 @@ object ThemeController {
 
     /**
      * 星云皮肤（v2.0.0）：深蓝极光，白磨砂卡、24dp 大圆角。
-     * 配色沿用原 coloros palette（bgTop #0066FF → bgBottom #4DA3FF）。
+     * 配色沿用原有 palette（bgTop #0066FF → bgBottom #4DA3FF）。
      */
     val nebula = Palette(
         key = PrefsManager.THEME_NEBULA,

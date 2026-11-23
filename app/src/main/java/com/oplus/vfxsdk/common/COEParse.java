@@ -43,7 +43,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import java.io.IOException;
 import org.json.JSONObject;
-/* loaded from: classes.dex */
 public final class COEParse {
 
     /* renamed from: Companion, reason: from kotlin metadata */
@@ -51,7 +50,6 @@ public final class COEParse {
     private static final Map<String, String> builtinAnimLineMap = MapsKt.mapOf(TuplesKt.to("_translate_", "builtin_translate"), TuplesKt.to("_scale_", "builtin_scale"), TuplesKt.to("_layout_", "builtin_layout"), TuplesKt.to("_rotate_", "builtin_rotate"));
     private final String TAG = "COEParse";
 
-    /* loaded from: classes.dex */
     public /* synthetic */ class WhenMappings {
         public static final /* synthetic */ int[] $EnumSwitchMapping$0;
 
@@ -101,7 +99,6 @@ public final class COEParse {
         return this.TAG;
     }
 
-    /* loaded from: classes.dex */
     public static final class Companion {
         public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
             this();

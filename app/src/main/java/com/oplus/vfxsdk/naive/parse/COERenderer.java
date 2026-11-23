@@ -75,7 +75,6 @@ import kotlin.jvm.internal.Ref;
 import kotlin.text.Charsets;
 import kotlin.text.Regex;
 import kotlin.text.StringsKt;
-/* loaded from: classes4.dex */
 public final class COERenderer extends BaseRenderer {
     private final String TAG;
     private String[] animListenedList;
@@ -242,7 +241,6 @@ public final class COERenderer extends BaseRenderer {
                     final ChannelData channelData = (ChannelData) entry2.getValue();
                     channelData.setUpdate(new IUpdate() { // from class: com.oplus.vfxsdk.naive.parse.COERenderer$1$1$1
 
-                        /* loaded from: classes4.dex */
                         public /* synthetic */ class WhenMappings {
                             public static final /* synthetic */ int[] $EnumSwitchMapping$0;
 
@@ -490,7 +488,6 @@ public final class COERenderer extends BaseRenderer {
         getEngine().setAnimListenedList(list);
     }
 
-    /* loaded from: classes4.dex */
     public final class AnimTracker {
         public long duration;
         public long endTime;
