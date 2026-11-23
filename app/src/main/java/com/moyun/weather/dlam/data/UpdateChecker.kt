@@ -12,16 +12,16 @@ import kotlinx.coroutines.withContext
 /**
  * 更新检测器
  *
- * 从 Gitee MoYun-UpdateService 仓库拉取版本配置与公告，
+ * 从 Gitee 主仓库拉取版本配置与公告（随源码同仓维护），
  * 网络不可用时返回 null，由调用方使用本地兜底。
  *
- * Raw 根地址: https://gitee.com/Xie-2010/MoYun-UpdateService/raw/master
+ * Raw 根地址: https://gitee.com/Xie-2010/MoYun-Weather/raw/master
  */
 object UpdateChecker {
 
     private const val TAG = "UpdateChecker"
     private const val BASE =
-        "https://gitee.com/Xie-2010/MoYun-UpdateService/raw/master"
+        "https://gitee.com/Xie-2010/MoYun-Weather/raw/master"
 
     // 墨云天气配置文件
     private const val CONFIG_URL = "$BASE/config/moyun-weather.json"

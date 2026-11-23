@@ -40,14 +40,14 @@ import kotlinx.coroutines.launch
 
 class AboutFragment : Fragment() {
 
-    /** 远程完整更新日志（Gitee MoYun-UpdateService），拉取成功后覆盖内置 */
+    /** 远程完整更新日志（Gitee 主仓库 changelog/moyun-weather.md），拉取成功后覆盖内置 */
     private var remoteChangelog: String? = null
 
     /** 公告列表（从Gitee拉取） */
     private var announcements: List<com.moyun.weather.dlam.data.UpdateChecker.Announcement> = emptyList()
 
     private val remoteChangelogUrl =
-        "https://gitee.com/Xie-2010/MoYun-UpdateService/raw/master/changelog/moyun-weather.md"
+        "https://gitee.com/Xie-2010/MoYun-Weather/raw/master/changelog/moyun-weather.md"
 
     /** 当前使用的完整日志：远程优先，失败回退内置 raw */
     private fun fullChangelog(): String {
@@ -391,7 +391,7 @@ class AboutFragment : Fragment() {
             setPadding(UiKit.dp(4f), UiKit.dp(12f), UiKit.dp(4f), UiKit.dp(4f))
         })
         content.addView(changelogCard)
-        // 异步从 Gitee MoYun-UpdateService 拉取最新日志，成功后刷新
+        // 异步从 Gitee 主仓库拉取最新日志，成功后刷新
         if (remoteChangelog == null) {
             lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 try {

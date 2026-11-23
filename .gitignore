@@ -29,3 +29,6 @@ replay_pid*.log
 *.log
 .tmp_work/
 .kotlin/
+
+# 第三方参考包（不入库）
+/zhongmodi/

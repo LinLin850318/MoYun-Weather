@@ -12,13 +12,13 @@ import org.json.JSONObject
 
 /**
  * 本地城市列表管理器：内置中国省市县城市列表，支持在线更新
- * 数据来源：内置assets/cities.json + Gitee在线更新
+ * 数据来源：内置assets/cities.json + Gitee 主仓库在线更新
  */
 object CityListManager {
 
     private const val KEY_CITY_LIST = "local_city_list"
     private const val KEY_CITY_VERSION = "local_city_version"
-    private const val UPDATE_URL = "https://gitee.com/Xie-2010/MoYun-UpdateService/raw/master/data/cities.json"
+    private const val UPDATE_URL = "https://gitee.com/Xie-2010/MoYun-Weather/raw/master/app/src/main/assets/cities.json"
 
     private val kv: MMKV by lazy { MMKV.mmkvWithID("moyun_city_list") }
     private val gson = Gson()

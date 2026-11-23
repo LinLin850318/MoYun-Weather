@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "versionName": "2.10.0",
+  "versionCode": 207,
+  "latestVersion": "2.10.0",
+  "title": "墨云天气 v2.9.6",
+  "changelog": "## 墨云天气 v2.10.0 · 小组件动态背景修复\n\n- 恢复小组件专用场景表与逐层合成路径，动态天气背景与历史组件画面一致。\n- 不再把主界面整屏天空图直接裁进 2x1/4x4 组件。\n- 城市、预警、生活指数与分享卡保持现有布局。\n- versionCode 207 / versionName 2.10.0。",
+  "describe": "## 墨云天气 v2.10.0 · 小组件动态背景修复\n\n- 恢复小组件专用场景表与逐层合成路径，动态天气背景与历史组件画面一致。\n- 不再把主界面整屏天空图直接裁进 2x1/4x4 组件。\n- 城市、预警、生活指数与分享卡保持现有布局。\n- versionCode 207 / versionName 2.10.0。",
+  "force": false,
+  "channel": "stable",
+  "downloadUrl": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.0/MoYun-Weather-v2.10.0-signedRelease.apk",
+  "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.0/MoYun-Weather-v2.10.0-signedRelease.apk",
+  "apkUrl": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.0/MoYun-Weather-v2.10.0-signedRelease.apk",
+  "size": 98243678,
+  "sha256": "32daa10588c6b19604ef05477f4d1f97c238d51f241a90e95fa68f8c701f7b9f",
+  "announcement": "",
+  "releaseNotes": "## 墨云天气 v2.10.0 · 小组件动态背景修复\n\n- 恢复小组件专用场景表与逐层合成路径，动态天气背景与历史组件画面一致。\n- 不再把主界面整屏天空图直接裁进 2x1/4x4 组件。\n- 城市、预警、生活指数与分享卡保持现有布局。\n- versionCode 207 / versionName 2.10.0。",
+  "downloadLinks": [
+    {
+      "label": "Gitee 直链（MoYun-Releases）",
+      "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.0/MoYun-Weather-v2.10.0-signedRelease.apk"
+    },
+    {
+      "label": "Gitee 发行版页面",
+      "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/tag/v2.10.0"
+    }
+  ],
+  "version": "2.9.6",
+  "name": "墨云天气 v2.9.6",
+  "description": "流光场景引擎入口修复；朝霞/晚霞整幅底图动态；分享卡头图同步；天气背景一致性修复。"
+}
