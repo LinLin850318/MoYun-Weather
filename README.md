@@ -132,6 +132,8 @@ app/build/outputs/apk/release/app-release.apk
 
 ## 许可证
 
+本项目采用 **Apache License 2.0** 授权，完整许可证文本见 [LICENSE](./LICENSE)。
+
 ```
 Copyright 2026 snowy
 
@@ -147,6 +149,12 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ```
+
+许可范围与例外说明见 [NOTICE](./NOTICE)：
+
+- 厂商适配层代码、原生库与厂商界面素材版权归各自权利人所有，不在本许可授权范围内；
+- 第三方开源库遵循各自许可（Apache-2.0 / MIT / BSD），清单见上文「开源依赖」；
+- 名称「墨云」「MoYun」及项目标识不随代码许可一并授权。
 
 ## 免责声明
 
