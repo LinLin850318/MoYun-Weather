@@ -161,8 +161,11 @@ object WeatherBackgroundHolder {
         val vendor = when (theme) {
             "classic" -> meizuVideoView ?: meizuBgView
             "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
-            // 流光优先走 COE（ColorOS weather.coz2 原生引擎），失败再回退 GLES。
-            "flow" -> if (!coeFallback) (coeView ?: weatherGLView) else weatherGLView
+            // 流光优先走 COE 原生引擎，失败再回退 GLES；已判定坏死的实例不再参与。
+            "flow" -> {
+                val coe = coeView?.takeIf { !it.hasFatal() }
+                if (!coeFallback) (coe ?: weatherGLView) else weatherGLView
+            }
             "dawn", "sunrise" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dusk" -> vivoBgView
             else -> null
@@ -390,9 +393,23 @@ object WeatherBackgroundHolder {
      * 多层降级链：当前后端失败 → Canvas 程序化天空 → 纯色渐变兜底，绝不让白屏留给用户。
      */
     fun reportRuntimeBlank(source: String) {
-        if (coeFallback) return  // 已经在兜底链上，不再重复切换
         android.util.Log.w("WeatherBg", "Runtime blank reported by $source → fallback chain")
-        runCatching { fallbackFromCoe() }
+        runCatching {
+            when {
+                // COE 掉帧：先切换到 GLES 后端
+                source.startsWith("coe", true) -> fallbackFromCoe()
+                // GLES 也出不了帧：流光两套后端都不可用，整体回退自研大气层，
+                // 并标记该主题失败，避免 applyVisibility 再次把同一个坏死视图拉出来。
+                else -> {
+                    vendorFailedFor("flow")
+                    weatherGLView?.let {
+                        it.visibility = View.GONE
+                        stopView(it)
+                    }
+                    applyVisibility()
+                }
+            }
+        }
     }
 
     /** 自然天气背景：滚动时触发星轨 */
@@ -505,8 +522,12 @@ object WeatherBackgroundHolder {
             // 星云：先用历史 MGL 场景，再退小米云图，最后才用自研 Canvas。
             "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
             // 流光：COE 原生引擎失败后才切 GLES，不再回到自研云层。
-            "flow" -> if (!coeFallback) (coeView ?: weatherGLView)
-            else weatherGLView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            // 一旦某实例已达致命状态（hasFatal），就不能再被选中，否则会停在它的黑帧上。
+            "flow" -> {
+                val coe = coeView?.takeIf { !it.hasFatal() }
+                if (!coeFallback) (coe ?: weatherGLView)
+                else weatherGLView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            }
             "dawn", "sunrise" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dusk" -> vivoBgView
             else -> null

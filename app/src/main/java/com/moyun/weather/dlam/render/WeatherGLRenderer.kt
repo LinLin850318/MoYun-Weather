@@ -32,6 +32,12 @@ class WeatherGLRenderer(
     private val onFatal: (Throwable) -> Unit
 ) : GLSurfaceView.Renderer {
 
+    /** 已完成的绘制帧数（GL 线程写入，主线程读取）。用于判断上下文是否真的在出帧。 */
+    @Volatile
+    private var drawnFrames = 0L
+
+    fun frames(): Long = drawnFrames
+
     companion object {
         private const val TAG = "WeatherGLRenderer"
         private const val ASSET_SKY = "glsl/bg_sky.glsl"
@@ -228,6 +234,7 @@ class WeatherGLRenderer(
     override fun onDrawFrame(gl: GL10?) {
         runCatching {
             if (program == 0) return@runCatching
+            drawnFrames++
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             GLES20.glUseProgram(program)
             val t = ((System.nanoTime() - startTime) / 1e9).toFloat()

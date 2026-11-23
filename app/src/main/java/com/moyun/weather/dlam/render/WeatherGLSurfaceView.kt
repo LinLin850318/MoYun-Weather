@@ -62,6 +62,58 @@ class WeatherGLSurfaceView @JvmOverloads constructor(
     fun pushWeather(condition: String, isDay: Boolean, intensity: Float) {
         renderer.setWeather(condition, isDay, intensity)
     }
+
+    // ---------- 出帧健康检查 ----------
+    // GLSurfaceView 的 Context 失效时不会抛错，Surface 只是不再出帧，
+    // 画面停在上一帧或直接变成黑色。这里对比渲染器帧计数：可见状态下
+    // 连续 3 个周期（约 6 秒）没有新帧就判定上下文已死，交给宿主回退。
+    private val healthHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var lastFrames = 0L
+    private var stuckTicks = 0
+    private var fatalSent = false
+    private val healthCheck = object : Runnable {
+        override fun run() {
+            if (fatalSent || visibility != View.VISIBLE) return
+            val now = renderer.frames()
+            if (now == lastFrames) {
+                stuckTicks++
+                Log.w(TAG, "GL 无新帧 tick=$stuckTicks frames=$now")
+                if (stuckTicks >= 3) {
+                    fatalSent = true
+                    visibility = GONE
+                    onFatal?.invoke()
+                    return
+                }
+            } else {
+                stuckTicks = 0
+                lastFrames = now
+            }
+            healthHandler.postDelayed(this, 2000)
+        }
+    }
+
+    private fun armHealthCheck() {
+        healthHandler.removeCallbacks(healthCheck)
+        lastFrames = renderer.frames()
+        stuckTicks = 0
+        healthHandler.postDelayed(healthCheck, 2000)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!fatalSent) armHealthCheck()
+    }
+
+    override fun onPause() {
+        healthHandler.removeCallbacks(healthCheck)
+        super.onPause()
+    }
+
+    override fun onDetachedFromWindow() {
+        healthHandler.removeCallbacks(healthCheck)
+        fatalSent = true
+        super.onDetachedFromWindow()
+    }
 }
 
 /**

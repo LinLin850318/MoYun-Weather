@@ -46,7 +46,7 @@ class OppoCoeBgView @JvmOverloads constructor(
         private const val EVT_BACKGROUND = 40000
         private const val ANIM_FADE = "0"
         private const val ANIM_CUT = "1"
-        private const val WATCHDOG_MS = 18000L
+        private const val WATCHDOG_MS = 10000L
 
         @Volatile private var engine: COEEngine? = null
         @Volatile private var engineReady = false
@@ -99,6 +99,44 @@ class OppoCoeBgView @JvmOverloads constructor(
     var onFatal: (() -> Unit)? = null
     @Volatile private var fatalReported = false
 
+    /** 是否已判定该实例不可用（宿主据此跳过坏死视图，不再反复选中）。 */
+    fun hasFatal(): Boolean = fatalReported
+
+    // ---------- 运行期巡检 ----------
+    // native 引擎在部分 ROM 上会出现「loadCOE2 成功、Surface 也在，但播放线程已经退出」，
+    // 此时不抛异常、onRenderQuit 也未必回调，画面就停在黑帧。这里按固定周期检查
+    // isPlaying：掉线先就地 rebind + start 重试，连续 3 次仍不恢复才判定失败。
+    private var recoverTries = 0
+    private val healthCheck = object : Runnable {
+        override fun run() {
+            if (!running || fatalReported) return
+            val eng = engine
+            if (attached && eng != null && engineReady) {
+                val playing = runCatching { eng.isPlaying }.getOrDefault(false)
+                if (!playing) {
+                    recoverTries++
+                    AppLogger.warn(TAG, "render stalled, recover #$recoverTries")
+                    bindSurfaceIfReady(eng)
+                    runCatching { eng.start() }
+                    if (recoverTries >= 3) {
+                        reportFatal("COE render stalled after $recoverTries retries")
+                        return
+                    }
+                } else {
+                    recoverTries = 0
+                }
+            }
+            uiHandler.postDelayed(this, 2000)
+        }
+    }
+
+    private fun armHealthCheck() {
+        uiHandler.removeCallbacks(healthCheck)
+        uiHandler.postDelayed(healthCheck, 2000)
+    }
+
+    private fun stopHealthCheck() = uiHandler.removeCallbacks(healthCheck)
+
     init {
         holder.setFormat(PixelFormat.RGBA_8888)
         holder.addCallback(this)
@@ -142,6 +180,7 @@ class OppoCoeBgView @JvmOverloads constructor(
                     bindSurfaceIfReady(eng)
                     if (running) runCatching { if (!eng.isPlaying) eng.start() }
                     armWatchdog()
+                    armHealthCheck()
                     lastAnim = null
                     applyWeatherInternal(eng)
                     AppLogger.info(TAG, "engine ready, weather=${lastType?.name} surface=${surfaceW}x${surfaceH}")
@@ -273,12 +312,18 @@ class OppoCoeBgView @JvmOverloads constructor(
     fun start() {
         running = true
         manualStop = false
+        // 重新进入流光（或 Activity 重建后重新挂载）时给一次干净的重试机会：
+        // 旧实现 fatalReported 一旦置位，这个实例就永远不再巡检，Surface 停在黑帧。
+        fatalReported = false
+        recoverTries = 0
+        renderStarted = false
         AppLogger.info(TAG, "start")
         ensureEngine { eng ->
             bindSurfaceIfReady(eng)
             if (running) runCatching { if (!eng.isPlaying) eng.start() }
             if (speedMul != 1f) setSpeedMultiplier(speedMul)
             armWatchdog()
+            armHealthCheck()
             applyWeatherInternal(eng)
         }
     }
@@ -287,6 +332,7 @@ class OppoCoeBgView @JvmOverloads constructor(
         running = false
         manualStop = true
         cancelWatchdog()
+        stopHealthCheck()
         runCatching { engine?.let { if (it.isPlaying) it.stop() } }
     }
 
@@ -307,6 +353,7 @@ class OppoCoeBgView @JvmOverloads constructor(
         ensureEngine {
             bindSurfaceIfReady(it)
             armWatchdog()
+            armHealthCheck()
         }
     }
 
@@ -330,6 +377,7 @@ class OppoCoeBgView @JvmOverloads constructor(
         running = false
         manualStop = true
         cancelWatchdog()
+        stopHealthCheck()
         runCatching { engine?.let { if (it.isPlaying) it.stop() } }
         super.onDetachedFromWindow()
     }

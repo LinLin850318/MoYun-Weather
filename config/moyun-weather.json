@@ -1,31 +1,31 @@
 {
   "schemaVersion": 1,
-  "versionName": "2.10.0",
-  "versionCode": 207,
-  "latestVersion": "2.10.0",
-  "title": "墨云天气 v2.9.6",
-  "changelog": "## 墨云天气 v2.10.0 · 小组件动态背景修复\n\n- 恢复小组件专用场景表与逐层合成路径，动态天气背景与历史组件画面一致。\n- 不再把主界面整屏天空图直接裁进 2x1/4x4 组件。\n- 城市、预警、生活指数与分享卡保持现有布局。\n- versionCode 207 / versionName 2.10.0。",
-  "describe": "## 墨云天气 v2.10.0 · 小组件动态背景修复\n\n- 恢复小组件专用场景表与逐层合成路径，动态天气背景与历史组件画面一致。\n- 不再把主界面整屏天空图直接裁进 2x1/4x4 组件。\n- 城市、预警、生活指数与分享卡保持现有布局。\n- versionCode 207 / versionName 2.10.0。",
+  "versionName": "2.10.4",
+  "versionCode": 211,
+  "latestVersion": "2.10.4",
+  "title": "墨云天气 v2.10.4",
+  "changelog": "## 墨云天气 v2.10.4 · 流光主题黑屏修复\n\n- 流光主题引擎失效后不再停在黑屏：COE 侧每 2 秒巡检播放状态，掉线即就地重绑 Surface 并重启渲染，连续 3 次不恢复才判定失败。\n- 启动看门狗从 18 秒收紧到 10 秒，引擎迟迟不出帧时更早回退。\n- GLES 侧对比渲染器帧计数，可见状态下约 6 秒没有新帧即判定 GL 上下文失效并切换后端。\n- 已判定坏死的视图会被标记，宿主不再反复选中同一实例；COE 失败切 GLES，GLES 也失败则回退自研大气层，链路末端始终有画面。\n- versionCode 211 / versionName 2.10.4。",
+  "describe": "## 墨云天气 v2.10.4 · 流光主题黑屏修复\n\n- 流光主题引擎失效后不再停在黑屏：COE 侧每 2 秒巡检播放状态，掉线即就地重绑 Surface 并重启渲染，连续 3 次不恢复才判定失败。\n- 启动看门狗从 18 秒收紧到 10 秒，引擎迟迟不出帧时更早回退。\n- GLES 侧对比渲染器帧计数，可见状态下约 6 秒没有新帧即判定 GL 上下文失效并切换后端。\n- 已判定坏死的视图会被标记，宿主不再反复选中同一实例；COE 失败切 GLES，GLES 也失败则回退自研大气层，链路末端始终有画面。\n- versionCode 211 / versionName 2.10.4。",
   "force": false,
   "channel": "stable",
-  "downloadUrl": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.0/MoYun-Weather-v2.10.0-signedRelease.apk",
-  "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.0/MoYun-Weather-v2.10.0-signedRelease.apk",
-  "apkUrl": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.0/MoYun-Weather-v2.10.0-signedRelease.apk",
-  "size": 98243678,
-  "sha256": "32daa10588c6b19604ef05477f4d1f97c238d51f241a90e95fa68f8c701f7b9f",
+  "downloadUrl": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.4/MoYun-Weather-v2.10.4-signedRelease.apk",
+  "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.4/MoYun-Weather-v2.10.4-signedRelease.apk",
+  "apkUrl": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.4/MoYun-Weather-v2.10.4-signedRelease.apk",
+  "size": 88740285,
+  "sha256": "59b0ec85720651e2a74872f73d825b0fa2ad5e0ca0d5a9c08200731907a323c3",
   "announcement": "",
-  "releaseNotes": "## 墨云天气 v2.10.0 · 小组件动态背景修复\n\n- 恢复小组件专用场景表与逐层合成路径，动态天气背景与历史组件画面一致。\n- 不再把主界面整屏天空图直接裁进 2x1/4x4 组件。\n- 城市、预警、生活指数与分享卡保持现有布局。\n- versionCode 207 / versionName 2.10.0。",
+  "releaseNotes": "## 墨云天气 v2.10.4 · 流光主题黑屏修复\n\n- 流光主题引擎失效后不再停在黑屏：COE 侧每 2 秒巡检播放状态，掉线即就地重绑 Surface 并重启渲染，连续 3 次不恢复才判定失败。\n- 启动看门狗从 18 秒收紧到 10 秒，引擎迟迟不出帧时更早回退。\n- GLES 侧对比渲染器帧计数，可见状态下约 6 秒没有新帧即判定 GL 上下文失效并切换后端。\n- 已判定坏死的视图会被标记，宿主不再反复选中同一实例；COE 失败切 GLES，GLES 也失败则回退自研大气层，链路末端始终有画面。\n- versionCode 211 / versionName 2.10.4。",
   "downloadLinks": [
     {
       "label": "Gitee 直链（MoYun-Releases）",
-      "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.0/MoYun-Weather-v2.10.0-signedRelease.apk"
+      "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/download/v2.10.4/MoYun-Weather-v2.10.4-signedRelease.apk"
     },
     {
       "label": "Gitee 发行版页面",
-      "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/tag/v2.10.0"
+      "url": "https://gitee.com/Xie-2010/MoYun-Releases/releases/tag/v2.10.4"
     }
   ],
-  "version": "2.9.6",
-  "name": "墨云天气 v2.9.6",
-  "description": "流光场景引擎入口修复；朝霞/晚霞整幅底图动态；分享卡头图同步；天气背景一致性修复。"
+  "version": "2.10.4",
+  "name": "墨云天气 v2.10.4",
+  "description": "修复流光主题引擎失效后背景变黑；COE/GLES 双侧出帧巡检与分级回退；启动看门狗收紧至 10 秒。"
 }
