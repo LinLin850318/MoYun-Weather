@@ -17,20 +17,33 @@ object WeatherBackgroundHolder {
     var coeView: OppoCoeBgView? = null
     /** COE 引擎初始化失败时置位，运行时回退到 Canvas 全彩动态背景，避免白屏 */
     @Volatile var coeFallback = false
+    /** 流光 COE 重试次数：失败只重启原生引擎，绝不自绘兜底 */
+    @Volatile private var coeRetryCount = 0
     /** 晨曦主题原生场景引擎（weather_engine + libmage），失败后回退既有后端 */
     var mageView: com.moyun.weather.dlam.render.MageWeatherBgView? = null
 
     /** 由 OppoCoeBgView 在致命失败时回调：切到 Canvas 动态背景。 */
     fun fallbackFromCoe() {
-        if (coeFallback) return
-        coeFallback = true
-        // 不再把 flow/sunrise 标成永久失败：失败后优先接系统 MGL 引擎，
-        // 只有系统引擎也不可用时才保留 COE 视图重试，绝不切回自研云层。
+        // 流光必须保持 ColorOS 原生天空：失败只重启 COE，绝不切到自绘云层/视频。
+        // 连续失败 3 次后保留最后一帧，等待下次进入主题再重试，避免无限重建 Surface。
         coeView?.stop()
-        mageView?.stop()
-        overlayFx?.setSplashOnly(false)
-        android.util.Log.w("WeatherBg", "COE unavailable, switch to system MGL")
-        applyVisibility()
+        if (coeRetryCount >= 3) {
+            android.util.Log.w("WeatherBg", "COE retry limit reached, keep last frame")
+            return
+        }
+        coeRetryCount++
+        val delay = 1_500L * coeRetryCount
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            runCatching {
+                coeFallback = false
+                coeView?.visibility = View.VISIBLE
+                coeView?.retryStart()
+                coeView?.onForeground(true)
+                activeVendorKey = "flow"
+                currentActiveView = coeView
+            }
+        }, delay)
+        android.util.Log.w("WeatherBg", "COE retry #$coeRetryCount in ${delay}ms")
     }
     /** v1.9.68：叠加在 UI 之上的天气粒子覆盖层（雨滴击打控件卡片效果） */
     var overlayFx: WeatherOverlayFxView? = null
@@ -80,7 +93,11 @@ object WeatherBackgroundHolder {
     /** 厂商后端失败过的主题，避免反复重试导致黑屏；失败后该主题回退自研大气层 */
     private val vendorFailed = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
-    fun vendorFailedFor(theme: String) { vendorFailed[theme] = true }
+    fun vendorFailedFor(theme: String) {
+        // 流光的失败只走 COE 重启，绝不标记为永久失败。
+        if (normalizeThemeKey(theme) == "flow") return
+        vendorFailed[theme] = true
+    }
     /** 当前主题 key（由 MainActivity 在 attach 后写入），用于决定上面两层的显隐 */
     @Volatile var currentThemeKey: String = "classic"
     /**
@@ -159,14 +176,15 @@ object WeatherBackgroundHolder {
         // 只有厂商后端失败时才落到自研大气层。
         val theme = normalizeThemeKey(activeVendorKey ?: currentThemeKey)
         val vendor = when (theme) {
+            "flow" -> coeView
             "classic" -> meizuVideoView ?: meizuBgView
             "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
-            // 流光优先走 COE（ColorOS weather.coz2 原生引擎），失败再回退 GLES。
-            "flow" -> if (!coeFallback) (coeView ?: weatherGLView) else weatherGLView
+            // 流光：只返回 COE 原生天空，截图/分享也保持同一画面。
             "dawn", "sunrise" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dusk" -> vivoBgView
             else -> null
         }
+        if (theme == "flow") return coeView
         if (vendor != null && vendor.visibility == View.VISIBLE) return vendor
         return atmosphereView
     }
@@ -295,7 +313,10 @@ object WeatherBackgroundHolder {
     fun applyThemeBackend(themeKey: String) {
         // 重新进入流光主题时给 COE 一次干净的重试机会；否则某一次慢启动看门狗置位后，
         // coeFallback 会永久为 true，流光就再也回不到 ColorOS 原生引擎（“时不时失效”）。
-        if (themeKey == "flow" && currentThemeKey != "flow") coeFallback = false
+        if (themeKey == "flow" && currentThemeKey != "flow") {
+            coeFallback = false
+            coeRetryCount = 0
+        }
         currentThemeKey = themeKey
         runCatching { applyVisibility() }
     }
@@ -329,6 +350,28 @@ object WeatherBackgroundHolder {
         } else {
             overlayFx?.stop()
             fxController?.stop()
+        }
+    }
+
+    /** 退到后台：只停粒子/解码，不销毁 COE Surface，避免回前台重建导致流光失效。 */
+    fun pause() {
+        overlayFx?.stop()
+        fxController?.stop()
+        meizuVideoView?.stop()
+        runCatching { coeView?.onForeground(false) }
+        runCatching { weatherGLView?.onPause() }
+    }
+
+    /** 回到前台：复用原 COE 引擎继续播放，不重新 create/load。 */
+    fun resume() {
+        if (!bgEnabled) return
+        start()
+        runCatching { coeView?.onForeground(true) }
+        if (normalizeThemeKey(currentThemeKey) == "flow") {
+            // 回前台给流光一次干净的续播机会：清 fatal、复用原 Surface，不重建引擎。
+            coeRetryCount = 0
+            coeFallback = false
+            runCatching { coeView?.retryStart() }
         }
     }
 
@@ -498,15 +541,14 @@ object WeatherBackgroundHolder {
 
     /** 选一个可用的厂商视图；失败过的主题直接返回 null。 */
     private fun showVendorFor(theme: String): View? {
-        if (vendorFailed[theme] == true) return null
+        if (theme != "flow" && vendorFailed[theme] == true) return null
         return when (theme) {
             // 墨韵：厂商原始天气视频优先，缺失才用实景推镜。
             "classic" -> meizuVideoView ?: meizuBgView
             // 星云：先用历史 MGL 场景，再退小米云图，最后才用自研 Canvas。
             "nebula" -> xiaomiMglView?.takeIf { it.isUsable() } ?: xiaomiView ?: nebulaView
-            // 流光：COE 原生引擎失败后才切 GLES，不再回到自研云层。
-            "flow" -> if (!coeFallback) (coeView ?: weatherGLView)
-            else weatherGLView ?: xiaomiMglView?.takeIf { it.isUsable() }
+            // 流光：严格使用 ColorOS weather.coz2 原生天空背景，不做任何替换或自绘。
+            "flow" -> coeView
             "dawn", "sunrise" -> nebulaView ?: xiaomiView ?: xiaomiMglView?.takeIf { it.isUsable() }
             "dusk" -> vivoBgView
             else -> null
@@ -569,6 +611,7 @@ object WeatherBackgroundHolder {
 
     /** 厂商后端初始化失败：该主题永久回退自研层，不再反复重启。 */
     fun markVendorFailed(theme: String, error: Throwable? = null) {
+        if (normalizeThemeKey(theme) == "flow") { fallbackFromCoe(); return }
         if (vendorFailed[theme] == true) return
         vendorFailed[theme] = true
         android.util.Log.w("WeatherBg", "vendor backend failed for $theme: ${error?.message}")

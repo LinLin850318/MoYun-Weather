@@ -50,6 +50,7 @@ class MoyunApp : Application() {
         // MMKV 高性能键值存储（必须先于偏好初始化）
         MMKV.initialize(this)
         prefs = PrefsManager(this)
+        NoticeFlowStats.report(this, BuildConfig.VERSION_NAME, "weather", "com.moyun.weather.dlam")
 
         // GL 天气渲染自愈：若上次启动在 GL 首帧前崩溃（含原生 GPU fault，ACRA 抓不到），
         // 本次启动强制降级 Canvas，保证 APP 至少能正常打开；首帧成功后会自动恢复。

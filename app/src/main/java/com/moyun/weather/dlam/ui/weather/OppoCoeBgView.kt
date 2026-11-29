@@ -82,6 +82,8 @@ class OppoCoeBgView @JvmOverloads constructor(
     @Volatile private var running = false
     @Volatile private var renderStarted = false
     @Volatile private var manualStop = false
+    /** App 是否在前台；后台主动停渲染不算故障，避免误触看门狗与三次重试。 */
+    @Volatile private var foreground = true
 
     private var lastType: DynamicWeatherBackground.WeatherType? = null
     private var lastAnim: String? = null
@@ -168,7 +170,7 @@ class OppoCoeBgView @JvmOverloads constructor(
                 override fun onLoaded() { AppLogger.info(TAG, "onLoaded") }
                 override fun onRenderQuit() {
                     AppLogger.warn(TAG, "onRenderQuit manual=$manualStop running=$running")
-                    if (!manualStop && running) post { reportFatal("COE render quit unexpectedly") }
+                    if (!manualStop && running && foreground) post { reportFatal("COE render quit unexpectedly") }
                 }
                 override fun onRenderStart() {
                     renderStarted = true
@@ -283,6 +285,14 @@ class OppoCoeBgView @JvmOverloads constructor(
         }
     }
 
+    /** 失败后重试：清掉 fatal 标记，复用已构造的引擎重新绑定 Surface。 */
+    fun retryStart() {
+        fatalReported = false
+        renderStarted = false
+        manualStop = false
+        start()
+    }
+
     fun stop() {
         running = false
         manualStop = true
@@ -291,6 +301,7 @@ class OppoCoeBgView @JvmOverloads constructor(
     }
 
     fun onForeground(onForeground: Boolean) {
+        foreground = onForeground
         runCatching {
             EventCenter.postEvent(Event(EVT_BACKGROUND, if (onForeground) "0" else "1"))
         }

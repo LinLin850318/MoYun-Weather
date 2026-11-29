@@ -648,7 +648,7 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        try { WeatherBackgroundHolder.start() } catch (_: Exception) {}
+        try { WeatherBackgroundHolder.resume() } catch (_: Exception) {}
         val sig = currentCitySig()
         if (citySig.isNotEmpty() && sig != citySig) {
             viewModel.refresh()
@@ -667,7 +667,7 @@ class MainActivity : BaseActivity() {
 
     override fun onPause() {
         super.onPause()
-        try { WeatherBackgroundHolder.stop() } catch (_: Exception) {}
+        try { WeatherBackgroundHolder.pause() } catch (_: Exception) {}
         // 清理长按加速
         pressRunnable?.let { pressHandler.removeCallbacks(it) }
         pressRunnable = null

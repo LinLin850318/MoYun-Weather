@@ -1,0 +1,37 @@
+{
+  "schema": "appshare.app_info/1.0",
+  "detect": "moyun-app-info",
+  "package": "com.moyun.weather.dlam",
+  "name": "MoYun Weather",
+  "name_zh": "墨云天气",
+  "versionName": "2.10.5",
+  "versionCode": 211,
+  "category": "天气",
+  "summary": "多主题动态天气，流光采用 ColorOS 原生天空引擎。",
+  "description": "墨云天气提供实时天气、逐小时与多日预报、雷达、台风、城市管理与桌面小组件。动态背景支持经典、流光、星云、暮霭等主题；流光严格使用 ColorOS weather.coz2 原生天空背景，其他主题使用厂商实拍天空视频与实景素材。",
+  "features": [
+    "ColorOS 原生 COE 天空引擎（流光主题）",
+    "厂商实拍天空视频与实景背景",
+    "逐小时/多日预报、雷达、台风、城市管理",
+    "桌面小组件与实况通知上岛"
+  ],
+  "changelog": [
+    "修复流光背景频繁失效：不再销毁重建 COE Surface，失败自动重试",
+    "移除流光自绘云层兜底，保持 ColorOS 原始天空",
+    "其他主题改用真实天空视频/实景素材",
+    "新增实况通知统计上报，上岛通道保持可用"
+  ],
+  "screenshots": [],
+  "screenshots_status": "pending",
+  "developer": "MOYUN",
+  "language": "zh-CN",
+  "minSdk": 24,
+  "locale": {
+    "zh-CN": {
+      "name": "墨云天气",
+      "summary": "多主题动态天气，流光采用 ColorOS 原生天空引擎。",
+      "description": "墨云天气提供实时天气、逐小时与多日预报、雷达、台风、城市管理与桌面小组件。动态背景支持经典、流光、星云、暮霭等主题；流光严格使用 ColorOS weather.coz2 原生天空背景，其他主题使用厂商实拍天空视频与实景素材。"
+    }
+  },
+  "updated": "2026-11-29"
+}

@@ -32,6 +32,8 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
     private var paused = false
     private var prepared = false
     private var speed = 1f
+    /** 解码/资源失败回调：交给上层切到真实实景底图，避免黑屏。 */
+    var onFailed: ((String) -> Unit)? = null
 
     init {
         setBackgroundColor(0xFF0B1220.toInt())
@@ -136,6 +138,7 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
             mp.setOnErrorListener { _, _, _ ->
                 currentAsset = null
                 prepared = false
+                onFailed?.invoke(assetPath)
                 false
             }
             player = mp
@@ -144,6 +147,7 @@ class VendorVideoBackgroundView @JvmOverloads constructor(
         }.onFailure {
             currentAsset = null
             texture.alpha = 1f
+            onFailed?.invoke(assetPath)
         }
     }
 
