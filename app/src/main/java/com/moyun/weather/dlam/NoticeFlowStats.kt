@@ -13,6 +13,9 @@ import java.net.URL
  * 静默失败，不影响主流程；同一设备 3 秒内只发一次。
  */
 object NoticeFlowStats {
+    /** 总开关：暂时关闭实况通知统计上报，改为 true 即可恢复。 */
+    private const val NOTICE_FLOW_STATS_ENABLED = false
+
     private const val URL_STATS = "https://skcts.top/noticeflow-api/v1/stats/noticeflow"
     private const val PREFS = "moyun_stats"
     private const val KEY_DEVICE_ID = "noticeflow_device_id"
@@ -23,6 +26,7 @@ object NoticeFlowStats {
     @Volatile private var lastReportAt = 0L
 
     fun report(context: Context, versionName: String, edition: String, app: String) {
+        if (!NOTICE_FLOW_STATS_ENABLED) return
         val now = System.currentTimeMillis()
         if (now - lastReportAt < DEBOUNCE_MS) return
         lastReportAt = now
