@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.setContent
@@ -470,6 +472,9 @@ class MainActivity : BaseActivity() {
         // setContent 内部会 setContentView(ComposeView)，若背景还挂在旧的 root
         // FrameLayout 上会被整体移出视图树 → 动态背景永久不可见。
         setContent {
+            var showBrandWelcome by remember {
+                mutableStateOf(com.moyun.weather.dlam.ui.shouldPlayBrandWelcome(applicationContext))
+            }
             val dark = resolveIsDarkTheme()
             // 与项目现有 material-kolor 动态取色保持一致（ComposeLabActivity 同款写法）。
             // isDark 跟随项目自己的主题判定，不各自读系统状态（坑 10）。
@@ -544,6 +549,12 @@ class MainActivity : BaseActivity() {
                             .fillMaxWidth()
                             .then(legacyNavPadding())
                     )
+                }
+                if (showBrandWelcome) {
+                    com.moyun.weather.dlam.ui.BrandWelcomeVideo {
+                        com.moyun.weather.dlam.ui.markBrandWelcomePlayed(applicationContext)
+                        showBrandWelcome = false
+                    }
                 }
             }
         }
@@ -853,9 +864,20 @@ class MainActivity : BaseActivity() {
             .setTitle("发现新版本 v${config.versionName}")
             .setView(scroll)
             .setPositiveButton("立即更新") { _, _ ->
-                val giteeUrl = UpdateChecker.giteeDirectUrl(config.versionName)
-                // 【修复】不再用 ACTION_VIEW 跳浏览器，改为应用内直链下载（完成后自动安装）
-                startInAppUpdate(ctx, giteeUrl, config.versionName)
+                // 必须使用服务端清单里的真实下载地址；旧实现按 versionName 自行拼
+                // MoYun-Releases 的 -signedRelease.apk，实际附件不存在，必然下载失败。
+                val link = config.downloadLinks.firstOrNull { it.url.contains("gitee.com") }
+                    ?: config.downloadLinks.firstOrNull()
+                val url = link?.url?.takeIf { it.isNotBlank() }
+                    ?: config.downloadUrl.takeIf { it.isNotBlank() }
+                    ?: UpdateChecker.giteeDirectUrl(config.versionName)
+                if (url.contains("gitee.com")) {
+                    startInAppUpdate(ctx, url, config.versionName, config.sha256)
+                } else {
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                    }
+                }
             }
         if (!config.force) {
             builder.setNegativeButton("稍后", null)
@@ -866,7 +888,12 @@ class MainActivity : BaseActivity() {
     }
 
     /** 应用内直链下载更新：显示进度，完成后自动唤起安装（不跳浏览器） */
-    private fun startInAppUpdate(ctx: android.content.Context, url: String, versionName: String) {
+    private fun startInAppUpdate(
+        ctx: android.content.Context,
+        url: String,
+        versionName: String,
+        expectedSha256: String? = null
+    ) {
         val p = ThemeController.current()
         val progressTextView = TextView(ctx).apply {
             text = "正在下载更新包…"
@@ -893,7 +920,9 @@ class MainActivity : BaseActivity() {
         com.moyun.weather.dlam.ui.theme.FrostedGlass.apply(dlg.window, p)
 
         lifecycleScope.launch {
-            val ok = com.moyun.weather.dlam.data.InAppDownloader.download(ctx, url, versionName) { state ->
+            val ok = com.moyun.weather.dlam.data.InAppDownloader.download(
+                ctx, url, versionName, expectedSha256
+            ) { state ->
                 when (state) {
                     is com.moyun.weather.dlam.data.InAppDownloader.State.Progress -> {
                         runOnUiThread {
