@@ -120,7 +120,8 @@
             android:textColor="#99FFFFFF"
             android:textSize="10sp"
             android:gravity="center"
-            android:letterSpacing="0.3" />
+            android:letterSpacing="0.3"
+            android:visibility="gone" />
 
         <ImageView
             android:id="@+id/widget_switch_style"

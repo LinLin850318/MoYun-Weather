@@ -118,7 +118,8 @@
             android:textColor="#99FFFFFF"
             android:textSize="10sp"
             android:gravity="center"
-            android:letterSpacing="0.3" />
+            android:letterSpacing="0.3" 
+            android:visibility="gone"/>
     </LinearLayout>
 
     <!-- 小组件交互按钮：切换样式 / 刷新（RemoteViews 需真实可点击的 View 元素） -->

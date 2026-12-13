@@ -29,31 +29,38 @@ import com.moyun.weather.dlam.util.AppLogger
  */
 object WidgetRefresher {
 
-    /** 全部小组件 Provider（新增组件时同步登记） */
-    private val ALL_PROVIDERS: List<Class<*>> = listOf(
-        WeatherWidget::class.java,
-        OppoCardWidget::class.java,
-        CompareWidget::class.java,
-        RealtimeTinyWidget::class.java,
-        RealtimeSmallWidget::class.java,
-        RealtimeMediumWidget::class.java,
-        RealtimeLargeWidget::class.java,
-        DailyWidget::class.java,
-        SunriseMediumWidget::class.java,
-        SunriseSmallWidget::class.java,
-        UvWidget::class.java,
-        AlertWidget::class.java,
-        TyphoonWidget::class.java
+    /** 全部小组件 Provider（新增组件时同步登记），并绑定统一的整卡绘制类型 */
+    private val ALL_PROVIDERS: List<Pair<Class<*>, VendorWidgetKind>> = listOf(
+        WeatherWidget::class.java to VendorWidgetKind.LARGE,
+        OppoCardWidget::class.java to VendorWidgetKind.CARD,
+        CompareWidget::class.java to VendorWidgetKind.COMPARE,
+        RealtimeTinyWidget::class.java to VendorWidgetKind.TINY,
+        RealtimeSmallWidget::class.java to VendorWidgetKind.SMALL,
+        RealtimeMediumWidget::class.java to VendorWidgetKind.MEDIUM,
+        RealtimeLargeWidget::class.java to VendorWidgetKind.LARGE,
+        DailyWidget::class.java to VendorWidgetKind.DAILY,
+        SunriseMediumWidget::class.java to VendorWidgetKind.SUNRISE,
+        SunriseSmallWidget::class.java to VendorWidgetKind.SUNRISE,
+        UvWidget::class.java to VendorWidgetKind.UV,
+        AlertWidget::class.java to VendorWidgetKind.ALERT,
+        TyphoonWidget::class.java to VendorWidgetKind.TYPHOON
     )
 
-    /** 立即刷新全部小组件（含厂商服务卡片广播） */
+    /**
+     * 立即刷新全部小组件（含厂商服务卡片广播）。
+     *
+     * 不再只发 APPWIDGET_UPDATE 广播：OPPO/ColorOS 在应用升级后会限制后台广播，
+     * 旧组件容易继续停留在升级前的 RemoteViews（表现为旧排版、旧底图、底部标题残留）。
+     * 这里直接对每个已存在的组件调用整卡位图更新，广播仅用于厂商卡片中心。
+     */
     fun refreshAll(context: Context) {
         val mgr = AppWidgetManager.getInstance(context)
-        for (clazz in ALL_PROVIDERS) {
+        for ((clazz, kind) in ALL_PROVIDERS) {
             try {
                 val cn = ComponentName(context, clazz)
                 val ids = mgr.getAppWidgetIds(cn)
                 if (ids.isNotEmpty()) {
+                    VendorWidgets.update(context, mgr, ids, kind)
                     context.sendBroadcast(Intent(context, clazz).apply {
                         action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
                         putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)

@@ -137,5 +137,6 @@
             android:textColor="#99FFFFFF"
             android:textSize="10sp"
             android:gravity="center"
-            android:letterSpacing="0.3" /></LinearLayout>
+            android:letterSpacing="0.3" 
+            android:visibility="gone"/></LinearLayout>
 </FrameLayout>

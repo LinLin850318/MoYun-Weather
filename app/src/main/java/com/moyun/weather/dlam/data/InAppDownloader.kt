@@ -33,9 +33,9 @@ object InAppDownloader {
     private const val TAG = "InAppDownloader"
     const val AUTHORITY_SUFFIX = ".fileprovider"
 
-    /** Gitee 直链命名与上传保持一致：MoYun-Weather-v{版本}-signedRelease.apk */
+    /** 与发行版附件命名保持一致，避免下载目录里留下误导性的旧文件名。 */
     private fun apkFileName(versionName: String): String =
-        "MoYun-Weather-v$versionName-signedRelease.apk"
+        "MoYun-Weather-v$versionName.apk"
 
     /**
      * 发起应用内下载。返回 `true` 表示下载完成并已校验、已拉起安装器。

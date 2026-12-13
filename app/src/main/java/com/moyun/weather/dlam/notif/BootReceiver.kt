@@ -24,6 +24,9 @@ class BootReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             // 忽略启动失败
         }
+        // 应用升级/开机后直接重绘现有组件：OPPO 等 ROM 可能拦截后台 Service 启动，
+        // 仅依赖服务会留下旧版 RemoteViews（旧排版、底部标题、底图不一致）。
+        runCatching { com.moyun.weather.dlam.ui.widget.WidgetRefresher.refreshAll(context) }
         val prefs = MoyunApp.prefs
         // 开机启动保活服务
         if (prefs.keepAlive) {

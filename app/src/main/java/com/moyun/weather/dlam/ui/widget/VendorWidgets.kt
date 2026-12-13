@@ -55,13 +55,20 @@ object VendorWidgets {
                     ?.takeIf { it > 0 }
                     ?: opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)?.takeIf { it > 0 }
                     ?: wDp.coerceAtLeast(160)
-                val views = RemoteViews(context.packageName, R.layout.widget_vendor_frame)
-                // RemoteViews 走 Binder 传位图，单次事务超过约 1MB 就会整块丢弃（桌面表现为纯黑卡）。
-                // 先按目标比例渲染，再压到安全像素预算，避免 4x4 大卡直接黑掉。
-                val card = shrinkForRemoteViews(render(context, kind, s, wDp, hDp))
-                views.setImageViewBitmap(R.id.widget_vendor_image, card)
-                views.setOnClickPendingIntent(R.id.widget_vendor_image, pi)
-                manager.updateAppWidget(id, views)
+                // OPPO 标准三卡改为原生 RemoteViews 布局：文字/图标由系统按 sp/dp 渲染，
+                // 不再先画一整张位图再压缩，避免 4x4 卡字号被压到 20sp、画面发虚。
+                val native = nativeViews(context, kind, s, wDp, hDp, pi)
+                if (native != null) {
+                    manager.updateAppWidget(id, native)
+                } else {
+                    val views = RemoteViews(context.packageName, R.layout.widget_vendor_frame)
+                    // RemoteViews 走 Binder 传位图，单次事务超过约 1MB 就会整块丢弃（桌面表现为纯黑卡）。
+                    // 先按目标比例渲染，再压到安全像素预算，避免 4x4 大卡直接黑掉。
+                    val card = shrinkForRemoteViews(render(context, kind, s, wDp, hDp))
+                    views.setImageViewBitmap(R.id.widget_vendor_image, card)
+                    views.setOnClickPendingIntent(R.id.widget_vendor_image, pi)
+                    manager.updateAppWidget(id, views)
+                }
             }.onFailure { android.util.Log.w(TAG, "update $kind failed", it) }
         }
     }
@@ -88,6 +95,272 @@ object VendorWidgets {
         return scaled
     }
 
+    /**
+     * OPPO 标准卡的原生布局渲染。
+     * 背景仍用 OPPO 整卡云层图，但只负责底图；所有文字、天气图标、间距交给
+     * RemoteViews 按 sp/dp 排版，避免整卡位图缩放把 40sp 压成 20sp。
+     */
+    private fun nativeViews(
+        context: Context,
+        kind: VendorWidgetKind,
+        s: WidgetData.Snapshot,
+        wDp: Int,
+        hDp: Int,
+        pi: PendingIntent
+    ): RemoteViews? {
+        val layout = when (kind) {
+            VendorWidgetKind.SMALL -> R.layout.widget_oppo_small_native
+            VendorWidgetKind.MEDIUM -> R.layout.widget_oppo_medium_native
+            VendorWidgetKind.LARGE -> {
+                // 4x4 才用 OPPO 大卡的 5 行逐日；被用户缩到 4x3 时退回旧 3 行位图，避免 5 行挤爆。
+                if (hDp < 235) return null
+                R.layout.widget_oppo_large_native
+            }
+            VendorWidgetKind.DAILY -> R.layout.widget_oppo_daily_native
+            else -> return null
+        }
+        val night = runCatching { isNightNow(s.sunrise, s.sunset) }.getOrDefault(false)
+        val dark = (context.resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        // OPPO isLightCardBackground = !darkMode && getDayTime(period)
+        val lightCard = !dark && !night
+        val primary = if (lightCard) 0xE5000000.toInt() else 0xFFFFFFFF.toInt()
+        val secondary = if (lightCard) 0x8C000000.toInt() else 0x8CFFFFFF.toInt()
+        val views = RemoteViews(context.packageName, layout)
+
+        // 底图：OPPO 整卡原图直接按资源交给系统解码，保留 948×1008 原生清晰度；
+        // 圆角由根布局 clipToOutline 裁切。只有旧 _bg 叠加层才需要先合成位图。
+        val bgRes = runCatching {
+            com.moyun.weather.dlam.ui.widget.OppoCardBg.oosBgRes(context, s.text, night, wDp, hDp)
+        }.getOrNull()
+        val bgEntry = bgRes?.let {
+            runCatching { context.resources.getResourceEntryName(it) }.getOrNull().orEmpty()
+        }.orEmpty()
+        if (bgRes != null && !bgEntry.endsWith("_bg")) {
+            views.setImageViewResource(R.id.oppo_bg, bgRes)
+        } else {
+            val bg = nativeCardBackground(context, s.text, night, wDp, hDp)
+            if (bg != null) {
+                views.setImageViewBitmap(R.id.oppo_bg, bg)
+            } else if (bgRes != null) {
+                views.setImageViewResource(R.id.oppo_bg, bgRes)
+            }
+        }
+
+        views.setTextViewText(R.id.oppo_city, s.city.ifBlank { "我的位置" })
+        views.setTextColor(R.id.oppo_city, primary)
+        views.setTextViewText(R.id.oppo_temp, withDegree(s.temp))
+        views.setTextColor(R.id.oppo_temp, primary)
+        views.setImageViewResource(
+            R.id.oppo_pin,
+            if (lightCard) R.drawable.weather_quick_card__icon_location_dark
+            else R.drawable.weather_quick_card_icon_location_white
+        )
+        views.setImageViewResource(R.id.oppo_icon, oppoIconRes(s.text, lightCard, night))
+
+        val range = formatRange(s.range)
+        when (kind) {
+            VendorWidgetKind.MEDIUM, VendorWidgetKind.DAILY -> {
+                views.setTextViewText(R.id.oppo_desc, listOf(s.text, range).filter { it.isNotBlank() }.joinToString("  "))
+                views.setTextColor(R.id.oppo_desc, secondary)
+            }
+            VendorWidgetKind.LARGE -> {
+                views.setTextViewText(R.id.oppo_weather_text, s.text)
+                views.setTextColor(R.id.oppo_weather_text, secondary)
+                views.setTextViewText(R.id.oppo_range, range)
+                views.setTextColor(R.id.oppo_range, primary)
+                runCatching {
+                    views.setInt(
+                        R.id.oppo_divider, "setBackgroundColor",
+                        if (lightCard) 0x1F000000 else 0x1AFFFFFF
+                    )
+                }
+            }
+            VendorWidgetKind.SMALL -> {
+                views.setTextViewText(R.id.oppo_desc, s.text)
+                views.setTextColor(R.id.oppo_desc, secondary)
+                views.setTextViewText(R.id.oppo_range, range)
+                views.setTextColor(R.id.oppo_range, primary)
+            }
+            else -> Unit
+        }
+
+        if (kind == VendorWidgetKind.MEDIUM || kind == VendorWidgetKind.LARGE) {
+            val hours = WidgetData.ensureHours(s, 6)
+            val timeIds = if (kind == VendorWidgetKind.MEDIUM) intArrayOf(
+                R.id.m_h1_time, R.id.m_h2_time, R.id.m_h3_time,
+                R.id.m_h4_time, R.id.m_h5_time, R.id.m_h6_time
+            ) else intArrayOf(
+                R.id.l_h1_time, R.id.l_h2_time, R.id.l_h3_time,
+                R.id.l_h4_time, R.id.l_h5_time, R.id.l_h6_time
+            )
+            val iconIds = if (kind == VendorWidgetKind.MEDIUM) intArrayOf(
+                R.id.m_h1_icon, R.id.m_h2_icon, R.id.m_h3_icon,
+                R.id.m_h4_icon, R.id.m_h5_icon, R.id.m_h6_icon
+            ) else intArrayOf(
+                R.id.l_h1_icon, R.id.l_h2_icon, R.id.l_h3_icon,
+                R.id.l_h4_icon, R.id.l_h5_icon, R.id.l_h6_icon
+            )
+            val tempIds = if (kind == VendorWidgetKind.MEDIUM) intArrayOf(
+                R.id.m_h1_temp, R.id.m_h2_temp, R.id.m_h3_temp,
+                R.id.m_h4_temp, R.id.m_h5_temp, R.id.m_h6_temp
+            ) else intArrayOf(
+                R.id.l_h1_temp, R.id.l_h2_temp, R.id.l_h3_temp,
+                R.id.l_h4_temp, R.id.l_h5_temp, R.id.l_h6_temp
+            )
+            for (i in 0 until 6) {
+                val h = hours.getOrNull(i)
+                views.setTextViewText(
+                    timeIds[i],
+                    if (i == 0) "现在" else WidgetData.widgetHourLabel(h?.time.orEmpty())
+                )
+                views.setTextColor(timeIds[i], secondary)
+                views.setTextViewText(tempIds[i], withDegree(h?.temp.orEmpty()))
+                views.setTextColor(tempIds[i], primary)
+                views.setImageViewResource(iconIds[i], oppoIconRes(h?.icon.orEmpty(), lightCard, night))
+            }
+        }
+
+        if (kind == VendorWidgetKind.LARGE) {
+            val days = dailySlots(s, 5)
+            val labelIds = intArrayOf(
+                R.id.l_d1_label, R.id.l_d2_label, R.id.l_d3_label, R.id.l_d4_label, R.id.l_d5_label
+            )
+            val iconIds = intArrayOf(
+                R.id.l_d1_icon, R.id.l_d2_icon, R.id.l_d3_icon, R.id.l_d4_icon, R.id.l_d5_icon
+            )
+            val rangeIds = intArrayOf(
+                R.id.l_d1_range, R.id.l_d2_range, R.id.l_d3_range, R.id.l_d4_range, R.id.l_d5_range
+            )
+            for (i in 0 until 5) {
+                val d = days.getOrNull(i)
+                views.setTextViewText(labelIds[i], dailyLabel(d))
+                views.setTextColor(labelIds[i], secondary)
+                views.setTextViewText(rangeIds[i], formatRange(d?.range.orEmpty()))
+                views.setTextColor(rangeIds[i], primary)
+                views.setImageViewResource(iconIds[i], oppoIconRes(d?.icon.orEmpty(), lightCard, night))
+            }
+        }
+
+        if (kind == VendorWidgetKind.DAILY) {
+            val days = dailySlots(s, 5)
+            val labelIds = intArrayOf(
+                R.id.d_d1_label, R.id.d_d2_label, R.id.d_d3_label,
+                R.id.d_d4_label, R.id.d_d5_label
+            )
+            val iconIds = intArrayOf(
+                R.id.d_d1_icon, R.id.d_d2_icon, R.id.d_d3_icon,
+                R.id.d_d4_icon, R.id.d_d5_icon
+            )
+            val rangeIds = intArrayOf(
+                R.id.d_d1_range, R.id.d_d2_range, R.id.d_d3_range,
+                R.id.d_d4_range, R.id.d_d5_range
+            )
+            for (i in 0 until 5) {
+                val d = days.getOrNull(i)
+                views.setTextViewText(labelIds[i], dailyLabel(d))
+                views.setTextColor(labelIds[i], secondary)
+                views.setTextViewText(rangeIds[i], formatRange(d?.range.orEmpty()))
+                views.setTextColor(rangeIds[i], primary)
+                views.setImageViewResource(iconIds[i], oppoIconRes(d?.icon.orEmpty(), lightCard, night))
+            }
+        }
+
+        views.setOnClickPendingIntent(R.id.oppo_root, pi)
+        return views
+    }
+
+    /**
+     * 原生卡背景：取 OPPO 整卡 → 按目标比例缩到 640px 内 → Canvas 圆角裁切。
+     * 只缩背景，不再缩文字和图标；4x2 约 640x256，ARGB 约 655KB，处于 Binder 安全区。
+     */
+    private fun nativeCardBackground(
+        context: Context,
+        text: String,
+        night: Boolean,
+        wDp: Int,
+        hDp: Int
+    ): Bitmap? {
+        val src = runCatching {
+            com.moyun.weather.dlam.ui.widget.OppoCardBg.compose(context, text, night, wDp, hDp)
+        }.getOrNull() ?: return null
+        if (src.isRecycled) return null
+        val aspect = (wDp.toFloat() / hDp.coerceAtLeast(1)).coerceIn(0.55f, 3.2f)
+        // Binder 安全区：ARGB 约 840KB。按比例取 600px 内的最大尺寸，绝不拉伸比例。
+        val maxPixels = 210_000
+        val outW = min(600f, kotlin.math.sqrt(maxPixels * aspect)).toInt().coerceAtLeast(1)
+        val outH = (outW / aspect).toInt().coerceIn(1, 600)
+        val out = runCatching { Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888) }.getOrNull()
+            ?: return src
+        val canvas = Canvas(out)
+        val rr = RectF(0f, 0f, outW.toFloat(), outH.toFloat())
+        val radius = min(outW, outH) * 0.115f
+        val path = Path().apply { addRoundRect(rr, radius, radius, Path.Direction.CW) }
+        canvas.clipPath(path)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { isDither = true }
+        canvas.drawBitmap(src, null, rr, paint)
+        if (src !== out) src.recycle()
+        return out
+    }
+
+    private fun withDegree(raw: String): String {
+        val t = raw.trim()
+        if (t.isBlank() || t == "--") return "--"
+        return if (t.contains("°")) t else "$t°"
+    }
+
+    private fun formatRange(raw: String): String {
+        if (raw.isBlank()) return ""
+        return raw
+            .replace(Regex("\\s*/\\s*"), " / ")
+            .replace(Regex("\\s*~\\s*"), " ~ ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    private fun dailyLabel(d: WidgetData.DayItem?): String {
+        if (d == null) return ""
+        val date = d.date.trim()
+        val day = d.day.trim()
+        return when {
+            date.isBlank() -> day
+            day.isBlank() || date.contains(day) -> date
+            else -> "$date $day"
+        }
+    }
+
+    /** 与 OPPO 逐时/逐日一致的彩色天气图标；深色卡用 _dark 变体，夜间用 _night_dark。 */
+    private fun oppoIconRes(text: String, lightCard: Boolean, night: Boolean): Int {
+        val base = when {
+            text.contains("雷") -> "thundershower"
+            text.contains("冻雨") -> "freez_rain"
+            text.contains("雨夹雪") -> "sleet"
+            text.contains("雹") -> "hail"
+            text.contains("暴雪") || text.contains("大雪") -> "snow_heavy"
+            text.contains("雪") || text.contains("霜") -> "snow_light"
+            text.contains("大雨") || text.contains("暴雨") || text.contains("风暴") -> "rain_heavy"
+            text.contains("雨") || text.contains("毛毛雨") -> "rain_showers"
+            text.contains("雾") -> "fog"
+            text.contains("霾") || text.contains("烟") -> "haze"
+            text.contains("沙") || text.contains("尘") -> "sand_storm"
+            text.contains("风") -> "wind"
+            text.contains("阴") -> "overcast"
+            text.contains("多云") || text.contains("云") -> "cloudy"
+            else -> "sunny"
+        }
+        val name = when {
+            night && base == "sunny" -> "ic_hour_sunny_night_dark_card"
+            night && base == "cloudy" -> "ic_hour_cloudy_night_dark_card"
+            !lightCard -> "ic_hour_${base}_dark_card"
+            else -> "ic_hour_${base}_card"
+        }
+        val fallback = if (night || !lightCard) R.drawable.ic_hour_cloudy_day_dark_card
+        else R.drawable.ic_hour_cloudy_day_card
+        return runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
+            ?.takeIf { it != 0 } ?: fallback
+    }
+
     fun render(context: Context, kind: VendorWidgetKind, s: WidgetData.Snapshot, wDp: Int, hDp: Int): Bitmap {
         appContext = context.applicationContext
         val density = context.resources.displayMetrics.density
@@ -96,7 +369,7 @@ object VendorWidgets {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val night = runCatching { isNightNow(s.sunrise, s.sunset) }.getOrDefault(false)
-        val radius = min(w, h) * 0.075f
+        val radius = min(w, h) * 0.12f
         val clip = Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW) }
         c.clipPath(clip)
         val mode = runCatching { MoyunApp.prefs.widgetCardMode }
@@ -292,23 +565,25 @@ object VendorWidgets {
     }
 
     private fun drawMedium(c: Canvas, w: Int, h: Int, s: WidgetData.Snapshot, wide: Boolean) {
-        val city = textPaint(w * .060f)
-        c.drawText(ellipsize(s.city, city, w * .55f), w * .07f, h * .13f, city)
-        val tempSize = if (wide) w * .14f else w * .15f
-        c.drawText(s.temp + "°", w * .07f, h * .42f, textPaint(tempSize, true))
-        val desc = textPaint(w * .058f)
-        c.drawText("${s.text}  ${s.range}", w * .07f, h * .52f, desc)
-        drawIcon(c, appContext, s.text, w * .86f, h * .27f, w * .15f)
-        val hours = s.hourly.ifEmpty { WidgetData.hourPlaceholders(5) }.take(5)
-        val top = h * .62f
-        val col = w / (hours.size.coerceAtLeast(1))
+        val city = textPaint(w * .058f)
+        c.drawText(ellipsize(s.city, city, w * .55f), w * .07f, h * .12f, city)
+        val tempSize = if (wide) w * .13f else w * .14f
+        c.drawText(s.temp + "°", w * .07f, h * .38f, textPaint(tempSize, true))
+        val desc = textPaint(w * .052f)
+        c.drawText("${s.text}  ${s.range}", w * .07f, h * .49f, desc)
+        drawIcon(c, appContext, s.text, w * .86f, h * .24f, w * .14f)
+        // 快照可能只返回“现在”一项；必须补齐成固定 5 列，
+        // 否则 weight 布局会把唯一一列拉满整行，表现为温度居中、左右全空。
+        val hours = WidgetData.ensureHours(s, 5)
+        val top = h * .58f
+        val col = w / 5f
         hours.forEachIndexed { i, hour ->
             val cx = col * (i + .5f)
             c.drawText(if (i == 0) "现在" else WidgetData.widgetHourLabel(hour.time),
-                cx, top, textPaint(w * .042f).apply { textAlign = Paint.Align.CENTER })
-            drawIcon(c, appContext, hour.icon, cx, top + h * .16f, w * .075f)
-            c.drawText(hour.temp + "°", cx, top + h * .36f,
-                textPaint(w * .048f, true).apply { textAlign = Paint.Align.CENTER })
+                cx, top, textPaint(w * .040f).apply { textAlign = Paint.Align.CENTER })
+            drawIcon(c, appContext, hour.icon, cx, top + h * .16f, w * .068f)
+            c.drawText(hour.temp + "°", cx, top + h * .32f,
+                textPaint(w * .044f, true).apply { textAlign = Paint.Align.CENTER })
         }
     }
 
@@ -323,9 +598,7 @@ object VendorWidgets {
         drawIcon(c, appContext, s.text, w * .84f, h * .22f, w * .14f)
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x24FFFFFF }
         c.drawRect(w * .07f, h * .41f, w * .93f, h * .414f, line)
-        val days = s.daily.ifEmpty {
-            listOf("今天", "明天", "后天").map { WidgetData.DayItem(it, "", "晴", "--/--") }
-        }.take(3)
+        val days = dailySlots(s, 3)
         val top = h * .44f
         val rowH = (h * .92f - top) / days.size.coerceAtLeast(1)
         days.forEachIndexed { i, d ->
@@ -338,12 +611,16 @@ object VendorWidgets {
     }
 
     private fun drawDaily(c: Canvas, w: Int, h: Int, s: WidgetData.Snapshot) {
+        // OPPO 桌面 4×2 多日卡是横排五日；旧实现一律按五行竖排，
+        // 在扁卡上会被压成五条细线并顶到边缘。宽卡改走横排，竖卡保留列表。
+        if (w > h * 1.55f) {
+            drawDailyWide(c, w, h, s)
+            return
+        }
         val city = textPaint(w * .060f)
         c.drawText(ellipsize(s.city, city, w * .55f), w * .07f, h * .10f, city)
         c.drawText(s.temp + "°  ${s.text}", w * .07f, h * .22f, textPaint(w * .085f, true))
-        val days = s.daily.ifEmpty {
-            listOf("今天", "明天", "后天", "周四", "周五").map { WidgetData.DayItem(it, "", "晴", "--/--") }
-        }.take(5)
+        val days = dailySlots(s, 5)
         val top = h * .30f
         val rowH = (h - top) / days.size.coerceAtLeast(1)
         days.forEachIndexed { i, d ->
@@ -353,6 +630,44 @@ object VendorWidgets {
             drawIcon(c, appContext, d.icon, w * .58f, y - rowH * .18f, w * .060f)
             c.drawText(d.range, w * .93f, y, textPaint(w * .044f).apply { textAlign = Paint.Align.RIGHT })
         }
+    }
+
+    /** 4×2 横版多日卡：城市/温度/天气在左上，AQI 在右上，下方五日等宽横排。 */
+    private fun drawDailyWide(c: Canvas, w: Int, h: Int, s: WidgetData.Snapshot) {
+        val city = textPaint(w * .056f)
+        c.drawText(ellipsize(s.city, city, w * .58f), w * .06f, h * .14f, city)
+        c.drawText(s.temp + "°", w * .06f, h * .41f, textPaint(w * .145f, true))
+        c.drawText("${s.text}  ${s.range}", w * .06f, h * .50f, textPaint(w * .048f))
+        drawIcon(c, appContext, s.text, w * .87f, h * .24f, w * .13f)
+        if (s.aqi.isNotBlank()) {
+            c.drawText("AQI ${s.aqi}  ${s.aqiCategory}", w * .94f, h * .48f,
+                textPaint(w * .040f).apply { textAlign = Paint.Align.RIGHT })
+        }
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x24FFFFFF }
+        c.drawRect(w * .06f, h * .57f, w * .94f, h * .574f, line)
+        val days = dailySlots(s, 5)
+        val col = w / 5f
+        val top = h * .64f
+        days.forEachIndexed { i, d ->
+            val cx = col * (i + .5f)
+            c.drawText(d.day.ifBlank { "今天" }, cx, top, textPaint(w * .040f).apply {
+                textAlign = Paint.Align.CENTER
+            })
+            drawIcon(c, appContext, d.icon, cx, top + h * .14f, w * .060f)
+            c.drawText(d.range, cx, h * .925f, textPaint(w * .043f, true).apply {
+                textAlign = Paint.Align.CENTER
+            })
+        }
+    }
+
+    private fun dailySlots(s: WidgetData.Snapshot, count: Int): List<WidgetData.DayItem> {
+        val out = s.daily.take(count).toMutableList()
+        val labels = listOf("今天", "明天", "后天", "周四", "周五")
+        while (out.size < count) {
+            val label = labels.getOrElse(out.size) { "第${out.size + 1}天" }
+            out.add(WidgetData.DayItem(label, "", "晴", "--/--"))
+        }
+        return out
     }
 
     private fun drawSunrise(c: Canvas, w: Int, h: Int, s: WidgetData.Snapshot) {

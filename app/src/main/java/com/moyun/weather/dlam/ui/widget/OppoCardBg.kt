@@ -194,33 +194,35 @@ object OppoCardBg {
         val entry = runCatching { context.resources.getResourceEntryName(oos) }.getOrNull() ?: ""
         val isOosCard = !entry.endsWith("_bg")
         if (isOosCard) return bmp
-        // 15UI 合成：忠实移植 OPPO handleBitmap
+        // 15UI 合成：先铺不透明渐变兜底，再把 _bg 云层按 SRC_OVER 叠上去。
+        // 旧实现用 DST_OVER 直接往透明画布上叠半透明底图，晴天云层透明处会留下
+        // 透明像素，桌面便透出壁纸，同时又被夜间罩压成“黑卡”。这里保证底色始终
+        // 不透明，只有云层自身参与透明混合。
         return runCatching {
             val palette = paletteFor(text)
             val w = bmp.width
             val h = bmp.height
             val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(out)
-            val paint = Paint().apply { isAntiAlias = true }
-            val porter = PorterDuffXfermode(PorterDuff.Mode.DST_OVER)
-            val saved = canvas.saveLayer(null, null)
-            paint.xfermode = porter
-            canvas.drawBitmap(bmp, 0f, 0f, paint)
-            paint.alpha = 255
-            paint.isFilterBitmap = true
-            paint.isDither = true
-            paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), palette.start, palette.end, Shader.TileMode.CLAMP)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                isDither = true
+            }
+            // 1) 不透明天空渐变打底，任何情况下都不露壁纸
+            paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(),
+                palette.start, palette.end, Shader.TileMode.CLAMP)
             canvas.drawRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), paint)
-            if (isNight) {
-                paint.shader = null
-                paint.style = Paint.Style.FILL_AND_STROKE
+            paint.shader = null
+            // 2) OPPO _bg 云层半透明叠层
+            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_OVER)
+            canvas.drawBitmap(bmp, 0f, 0f, paint)
+            // 3) 夜间罩；夜间专用底图本身已压暗，避免二次罩成死黑
+            val nightEntry = runCatching { context.resources.getResourceEntryName(oos) }.getOrNull().orEmpty()
+            if (isNight && !nightEntry.contains("night")) {
                 paint.color = palette.darkCover
                 paint.alpha = Color.alpha(palette.darkCover)
-                paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_OVER)
                 canvas.drawRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), paint)
             }
             paint.xfermode = null
-            canvas.restoreToCount(saved)
             out
         }.getOrNull() ?: bmp
     }
@@ -241,8 +243,13 @@ object OppoCardBg {
         val size = when (cardSize(minW, minH)) { "4x4" -> "big"; "2x4" -> "middle"; else -> "small" }
         val type = oppoType(text)
         val cand = mutableListOf<String>()
+        // 夜间优先取真正的 night 底图；旧顺序先取日间 _bg，夜间只能靠深色罩硬压，
+        // 既会发黑也会把云层细节全部盖死。
+        if (isNight) {
+            cand.add("weather_quick_card_${type}_${size}_night_bg")
+            cand.add("weather_quick_card_${type}_${size}_dark_bg")
+        }
         cand.add("weather_quick_card_${type}_${size}_bg")
-        if (isNight) cand.add("weather_quick_card_${type}_${size}_night_bg")
         cand.add("weather_quick_card_${type}_night_${size}")
         cand.add("weather_quick_card_${type}_daytime_${size}")
         for (n in cand.distinct()) { tryRes(n)?.let { return it } }
